@@ -1,0 +1,117 @@
+'use strict';
+// A Blob keeps the same painters usable from file:// without a server or a second copy of the art code.
+function paintWorker() {
+  let kit, actors, scene, maps, monsters;
+  const prepared = new Set();
+  function sendFrames() {
+    for (const [key, s] of kit.SPR) postMessage({ key, s }, [s.d.buffer]);
+    kit.SPR.clear();
+  }
+  self.onmessage = ({ data }) => {
+    if (data.maps) {
+      maps = data.maps; monsters = data.MON;
+      kit = makePaintKit();
+      actors = makeActors(kit, data);
+      scene = makeScene(kit, actors, data);
+    }
+    const { map, player } = data;
+    const frames = (n, paint) => { for (let i = 0; i < n; i++) paint(i); };
+    if (map) {
+      const { theme: id, plats, ropes, spawns, chests } = maps[map], th = scene.TH(id);
+      scene.skyArt(id);
+      frames(th.far === 'hills' ? 3 : 2, i => scene.stripArt(id, i));
+      if (th.far === 'hills') { scene.landmarkArt(id); if (id === 'meadow') scene.sailArt(); }
+      if (th.cloud) frames(3, i => scene.cloudArt(id, i));
+      if (th.roof) { scene.roofArt(id); scene.fallsArt(id); }
+      if (th.tree === 'giant') frames(2, i => scene.canopyArt(id, i));
+      frames(4, i => scene.propArt(id, i));
+      if (th.leaf) frames(3, i => scene.bushArt(id, i));
+      scene.groundArt(id);
+      for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
+      for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
+      if (chests) frames(2, scene.chestArt);
+      if (id === 'town') {
+        frames(3, scene.houseArt);
+        frames(2, i => { scene.stallArt(i); actors.folk('shop', i); actors.folk('elder', i); });
+        scene.lampArt(); scene.fenceArt(); scene.signArt('MEADOW');
+      } else if (!prepared.has('portal')) {
+        prepared.add('portal');
+        frames(6, scene.portalArt);
+      }
+      for (const [type] of spawns) {
+        frames(4, i => actors.mon(type, i));
+        if (monsters[type].boss) {
+          frames(4, i => actors.mon(type, i, 'tele'));
+          if (monsters[type].ai !== 'slam') frames(4, i => actors.mon(type, i, 'charge'));
+        } else frames(4, i => actors.mon(type, i, '', true));
+      }
+    }
+    if (player) {
+      const { cls, tier, adv, armor } = player;
+      for (const [state, count] of [['run', actors.RUN_F], ['jump', 4], ['idle', actors.IDLE_F], ['atk', actors.SWING_F], ['cast', actors.SWING_F], ['hurt', 1], ['blink', 1], ['climb', 2]]) {
+        frames(count, i => actors.hero(cls, state, i, tier, adv, armor, state === 'atk' || state === 'cast'));
+        if (state === 'run' || state === 'jump') frames(count, i => actors.footwork(cls, state, i, tier, adv, armor));
+      }
+      actors.footwork(cls, 'stance', 0, tier, adv, armor);
+      if (adv && cls === 'knight') actors.hero(cls, 'cast', actors.SWING_F >> 1, tier, adv, armor);
+      sendFrames(); // movement can play while the larger effects are still being painted
+      if (!prepared.has(cls)) {
+        prepared.add(cls);
+        if (cls === 'mage') frames(8, scene.novaArt);
+        if (cls === 'knight') {
+          frames(5, i => { scene.slashArt(i, 0); scene.slashArt(i, 1); });
+          frames(6, scene.slamArt);
+        }
+      }
+      if (adv && cls === 'mage' && !prepared.has('meteor')) {
+        prepared.add('meteor');
+        sendFrames();
+        frames(6, scene.boomArt);
+      }
+    }
+    sendFrames();
+    if (map === 'town') postMessage({ ready: map });
+  };
+}
+
+// Keep only the current outfit's animation frames. A late worker response may belong to the previous outfit.
+let currentOutfit;
+function selectOutfit(p) {
+  const key = actors.outfit(p.cls, p.eq.weapon?.t || 0, p.adv, p.eq.armor?.t || 0);
+  if (key === currentOutfit) return;
+  currentOutfit = key;
+  for (const k of SPR.keys()) if (k.startsWith('hero/') && !k.startsWith(key)) SPR.delete(k);
+}
+
+function startPainter() {
+  if (typeof Worker === 'undefined') return null;
+  const src = [makePaintKit, makeHeroes, makeActors, makeScene, paintWorker].join('\n') + '\npaintWorker();';
+  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  let worker;
+  try { worker = new Worker(url); } catch { return null; }
+  finally { URL.revokeObjectURL(url); }
+  const requested = new Set(['town']);
+  let failed = false, starting = true, requestedOutfit;
+  worker.onerror = () => { failed = true; worker.terminate(); }; // draw() can always create missing sprites locally
+  worker.onmessage = ({ data: { ready: map, key, s } }) => {
+    if (map === 'town') starting = false;
+    else if (s && key.startsWith('hero/') && !key.startsWith(currentOutfit)) return;
+    else if (s && !SPR.has(key)) SPR.set(key, bake(s.d, s.w, s.h, s.ax, s.ay, s.k));
+  };
+  worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS });
+  return {
+    starting: () => !failed && starting,
+    prepare(map, p) {
+      if (failed) return;
+      if (p && currentOutfit !== requestedOutfit) {
+        const player = { cls: p.cls, tier: p.eq.weapon?.t || 0, adv: p.adv, armor: p.eq.armor?.t || 0 };
+        requestedOutfit = currentOutfit;
+        worker.postMessage({ player });
+      }
+      for (const { to } of map.portals) if (!requested.has(to)) {
+        requested.add(to);
+        worker.postMessage({ map: to });
+      }
+    },
+  };
+}

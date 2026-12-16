@@ -22,7 +22,7 @@ User feedback after delivery 5: the look still needs much more care (the look is
 - Two mock screenshots built outside the repo with the Segel2D sprites in the meadow (smooth at 1280x720, and drawn into the 640x360 canvas). Nothing from the packs is in the repo.
 - Decision (user): redraw the characters at a higher resolution with generated art, tested on one hero and one monster first.
 
-**Delivery 7 (test, not committed): fine character sprites**
+**Delivery 7 (`cc3801e`) — fine character sprites**
 - The canvas is now 1280x720 real pixels (`HR = 2`) under a 2x transform, so all drawing code still works in 640x360 art pixels and the scenery looks exactly as before (sprite checksums identical before and after).
 - `sprite(..., fine)`: characters are painted by the same rasterizer at 4x and averaged down to 2x (`SS = 2`), which gives smooth edges. `fill()` scales outline, shadow and light widths with the buffer, so the outline keeps the weight of the scenery's one-pixel line.
 - Heroes, monsters and townsfolk are fine sprites. Monsters got round shiny eyes and soft blush through two shared helpers (`eye`, `blush`).
@@ -34,6 +34,36 @@ User feedback after delivery 5: the look still needs much more care (the look is
 - Not done: scenery, items, effects and the HUD are still 1x pixel art, so two pixel densities share the screen. Bosses use the fine renderer but were not redrawn in detail.
 - The Knight's wind-up frame now holds the sword behind the head.
 - Not verified: hand play, Safari, odd display scales (the canvas falls back to browser smoothing there).
+
+**Delivery 8 — fine scenery, detailed bosses** (user: "push, then go on with the bosses and the scenery"; delivery 7 pushed as `cc3801e`)
+- `sprite()` now paints fine by default, so scenery, items, effects and HUD icons have the same smooth edges as the characters. Only the bitmap font stays one-to-one (`sprite(..., false)`). The two pixel densities on screen are gone, except for the font.
+- Rasterizer changes for this: dithered fills became see-through fills on fine buffers (`DZ` sets an opacity, `fill` blends); painters get art-pixel coordinates (`each`, `PT`, `dith`); `rows` paints one colour per row (smooth sky gradient); `hfield` paints below a curve column by column (hills, mountains); `fill` reuses its masks. Sprites over 40000 art px2 drop their pixel array in the browser to save memory.
+- `groundArt` rewritten: soil gradient, soil marks, cracks, a wavy turf edge, grass blades. Birds, butterflies and petals are sprites (`critterArt`). Ground shadows are canvas ellipses.
+- Both bosses redrawn in detail. Crystal Golem: kneecaps, knuckles, forearm runes, moss, a glowing core with rays, rounded visor eyes. Thunder Ram: shaded legs and hooves, tail tuft, wool highlights, slit-pupil eye with brow, horn highlight.
+- Scrolling moves in real-pixel steps (`hpx`), half an art pixel, instead of whole art pixels. The round opening after a map change is a smooth circle.
+- Weapon rows in the bag and shop show a bow for the Ranger and a staff for the Mage (they showed a sword).
+- Cost, measured in node: the first draw of a map takes 100 to 280 ms (town 278, meadow 194, wood 199, cave 120, depths 101, ridge 145, peak 109); it was 15 to 96 ms. The first version took about 1 s; `hfield` with precomputed colours and a small clip rectangle per hill tree fixed that. Later frames only blit cached sprites.
+- `tools/shot.sh`: `boss` sheet; any menu name (`bag`, `skills`, `shop`, `talk`) as `fn`.
+- Verified: `node test.js`; screenshots of all 7 maps, both boss rooms, the Mage nova, the Paladin charge, a kill burst with drops, the title, bag, shop and skills menus.
+- Not verified: hand play of this delivery, Safari, frame rate on the real GPU, how the first-visit pause of a map feels in the browser, odd display scales.
+
+**Delivery 9 — motion, art and browser performance**
+- Kept the handoff changes from delivery 8. Progression, difficulty settings and save format remain unchanged. The previous release was `cc3801e`.
+- Split each display frame into steps of at most 1/120 s. Added acceleration, braking, camera lead and distance-based running poses. A tap jumps lower than a hold. Jump input works 90 ms after leaving a ledge and 115 ms before landing. The last 100 ms of an attack accept a follow-up action. Fixed rope reattachment, platform drops and stuck keys.
+- Added airborne poses, landing compression, projected shadows, a castle, windmills, cave waterfalls, foliage details, illustrated hero slots and a new leaf icon. Fixed canvas fitting, signs and HUD contrast.
+- Moved neighboring scenery, actor frames and effects into a shared painter running in a Web Worker. The same painters handle missing frames locally. Paused menus reuse the last draw. The game still runs directly from `index.html`.
+- Added `tools/bench.js` and expanded gameplay and screenshot checks. Reviewed screenshots across seven maps and several viewport sizes. `node test.js` passed, including simulated jumps at 30, 60, 90, 120 and 144 Hz.
+- Headless Chrome, one seeded run per build with the Knight, 90 intervals per map. The slowest first draw on the main thread across six destinations went from 219.8 to 12.4 ms. Time to first town draw at startup went from 315.7 to 335.8 ms. Intervals over 25 ms went from 7/630 to 0/630.
+- The new build also recorded 0/630 intervals over 25 ms for the Mage and 1/630 for the Ranger (33.4 ms in town). These are animation callback timings with scripted keys and direct map loads. Manual play, visible display timing and Safari remain unverified. Tests used separate profiles. The uncommitted delivery 8 comparison copy lives in ignored `tools/out/base/`.
+
+**Delivery 10 — hero art and equipment**
+- Drew original heroes and their advanced forms in `heroes.js`. The Knight now has layered hair, a gold leaf clasp, a moving cape, gloves and detailed boots. The Ranger has a swept feather and ponytail. The Mage keeps the lilac palette and gains a crescent hat and a glowing orb. No asset packs or new dependencies.
+- Added quadratic paths to the shared painter. Combat draws the upper body separately so running and jumping continue through attacks. Adjusted boot contact, bow placement and the Mage's spell bounds.
+- Connected the existing six armor tiers to each hero's outfit, gear icons, drops, bag and saved portraits. The painter discards outdated frames when gear changes. Stats, progression, character builds, hats, charms and save format are unchanged.
+- Added pose and outfit sheets to `tools/shot.sh`. Reviewed poses for all classes and checked the title, the bag and gameplay at native size. `node test.js` passed, including equipment, save reload, cache invalidation and sprite bounds.
+- A separate headless Chrome check for each class verified worker preloading, switching to Stormguard and back, moving attacks and saved portrait restoration. The final scripted benchmark on all seven maps recorded 0/1,890 animation intervals above 25 ms. Maximum interval was 16.8 ms for each class. Manual play and Safari remain unverified.
+- The comparison copy of delivery 9 and the temporary browser check are in ignored `tools/out/d9/` and `tools/out/equip-test.js`.
+- The user approved the artwork and requested publication. Deliveries 8–10 ship together on `main` in `Polish hero art, armor, movement and browser rendering`.
 
 ## 2026-12-14
 - Project created in T3 Code. Folder moved from `~/.t3/projects/maple-story` to `~/projects/maple-story`; the T3 project points at the new folder.

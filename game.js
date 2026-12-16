@@ -4,6 +4,20 @@
 const G = { slot: 0, p: null, map: MAPS.town, mapId: 'town', mons: [], drops: [], shots: [], haz: [], fx: [], parts: [], texts: [], log: [], respawns: [],
   cam: 0, t: 0, shake: 0, freeze: 0, paused: true, ui: null, muted: false, noMusic: false, nextShot: 0 };
 const keys = {}, pressed = {};
+function clearInput() {
+  for (const k in pressed) delete pressed[k];
+  for (const k in keys) keys[k] = false;
+  if (G.p) { G.p.jumpBuffer = 0; G.p.action = null; }
+}
+// Split long display frames. Even on a 144 Hz display every frame gets fresh motion.
+function advanceFrame(dt) {
+  if (dt <= 0) return;
+  const n = Math.ceil(dt * 120);
+  for (let i = 0; i < n && !G.paused; i++) {
+    update(dt / n);
+    if (!i) for (const k in pressed) delete pressed[k];
+  }
+}
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -55,7 +69,8 @@ const safe = p => p.hurtT > 0 || p.dash > 0; // nothing can hurt the hero right 
 function newPlayer(cls) {
   const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, sp: 0, adv: false, skills: {}, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
-    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, cdT: {} };
+    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, cdT: {},
+    grace: 0, jumpBuffer: 0, jumping: false, ropeLock: false, stride: 0, landing: 0, action: null, actionT: 0 };
   for (const id in ITEMS) p.inv[id] = 0;
   p.inv.hp = 5; p.inv.mp = 3;
   for (const s of CLASSES[cls].skills) { p.skills[s.id] = 0; p.cdT[s.id] = 0; }
@@ -115,6 +130,7 @@ function usePotion(id) {
 }
 function hurtPlayer(atk, dir) {
   const p = G.p, dmg = Math.max(1, Math.round((atk - p.def) * rnd(0.85, 1.15)));
+  p.jumping = false; p.grace = p.jumpBuffer = 0;
   p.hp -= dmg; p.hurtT = 1; p.dash = 0; p.vx = dir * 220; p.vy = -260; p.ground = false; p.rope = null; G.shake = 0.15; sfx('hurt');
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
   if (p.hp <= 0) {
@@ -187,40 +203,82 @@ function cast(sk) {
 }
 
 // ---------- player update ----------
+function jump(p) {
+  p.vy = -625; p.jumping = true; p.ground = false; p.grace = p.jumpBuffer = p.landing = 0;
+  sfx('jump'); dust(p.x, p.y, 4);
+}
+function movePlayer(p, ax, dt) {
+  const grounded = p.ground, px = p.x, py = p.y;
+  if (p.dash > 0) {
+    p.vx = p.face * 780; p.vy = 0;
+    if (Math.floor(p.dash * 20) !== Math.floor((p.dash + dt) * 20)) fx('ghost', p.x, p.y, 0.25, { face: p.face });
+    for (const m of G.mons) if (!m.dead && !p.dashHit.has(m) && Math.abs(m.x - p.x) < m.d.w / 2 + 34 && m.y > p.y - 90 && m.y - m.d.h < p.y + 10) { p.dashHit.add(m); hitMon(m, p.dashMult); }
+  } else if (p.hurtT < 0.75) {
+    const target = ax * p.spd;
+    const rate = p.spd / (!ax ? 0.04 : ax * p.vx < 0 ? 0.032 : 0.055);
+    p.vx = clamp(p.vx, -p.spd, p.spd);
+    p.vx += clamp(target - p.vx, -rate * dt, rate * dt);
+    if (ax) p.face = ax;
+    if (p.jumpBuffer > 0 && (grounded || p.grace > 0)) jump(p);
+  }
+  // A short tap cuts only a voluntary jump. Knockback and rope dismounts keep their own arcs.
+  if (p.jumping && !keys.Space) { p.vy = Math.max(p.vy, -415); p.jumping = false; }
+  p.x = clamp(px + p.vx * dt, 20, G.map.w - 20);
+  if (px === p.x) p.vx = 0;
+  if (p.dash <= 0) { p.y += (p.vy + GRAV * dt / 2) * dt; p.vy += GRAV * dt; }
+  p.ground = false;
+  if (p.vy >= 0) {
+    let land = GROUND;
+    if (p.dropT <= 0) for (const [x, y, w] of G.map.plats)
+      if (p.x > x - 6 && p.x < x + w + 6 && py <= y && y < land) land = y;
+    if (p.y >= land) {
+      if (p.vy > 380) { dust(p.x, land, 5); p.landing = 0.12; }
+      p.y = land; p.vy = 0; p.ground = true; p.jumping = false;
+      if (p.jumpBuffer > 0 && p.dash <= 0 && p.hurtT < 0.75) jump(p);
+    }
+  }
+  if (grounded && !p.ground && p.vy > 0 && p.dropT <= 0 && p.dash <= 0) p.grace = 0.09;
+  if (p.ground && p.dash <= 0) p.stride += Math.abs(p.x - px);
+}
+function playerActions(p, skills) {
+  // A tap just before the next attack is ready should still count, even while holding X.
+  for (const code of ['KeyX', 'KeyC', 'KeyV', 'KeyB']) if (pressed[code]) { p.action = code; p.actionT = 0.1; }
+  if (p.atkT > 0) return;
+  if (p.actionT > 0 && p.action) {
+    const sk = skills.find(s => s.key && 'Key' + s.key === p.action);
+    if (sk) cast(sk); else if (p.action === 'KeyX') attack();
+    p.action = null;
+  }
+  if (keys.KeyX && p.atkT <= 0) attack();
+  for (const sk of skills) if (sk.key && keys['Key' + sk.key] && p.atkT <= 0) cast(sk);
+}
 function updPlayer(dt) {
   const p = G.p, map = G.map, c = CLASSES[p.cls];
-  for (const k of ['atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash']) p[k] -= dt;
+  for (const k of ['atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT']) p[k] -= dt;
   for (const id in p.cdT) p.cdT[id] -= dt;
   const ax = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
   const portal = map.portals.find(q => Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
+  if (p.ropeLock && !keys[p.ropeLock]) p.ropeLock = false;
   if (p.rope) {
     const [rx, top, bot] = p.rope, dy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
     p.x = rx; p.vx = p.vy = 0; p.y += dy * 150 * dt; p.climb = (p.climb || 0) + Math.abs(dy) * dt;
-    if (p.y <= top) { p.y = top; p.rope = null; }
-    else if (p.y >= bot) { p.y = bot; p.rope = null; }
-    else if (pressed.Space) { p.rope = null; p.vy = -420; p.vx = ax * p.spd; sfx('jump'); }
+    if (pressed.Space) { p.rope = null; p.ropeLock = keys.ArrowUp ? 'ArrowUp' : 'ArrowDown'; p.vy = -420; p.vx = ax * p.spd; if (ax) p.face = ax; sfx('jump'); }
+    else if (p.y <= top || p.y >= bot) { p.y = clamp(p.y, top, bot); p.rope = null; p.ground = true; }
   } else {
-    const rope = !portal && (keys.ArrowUp || keys.ArrowDown) && map.ropes.find(r => Math.abs(r[0] - p.x) < 16 &&
+    if (pressed.Space && p.dash <= 0) {
+      if (keys.ArrowDown && p.ground && p.y < GROUND) {
+        p.dropT = 0.2; p.ground = false; p.ropeLock = 'ArrowDown'; p.grace = p.jumpBuffer = 0;
+      } else p.jumpBuffer = 0.115;
+    }
+    const rope = !portal && !p.ropeLock && p.dropT <= 0 && p.jumpBuffer <= 0 && p.dash <= 0 && (keys.ArrowUp || keys.ArrowDown) && map.ropes.find(r => Math.abs(r[0] - p.x) < 16 &&
       (keys.ArrowUp ? p.y > r[1] + 4 && p.y <= r[2] + 2 : p.ground && Math.abs(p.y - r[1]) < 2));
-    if (rope) { p.rope = rope; p.ground = false; if (!keys.ArrowUp) p.y += 6; return; }
-    if (p.dash > 0) { // Lion Charge: fly forward and hit each enemy once
-      p.vx = p.face * 780; p.vy = 0; if (Math.floor(p.dash * 20) !== Math.floor((p.dash + dt) * 20)) fx('ghost', p.x, p.y, 0.25, { face: p.face });
-      for (const m of G.mons) if (!m.dead && !p.dashHit.has(m) && Math.abs(m.x - p.x) < m.d.w / 2 + 34 && m.y > p.y - 90 && m.y - m.d.h < p.y + 10) { p.dashHit.add(m); hitMon(m, p.dashMult); }
-    } else if (p.hurtT < 0.75) { p.vx = ax * p.spd; if (ax) p.face = ax; } // input locked during knockback
-    if (pressed.Space && p.ground) {
-      if (keys.ArrowDown && p.y < GROUND) p.dropT = 0.25; else { p.vy = -625; sfx('jump'); dust(p.x, p.y, 4); }
-      p.ground = false;
+    if (rope) {
+      p.rope = rope; p.ground = p.jumping = false; p.grace = p.vx = p.vy = 0; p.x = rope[0];
+      if (!keys.ArrowUp) p.y += 6;
+      return;
     }
-    p.vy += GRAV * dt;
-    const py = p.y;
-    p.x = clamp(p.x + p.vx * dt, 20, map.w - 20); p.y += p.vy * dt; p.ground = false;
-    if (p.vy >= 0) {
-      let land = p.y >= GROUND ? GROUND : null;
-      if (land === null && p.dropT <= 0) for (const [qx, qy, qw] of map.plats) if (p.x > qx - 6 && p.x < qx + qw + 6 && py <= qy && p.y >= qy) { land = qy; break; }
-      if (land !== null) { if (p.vy > 420) dust(p.x, land, 7); p.y = land; p.vy = 0; p.ground = true; }
-    }
-    if (keys.KeyX && p.atkT <= 0) attack();
-    for (const sk of c.skills) if (sk.key && keys['Key' + sk.key] && p.atkT <= 0) cast(sk);
+    movePlayer(p, ax, dt);
+    playerActions(p, c.skills);
   }
   if (pressed.Digit1) usePotion('hp');
   if (pressed.Digit2) usePotion('mp');
@@ -406,20 +464,22 @@ function loadMap(id, x, y = GROUND) {
   G.mons = []; G.drops = []; G.shots = []; G.haz = []; G.fx = []; G.parts = []; G.texts = []; G.respawns = [];
   for (const [type, n, x0, x1] of G.map.spawns) for (let i = 0; i < n; i++) spawnMon(type, x0, x1);
   const p = G.p; p.x = x; p.y = y; p.vx = p.vy = 0; p.rope = null;
+  p.ground = true; p.ropeLock = p.jumping = false; p.action = null;
+  p.jumpBuffer = p.grace = p.landing = p.stride = p.dropT = p.dash = 0;
   G.cam = clamp(p.x - W / 2, 0, G.map.w - W); G.irisT = G.t;
   questEvent('visit', id); save();
 }
 function update(dt) {
   const p = G.p;
   G.shake -= dt;
-  if (G.freeze > 0) { G.freeze -= dt; dt *= 0.12; } // hit-stop: a short slow motion, so key presses are not lost
+  if (G.freeze > 0) { const slow = Math.min(dt, G.freeze); G.freeze -= slow; dt -= slow * 0.88; } // hit-stop: a short slow motion, so key presses are not lost
   G.t += dt;
   updPlayer(dt);
   if (G.paused) return; // a menu opened this frame
   for (const m of G.mons) if (!m.dead) updMon(m, dt);
   for (const s of G.shots) {
     s.x += s.vx * dt; s.life -= dt;
-    if (s.k === 'bolt') burst(s.x, s.y, 1, { c: '200,165,255', v0: 5, v1: 40, g: 0, l0: 0.15, l1: 0.3, r0: 1.5, r1: 3 });
+    if (s.k === 'bolt' && Math.floor(s.life * 60) !== Math.floor((s.life + dt) * 60)) burst(s.x, s.y, 1, { c: '200,165,255', v0: 5, v1: 40, g: 0, l0: 0.15, l1: 0.3, r0: 1.5, r1: 3 });
     for (const m of G.mons) {
       const pad = s.k === 'comet' ? 26 : 4;
       if (m.dead || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
@@ -457,7 +517,8 @@ function update(dt) {
   G.mons = G.mons.filter(m => !m.dead); G.shots = G.shots.filter(s => s.life > 0); G.drops = G.drops.filter(d => d.t > 0);
   G.haz = G.haz.filter(h => h.life > 0); G.respawns = G.respawns.filter(r => r.t > 0);
   G.fx = G.fx.filter(o => o.t > 0); G.texts = G.texts.filter(o => o.t > 0); G.log = G.log.filter(o => o.t > 0); G.parts = G.parts.filter(q => q.life > 0);
-  G.cam += (clamp(G.p.x - W / 2, 0, G.map.w - W) - G.cam) * Math.min(1, dt * 8);
+  const lead = p.hurtT > 0.75 ? 0 : clamp(p.vx * 0.18, -44, 44);
+  G.cam += (clamp(p.x - W / 2 + lead, 0, G.map.w - W) - G.cam) * (1 - Math.exp(-9 * dt));
 }
 
 // ---------- shop ----------

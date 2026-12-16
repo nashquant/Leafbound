@@ -20,13 +20,13 @@ function pixelize(root) { // every word becomes a small canvas, so text wraps li
 }
 function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
   for (const cv of root.querySelectorAll('canvas[data-pic]')) {
-    const [kind, id, adv] = cv.dataset.pic.split(':'), g = cv.getContext('2d'); let w, h; // size in art pixels
+    const [kind, id, variant, tier, armor] = cv.dataset.pic.split(':'), g = cv.getContext('2d'); let w, h; // size in art pixels
     if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
-      const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, 0, !!adv) : heroOf(G.p, 'idle', 0);
-      w = 46; h = 50; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (22 - s.ax) * s.k, (48 - s.ay) * s.k);
+      const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, !!variant, +armor || 0) : heroOf(G.p, 'idle', 0);
+      w = 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (30 - s.ax) * s.k, (62 - s.ay) * s.k);
     } else {
-      const s = kind === 'gear' ? gearArt(id) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
-      cv.width = cv.height = w = h = kind === 'coin' ? 12 : 22; g.drawImage(s.cv, (w - s.w) >> 1, (h - s.h) >> 1);
+      const s = kind === 'gear' ? gearArt(id, +variant || 0) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
+      w = h = kind === 'coin' ? 12 : 22; cv.width = cv.height = w * s.k; g.drawImage(s.cv, ((w - s.w) >> 1) * s.k, ((h - s.h) >> 1) * s.k);
     }
     cv.style.width = `calc(var(--u) * ${w})`; cv.style.height = `calc(var(--u) * ${h})`;
   }
@@ -36,28 +36,39 @@ const live = () => [...document.querySelectorAll('#ui button:not(:disabled)')];
 function show(html, kind, close = 'Close') { // close: label of the button under the scrolling part, or '' for none
   const u = document.getElementById('ui'), body = () => u.querySelector('.body'), same = G.ui === kind && body(), top = same ? body().scrollTop : 0;
   const was = same ? [...u.querySelectorAll('button')].indexOf(document.activeElement) : -1; // keep the place after an action redraws the menu
-  G.paused = true; G.ui = kind; u.hidden = false;
+  clearInput(); G.paused = true; G.ui = kind; u.hidden = false;
+  u.dataset.screen = kind;
   u.innerHTML = `<div class="panel"><div class="body">${html}</div>${close ? `<div class="foot"><button class="big" onclick="closeUI()">${close} (Esc)</button></div>` : ''}</div>`;
   pixelize(u); paint(u); body().scrollTop = top;
   const all = [...u.querySelectorAll('button')], next = was < 0 ? null : all.slice(was).find(b => !b.disabled);
-  (next || u.querySelector('.go:not(:disabled)') || u.querySelector('.card') || all.at(-1)).focus({ preventScroll: true });
+  (next || u.querySelector('.cards:not(.roster) button') || u.querySelector('.go:not(:disabled)') || u.querySelector('.card') || all.at(-1)).focus({ preventScroll: true });
 }
 function closeUI() {
   if (!G.ui || G.ui === 'title') return;
+  if (G.ui === 'create') return title();
   document.getElementById('ui').hidden = true; G.ui = null; G.paused = false; save();
 }
 
 const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')}</i></button>`).join('')}</div>`;
-function title() { // one card per hero slot
-  show(`<h1>Leafbound</h1><p class="sub">A small side-scrolling RPG</p>
-    <div class="cards">${Array.from({ length: HEROES }, (_, i) => { const s = loadSave(i); return s
-      ? `<div class="card slot"><canvas data-pic="hero:${s.cls}:${s.adv ? 'a' : ''}"></canvas><b>Lv ${s.lvl} ${className(s)}</b>${btn('Play', `startGame(${i})`, true, 'go')}<div class="btns">${btn(DIFF[s.diff].name, `cycleDiff(${i})`)}${btn('Delete', `dropHero(${i})`)}</div></div>`
-      : `<button class="card" onclick="create(${i})"><b>New hero</b><span>Empty slot ${i + 1}</span></button>`; }).join('')}</div>
-    <p class="sub">Arrow keys choose, Enter confirms · the yellow button changes the difficulty</p>`, 'title', '');
+function title() {
+  const saves = Array.from({ length: HEROES }, (_, i) => loadSave(i));
+  const slots = saves.map((s, i) => {
+    const cls = s?.cls || Object.keys(CLASSES)[i];
+    const portrait = `<span class="stage"><canvas data-pic="hero:${cls}:${s?.adv ? 'a' : ''}:${s?.eq.weapon?.t || 0}:${s?.eq.armor?.t || 0}"></canvas></span>`;
+    if (!s) return `<button class="card slot empty" onclick="create(${i})">
+      <small>Slot ${i + 1}</small>${portrait}<b>New hero</b><span class="play">Create</span></button>`;
+    return `<div class="card slot"><small>Slot ${i + 1}</small>${portrait}<b>Lv ${s.lvl} ${className(s)}</b>
+      ${btn('Play', `startGame(${i})`, true, 'go play')}
+      <div class="btns">${btn(DIFF[s.diff].name, `cycleDiff(${i})`)}${btn('Delete', `dropHero(${i})`, true, 'delete')}</div></div>`;
+  });
+  show(`<h1>Leafbound</h1><div class="cards roster">${slots.join('')}</div>
+    <p class="guide">Arrows choose · Enter confirms${saves.some(Boolean) ? ' · Gold buttons change difficulty' : ''}</p>`, 'title', '');
 }
 function create(i, diff = 1) {
+  const first = G.ui !== 'create';
   show(`<h2>New hero</h2><div class="btns mid">${DIFF.map((d, k) => btn(d.name, `create(${i},${k})`, true, k === diff ? 'go' : '')).join('')}</div><p class="sub">${DIFF[diff].note}</p>
-    ${classCards(id => `startGame(${i},'${id}',${diff})`)}<p>${btn('Back', 'title()')}</p>`, 'title', '');
+    ${classCards(id => `startGame(${i},'${id}',${diff})`)}<p>${btn('Back', 'title()')}</p>`, 'create', '');
+  if (first) document.querySelectorAll('#ui .card')[i]?.focus({ preventScroll: true });
 }
 function cycleDiff(i) { G.slot = i; G.p = loadSave(i); if (G.p) { G.p.diff = (G.p.diff + 1) % DIFF.length; save(); } G.p = null; title(); }
 function dropHero(i) { if (!confirm('Delete this hero? This cannot be undone.')) return; try { localStorage.removeItem(slotKey(i)); } catch { /* storage is unavailable: nothing to delete */ } title(); }
@@ -73,7 +84,7 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
 // ---------- gear rows shared by bag and shop ----------
 function gearRow(it, cls, button = '') {
   const p = G.p, cur = p.eq[it.s], diff = cur && cur !== it ? gearStat(it) - gearStat(cur) : 0, low = p.lvl < TIER_LVL[it.t];
-  return `<div class="row">${pic('gear:' + it.s, RARITY[it.r].color)}<span><span style="color:${RARITY[it.r].color}">${gearName(it, cls)}</span>
+  return `<div class="row">${pic(it.s === 'weapon' && ICONART[cls] ? 'icon:' + cls : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color)}<span><span style="color:${RARITY[it.r].color}">${gearName(it, cls)}</span>
     <small>+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · needs Lv ${TIER_LVL[it.t]}` : ''}</small></span>${button}</div>`;
 }
 const btn = (label, act, ok = true, cls = '') => `<button class="${cls}" ${ok ? '' : 'disabled'} onclick="${act}">${label}</button>`;
@@ -136,24 +147,30 @@ function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } /
 
 // ---------- boot ----------
 function boot() {
+  const painter = startPainter();
   const cv = document.getElementById('game');
   cv.width = LW * HR; cv.height = LH * HR; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.scale(HR, HR);
-  const fit = () => { // show the art at a whole number of screen pixels per art pixel, so it stays crisp
-    const dpr = window.devicePixelRatio || 1, k = Math.max(1, Math.floor(Math.min(innerWidth, (innerHeight - 34) * 16 / 9) * dpr / LW));
+  const fit = () => {
+    const dpr = window.devicePixelRatio || 1, available = innerHeight - document.getElementById('help').getBoundingClientRect().height;
+    const k = Math.max(1, Math.floor(Math.min(innerWidth, available * LW / LH) * dpr)) / LW;
     const wrap = document.getElementById('wrap');
-    wrap.style.width = LW * k / dpr + 'px'; cv.style.imageRendering = k % HR ? 'auto' : 'pixelated'; // an odd size cannot show the fine pixels whole, so let the browser average wrap.style.setProperty('--u', k / dpr + 'px'); // --u: one art pixel, the unit of every menu size
+    wrap.style.width = LW * k / dpr + 'px';
+    wrap.style.setProperty('--u', k / dpr + 'px');
+    cv.style.imageRendering = k % HR ? 'auto' : 'pixelated';
   };
   fit(); addEventListener('resize', fit);
   const toggle = (kind, open) => { if (G.ui === kind) closeUI(); else if (!G.ui && G.p) open(); };
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey) return;
     audioOn();
-    if (!keys[e.code]) pressed[e.code] = true;
-    keys[e.code] = true;
+    if (e.repeat && /^(KeyI|KeyK|KeyM|Escape)$/.test(e.code)) return;
     if (G.ui) { // menus: arrow keys move between buttons; Enter or Space presses the focused one
       const b = live(), d = /Down|Right/.test(e.code) ? 1 : /Up|Left/.test(e.code) ? -1 : 0;
       if (d) { e.preventDefault(); if (b.length && !e.repeat) b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); }
-    } else if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+    } else {
+      if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+      if (!e.repeat) { pressed[e.code] = true; keys[e.code] = true; }
+    }
     if (e.code === 'Escape') closeUI();
     if (e.code === 'KeyI') toggle('bag', bag);
     if (e.code === 'KeyK') toggle('skills', skills);
@@ -161,15 +178,25 @@ function boot() {
   });
   addEventListener('pointerdown', audioOn);
   addEventListener('keyup', e => { keys[e.code] = false; });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  addEventListener('blur', clearInput);
   setInterval(() => { if (!G.paused) save(); }, 10000);
-  let last = performance.now();
+  let last = performance.now(), lastDraw = -Infinity, prevMap, prevGear, prevArmor, prevAdv;
   requestAnimationFrame(function frame(now) {
-    const dt = Math.min(0.033, (now - last) / 1000); last = now;
-    if (!G.paused) update(dt); else G.t += dt;
-    draw(); music();
-    for (const k in pressed) delete pressed[k];
+    const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     requestAnimationFrame(frame);
+    if (painter?.starting()) return;
+    if (!G.paused) advanceFrame(dt);
+    else if (!G.p) G.t += dt;
+    if (G.map !== prevMap || G.p?.eq.weapon !== prevGear || G.p?.eq.armor !== prevArmor || G.p?.adv !== prevAdv) {
+      if (G.p) selectOutfit(G.p);
+      painter?.prepare(G.map, G.p);
+      prevMap = G.map; prevGear = G.p?.eq.weapon; prevArmor = G.p?.eq.armor; prevAdv = G.p?.adv;
+    }
+    // In menus the world stands still. The animated title only needs 24 frames per second.
+    if (!G.paused || lastDraw === -Infinity || (!G.p && now - lastDraw >= 1000 / 24)) {
+      draw(); lastDraw = now;
+    }
+    music();
   });
   title();
 }

@@ -1,6 +1,10 @@
 'use strict';
 // Leafbound scenery and objects, painted once with the pixel kit and cached: sky, parallax strips, ground, platforms, props, town, portals, loot, effects.
 
+function makeScene(kit, actors, { THEMES, ITEMS, GROUND }) {
+const { LW, LH, wpx, INK, hash, hash2, ease, dith, rgbHex, mix, lt, dk, u32, sc, at, scan, E, R, P, BL, ARC,
+  U, SUB, AND, DZ, fill, D, L, C, spk, PT, hfield, rows, sprite, spr, tw, btxt } = kit;
+const { EYE, WOOD, GOLD, off } = actors;
 const GY = wpx(GROUND), TAU = 6.2832;
 const TH = id => THEMES[id];
 
@@ -9,12 +13,32 @@ function skyArt(id) {
   return spr('sky' + id, () => sprite(LW, LH, 0, 0, () => {
     const th = TH(id), ramp = [], sx = 480, sy = 70;
     for (let i = 0; i < 14; i++) { const t = i / 13; ramp.push(t < 0.55 ? mix(th.sky[0], th.sky[1], t / 0.55) : mix(th.sky[1], th.sky[2], (t - 0.55) / 0.45)); }
-    each((x, y) => { const p = Math.min(1, y / GY) * 13, i = Math.floor(p); return ramp[Math.min(13, i + (p - i > bayer(x, y) ? 1 : 0))]; }); // dithered bands
+    rows(y => { const p = Math.min(1, y / GY) * 13, i = Math.floor(p); return mix(ramp[i], ramp[Math.min(13, i + 1)], Math.round((p - i) * 8) / 8); });
     if (th.sun) {
       const c = rgbHex(th.sun);
-      const base = mix(th.sky[0], th.sky[1], 0.44); // sky tone at the sun's height
-      fill(E(sx, sy, 56), mix(base, c, 0.14), off); fill(E(sx, sy, 43), mix(base, c, 0.32), off); fill(E(sx, sy, 32), mix(base, c, 0.6), off);
-      fill(E(sx, sy, 23), c, off); fill(E(sx - 4, sy - 4, 15), mix(c, '#ffffff', 0.6), off);
+      // A soft disk of warm light. Blend against the sky at each height to avoid concentric bands.
+      const base = Array.from({ length: 92 }, (_, i) => {
+        const v = i * 2 / (GY * 0.55);
+        return v < 1 ? mix(th.sky[0], th.sky[1], v) : mix(th.sky[1], th.sky[2], (v - 1) * 0.55 / 0.45);
+      });
+      const glow = base.map(col => Array.from({ length: 64 }, (_, i) => u32(mix(col, c, (1 - i / 64) ** 3))));
+      hfield(x => Math.abs(x - sx) < 110 ? 0 : LH, (x, y) => {
+        const r2 = (x - sx) ** 2 + (y - sy) ** 2;
+        return r2 >= 12100 ? 0 : glow[y >> 1][Math.floor(Math.max(0, Math.sqrt(r2) - 20) * 0.7)];
+      });
+      fill(E(sx, sy, 21), '#fffef1', off);
+    }
+    if (th.far === 'hills') {
+      // High wisps and a low cloud bank behind the mountain silhouettes.
+      for (let i = 0; i < 12; i++) {
+        const x = hash(i + 72) * LW, y = 23 + hash(i) * 88;
+        fill(DZ(E(x, y, 8 + hash(i + 9) * 28, 0.6 + hash(i) * 1.3), 0.22), '#ffffff', off);
+      }
+      for (let i = 0; i < 28; i++) {
+        const x = i * 24, y = 155 + Math.sin(i * 0.52) * 10, r = 14 + hash(i) * 22;
+        fill(E(x, y, r * 1.6, r), '#dcf4fa', off);
+        fill(E(x + 8, y - r * 0.46, r * 0.65, r * 0.52), '#ecfbff', off);
+      }
     }
     if (th.moon) {
       for (let i = 0; i < 80; i++) { const x = Math.floor(hash(i) * LW), y = Math.floor(hash(i + 50) * 190); D(x, y, i % 4 ? '#aab6dd' : '#ffffff'); if (i % 11 === 0) { D(x - 1, y, '#dfe6ff', 3, 1); D(x, y - 1, '#dfe6ff', 1, 3); } }
@@ -24,11 +48,114 @@ function skyArt(id) {
   }));
 }
 function cloudArt(id, v) {
-  return spr(`cl${id}${v}`, () => sprite(100, 46, 50, 40, () => {
+  return spr(`cl${id}${v}`, () => sprite(126, 50, 63, 40, () => {
     const th = TH(id), c = th.cloud;
     const set = [[[0, -10, 13], [-16, -7, 10], [17, -8, 11], [-6, -18, 10], [9, -19, 9], [30, -5, 7], [-29, -5, 7]], [[0, -9, 11], [-13, -6, 8], [14, -6, 9], [2, -17, 8], [25, -4, 6]], [[0, -8, 9], [-11, -5, 7], [11, -5, 7], [-2, -14, 7]]][v];
     const x0 = Math.min(...set.map(q => q[0] - q[2])), x1 = Math.max(...set.map(q => q[0] + q[2]));
-    fill(U(...set.map(([x, y, r]) => E(x, y, r)), R(x0 + 3, -8, x1 - x0 - 6, 8, 4)), c, { sh: 4, shc: th.sky[1], shf: 0.42, ol: mix(c, th.sky[0], 0.5), in: () => { for (const [x, y, r] of set) fill(E(x - 2, y - 3, r * 0.5), mix(c, '#ffffff', 0.7), off); } });
+    const sky = th.moon ? th.sky[1] : mix(th.sky[0], '#a197db', 0.32);
+    fill(E(-4, -1, x1 + 12, 2.5), mix(c, sky, 0.14), off);
+    fill(U(...set.map(([x, y, r]) => E(x, y, r)), R(x0 + 3, -8, x1 - x0 - 6, 8, 4)), c, { sh: 5, shc: sky, shf: 0.2, ol: false, in: () => {
+      for (const [x, y, r] of set) fill(E(x + 2, y - 2, r * 0.78), mix(c, '#ffffff', th.moon ? 0.04 : 0.7), off);
+    } });
+    for (const [x, y, w] of [[x0 - 6, -6, 5], [x1, 2, 6], [x0 + 7, 4, 10]]) fill(E(x, y, w, 0.9), c, off);
+
+  }));
+}
+
+// Distant landmarks scroll with the back hill, behind the playable platforms.
+function landmarkArt(id) {
+  return spr('landmark' + id, () => sprite(248, 265, 124, 180, () => {
+    const roof = '#6689b8', shadow = '#94afca', sun = '#ffedcc', wall = '#e7d9c1', window = '#637fa4';
+    if (id === 'town') {
+      for (const side of [-1, 1]) at(0, 0, 0, () => {
+        sc(side, 1);
+        for (let j = 0; j < 3; j++) {
+          const x = 38 + j * 26;
+          fill(SUB(R(x, -29, 26, 66), U(E(x + 13, -9, 10, 13), R(x + 3, -9, 20, 49))), shadow, off);
+          fill(R(x, -29, 26, 2), '#ecdfc8', off);
+          for (let i = 0; i < 4; i++) fill(R(x + i * 6, -31, 3, 2), wall, off);
+        }
+      });
+      for (let j = 0; j < 10; j++) {
+        const x = j * 11 - 50, y = -40 + hash(j) * 11;
+        fill(P([x - 11, y, x + 11, y, x + 5, 40, x - 6, 40]), j & 1 ? '#75a8b0' : '#80b8b2', off);
+        fill(E(x, y, 14, 8), '#7ec3a5', off);
+      }
+      for (const x of [-29, -23, 18]) fill(R(x, -40, x === -29 ? 5 : 2, 78), '#b9e5f0', off);
+      const tower = (x, y, r, h, flag) => {
+        fill(R(x - r, y, r * 2, -y - 36), wall, off);
+        fill(R(x - r, y, r * 0.67, -y - 36), shadow, off);
+        fill(R(x + r * 0.5, y, r * 0.5, -y - 36), sun, off);
+        for (let k = y + 6; k < -47; k += 12) {
+          for (const dir of [-1, 1]) fill(R(x + dir * r * 0.4 - 0.9, k, 1.8, 5, 0.9), window, off);
+          fill(R(x - r - 1, k + 7, r * 2 + 2, 1.5), shadow, off);
+        }
+        fill(R(x - r - 1, y + 1, r * 2 + 2, 3), '#f9dfb5', off);
+        fill(P([x - r - 4, y + 1, x - r * 0.7, y - 6, x, y - h, x + r * 0.8, y - 6, x + r + 4, y + 1]), roof, off);
+        fill(P([x, y - h, x + r * 0.8, y - 6, x + r + 4, y + 1, x + 1, y]), '#86b7d0', off);
+        if (flag) {
+          L(x, y - h + 1, x, y - h - 12, window, 0.85);
+          fill(P([x, y - h - 11, x + 7, y - h - 9, x + 15, y - h - 10, x + 7, y - h - 5, x, y - h - 6]), '#e37e71', off);
+          fill(E(x, y - h - 12, 1.3), '#f5bd73', off);
+        }
+      };
+      tower(-12, -92, 8, 26); tower(19, -89, 7, 22); tower(3, -112, 11, 33, true);
+      tower(-31, -73, 8, 25, true); tower(33, -68, 8, 21); tower(-7, -75, 13, 20);
+      fill(R(-39, -52, 79, 12), wall, off);
+      for (let i = -39; i < 39; i += 6) fill(R(i, -55, 3, 4), sun, off);
+      for (let j = 0; j < 15; j++) fill(E(-49 + j * 7, -37 + hash(j) * 3, 8, 5 + hash(10 + j) * 7), j & 1 ? '#78ba9a' : '#9dcb8b', off);
+    } else {
+      fill(E(0, 60, 84, 65), '#8ac6a3', off);
+      fill(P([-20, 0, -11, -62, 11, -62, 20, 0]), '#fff0ce', off);
+      fill(P([-20, 0, -11, -62, 0, -62, -8, 0]), '#c5b8af', off);
+      fill(R(-19, -27, 38, 3), '#ad8980', off);
+      fill(R(-5, -16, 10, 17, 5), '#957c83', off);
+      fill(R(2, -44, 5, 8, 2.5), window, off);
+      fill(P([-18, -58, -10, -72, 0, -79, 10, -72, 18, -58]), '#c87364', off);
+      fill(P([0, -79, 10, -72, 18, -58, 8, -58]), '#ffa272', off);
+      for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+        const x = side * (13 + 8 * i), y = -2 + 0.13 * Math.abs(x);
+        fill(E(x, y, 10, 5 + hash(i + side) * 6), i & 1 ? '#80bc8c' : '#9ccf7e', off);
+      }
+    }
+  }));
+}
+function sailArt() {
+  return spr('sail', () => sprite(90, 90, 45, 45, () => {
+    for (let i = 0; i < 4; i++) at(0, 0, i * Math.PI / 2, () => {
+      fill(P([0, -10, 0, -41, 9, -39, 5, -12]), '#fffae0', off);
+      L(0, 0, 0, -42, '#966e6a', 1.7);
+      L(0, -37, 8, -35.5, '#e49a70', 2);
+      for (let j = 1; j < 4; j++) L(0, -10 - j * 6, 5 + j, -9 - j * 6, '#d2ac8c', 0.7);
+    });
+    fill(E(0, 0, 4), '#b35f4f', { ol: '#ffedbc' });
+  }));
+}
+
+// A distant waterfall sits behind both rows of pillars. Only the glints and mist move.
+function fallsArt(id) {
+  return spr('falls' + id, () => sprite(192, 291, 96, 0, () => {
+    const th = TH(id), base = th.sky[1], light = id === 'depths' ? '#53eedc' : '#70bfff';
+    const water = mix(base, light, 0.37), edge = mix(base, light, 0.52);
+    for (const [x, y, w] of [[-42, 0, 6], [-32, 0, 16], [-12, 0, 3], [13, 0, 7], [26, 0, 15]]) {
+      fill(R(x, y, w, 200), water, off);
+      fill(R(x, y, 1, 200), edge, off);
+      fill(R(x + w - 2, y, 1, 200), mix(water, base, 0.22), off);
+    }
+    fill(P([-96, 0, -13, 0, -32, 33, -45, 42, -42, 72, -57, 80, -61, 119, -83, 132, -96, 184]), base, off);
+    fill(P([96, 0, -2, 0, 9, 38, 33, 50, 31, 72, 52, 95, 74, 145, 96, 206]), base, off);
+    for (let i = 0; i < 16; i++) {
+      const x = -53 + i * 7, r = 3 + hash(i) * 9;
+      fill(E(x, 197, r * 1.6, r), edge, off);
+    }
+    fill(P([-94, 210, 94, 210, 71, 246, 92, 291, -92, 291, -73, 254]), th.midCol, off);
+    fill(E(0, 211, 95, 14), water, off);
+    for (let i = 0; i < 26; i++) fill(E(hash(i) * 110 - 55, 200 + hash(i + 42) * 18, 3 + hash(i + 11) * 12, 0.65), edge, off);
+    for (const s of [-1, 1]) for (let j = 0; j < 6; j++) {
+      const x = s * (29 + j * 11), y = 214 + 6 * hash(j), h = 21 + 48 * hash(22 + j * s);
+      fill(P([x - 9, y, x - 8, y - h + 17, x + s * 6, y - h, x + 9, y - h + 20, x + 11, y]), dk(water, 0.46), off);
+      fill(P([x - 8, y - h + 17, x + s * 6, y - h, x, y - 12]), mix(water, base, 0.32), off);
+    }
   }));
 }
 
@@ -38,25 +165,28 @@ function stripArt(id, layer) {
     const th = TH(id), col = layer ? th.midCol : th.farCol, far = th.far, bot = GY + 14;
     if (far === 'hills' && layer === 2) { // distant mountains, close to the colour of the sky
       const c = mix(th.sky[1], '#6f7fc4', 0.42), PI = Math.PI, h = x => 206 - 58 * Math.abs(Math.sin(PI * 2 * x / LW + 0.5)) - 24 * Math.abs(Math.sin(PI * 5 * x / LW + 1)) - 7 * Math.abs(Math.sin(PI * 13 * x / LW));
-      each((x, y) => { // the sun is on the right: faces that fall to the right are lit, and only the high peaks carry snow
-        const t = h(x); if (y < t) return null;
-        const d = y - t, xs = x - d * 0.45, lit = h(xs + 3) > h(xs - 3), k = lit ? lt(c, 0.2) : c;
-        if (d / 64 > bayer(x, y)) return mix(k, th.sky[2], 0.55);
-        return t < 142 && d < (142 - t) * 0.55 + hash(x >> 1) * 3 ? (lit ? '#f6faff' : '#cddcf6') : k;
+      const tone2 = [c, lt(c, 0.2)].map(k => [u32(k), u32(mix(k, th.sky[2], 0.55))]), snow = [u32('#cddcf6'), u32('#f6faff')];
+      hfield(h, (x, y, t) => { // the sun is on the right: faces that fall to the right are lit, and only the high peaks carry snow
+        const d = y - t; if (d >= 64) return tone2[0][1]; // the foot fades into the sky
+        const xs = x - d * 0.45, lit = h(xs + 3) > h(xs - 3) ? 1 : 0;
+        if (d / 64 > dith(x, y)) return tone2[lit][1];
+        return t < 142 && d < (142 - t) * 0.55 + Math.sin(x * 1.9) + Math.sin(x * 0.7) ? snow[lit] : tone2[lit][0];
       });
     } else if (far === 'hills') {
-      const base = layer ? 238 : 208, h = x => Math.round(base - Math.sin(x / LW * TAU * (layer ? 3 : 2) + layer * 2) * (layer ? 20 : 28) - Math.sin(x / LW * TAU * (layer ? 7 : 5) + 1) * (layer ? 7 : 9));
-      each((x, y) => { const t = h(x); return y < t ? null : y < t + 2 ? lt(col, 0.3) : (y - t) / 80 > bayer(x, y) ? dk(col, 0.1) : col; });
+      const base = layer ? 238 : 208, h = x => base - Math.sin(x / LW * TAU * (layer ? 3 : 2) + layer * 2) * (layer ? 20 : 28) - Math.sin(x / LW * TAU * (layer ? 7 : 5) + 1) * (layer ? 7 : 9);
+      const rim = u32(lt(col, 0.3)), low = u32(dk(col, 0.1)), mid = u32(col);
+      hfield(h, (x, y, t) => y < t + 2 ? rim : (y - t) / 80 > dith(x, y) ? low : mid);
       const n = layer ? 9 : 16;
       for (let k = 0; k < n; k++) {
         const x = Math.round((k + 0.15 + hash(k + layer * 9) * 0.7) * LW / n), y = h(x);
         if (x < 16 || x > LW - 16) continue;
-        fill(AND(E(x + 20, y + 22 + hash(k) * 10, 30, 5), R(0, h(x + 20) + 8, LW, 60)), lt(col, 0.14), off); // a sunlit field
+        const cy = y + 22 + hash(k) * 10, top = h(x + 20) + 8;
+        fill(scan(x - 10, cy - 5, x + 50, cy + 5, (u, v) => v >= top && ((u - x - 20) / 30) ** 2 + ((v - cy) / 5) ** 2 <= 1), lt(col, 0.14), off);
         if (layer) { fill(R(x - 1, y - 8, 2, 10), dk(col, 0.45), off); foliage([[x, y - 16, 8], [x - 7, y - 10, 6], [x + 7, y - 10, 6], [x, y - 9, 6]], dk(col, 0.14), k, { ol: false }); }
         else foliage([[x, y - 4, 5], [x + 6, y - 2, 4], [x - 6, y - 2, 4]], dk(col, 0.1), k, { ol: false });
       }
     } else if (far === 'forest') {
-      each((x, y) => y > GY - 26 - layer * 10 - Math.sin(x / LW * TAU * 4 + layer) * 6 ? dk(col, 0.1) : null);
+      const low = u32(dk(col, 0.1)); hfield(x => GY - 26 - layer * 10 - Math.sin(x / LW * TAU * 4 + layer) * 6, () => low);
       const n = layer ? 6 : 9;
       for (let k = 0; k < n; k++) {
         const x = Math.round((k + 0.2 + hash(k * 3 + layer) * 0.5) * LW / n), w = (layer ? 14 : 8) + Math.round(hash(k + 5) * (layer ? 9 : 5));
@@ -66,7 +196,7 @@ function stripArt(id, layer) {
       for (let k = -1; k <= 20; k++) { const q = (k + 20) % 20; top.push(E(k * 32 + 16 + (hash(q + layer * 7) - 0.5) * 12, (layer ? 12 : 30) + hash(q * 2 + layer) * 14, 20 + hash(q * 5) * 8)); }
       fill(U(...top, R(0, 0, LW, layer ? 14 : 30)), layer ? dk(col, 0.12) : col, { ol: false, sh: 4 });
     } else if (far === 'peaks') {
-      each((x, y) => y > bot - 28 - Math.sin(x / LW * TAU * 3 + layer) * 9 - Math.sin(x / LW * TAU * 8 + 2) * 4 ? dk(col, 0.08) : null);
+      const low = u32(dk(col, 0.08)); hfield(x => bot - 28 - Math.sin(x / LW * TAU * 3 + layer) * 9 - Math.sin(x / LW * TAU * 8 + 2) * 4, () => low);
       const n = layer ? 4 : 3;
       for (let k = 0; k < n; k++) for (const ox of [-LW, 0, LW]) {
         const x = Math.round((k + 0.5) * LW / n + (hash(k + layer * 4) - 0.5) * 40) + ox, h = (layer ? 112 : 168) * (0.7 + hash(k * 7 + layer) * 0.45), w = h * 0.8;
@@ -100,18 +230,41 @@ function canopyArt(id, layer) { // leaf ceiling of the wood
 }
 
 // ---------- props ----------
-// foliage: leaf masses painted as lit balls over a dark base, with a scalloped leafy edge. list: [x, y, r, id?] clumps, back to front.
+// A canopy has a cool underside, overlapping leaf clusters, and leaf pairs catching the light.
 function foliage(list, c, seed = 0, o = {}) {
-  const bumps = [], dark = dk(c, 0.34), light = lt(c, 0.2), hi = lt(c, 0.44);
-  list.forEach(([x, y, r, id], i) => { for (let k = 0; k < 7; k++) { const a = k * 0.9 + hash(seed * 7 + (id ?? i) * 13 + k) * 0.6; bumps.push([x + Math.cos(a) * r * 0.88, y + Math.sin(a) * r * 0.88, r * 0.3, Math.cos(a) + Math.sin(a) < 0.5]); } });
-  fill(U(...list.map(([x, y, r]) => E(x, y, r)), ...bumps.map(([x, y, r]) => E(x, y, r)), ...(o.extra || [])), dark, { sh: 0, ol: o.ol, in: () => {
-    for (const [x, y, r, lit] of bumps) if (lit) fill(E(x, y, r), c, off);
+  const pink = c === '#e98794', shade = mix(c, pink ? '#90496d' : '#14495e', 0.51);
+  const mid = mix(c, shade, 0.46), sun = mix(c, pink ? '#ffcda4' : '#d7ec65', 0.46), tip = lt(sun, 0.5);
+  if (o.ol === false && list[0][2] <= 8) { // treetops on distant hills
+    for (const [x, y, r] of list) fill(E(x, y, r), c, { ol: false, sh: 1.4, hi: 1.4, hif: 0.2, shf: 0.1 });
+    return;
+  }
+  const crown = [], leaves = [];
+  list.forEach(([x, y, r, id], i) => {
+    const q = seed * 67 + (id ?? i) * 19;
+    crown.push(E(x, y, r, r * 0.94));
+    for (let j = 0; j < 10; j++) {
+      const a = j * TAU / 10, u = Math.cos(a), v = Math.sin(a);
+      const lx = x + u * r * 0.87, ly = y + v * r * 0.79, size = r * (0.23 + hash(q + j) * 0.22);
+      crown.push(E(lx, ly, size, size * 0.94));
+      if (v < 0.4) leaves.push([lx, ly, size, v - u * 0.28 < -0.55]);
+    }
+  });
+  fill(U(...crown, ...(o.extra || [])), shade, { sh: 0, ol: o.ol ?? mix(shade, INK, 0.22), in: () => {
+    for (const [x, y, r, lit] of leaves) fill(E(x, y, r, r * 0.94), lit ? sun : mid, off);
     list.forEach(([x, y, r, id], i) => {
-      fill(E(x - r * 0.08, y - r * 0.12, r * 0.92), c, off); // the dark base stays visible as a crescent under each ball
-      fill(DZ(E(x - r * 0.2, y - r * 0.24, r * 0.7), 0.5), light, off); fill(E(x - r * 0.27, y - r * 0.32, r * 0.5), light, off);
-      fill(DZ(E(x - r * 0.33, y - r * 0.4, r * 0.34), 0.5), hi, off); fill(E(x - r * 0.37, y - r * 0.45, r * 0.2), hi, off);
-      const q = seed * 5 + (id ?? i) * 3;
-      for (let k = 0; k < r * 0.9; k++) { const a = hash(q + k) * TAU, d = Math.sqrt(hash(q + k + 50)) * r * 0.9, lx = x + Math.cos(a) * d, ly = y + Math.sin(a) * d; D(lx, ly, Math.cos(a) + Math.sin(a) < 0 ? hi : dark, 2, 1); }
+      const q = seed * 37 + (id ?? i) * 13;
+      fill(E(x, y - r * 0.1, r, r * 0.87), mid, off);
+      for (let j = 0; j < 5; j++) {
+        const lx = x + (j - 2) * r * 0.35, ly = y - r * (0.14 + hash(q + j) * 0.24);
+        fill(E(lx, ly, r * 0.47, r * 0.55), c, off);
+        fill(E(lx + 0.1 * r, ly - r * 0.38, r * 0.34, r * (0.16 + 0.16 * hash(q + j + 4))), sun, off);
+      }
+      if (r < 9) return;
+      for (let j = 0; j < r * 0.72; j++) {
+        const lx = x + (hash(q + j * 5) - 0.5) * r * 1.74, v = hash(q + j * 7 + 11) * 1.47 - 0.85, ly = y + v * r;
+        const col = v < -0.36 ? tip : v < 0.08 ? sun : mid;
+        fill(P([lx - 3, ly - 1, lx - 1, ly - 1, lx, ly + 0.5, lx + 1.2, ly - 1.4, lx + 2.7, ly - 1.6, lx + 1.5, ly + 0.4, lx, ly + 1, lx - 2, ly + 0.6]), col, off);
+      }
     });
   } });
 }
@@ -208,6 +361,13 @@ function decoArt(id, v, f) { // small things on the ground line: v 0..3, f sways
     else { for (const [x, r] of v === 0 ? [[-5, 3], [1, 4], [6, 2.5]] : v === 2 ? [[0, 5], [-7, 2.5]] : [[-3, 2.5], [4, 3]]) fill(AND(E(x, 0, r, r * 0.9), R(-13, -12, 26, 12)), th.stone, { sh: 1, in: () => D(x - 1, -r * 0.6, lt(th.stone, 0.4)) }); }
   }));
 }
+function critterArt(k, f, c = '#ffffff') { // small life drawn every frame: k is fly (butterfly), bird or petal
+  return spr(`cr${k}${f}${c}`, () => sprite(12, 10, 6, 5, () => {
+    if (k === 'fly') { const w = f ? 2.6 : 1.2; for (const s of [-1, 1]) { fill(E(s * (w * 0.5 + 0.4), -0.8, w * 0.5, 1.7), c, { ol: mix(c, INK, 0.5), sh: 0 }); fill(E(s * (w * 0.4 + 0.4), 1.2, w * 0.4, 1), dk(c, 0.12), off); } fill(R(-0.4, -1.6, 0.8, 3.4, 0.4), INK, off); }
+    else if (k === 'bird') { const u = f ? -1.6 : 1.2; C(-4, u, -2, -1.2, 0, 0, '#2c365e', 0.6); C(0, 0, 2, -1.2, 4, u, '#2c365e', 0.6); }
+    else at(0, 0, f * 0.8, () => fill(E(0, 0, 1.6, 0.9), c, { ol: false, sh: 0.4, shc: '#ff9fbd', shf: 0.6 }));
+  }));
+}
 function poofArt(f) { // a defeated monster bursts into this, 5 frames
   return spr('pfx' + f, () => sprite(60, 60, 30, 30, () => {
     const r = 5 + f * 4.5, pr = Math.max(1.5, 7.5 - f * 1.5), lvl = f < 3 ? 1 : f < 4 ? 0.6 : 0.3;
@@ -221,34 +381,24 @@ function poofArt(f) { // a defeated monster bursts into this, 5 frames
 function groundArt(id) {
   return spr('gr' + id, () => sprite(LW, LH - GY + 8, 0, 8, () => {
     const th = TH(id), g = th.grass, dirt = th.dirt;
+    const soil = y => mix(dirt, dk(dirt, 0.26), Math.round(Math.min(1, Math.max(0, (y - 12) / 56)) * 10) / 10); // the soil darkens with depth
     if (th.tile === 'earth') {
-      const fr = x => 3 + Math.floor(hash((x >> 1) + 7) * 4), blade = x => hash(x * 3 + 1) < 0.24 ? 1 + Math.floor(hash(x + 40) * 3) : 0;
-      each((x, py) => {
-        const y = py - 8, f = fr(x);
-        if (y < 0) return -y <= blade(x) ? (hash(x) > 0.5 ? lt(g, 0.3) : g) : null;
-        if (y < 2) return lt(g, 0.34);
-        if (y < 2 + f) return y > 3 ? dk(g, 0.12) : g;
-        if (y === 2 + f) return mix(g, INK, 0.62);
-        if (y < 5 + f) return dk(dirt, 0.3);
-        const n = hash2(x >> 1, y);
-        let c = n < 0.05 ? dk(dirt, 0.2) : n > 0.965 ? lt(dirt, 0.22) : dirt;
-        if ((y - 14) / 64 > bayer(x, y)) c = dk(c, 0.24);
-        return c;
-      });
-      for (let k = 0; k < 9; k++) { const x = 30 + k * 68 + hash(k) * 20, y = 20 + hash(k + 5) * 34; C(x - 16, y, x, y - 3, x + 16, y - 1, dk(dirt, 0.22)); }
+      rows(py => py < 9 ? null : soil(py - 8));
+      for (let k = 0; k < 150; k++) D(hash(k * 3 + 1) * LW, 10 + hash(k * 7 + 2) * 58, hash(k + 9) < 0.6 ? dk(dirt, 0.2) : lt(dirt, 0.2), 2, 1);
+      for (let k = 0; k < 9; k++) { const x = 30 + k * 68 + hash(k) * 20, y = 20 + hash(k + 5) * 34; C(x - 16, y, x, y - 3, x + 16, y - 1, dk(dirt, 0.22), 0.6); }
+      // the grass hangs over the soil in scallops; the waves repeat every LW so the strip tiles
+      const dep = u => 3.4 + 3 * Math.abs(Math.sin(TAU * 23 * u / LW)) + Math.sin(TAU * 17 * u / LW), turf = o => scan(0, 0, LW, 12, (u, v) => v >= 0 && v <= dep(u) + o);
+      fill(turf(3), dk(dirt, 0.3), off); fill(turf(1), mix(g, INK, 0.62), off);
+      fill(turf(0), g, { ol: false, sh: 0, in: () => { fill(R(0, 3.6, LW, 9), dk(g, 0.12), off); fill(R(0, 0, LW, 1.8), lt(g, 0.34), off); } });
+      for (let x = 1; x < LW; x++) if (hash(x * 3 + 1) < 0.26) { const h = 2 + hash(x + 40) * 3.5, lean = (hash(x + 5) - 0.5) * 2; fill(P([x - 0.8, 0.6, x + 0.8, 0.6, x + lean, -h]), hash(x) > 0.5 ? lt(g, 0.3) : g, off); }
     } else {
-      each((x, py) => {
-        const y = py - 8;
-        if (y < 0) return null;
-        if (y < 2) return lt(g, 0.36);
-        if (y < 8) return x % 30 === (y > 4 ? 12 : 0) && y > 2 ? dk(g, 0.3) : g;
-        if (y === 8) return mix(g, INK, 0.62);
-        if (y < 11) return dk(dirt, 0.32);
-        const r = (y - 11) % 13, o = Math.floor((y - 11) / 13) & 1 ? 13 : 0;
-        let c = r === 0 || (x + o) % 26 === 0 ? dk(dirt, 0.28) : r === 1 ? lt(dirt, 0.12) : hash2(x >> 1, y) < 0.04 ? dk(dirt, 0.15) : dirt;
-        if ((y - 14) / 64 > bayer(x, y)) c = dk(c, 0.24);
-        return c;
-      });
+      rows(py => { const y = py - 8; return y < 0 ? null : y < 8 ? g : y < 11 ? dk(dirt, 0.32) : soil(y); });
+      fill(R(0, 0, LW, 2), lt(g, 0.36), off); fill(R(0, 8, LW, 1), mix(g, INK, 0.62), off);
+      for (let x = 0; x < LW; x += 30) { fill(R(x, 3, 1, 2), dk(g, 0.3), off); fill(R(x + 12, 5, 1, 3), dk(g, 0.3), off); }
+      for (let r = 0, y = 11; y < LH - GY; r++, y += 13) { // courses of stone blocks
+        fill(R(0, y, LW, 1), dk(soil(y), 0.28), off); fill(R(0, y + 1, LW, 1), lt(soil(y), 0.12), off);
+        for (let x = r & 1 ? 13 : 0; x < LW; x += 26) fill(R(x, y, 1, 13), dk(soil(y + 6), 0.28), off);
+      }
     }
     for (let k = 0; k < 12; k++) { const x = 24 + k * 52 + hash(k) * 22, y = 18 + hash(k + 3) * 36; fill(E(x, y, 3 + hash(k + 1) * 3, 2 + hash(k + 2) * 2), th.stone, { sh: 1 }); D(x - 1, y - 1, lt(th.stone, 0.4)); }
   }));
@@ -260,8 +410,15 @@ function platArt(id, w) {
       const p = [-2, 3, w + 2, 3, w + 1, 9];
       for (let k = n - 1; k >= 0; k--) { const cx = (k + 0.5) * q, d = 14 + hash(k + w) * 5; p.push(cx + q * 0.36, d, cx - q * 0.36, d); if (k) p.push(k * q, 12); }
       p.push(-1, 9);
-      for (let k = 0; k < n; k += 2) { const x = (k + 0.5) * q; L(x, 13, x + 1, 20 + hash(k + w) * 6, dk(dirt, 0.35)); }
-      fill(P(p), dirt, { sh: 2, in: () => { spk(-4, 3, w + 8, 20, dk(dirt, 0.2), 0.04, w, 2, 1); for (let k = 0; k < n; k++) { const x = (k + 0.3 + hash(k + w * 3) * 0.4) * q; fill(E(x, 10, 2.6, 2), th.stone, { sh: 1 }); } } });
+      for (let k = 0; k < n; k += 2) {
+        const x = (k + 0.5) * q, len = 5 + hash(k + w) * 10, ivy = dk(g, 0.33);
+        C(x, 12, x - 2, 13 + len / 2, x + 1, 13 + len, ivy, 0.8);
+        for (let y = 16, j = 0; y < 13 + len; y += 2.8, j++) {
+          const s = j & 1 ? 1 : -1;
+          fill(P([x - 0.5, y, x + s * 3, y - 1, x + s * 2, y + 1.5, x, y + 2]), j & 1 ? ivy : dk(g, 0.12), off);
+        }
+      }
+      fill(P(p), dirt, { sh: 2, in: () => { spk(-4, 3, w + 8, 20, dk(dirt, 0.2), 0.04, w, 2, 1); for (let k = 0; k < n; k++) { const x = (k + 0.3 + hash(k + w * 3) * 0.4) * q; if (hash(x) > 0.35) fill(E(x, 10, 1.8 + hash(k) * 1.6, 1.6), mix(dirt, th.stone, 0.7), { sh: 0.8, ol: dk(dirt, 0.28) }); } } });
       const c = [-4, 0, w + 4, 0, w + 4, 4];
       for (let x = w + 2; x > -4; x -= 3) c.push(x, 4 + (hash(x + w) > 0.5 ? 3 : 1));
       c.push(-4, 4);
@@ -358,7 +515,7 @@ function portalArt(f) {
     const inner = U(E(0, -45, 15), R(-15, -45, 30, 45));
     fill(inner, '#1b1238', { sh: 0, ol: dk(st, 0.5) });
     PT(inner, (x, y) => { const dx = x + 0.5, dy = y + 38, r = Math.hypot(dx, dy * 0.75), v = Math.atan2(dy, dx) / TAU + r * 0.045 - f / 6; return ['#2a1a6b', '#4a35b8', '#3f8fe0', '#8fe6ff'][Math.floor((v - Math.floor(v)) * 4)]; });
-    PT(inner, (x, y) => hash2(x * 3 + f * 7, y) > 0.985 ? '#ffffff' : null);
+    PT(inner, (x, y) => hash2(Math.floor(x) * 3 + f * 7, Math.floor(y)) > 0.985 ? '#ffffff' : null);
     fill(P([0, -78, 5, -71, 0, -65, -5, -71]), '#b79bff', { hi: 1 });
     for (const s of [-1, 1]) fill(U(E(s * 22, -3, 5), E(s * 28, -2, 4)), '#3f9a45', { sh: 1 });
   }));
@@ -396,7 +553,7 @@ const GEARART = {
   charm() { fill(SUB(E(0, -5, 5), E(0, -5, 3)), GOLD, { sh: 1 }); fill(P([0, -13, 3, -10, 0, -7, -3, -10]), '#7fe3ff', { hi: 1 }); },
 };
 const itemArt = id => spr('it' + id, () => sprite(18, 18, 9, 16, () => ITEMART[id](ITEMS[id].color)));
-const gearArt = slot => spr('ge' + slot, () => sprite(20, 20, 10, 17, GEARART[slot]));
+const gearArt = (slot, tier = 0) => slot === 'armor' ? actors.armorIcon(tier) : spr('ge' + slot, () => sprite(20, 20, 10, 17, GEARART[slot]));
 function coinArt(f) { // spinning coin, 4 frames
   return spr('co' + f, () => sprite(12, 12, 6, 11, () => {
     const w = [5, 3.4, 1.2, 3.4][f];
@@ -480,9 +637,10 @@ function meteorArt(f) { // falling rock with a flame tail, 2 frames; it travels 
 function boomArt(f) { // explosion, 6 frames
   return spr('bm' + f, () => sprite(220, 150, 110, 132, () => {
     const e = ease((f + 1) / 6), r = 18 + e * 72, lvl = [1, 1, 1, 0.7, 0.45, 0.2][f];
-    fill(DZ(AND(E(0, 0, r, r * 0.9), R(-110, -130, 220, 132)), lvl), '#ff8a1f', { ol: lvl === 1 ? '#a8401a' : false, sh: 0 });
-    fill(DZ(AND(E(0, 0, r * 0.76, r * 0.66), R(-110, -130, 220, 132)), lvl), '#ffc247', off);
-    if (f < 4) fill(AND(E(0, 0, r * (0.5 - f * 0.1), r * (0.42 - f * 0.08)), R(-110, -130, 220, 132)), '#fff6d0', off);
+    const dome = (a, b) => scan(-a, -b, a, 2, (x, y) => y <= 2 && (x / a) ** 2 + (y / b) ** 2 <= 1);
+    fill(DZ(dome(r, r * 0.9), lvl), '#ff8a1f', { ol: lvl === 1 ? '#a8401a' : false, sh: 0 });
+    fill(DZ(dome(r * 0.76, r * 0.66), lvl), '#ffc247', off);
+    if (f < 4) fill(dome(r * (0.5 - f * 0.1), r * (0.42 - f * 0.08)), '#fff6d0', off);
     for (let i = 0; i < 7; i++) { const a = -2.7 + i * 0.4, d = r + 6 + f * 3; at(Math.cos(a) * d, Math.sin(a) * d, 0, () => star(Math.max(1.5, 5 - f * 0.6), '#ffe27a')); }
     fill(DZ(R(-r - 14, -2, r * 2 + 28, 3), lvl), '#fff3d6', off);
   }));
@@ -508,3 +666,13 @@ const ICONART = { // HUD slot icons
   mage() { L(-5, 7, 2, -3, WOOD, 2); fill(E(4, -5, 3.5), '#b79bff', { sh: 1 }); D(3, -7, '#ffffff'); },
 };
 const iconArt = id => spr('ic' + id, () => sprite(22, 22, 11, 11, ICONART[id]));
+
+return { GY, TH, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
+  poofArt, groundArt, platArt, ropeArt, houseArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
+  gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
+}
+
+const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND });
+const { GY, TH, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
+  poofArt, groundArt, platArt, ropeArt, houseArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
+  gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;

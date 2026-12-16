@@ -1,38 +1,58 @@
 #!/bin/sh
-# Screenshot of a game scene in headless Chrome, for checking art changes. Output: tools/out/<name>.png (1280x754).
-# usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,adv>
-#   fn: kill | hit | slots | newhero | bagshot | gal (sheet of every hero frame) | mons (sheet of every monster)
+# Screenshot of a game scene in headless Chrome, for checking art changes. Output: tools/out/<name>.png (default SIZE=1280,754 DPR=1).
+# usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,adv,armor>
+#   fn: kill | hit | empty | slots | newhero | bagshot | a menu name (bag, skills, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
 python3 - "$T/.." "$O" <<'PY'
 import sys
 root, out = sys.argv[1], sys.argv[2]
-h = open(root + '/index.html').read().replace('<head>', '<head><base href="file://' + root + '/">', 1)
+h = open(root + '/index.html').read().replace('<head>', '<head><script>window.Worker = undefined</script><base href="file://' + root + '/">', 1)
 inject = r'''<script>
 (() => {
-  const [cls = 'knight', map = 'meadow', x = 600, y = '', lvl = 1, ks = '', n = 90, fn = '', adv = ''] = decodeURIComponent(location.hash.slice(1)).split(',');
+  const [cls = 'knight', map = 'meadow', x = 600, y = '', lvl = 1, ks = '', n = 90, fn = '', adv = '', armor = 0] = decodeURIComponent(location.hash.slice(1)).split(',');
   if (!location.hash) return;
-  const p = G.p = newPlayer(cls); p.lvl = +lvl; p.sp = 0; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; p.coins = 500;
+  let seed = 71; Math.random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
+  const p = G.p = newPlayer(cls); p.lvl = +lvl; p.eq.armor.t = +armor; p.sp = 0; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; p.coins = 500;
   if (adv) advance();
   G.log = []; loadMap(map, +x, y ? +y : GROUND); G.ui = 'game'; closeUI();
   for (const k of ks.split('+').filter(Boolean)) keys[k] = pressed[k] = true;
-  for (let i = 0; i < +n; i++) { update(1 / 60); for (const k in pressed) delete pressed[k]; }
+  for (let i = 0; i < +n; i++) advanceFrame(1 / 60);
   const near = () => G.mons.filter(m => Math.abs(m.x - p.x) < 300)[0];
-  const sheet = list => { draw = () => { ctx.fillStyle = '#7fb6e6'; ctx.fillRect(0, 0, LW, LH); ctx.save(); ctx.scale(2, 2); list.forEach((s, i) => blit(s, 26 + (i % 6) * 52, 56 + Math.floor(i / 6) * 58)); ctx.restore(); }; };
+  const sheet = (list, n = 6, dx = 52, dy = 58, y0 = 56, scale = 2) => { draw = () => { ctx.fillStyle = '#7fb6e6'; ctx.fillRect(0, 0, LW, LH); ctx.save(); ctx.scale(scale, scale); list.forEach((s, i) => blit(s, dx / 2 + (i % n) * dx, y0 + Math.floor(i / n) * dy)); ctx.restore(); }; };
   const F = {
-    kill() { const m = near(); if (m) { m.x = p.x + 70; m.y = GROUND; hitMon(m, 9999); for (let i = 0; i < 9; i++) update(1 / 60); } },
-    hit() { const m = near(); if (m) { m.x = p.x + 70; hitMon(m, 0.01); update(1 / 60); update(1 / 60); } },
+    empty() { for (let i = 0; i < HEROES; i++) localStorage.removeItem(slotKey(i)); G.p = null; title(); },
+    kill() { const m = near(); if (m) { m.x = p.x + 70; m.y = GROUND; hitMon(m, 9999); for (let i = 0; i < 9; i++) advanceFrame(1 / 60); } },
+    hit() { const m = near(); if (m) { m.x = p.x + 70; hitMon(m, 0.01); advanceFrame(1 / 60); advanceFrame(1 / 60); } },
     slots() { G.slot = 0; save(); G.slot = 2; G.p = newPlayer('mage'); G.p.lvl = 12; G.p.diff = 2; advance(); save(); G.p = null; G.ui = null; title(); },
     newhero() { G.p = null; G.ui = null; create(1, 2); },
     bagshot() { bag(); },
-    gal() { const h = (st, f) => hero(cls, st, f, +lvl > 9 ? 3 : 0, !!adv); sheet([h('idle', 0), h('idle', 2), h('blink', 0), h('hurt', 0), h('jump', 0), h('jump', 1), ...Array.from({ length: RUN_F }, (_, i) => h('run', i)), ...Array.from({ length: SWING_F }, (_, i) => h('atk', i)), ...Array.from({ length: SWING_F }, (_, i) => h('cast', i)), h('climb', 0), h('climb', 1)]); },
+    gal() { const h = (st, f) => hero(cls, st, f, +lvl > 9 ? 3 : 0, !!adv, +armor); sheet([h('idle', 0), h('idle', 2), h('blink', 0), h('hurt', 0), ...[0, 1, 2, 3].map(i => h('jump', i)), ...Array.from({ length: RUN_F }, (_, i) => h('run', i)), ...Array.from({ length: SWING_F }, (_, i) => h('atk', i)), ...Array.from({ length: SWING_F }, (_, i) => h('cast', i)), h('climb', 0), h('climb', 1)], 6, 104, 70, 64, 1); },
+    wardrobe() {
+      draw = () => {
+        ctx.fillStyle = '#1b1a33'; ctx.fillRect(0, 0, LW, LH);
+        GEAR.armor.names.forEach((name, t) => {
+          const x = 110 + (t % 3) * 210, y = 134 + Math.floor(t / 3) * 175;
+          ctx.fillStyle = ['#3a2e48','#25364d','#252944'][t % 3];
+          ctx.fillRect(x-95, y-123, 189, 167);
+          ctx.fillStyle = '#131328'; ctx.beginPath(); ctx.ellipse(x, y+1, 36, 6, 0, 0, 2*Math.PI); ctx.fill();
+          ctx.save(); ctx.translate(x,y); ctx.scale(2,2);
+          blit(hero(cls,'idle',0,t,!!adv,t),0,0); ctx.restore();
+          ptxt(name, x, y+24, '#ffecba', 0.5, INK, 1.5);
+        });
+      };
+    },
+    boss() { sheet([mon('golem', 0), mon('golem', 1, 'tele'), mon('ram', 0), mon('ram', 1, 'tele'), mon('ram', 0, 'charge')], 3, 104, 88, 86); },
     mons() { sheet(Object.keys(MON).filter(t => !MON[t].boss).flatMap(t => [mon(t, 0), mon(t, 2)])); },
   };
-  if (F[fn]) F[fn]();
-  G.paused = true;
+  if (F[fn]) F[fn](); else if (SCREENS[fn]) SCREENS[fn]();
+  G.paused = true; draw();
+  const bounds = document.getElementById('wrap').getBoundingClientRect();
+  if (bounds.top < -0.1 || bounds.left < -0.1 || bounds.right > innerWidth + 0.1 || bounds.bottom > innerHeight + 0.1) throw Error('Clipped game viewport');
 })();
 </script>'''
 open(out + '/scene.html', 'w').write(h.replace('</body>', inject + '</body>'))
 PY
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars --user-data-dir="$O/profile" --window-size=1280,754 --virtual-time-budget=1500 --screenshot="$O/$1.png" "file://$O/scene.html#$2" >/dev/null 2>&1
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --enable-logging=stderr --hide-scrollbars --user-data-dir="$O/profile" --window-size="${SIZE:-1280,754}" --force-device-scale-factor="${DPR:-1}" --virtual-time-budget=1500 --screenshot="$O/$1.png" "file://$O/scene.html#$2" 2>"$O/shot.log" || exit 1
+if grep -E "Uncaught|SyntaxError" "$O/shot.log"; then exit 1; fi
 echo "$O/$1.png"

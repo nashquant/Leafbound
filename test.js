@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'game.js', 'audio.js', 'px.js', 'sprites.js', 'scene.js', 'draw.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'game.js', 'audio.js', 'px.js', 'heroes.js', 'sprites.js', 'scene.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
@@ -17,8 +17,79 @@ Math.random = () => 0.5; // deterministic rolls: no crit, coin drops, no rare dr
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : stub, apply: () => stub, set: () => true });
 g.setCtx(stub);
 G.paused = false;
-const step = s => { for (let i = 0; i < s * 60; i++) { g.update(1 / 60); for (const k in pressed) delete pressed[k]; } };
+const step = s => { for (let i = 0; i < s * 60; i++) g.advanceFrame(1 / 60); };
 const release = () => { for (const k in keys) keys[k] = false; };
+
+// Exercise the real frame splitter, including presses shorter than one display frame.
+const frame = g.advanceFrame;
+function runner(map = 'town', x = 680, y = GROUND) {
+  g.clearInput();
+  const p = G.p = g.newPlayer('knight');
+  g.loadMap(map, x, y); G.mons.length = 0; G.freeze = 0;
+  return p;
+}
+function jumpHeight(fps, held) {
+  const p = runner();
+  keys.Space = held; pressed.Space = true;
+  let high = 0;
+  for (let i = 0; i < fps; i++) { frame(1 / fps); high = Math.max(high, GROUND - p.y); }
+  assert(p.ground && p.y === GROUND, 'no repeated jump while holding Space');
+  return high;
+}
+for (const fps of [30, 60, 90, 120, 144]) {
+  const full = jumpHeight(fps, true), tap = jumpHeight(fps, false);
+  assert(Math.abs(full - 108.5) < 0.25 && Math.abs(tap - 47.8) < 0.25, 'consistent jump heights at ' + fps + ' Hz');
+  const p = runner('town', 335);
+  keys.ArrowRight = keys.Space = pressed.Space = true;
+  for (let i = 0; i < Math.ceil(fps * 0.55); i++) frame(1 / fps);
+  assert(p.ground && p.y === 345, 'reaches the first platform at ' + fps + ' Hz');
+  keys.ArrowRight = false;
+  for (let i = 0; i < Math.ceil(fps * 0.06); i++) frame(1 / fps);
+  assert.strictEqual(p.vx, 0, 'stops promptly');
+}
+{
+  const p = runner();
+  pressed.Space = true; frame(1 / 60);
+  keys.Space = pressed.Space = true; frame(1 / 60);
+  assert(p.vy > -415 && p.grace <= 0, 'releasing a short jump never grants a second jump');
+}
+for (const delay of [0.05, 0.14]) {
+  const p = runner('town', 585, 345);
+  p.vx = p.spd; keys.ArrowRight = true;
+  frame(1 / 120); assert(!p.ground);
+  for (let i = 0; i < Math.round(delay * 120); i++) frame(1 / 120);
+  keys.Space = pressed.Space = true; frame(1 / 60);
+  assert.strictEqual(p.vy < 0, delay < 0.09, 'ledge grace expires');
+  if (p.vy < 0) { pressed.Space = true; const vy = p.vy; frame(1 / 60); assert(p.vy > vy, 'cannot jump twice'); }
+}
+for (const gap of [18, 95]) {
+  const p = runner();
+  p.y -= gap; p.vy = 300; p.ground = false;
+  pressed.Space = true;
+  for (let i = 0; i < 13; i++) frame(1 / 60);
+  assert.strictEqual(!p.ground, gap === 18, 'an early jump tap is queued only briefly');
+}
+{
+  const p = runner('meadow', 1860, 130);
+  keys.ArrowDown = pressed.Space = true;
+  for (let i = 0; i < 25; i++) frame(1 / 60);
+  assert(p.ground && p.y === 260 && !p.rope, 'dropping by a rope reaches the next platform');
+  keys.ArrowDown = false; keys.ArrowUp = true;
+  for (let i = 0; i < 12; i++) frame(1 / 60);
+  assert(p.rope);
+  pressed.Space = true; frame(1 / 30);
+  assert(!p.rope && p.vy < 0, 'holding Up after jumping off does not reattach');
+  g.loadMap('town', 300);
+  assert(p.ground && !p.rope && !p.jumpBuffer && !p.grace && !p.ropeLock);
+}
+{
+  const p = runner();
+  keys.KeyX = true; p.atkT = 0.055; pressed.KeyC = true;
+  frame(1 / 30); frame(1 / 30);
+  assert(p.big && p.cdT.cleave > 0, 'a skill tap near cooldown wins over held attack');
+  pressed.Space = true; keys.ArrowLeft = true; g.clearInput(); frame(1 / 60);
+  assert(p.ground && p.vx === 0, 'focus loss discards keys and pending taps');
+}
 
 // map data is consistent: portals lead somewhere, ropes join two surfaces, quests name real things
 for (const [id, m] of Object.entries(g.MAPS)) {
@@ -187,11 +258,45 @@ for (const [diff, hp, atk, xp] of [[0, 14, 2, 6], [1, 18, 4, 6], [2, 27, 6, 8]])
 assert.strictEqual(g.MON.puff.hp, 18); G.slot = 0;
 store[g.SAVE_KEY] = JSON.stringify({ cls: 'constructor' }); assert.strictEqual(g.loadSave(), null);
 
-// fine sprites (characters): twice the resolution with averaged edges; scenery sprites stay hard-edged
-const fine = g.sprite(8, 8, 4, 4, () => g.fill(g.E(0, 0, 2), '#ff0000'), true), hard = g.sprite(8, 8, 4, 4, () => g.fill(g.E(0, 0, 2), '#ff0000'));
+// sprites are painted finer than the art pixel and averaged; fine = false keeps one hard pixel per art pixel (the font)
+const fine = g.sprite(8, 8, 4, 4, () => g.fill(g.E(0, 0, 2), '#ff0000'), true), hard = g.sprite(8, 8, 4, 4, () => g.fill(g.E(0, 0, 2), '#ff0000'), false);
 assert.deepStrictEqual([fine.k, fine.d.length, hard.k, hard.d.length], [2, 256, 1, 64]);
 assert(fine.d.some(v => v >>> 24 > 0 && v >>> 24 < 255), 'fine edges are averaged'); assert.strictEqual(fine.d[8 * 16 + 8], 0xff0000ff, 'the centre keeps its colour');
-assert(hard.d.every(v => v >>> 24 === 0 || v >>> 24 === 255), 'scenery edges stay hard');
+assert(hard.d.every(v => v >>> 24 === 0 || v >>> 24 === 255), 'one-to-one edges stay hard');
 assert.strictEqual(g.hero('knight', 'run', 3).k, 2); assert.strictEqual(g.mon('puff', 1).k, 2);
+
+// Every outfit has distinct art. Switching armor must invalidate the earlier frames, even after a reload.
+const fingerprint = s => s.d.reduce((hash, v) => Math.imul(hash ^ v, 16777619), 2166136261);
+function withinBounds(s) {
+  const w = s.w * s.k;
+  assert(s.d.some(v => v >>> 24), 'empty sprite');
+  assert(!s.d.some((v,i) => v >>> 24 && (i < w || i >= s.d.length - w || i % w === 0 || i % w === w-1)), 'sprite touches its buffer edge');
+}
+const outfits = g.GEAR.armor.names;
+assert.strictEqual(new Set(outfits.map((_,t) => fingerprint(g.gearArt('armor', t)))).size, outfits.length);
+for (const cls of Object.keys(g.CLASSES)) {
+  const h = G.p = g.newPlayer(cls);
+  h.lvl = 30;
+  const looks = new Set();
+  for (let t = 0; t < outfits.length; t++) {
+    h.bag = [{ s: 'armor', t, r: 1 }];
+    assert(g.equip(0)); g.selectOutfit(h);
+    const pose = g.heroOf(h, 'idle', 0);
+    assert.strictEqual(pose, g.hero(cls, 'idle', 0, 0, false, t));
+    looks.add(fingerprint(pose));
+    g.save();
+    assert.strictEqual(g.heroOf(g.loadSave(), 'idle', 0), pose);
+    assert([...g.SPR.keys()].every(key => !key.startsWith('hero/') || key.startsWith(g.actors.outfit(cls,0,false,t))));
+  }
+  assert.strictEqual(looks.size, outfits.length);
+  assert(g.advance());
+  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, climb: 2, hurt: 1 })) {
+    for (let f = 0; f < n; f++) {
+      withinBounds(g.hero(cls,state,f,5,true,5));
+      if (state === 'run' || state === 'jump') withinBounds(g.actors.footwork(cls,state,f,5,true,5));
+      if (state === 'atk' || state === 'cast') withinBounds(g.hero(cls,state,f,5,true,5,true));
+    }
+  }
+}
 
 console.log('ok');

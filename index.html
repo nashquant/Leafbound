@@ -4,16 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leafbound</title>
+<link rel="icon" href="assets/icon.svg">
 <style>
-  html, body { margin: 0; height: 100%; background: #12131c; color: #9aa0bd; overflow: hidden;
+  html, body { width: 100%; margin: 0; height: 100%; background: #12131c; color: #9aa0bd; overflow: hidden;
     font: 13px ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #wrap { position: relative; width: min(100vw, calc((100vh - 34px) * 16 / 9)); aspect-ratio: 16 / 9; }
+  #wrap { --u: 2px; position: relative; width: min(100vw, calc((100vh - 34px) * 16 / 9)); aspect-ratio: 16 / 9; }
   canvas { image-rendering: pixelated; }
   #game { width: 100%; height: 100%; display: block; }
-  #help { margin: 0; height: 34px; line-height: 34px; white-space: nowrap; }
-  #help b { color: #ffd23f; }
-  #wrap { --u: 2px; }
+
   #ui { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 12, 24, .55); }
   #ui[hidden] { display: none; }
   /* Menus: every size is a multiple of --u (one art pixel). Text is drawn by pixelize() in ui.js, so font-size is 0. */
@@ -55,18 +54,74 @@
   .grid span { text-align: right; color: #8a6a4a; }
   .chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2) calc(var(--u) * 6); padding-top: calc(var(--u) * 3); }
   .chip { display: flex; align-items: center; }
+  /* The title frames the three local save slots over the animated village. */
+  #ui:is([data-screen="title"], [data-screen="create"]) { background: radial-gradient(ellipse at 50% 38%, #133d562e, #141732a6 95%); }
+  #ui:is([data-screen="title"], [data-screen="create"]) .panel { width: calc(var(--u) * 396); }
+  #ui[data-screen="title"] .panel { background: transparent; box-shadow: none; border: none; }
+  #ui[data-screen="title"] .body { padding: calc(var(--u) * 5); }
+  #ui[data-screen="title"] h1 {
+    --k: 5; display: flex; align-items: center; justify-content: center; color: #ffdb73;
+    filter: drop-shadow(0 calc(var(--u) * 2) 0 #40233a) drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 3) #21203766);
+  }
+  #ui[data-screen="title"] h1::before, #ui[data-screen="title"] h1::after {
+    content: ""; width: calc(var(--u) * 34); height: calc(var(--u) * 34); background: center/contain no-repeat url(assets/icon.svg);
+  }
+  #ui[data-screen="title"] h1::before { transform: scaleX(-1); }
+  .roster { gap: calc(var(--u) * 9); margin: calc(var(--u) * 10) 0; align-items: stretch; }
+  .roster .slot {
+    --sky: #ffbd73; --edge: #e27159; --hill: #b45557; --ground: #f69d58;
+    box-sizing: border-box; min-width: 0; color: #fff9d5; position: relative;
+    padding: calc(var(--u) * 6) calc(var(--u) * 4) calc(var(--u) * 8);
+    background: linear-gradient(#39415c, #25223f); border: calc(var(--u) * 2) solid #251f37;
+    border-radius: calc(var(--u) * 7); box-shadow: inset 0 0 0 var(--u) #ffdfa0, inset 0 calc(var(--u) * -4) 0 #18162d, 0 calc(var(--u) * 3) 0 #17162f85;
+    gap: calc(var(--u) * 4); transition: transform 130ms ease;
+  }
+  .roster .slot:nth-child(2) { --sky: #9ce3ca; --edge: #53b4ac; --hill: #358382; --ground: #a8cf69; }
+  .roster .slot:nth-child(3) { --sky: #cfb7fc; --edge: #9273d5; --hill: #66539c; --ground: #c7a2e5; }
+  .roster .slot:hover, .roster .slot:focus-within { transform: translateY(calc(var(--u) * -3)); filter: brightness(1.08); }
+  .roster .slot b { color: #fff6d3; }
+  .roster .slot small { color: #ffdc8b; }
+  .stage {
+    width: 88%; height: calc(var(--u) * 78); display: flex; align-items: end; justify-content: center;
+    background:
+      radial-gradient(ellipse 34% 8% at 50% 91%, #29213e80 42%, transparent 49%),
+      radial-gradient(ellipse 52% 15% at 50% 91%, var(--ground) 60%, var(--hill) 62%, var(--hill) 76%, transparent 78%),
+      radial-gradient(ellipse 69% 56% at 6% 99%, var(--hill) 58%, transparent 60%),
+      radial-gradient(ellipse 71% 67% at 100% 104%, var(--hill) 60%, transparent 62%),
+      radial-gradient(circle at 50% 61%, #fffbd8, var(--sky) 53%, var(--edge) 100%);
+    border-radius: 50% 50% 8% 8% / 54% 54% 9% 9%; border: var(--u) solid #25223f;
+    box-shadow: 0 0 0 var(--u) #ffffff42;
+  }
+  .stage canvas { margin-bottom: calc(var(--u) * 5); }
+  .roster .play { width: 82%; box-sizing: border-box; background: #369463; border: var(--u) solid #17162e;
+    box-shadow: inset 0 var(--u) 0 #91e0a0, inset 0 calc(var(--u) * -2) 0 #195549;
+    color: white; padding: calc(var(--u) * 4) 0 calc(var(--u) * 5); border-radius: calc(var(--u) * 4); }
+  .roster .delete { background: #453c56; color: #ffd1c2; box-shadow: inset 0 var(--u) 0 #70627a; }
+  .roster button:focus-visible { outline-color: #fff7b2; }
+  .guide { display: inline-block; padding: calc(var(--u) * 3) calc(var(--u) * 8); background: #201e38e8; color: #fff5d7; border-radius: calc(var(--u) * 6); }
+  #ui[data-screen="create"] .card { border-radius: calc(var(--u) * 4); }
+  .panel button:not(.card):not(.play) { border-radius: calc(var(--u) * 2); }
+  .panel canvas:not(.t) { image-rendering: auto; }
+  #wrap { flex: none; background: linear-gradient(#51aae1, #d2f0ee 64%, #93c878); }
+  #help { margin: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; line-height: 1.8; height: auto; flex: none;
+    gap: 0 1em; max-width: 98vw; font-size: clamp(10px, 1vw, 14px); padding-block: 0.41em; color: #bbc5db; }
+  #help span { white-space: nowrap; }
+  #help b { color: #ffe2a0; }
+  @media (max-height: 420px) { #help { display: none; } }
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="game"></canvas><div id="ui" hidden></div></div>
-<p id="help"><b>← →</b> move · <b>Space</b> jump · <b>↓ + Space</b> drop down · <b>X</b> attack · <b>C</b> <b>V</b> <b>B</b> skills · <b>Z</b> loot from afar · <b>1 / 2</b> tonics · <b>↑</b> portal, talk, rope · <b>I</b> bag · <b>K</b> skill points · <b>M</b> sound</p>
+<p id="help"><span><b>← →</b> Move</span><span><b>Space</b> Hold to jump higher</span><span><b>↓ Space</b> Drop</span><span><b>↑</b> Interact</span><span><b>X</b> Attack</span><span><b>C V B</b> Skills</span><span><b>Z</b> Loot</span><span><b>1 2</b> Tonics</span><span><b>I</b> Bag</span><span><b>K</b> Skill points</span><span><b>M</b> Sound</span></p>
 <script src="data.js"></script>
 <script src="game.js"></script>
 <script src="audio.js"></script>
 <script src="px.js"></script>
+<script src="heroes.js"></script>
 <script src="sprites.js"></script>
 <script src="scene.js"></script>
 <script src="draw.js"></script>
+<script src="preload.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

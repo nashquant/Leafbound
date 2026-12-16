@@ -1,155 +1,23 @@
 'use strict';
 // Leafbound sprites, painted with the pixel kit in px.js. Each one faces right and stands on y = 0; the renderer mirrors it.
 
-const LOOK = {
-  knight: { skin: '#ffd9b3', hair: '#f0bd58', top: '#c3cfdd', sleeve: '#56678f', trim: '#f2c94c', pants: '#3d4a6b', shoe: '#7a5236', accent: '#e0524f', iris: '#3f7fd0' },
-  ranger: { skin: '#ffd9b3', hair: '#c4622e', top: '#55ad5c', sleeve: '#55ad5c', trim: '#f2c94c', pants: '#7a5c3c', shoe: '#5a4030', accent: '#f09a3a', iris: '#3f9a45' },
-  mage: { skin: '#ffe2c6', hair: '#cdb6f5', top: '#7256cc', sleeve: '#7256cc', trim: '#f2c94c', pants: '#3a2f6b', shoe: '#4a3a7a', accent: '#5a3fb0', iris: '#8a5fe0' },
-};
-const LOOK2 = { // after the class advancement
-  knight: { top: '#f1f4fa', sleeve: '#c9a23a', accent: '#3d6fe0', pants: '#2f3f7a' },
-  ranger: { top: '#2f9a94', sleeve: '#2f9a94', accent: '#ffd23f', pants: '#4a3f5c' },
-  mage: { top: '#f1ecff', sleeve: '#f1ecff', accent: '#2f3f9a', pants: '#2a2f6b', hair: '#ffd9f0' },
-};
-const TIER_TINT = ['#dfe7ee', '#dfe7ee', '#cfe3ff', '#a9ecff', '#ffe7a3', '#d3b3ff']; // weapon look by tier
+function makeActors(kit, { MON, ELITE }) {
+const { wpx, mix, lt, dk, tr, sc, at, E, R, P, BL, ARC, U, SUB, AND, DZ, fill, D, L, C, sprite, spr } = kit;
 const EYE = '#33252b', BLUSH = '#ff9a8f', WOOD = '#8a5a30', GOLD = '#f2c94c';
 const off = { ol: false, sh: 0 }; // flat paint: no outline, no shadow
 function eye(x, y, h = 4) { // a round shiny eye; (x, y) is the top-left corner of the 2 x h block it fills
   fill(E(x + 1, y + h / 2, 1.5, h / 2 + 0.3), EYE, off); fill(E(x + 0.55, y + h * 0.3, 0.7), '#ffffff', off); fill(E(x + 1.45, y + h * 0.8, 0.35), '#ffffff', off);
 }
 const blush = (x, y, c = BLUSH) => fill(E(x + 1, y + 0.5, 1.6, 0.9), c, off);
-const lerpA = (a, t) => { const i = Math.max(0, Math.min(a.length - 2, Math.floor(t))); return a[i] + (a[i + 1] - a[i]) * (t - i); }; // a value along a list of key poses
 
-// ---------- hero rig ----------
-function hLeg(hx, ang, K) { at(hx, -7, -ang, () => {
+// ---------- townsfolk ----------
+function hLeg(hx, ang, K, lift = 0) { at(hx, -7 - lift, -ang, () => {
   fill(R(-2, 0, 4, 5), K.pants);
   fill(R(-2.3, 3.4, 6.6, 3.6, 1.4), K.shoe, { in: () => { fill(R(-2.3, 3.4, 4.6, 1.1), lt(K.shoe, 0.3), off); fill(R(-2.3, 6.3, 6.6, 0.7), dk(K.shoe, 0.4), off); } }); // boot with a cuff and a sole
 }); }
 function hArm(sx, sy, al, sleeve, skin, held) { // al: arm direction, 0 hangs down, positive swings forward
   at(sx, sy, -al, () => { fill(R(-2, -1, 4, 7, 1.4), sleeve, { in: () => fill(R(-2, 4.3, 4, 1.7), lt(sleeve, 0.38), off) }); if (held) at(0, 7, al, held); fill(E(0, 7, 2.3), skin, { sh: 0.5 }); });
 }
-function hSword(tint, th) { // th: blade direction, 0 points up, positive tilts forward
-  at(0, 0, th, () => {
-    fill(R(-1, -1, 2, 5.5, 0.8), '#7a4a2a', { sh: 0 }); fill(E(0, 5, 1.5), GOLD, { sh: 0.5 });
-    fill(P([-1.9, -3.5, 1.9, -3.5, 1.9, -19, 0, -23, -1.9, -19]), tint, { sh: 0, in: () => { // two faces, an edge light and a glint
-      fill(P([0.2, -3.5, 1.9, -3.5, 1.9, -19, 0.2, -22.6]), dk(tint, 0.2), off); fill(R(-1.4, -19, 0.6, 14.5), '#ffffff', off); fill(P([-1.9, -12, 1.9, -15.2, 1.9, -13.6, -1.9, -10.4]), '#ffffff', off);
-    } });
-    fill(R(-4.2, -4.3, 8.4, 2.3, 1), GOLD, { sh: 0.5 }); fill(E(0, -3.15, 0.85), '#e5484d', off);
-  });
-}
-function hBow(tint, th, pull, arrow) {
-  at(0, 0, th, () => {
-    L(-3, -9, -3 - pull, 0, '#e8eef5', 0.4); L(-3 - pull, 0, -3, 9, '#e8eef5', 0.4);
-    fill(ARC(-7, 0, 9, 11, 0.42, 2.72), mix('#a9713f', tint, 0.3), { sh: 0, in: () => { fill(ARC(-7, 0, 10.3, 11, 0.42, 2.72), lt(mix('#a9713f', tint, 0.3), 0.4), off); fill(ARC(-7, 0, 9, 11, 1.32, 1.82), '#5a3d28', off); } });
-    for (const y of [-9.1, 9.1]) fill(E(-2.9, y, 1.2), GOLD, { sh: 0 });
-    if (arrow) { L(-3 - pull, 0, 11 - pull, 0, '#e2cba6'); fill(P([10 - pull, -2, 14 - pull, 0, 10 - pull, 2]), '#e8eef5', { sh: 0 }); }
-  });
-}
-function hStaff(tint, th, flare) {
-  at(0, 0, th, () => {
-    fill(R(-1, -24, 2, 38), WOOD, { sh: 0, in: () => fill(R(-1, -24, 0.7, 38), lt(WOOD, 0.35), off) }); fill(R(-2, -26, 4, 2), GOLD, { sh: 0 }); fill(R(-1.6, -8, 3.2, 1.4), GOLD, off);
-    if (flare) { fill(E(0, -30, 5 + flare * 2), '#e9dcff', off); for (const [x, y] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) L(x * 6, -30 + y * 6, x * (8 + flare * 3), -30 + y * (8 + flare * 3), '#ffffff'); }
-    fill(E(0, -30, 4), mix('#7fe3ff', tint, 0.35), { sh: 2, in: () => { fill(E(-1.4, -31.6, 1.5, 1.1), '#ffffff', off); fill(E(1.6, -28.2, 0.6), '#ffffff', off); } });
-  });
-}
-function hFace(look, iris, skin) { // look: 0 open, 1 closed, 2 hurt, 3 fierce
-  fill(E(0.2, -23.4, 1.9, 1), mix(skin, BLUSH, 0.7), off); fill(E(9, -23.4, 1.1, 0.9), mix(skin, BLUSH, 0.7), off);
-  for (const x of [2.9, 8]) {
-    const near = x < 5, rx = near ? 1.7 : 1.5;
-    if (look === 1) C(x - 1.6, -26, x, -24.8, x + 1.6, -26, EYE, 0.6);
-    else if (look === 2) { const s = near ? 1 : -1; L(x - s * 1.4, -27.6, x + s * 1.1, -26, EYE, 0.6); L(x + s * 1.1, -26, x - s * 1.4, -24.5, EYE, 0.6); }
-    else {
-      fill(E(x, -26, rx, 2.6), EYE, off); fill(AND(E(x, -26, rx - 0.3, 2.3), E(x, -24.2, rx, 1.7)), iris, off); // the iris shows as a colour glow in the lower half
-      fill(E(x - 0.5, -27.2, 0.8), '#ffffff', off); fill(E(x + 0.55, -24.9, 0.35), '#ffffff', off);
-      if (look === 3) { const s = near ? 1 : -1; L(x - s * 1.9, -30.3, x + s * 1.7, -29.3, EYE, 0.7); }
-    }
-  }
-  if (look >= 2) { fill(E(5.4, -22.2, 1.4, 1.5), '#7a2f33', off); fill(E(5.4, -21.5, 0.9, 0.7), '#e8707a', off); } else C(4.5, -22.9, 5.4, -22.1, 6.3, -22.9, '#a8553f', 0.5);
-}
-function hHeadBack(cls, K, wav) { // hair and cloth that sit behind the head
-  if (cls === 'knight') { fill(P([-9, -35, -15 - wav, -37, -16 - wav, -34, -10, -33]), K.accent); fill(P([-9, -34, -14 - wav, -31, -13 - wav, -28, -9, -32]), K.accent); }
-  if (cls === 'ranger') fill(BL([-8, -31, -13, -28, -14 - wav, -21, -11 - wav, -18, -8, -24]), K.hair);
-  if (cls === 'mage') fill(P([-11, -32, -5, -34, -4, -15, -8 - wav, -12, -12 - wav, -15]), K.hair, { sh: 2 });
-}
-function hHead(cls, K, eye, back) {
-  const bangs = cls === 'knight' ? [-10, -27, -10, -34, -6, -38, 3, -39, 8, -38, 11, -34, 11, -30, 9, -32, 7, -29, 4, -32, 1, -29, -2, -32, -5, -29, -7, -32, -8, -25, -10, -25]
-    : [-10, -27, -10, -33, 11, -33, 11, -30, 8, -29, 5, -31, 2, -29, -1, -31, -4, -29, -7, -31, -8, -25, -10, -25];
-  fill(R(-9, -37, 19, 18, 8), back ? K.hair : K.skin, { sh: 2, in: () => { if (!back) at(0.4, 1.5, 0, () => fill(P(bangs), mix(K.skin, '#b5654a', 0.32), off)); } }); // the hair casts a shadow on the forehead
-  if (!back) {
-    fill(P(bangs), K.hair, { in: () => {
-      fill(E(1, -37.2, 5.5, 0.9), lt(K.hair, 0.55), off); for (const x of [-6, -0.5, 5.5]) L(x, -32.5, x + 0.8, -30.2, dk(K.hair, 0.22), 0.5);
-      if (cls === 'knight') { fill(R(-12, -35.2, 24, 2.4), K.accent, off); fill(R(-12, -35.2, 24, 0.7), lt(K.accent, 0.4), off); }
-    } });
-    hFace(eye, K.iris, K.skin);
-  } else if (cls === 'knight') fill(R(-10, -35, 21, 2), K.accent, off);
-  if (cls === 'ranger') {
-    fill(BL([-1.5, -40, -6.5, -45, -9.5, -52, -5.5, -53, 0.5, -47, 2.5, -41]), K.accent, { in: () => { C(0, -40.5, -3, -46, -7.5, -52, dk(K.accent, 0.3), 0.5); C(1.2, -43, -1.5, -48, -5.5, -52.3, lt(K.accent, 0.4), 0.5); } });
-    fill(P([-10, -34, -8, -39, 0, -42, 7, -40, 10, -36, 15, -34, 10, -33]), K.top, { in: () => { fill(R(-12, -36, 30, 2), dk(K.top, 0.3), off); fill(E(-1, -39.6, 4.5, 0.9), lt(K.top, 0.45), off); } });
-  }
-  if (cls === 'mage') {
-    fill(P([-8, -35, 10, -35, 6, -42, 1, -49, -5, -53, -9, -51, -4, -47, -6, -41]), K.accent, { sh: 2, in: () => fill(R(-10, -38, 22, 2), GOLD, off) });
-    fill(E(1, -34, 15, 3), K.accent, { sh: 1 });
-    fill(E(1.5, -43.5, 0.6, 1.9), GOLD, off); fill(E(1.5, -43.5, 1.9, 0.6), GOLD, off); L(-5.5, -49.5, -3, -45, lt(K.accent, 0.35), 0.6);
-  }
-}
-function hTorso(cls, K, back) {
-  const belt = () => { fill(R(-8, -10, 16, 2), '#5a3d28', off); if (!back) fill(R(-0.2, -10.4, 2.4, 2.8, 0.6), K.trim, off); };
-  if (cls === 'mage') fill(P([-6, -19, 6, -19, 8, -2, -8, -2]), K.top, { sh: 2, in: () => { belt(); fill(R(-9, -4, 18, 1), K.trim, off); if (!back) L(0, -8, 0, -5, lt(K.top, 0.3)); } });
-  else fill(R(-6, -19, 12, 12, 3), K.top, { sh: 2, in: () => { belt(); if (cls === 'knight' && !back) { fill(R(-6, -19, 12, 2), dk(K.top, 0.2), off); fill(E(-2.4, -15, 2.7, 1.7), lt(K.top, 0.6), off); L(1, -16.6, 1, -10.6, dk(K.top, 0.22), 0.5); fill(E(3.4, -14.2, 1.1), K.trim, off); } if (cls === 'ranger') L(-6, -19, 5, -11, WOOD); } });
-}
-const SWING_F = 6, RUN_F = 8, IDLE_F = 8; // frames in an attack, a run cycle and an idle breath
-const hBig = fn => at(0, -19, 0, () => { sc(1.12); tr(0, 19); fn(); }); // the head is drawn a little larger than the body, around the neck
-// hero(cls, st, f, tier, adv): st is idle | blink | run | jump | atk | cast | climb | hurt; adv is the advanced-class look
-function hero(cls, st, f = 0, tier = 0, adv = false) {
-  return spr(`h${cls}${st}${f}${tier}${adv ? 'a' : ''}`, () => sprite(96, 92, 44, 80, () => {
-    const K = adv ? { ...LOOK[cls], ...LOOK2[cls] } : LOOK[cls], tint = TIER_TINT[tier];
-    let bob = 0, la = 0, lb = 0, ba = 0.15, fa = { knight: 0.3, ranger: 0.45, mage: 0.75 }[cls], th = { knight: 0.65, ranger: 0.1, mage: 0.05 }[cls];
-    let wav = 0, eye = 0, dx = 0, trail = null, pull = 0, arrow = false, flare = 0;
-    if (st === 'idle' || st === 'blink') { const a = f / IDLE_F * 6.2832; bob = 0.45 - 0.45 * Math.cos(a); wav = 0.5 - 0.5 * Math.cos(a - 0.9); eye = st === 'blink' ? 1 : 0; }
-    if (st === 'run') { const a = f / RUN_F * 6.2832; la = Math.sin(a) * 0.95; lb = -la; bob = Math.abs(Math.sin(a)) * 1.1 - 0.2; ba = -Math.sin(a) * 0.9; fa += Math.sin(a) * 0.3; wav = 2.5 + Math.sin(a * 2) * 0.6; dx = 1; }
-    if (st === 'jump') { la = f ? 0.35 : 0.85; lb = f ? -0.4 : -0.5; ba = f ? 1.5 : 2.3; wav = f ? -2 : 1; if (cls !== 'mage') fa += 0.4; }
-    if (st === 'hurt') { eye = 2; ba = 2.2; fa = 1.6; dx = -1; la = 0.4; lb = -0.3; wav = 2; }
-    if (st === 'atk' || st === 'cast') {
-      const t = f / (SWING_F - 1), q = t * 3, TH = [-0.9, 0.5, 1.9, 2.5]; // q runs along four key poses
-      eye = 3; dx = Math.sin(t * Math.PI) * 1.2;
-      if (cls === 'knight') { fa = lerpA([3.5, 2.3, 1.4, 0.9], q); th = lerpA(TH, q); trail = f ? [lerpA(TH, Math.max(0, q - 0.9)) - (f > 1 ? 0.3 : 0), th] : null; lb = -0.3; la = 0.3; }
-      if (cls === 'ranger') { fa = 1.55; th = 0; ba = lerpA([1.2, 1.5, 0.9, 0.5], q); arrow = q < 1.4; pull = arrow ? 3 + q * 2.2 : 0; }
-      if (cls === 'mage') { fa = lerpA([1.0, 1.5, 1.75, 1.3], q); th = lerpA([0.3, 0.9, 1.15, 0.7], q); flare = lerpA([0, 1, 2, 1], q) + (st === 'cast' ? 1 : 0); ba = 0.6; }
-    }
-    if (st === 'climb') { // seen from behind, hands on the rope
-      const k = f ? 1 : -1;
-      fill(R(-5, -7 + k, 4, 5), K.pants); fill(R(-5, -3 + k, 5, 3, 1), K.shoe); fill(R(1, -7 - k, 4, 5), K.pants); fill(R(1, -3 - k, 5, 3, 1), K.shoe);
-      hTorso(cls, K, true);
-      if (cls === 'knight') fill(P([-6, -19, 6, -19, 8, -5, 0, -3, -8, -5]), K.accent, { sh: 2 });
-      if (cls === 'ranger') { fill(R(-3, -20, 6, 13, 2), WOOD); for (const x of [-2, 1]) D(x, -23, '#e5484d', 2, 3); }
-      for (const s of [-1, 1]) { const y = -40 + s * k * 2 - (cls === 'knight' ? 0 : 6); fill(R(s * 4 - 2, y, 4, 12), K.sleeve); fill(E(s * 4, y - 1, 2.4), K.skin, { sh: 0 }); }
-      hBig(() => hHead(cls, K, 0, true));
-      if (cls === 'mage') fill(R(-8, -24, 16, 12, 3), K.hair, { sh: 2 });
-      return;
-    }
-    at(dx, bob, 0, () => {
-      if (cls === 'knight') fill(P([-4, -19, -8, -17, -12 - wav, -10, -14 - wav * 1.5, -3 - Math.max(0, -wav) * 3, -8 - wav, -4, -5, -9]), K.accent, { sh: 2, in: () => { L(-7, -15, -11 - wav * 1.2, -4, dk(K.accent, 0.3), 0.6); L(-9.5, -13.5, -13.5 - wav * 1.4, -4, lt(K.accent, 0.3), 0.5); } });
-      if (cls === 'ranger') at(-7, -14, -0.35, () => { fill(R(-2, -5, 5, 11, 2), WOOD); for (const x of [-2, 1]) D(x, -8, '#e5484d', 2, 3); });
-      hBig(() => hHeadBack(cls, K, wav));
-      hArm(-5, -17, ba, dk(K.sleeve, 0.22), dk(K.skin, 0.12));
-    });
-    hLeg(-3, lb, { pants: dk(K.pants, 0.2), shoe: dk(K.shoe, 0.2) }); hLeg(2, la, K);
-    at(dx, bob, 0, () => {
-      const held = cls === 'knight' ? () => hSword(tint, th) : cls === 'ranger' ? () => hBow(tint, th, pull, arrow) : () => hStaff(tint, th, flare);
-      const arm = () => hArm(5, -17, fa, K.sleeve, K.skin, held), behind = cls === 'knight' && (st === 'atk' || st === 'cast') && f === 0; // the wind-up holds the sword behind the head
-      hTorso(cls, K); if (behind) arm(); hBig(() => hHead(cls, K, eye));
-      if (trail) { // the sweep left behind the blade
-        const r1 = st === 'cast' ? 33 : 27, c = st === 'cast' ? '#ffe9a8' : '#eaf6ff', [a0, a1] = trail, m = a0 + (a1 - a0) * 0.45;
-        const lvl = f === SWING_F - 1 ? 0.5 : 1;
-        fill(DZ(ARC(5, -17, 17, r1, a0, m), 0.5 * lvl), c, off); fill(DZ(ARC(5, -17, 16, r1, m, a1), lvl), c, off); fill(DZ(ARC(5, -17, 21, r1 - 2, m + 0.2, a1), lvl), '#ffffff', off);
-      }
-      if (!behind) arm();
-      if (cls === 'knight') fill(E(5, -17, 3.2), K.top, { sh: 1, in: () => fill(E(4.1, -18.1, 1.3, 0.8), '#ffffff', off) });
-    });
-  }, true));
-}
-
-// ---------- townsfolk ----------
 function folk(kind, f = 0) {
   return spr(`n${kind}${f}`, () => sprite(64, 72, 30, 64, () => {
     const b = f & 1, skin = '#ffd9b3';
@@ -177,7 +45,7 @@ function folk(kind, f = 0) {
         hArm(6, -17, 0.9, '#8a63c9', '#ffe2c6', () => { fill(R(-1, -26, 2, 40), WOOD, { sh: 0 }); fill(P([0, -34, 4, -29, 0, -24, -4, -29]), '#7ee081', { hi: 1 }); });
       });
     }
-  }, true));
+  }));
 }
 
 // ---------- monsters ----------
@@ -263,21 +131,27 @@ const MONART = {
   },
   golem(f, pose) {
     const b = f & 1, up = pose === 'tele', S1 = '#9aa0ad', C1 = '#7fe3ff';
-    fill(R(-21, -17 - (f === 1 ? 1 : 0), 15, 17, 3), dk(S1, 0.3), { sh: 3 }); fill(R(6, -17 - (f === 3 ? 1 : 0), 15, 17, 3), dk(S1, 0.3), { sh: 3 });
+    for (const [x, u] of [[-21, f === 1 ? 1 : 0], [6, f === 3 ? 1 : 0]]) fill(R(x, -17 - u, 15, 17, 3), dk(S1, 0.3), { sh: 3, in: () => { fill(R(x + 2, -15 - u, 11, 4, 2), dk(S1, 0.1), off); fill(R(x, -4 - u, 15, 1, 0), dk(S1, 0.5), off); } });
     for (const p of [[-24, -56, -30, -76, -15, -62], [-10, -63, -7, -82, 2, -65], [12, -62, 19, -77, 23, -59]]) fill(P(p.map((v, i) => i & 1 ? v + b : v)), C1, { hi: 2 });
     const arm = (s, col) => {
-      fill(E(s * 27, -49 + b, 10, 10), col, { sh: 3 });
-      if (up) { fill(R(s * 27 - 5, -74 + b, 11, 24, 4), col, { sh: 2 }); fill(E(s * 28, -76 + b, 9, 9), lt(col, 0.1), { sh: 3 }); }
-      else { fill(R(s * 28 - 5, -46 + b, 11, 22, 4), col, { sh: 2 }); fill(E(s * 30, -20 + b, 9, 9), lt(col, 0.1), { sh: 3 }); }
+      const fist = (x, y) => fill(E(x, y, 9, 9), lt(col, 0.1), { sh: 3, in: () => { fill(E(x - 3, y - 5, 3.4, 1.7), lt(col, 0.4), off); for (const k of [-3, 0, 3]) L(x + k, y + 3, x + k, y + 6, dk(col, 0.32), 0.6); } });
+      const rune = (x, y) => { fill(R(x - 2, y, 4, 10, 2), '#143848', off); fill(R(x - 1, y + 1, 2, 8, 1), C1, off); }; // a glowing seam on the forearm
+      fill(E(s * 27, -49 + b, 10, 10), col, { sh: 3, in: () => { fill(E(s * 27 - 3, -54 + b, 4.5, 2.2), lt(col, 0.4), off); if (s > 0) { fill(E(30, -57 + b, 6, 3), '#4f9a58', off); fill(E(28.5, -58 + b, 2.8, 1.3), '#86d68a', off); } } });
+      if (up) { fill(R(s * 27 - 5, -74 + b, 11, 24, 4), col, { sh: 2, in: () => rune(s * 27 + 0.5, -68 + b) }); fist(s * 28, -76 + b); }
+      else { fill(R(s * 28 - 5, -46 + b, 11, 22, 4), col, { sh: 2, in: () => rune(s * 28 + 0.5, -41 + b) }); fist(s * 30, -20 + b); }
     };
     arm(-1, dk(S1, 0.2));
     fill(BL([-24, -50 + b, -18, -62 + b, 0, -66 + b, 20, -62 + b, 26, -50 + b, 24, -28, 16, -14, -16, -14, -24, -28]), S1, { sh: 4, in: () => {
       fill(P([-18, -62 + b, 0, -66 + b, 20, -62 + b, 12, -54 + b, -10, -53 + b]), lt(S1, 0.3), off);
       L(-14, -44, -8, -34, dk(S1, 0.35)); L(-8, -34, -13, -24, dk(S1, 0.35)); L(16, -30, 20, -22, dk(S1, 0.35));
-      fill(E(4, -38 + b, 8, 8), '#143848', off); fill(E(4, -38 + b, 6, 6), C1, off); fill(E(3, -40 + b, 2.5), '#ffffff', off);
+      fill(E(-13, -58 + b, 8, 3.2), '#4f9a58', off); fill(E(-15, -59 + b, 3.6, 1.4), '#86d68a', off); // moss on the shoulder
+      C(-16, -22, 0, -18, 17, -23, dk(S1, 0.3), 0.7);
+      fill(E(4, -38 + b, 11, 11), dk(S1, 0.22), off); fill(E(4, -38 + b, 8, 8), '#143848', off); fill(E(4, -38 + b, 6, 6), C1, off); fill(E(4, -38 + b, 3.6), lt(C1, 0.5), off); fill(E(2.4, -40.4 + b, 2.2, 1.6), '#ffffff', off);
+      for (const a of [0.6, 2.2, 3.8, 5.4]) L(4 + Math.cos(a) * 9, -38 + b + Math.sin(a) * 9, 4 + Math.cos(a) * 12.5, -38 + b + Math.sin(a) * 12.5, C1, 0.8);
     } });
-    fill(R(-5, -80 + b, 24, 19, 6), lt(S1, 0.12), { sh: 3 });
-    fill(R(1, -73 + b, 17, 7, 2), '#1b2434', { sh: 0 }); D(4, -71 + b, up ? '#ffffff' : C1, 4, 3); D(12, -71 + b, up ? '#ffffff' : C1, 4, 3);
+    fill(R(-5, -80 + b, 24, 19, 6), lt(S1, 0.12), { sh: 3, in: () => { fill(R(-5, -80 + b, 24, 4.5), lt(S1, 0.36), off); L(14, -64 + b, 17, -62.5 + b, dk(S1, 0.35), 0.6); } });
+    fill(R(1, -73 + b, 17, 7, 2), '#1b2434', { sh: 0, in: () => fill(R(1, -73 + b, 17, 1.6), '#33405c', off) });
+    for (const x of [6, 14]) { fill(E(x, -69.3 + b, 2.4, 1.8), up ? '#ffffff' : C1, off); fill(E(x - 0.8, -69.9 + b, 0.8, 0.6), '#ffffff', off); }
     arm(1, S1);
   },
   wisp(f) {
@@ -303,15 +177,18 @@ const MONART = {
   },
   ram(f, pose) {
     const s = f & 1, low = pose === 'charge' ? 7 : pose === 'tele' ? 3 : 0, N1 = '#3b4466', W1 = '#f6eedd', H1 = '#e8b93a';
-    [-27, -15, 8, 20].forEach((x, i) => { const u = (i ^ s) & 1; fill(R(x, -15 - u, 7, 15, 2), N1, { sh: 2 }); D(x, -2 - u, '#1b2030', 7, 2); });
+    [-27, -15, 8, 20].forEach((x, i) => { const u = (i ^ s) & 1; fill(R(x, -15 - u, 7, 15, 2), i & 1 ? N1 : dk(N1, 0.2), { sh: 2, in: () => { fill(R(x, -3.2 - u, 7, 3.4), '#1b2030', off); fill(R(x, -4 - u, 7, 0.8), lt(N1, 0.3), off); } }); });
+    fill(E(-37, -27, 5.5, 5), W1, { sh: 2, shc: '#7a6a9a', shf: 0.3 });
     fill(U(E(-23, -31, 14), E(-8, -40, 16), E(10, -40, 15), E(23, -30, 13), E(0, -24, 23, 14), E(-27, -21, 10), E(24, -20, 9)), W1, { sh: 5, shc: '#7a6a9a', shf: 0.3, in: () => {
       for (const [x, y] of [[-20, -35], [-4, -45], [14, -43], [-28, -21], [6, -25], [-12, -23], [22, -25]]) C(x - 4, y, x, y - 5, x + 4, y, dk(W1, 0.25));
-      fill(P([-5, -42, -14, -29, -8, -29, -12, -18, 1, -33, -5, -33, 0, -42]), '#ffd23f', { sh: 0, ol: '#b58a2a' });
+      for (const [x, y, r] of [[-23, -31, 14], [-8, -40, 16], [10, -40, 15], [23, -30, 13]]) fill(DZ(E(x - r * 0.3, y - r * 0.42, r * 0.5, r * 0.3), 0.75), '#ffffff', off); // light on the top of each tuft
+      fill(P([-5, -42, -14, -29, -8, -29, -12, -18, 1, -33, -5, -33, 0, -42]), '#ffd23f', { sh: 0, ol: '#b58a2a', in: () => fill(P([-5, -42, -14, -29, -11.5, -29, -3, -41]), '#fff3a8', off) });
     } });
     at(33, -30 + low, low * 0.04, () => {
-      fill(R(-8, -13, 19, 24, 7), N1, { sh: 3 }); fill(R(3, 2, 10, 9, 3), lt(N1, 0.22), { sh: 1 }); D(10, 5, '#1b2030', 1, 2); D(7, 8, '#1b2030', 4, 1);
-      D(4, -5, pose ? '#ffffff' : '#ffd23f', 3, 3); L(2, -8, 8, -6, '#1b2030');
-      fill(ARC(-7, -8, 4, 12, -2.3, 2.9), H1, { sh: 2, hi: 1, in: () => { for (let a = -2.0; a < 2.8; a += 0.55) L(-7 + Math.sin(a) * 5, -8 - Math.cos(a) * 5, -7 + Math.sin(a) * 12, -8 - Math.cos(a) * 12, dk(H1, 0.3)); } });
+      fill(R(-8, -13, 19, 24, 7), N1, { sh: 3, in: () => fill(E(3, -10.5, 6, 2.6), lt(N1, 0.16), off) });
+      fill(R(3, 2, 10, 9, 3), lt(N1, 0.22), { sh: 1, in: () => fill(R(3, 2, 10, 2), lt(N1, 0.4), off) }); fill(E(10.4, 5.6, 0.8, 1.2), '#1b2030', off); L(6.5, 8.6, 10.5, 8.6, '#1b2030', 0.6);
+      fill(E(5.4, -3.8, 2.6, 2.3), pose ? '#ffffff' : '#ffd23f', { ol: '#1b2030', sh: 0 }); fill(E(5.9, -3.8, 0.9, 1.9), '#1b2030', off); fill(E(4.6, -4.8, 0.7), '#ffffff', off); L(1.6, -8.2, 9, -6.4, '#1b2030', 1); // a slit pupil under a heavy brow
+      fill(ARC(-7, -8, 4, 12, -2.3, 2.9), H1, { sh: 2, hi: 1, in: () => { fill(ARC(-7, -8, 10, 11.2, -2.1, 1.4), lt(H1, 0.5), off); for (let a = -2.0; a < 2.8; a += 0.55) L(-7 + Math.sin(a) * 5, -8 - Math.cos(a) * 5, -7 + Math.sin(a) * 12, -8 - Math.cos(a) * 12, dk(H1, 0.3), 0.6); } });
       fill(P([-4, 3, 1, 1, 3, 6]), lt(H1, 0.2));
       if (pose === 'tele') for (const [x, y, u, v] of [[-18, -20, -23, -26], [8, -22, 12, -29], [-22, -2, -29, 0], [-6, -24, -5, -31]]) L(x, y, u, v, '#fff7c2', 2);
     });
@@ -320,7 +197,13 @@ const MONART = {
 // mon(type, f, pose, big): f 0..3; pose is '' | 'tele' | 'charge' (bosses); big paints the elite size
 function mon(type, f = 0, pose = '', big = false, sq = 0) { // sq: 1 squashed, 2 stretched (the reaction to a hit)
   return spr(`m${type}${f}${pose}${big ? 'e' : ''}${sq || ''}`, () => {
-    const d = MON[type], k = big ? ELITE.size : 1, w = Math.round((wpx(d.w) + 34) * k), h = Math.round((wpx(d.h) + 30) * k);
-    return sprite(w, h, w >> 1, h - Math.round(6 * k), () => { sc(k * [1, 1.14, 0.92][sq], k * [1, 0.84, 1.1][sq]); MONART[type](f, pose); }, true);
+    const d = MON[type], k = big ? ELITE.size : 1, w = Math.round((wpx(d.w) + 34) * k), h = Math.round((wpx(d.h) + 44) * k);
+    return sprite(w, h, w >> 1, h - Math.round(6 * k), () => { sc(k * [1, 1.14, 0.92][sq], k * [1, 0.84, 1.1][sq]); MONART[type](f, pose); });
   });
 }
+
+return { ...makeHeroes(kit), folk, mon, EYE, WOOD, GOLD, off };
+}
+
+const actors = makeActors(kit, { MON, ELITE });
+const { hero, folk, mon, SWING_F, RUN_F, IDLE_F } = actors;
