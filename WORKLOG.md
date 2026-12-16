@@ -13,7 +13,27 @@ User feedback after delivery 5: the look still needs much more care (the look is
 - Difficulty per hero (Easy, Normal, Hard) in `DIFF` (`data.js`): scales monster HP, attack and EXP when a monster spawns. It can change at any time from the title screen.
 - Verified: `node test.js` (slots independent, difficulty stats, unknown difficulty falls back to Normal); screenshots of all 7 maps, the defeat burst, the title, new-hero and bag menus in headless Chrome.
 - Not verified: hand play, Safari, the squash frames in motion, the bag's "Change hero" button (below the scrolled view in the screenshot).
-- Deliveries 5 and 6 are not committed.
+- Deliveries 5 and 6 committed and pushed on request: `870852a` on `main`.
+
+**Open-source sprite research** (user asked what exists and how it would look; user also sent a screenshot of the reference game: high-resolution drawn sprites, not pixel art)
+- CC0, licence read on the page: "Adventurer and Slime game Sprites" by Segel2D (OpenGameArt; high-resolution chibi hero and one slime; idle, run, slash, jump, air slash, hurt, dead) and "Knight Hero Platformer Animation Pack" (OpenGameArt; 24 px pixel knight, smaller than our hero).
+- CC0 by the itch.io listing, not downloaded: LuizMelo "Hero Knight". His other packs: licence not confirmed.
+- No free pack covers 3 classes with advanced looks plus 11 monsters and 2 bosses in one style.
+- Two mock screenshots built outside the repo with the Segel2D sprites in the meadow (smooth at 1280x720, and drawn into the 640x360 canvas). Nothing from the packs is in the repo.
+- Decision (user): redraw the characters at a higher resolution with generated art, tested on one hero and one monster first.
+
+**Delivery 7 (test, not committed): fine character sprites**
+- The canvas is now 1280x720 real pixels (`HR = 2`) under a 2x transform, so all drawing code still works in 640x360 art pixels and the scenery looks exactly as before (sprite checksums identical before and after).
+- `sprite(..., fine)`: characters are painted by the same rasterizer at 4x and averaged down to 2x (`SS = 2`), which gives smooth edges. `fill()` scales outline, shadow and light widths with the buffer, so the outline keeps the weight of the scenery's one-pixel line.
+- Heroes, monsters and townsfolk are fine sprites. Monsters got round shiny eyes and soft blush through two shared helpers (`eye`, `blush`).
+- Knight redrawn in detail: eyes with iris and highlights, brows, mouth, forehead shadow, hair shine and strands, armour shine and emblem, cuffs, boots, cape folds, a two-faced sword with a gem. Ranger and Mage share the new face and limbs; after the user approved the test they also got a feather, hat shine, a bow with grip, gold tips and a thin string, and a staff with rings and a round orb shine.
+- More frames: run 6 to 8, idle 4 to 8 (smooth breathing), attack 4 to 6 (key poses interpolated). The head is drawn 12% larger.
+- Cost: about 3 ms to paint a hero or monster frame once (8 ms for a boss); frames are cached.
+- `tools/shot.sh` (new, in the repo): headless Chrome screenshot of any scene, sprite sheets of hero frames and monsters. Output in `tools/out/` (ignored by git). It replaces the scratch scripts that were lost twice.
+- User played the test: it works. Only complaint: loot needed the Z key, which he did not find. Loot that has landed is now picked up by walking over it; Z still works, from farther and in the air. A full bag leaves gear on the ground.
+- Not done: scenery, items, effects and the HUD are still 1x pixel art, so two pixel densities share the screen. Bosses use the fine renderer but were not redrawn in detail.
+- The Knight's wind-up frame now holds the sword behind the head.
+- Not verified: hand play, Safari, odd display scales (the canvas falls back to browser smoothing there).
 
 ## 2026-12-14
 - Project created in T3 Code. Folder moved from `~/.t3/projects/maple-story` to `~/projects/maple-story`; the T3 project points at the new folder.

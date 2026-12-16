@@ -20,15 +20,15 @@ function pixelize(root) { // every word becomes a small canvas, so text wraps li
 }
 function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
   for (const cv of root.querySelectorAll('canvas[data-pic]')) {
-    const [kind, id, adv] = cv.dataset.pic.split(':'), g = cv.getContext('2d');
+    const [kind, id, adv] = cv.dataset.pic.split(':'), g = cv.getContext('2d'); let w, h; // size in art pixels
     if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
       const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, 0, !!adv) : heroOf(G.p, 'idle', 0);
-      cv.width = 46; cv.height = 50; g.drawImage(s.cv, 22 - s.ax, 48 - s.ay);
+      w = 46; h = 50; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (22 - s.ax) * s.k, (48 - s.ay) * s.k);
     } else {
       const s = kind === 'gear' ? gearArt(id) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
-      cv.width = cv.height = kind === 'coin' ? 12 : 22; g.drawImage(s.cv, (cv.width - s.w) >> 1, (cv.height - s.h) >> 1);
+      cv.width = cv.height = w = h = kind === 'coin' ? 12 : 22; g.drawImage(s.cv, (w - s.w) >> 1, (h - s.h) >> 1);
     }
-    cv.style.width = `calc(var(--u) * ${cv.width})`; cv.style.height = `calc(var(--u) * ${cv.height})`;
+    cv.style.width = `calc(var(--u) * ${w})`; cv.style.height = `calc(var(--u) * ${h})`;
   }
 }
 const pic = (id, color) => `<canvas class="pic" data-pic="${id}"${color ? ` style="border-color:${color}"` : ''}></canvas>`;
@@ -137,11 +137,11 @@ function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } /
 // ---------- boot ----------
 function boot() {
   const cv = document.getElementById('game');
-  cv.width = LW; cv.height = LH; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  cv.width = LW * HR; cv.height = LH * HR; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.scale(HR, HR);
   const fit = () => { // show the art at a whole number of screen pixels per art pixel, so it stays crisp
     const dpr = window.devicePixelRatio || 1, k = Math.max(1, Math.floor(Math.min(innerWidth, (innerHeight - 34) * 16 / 9) * dpr / LW));
     const wrap = document.getElementById('wrap');
-    wrap.style.width = LW * k / dpr + 'px'; wrap.style.setProperty('--u', k / dpr + 'px'); // --u: one art pixel, the unit of every menu size
+    wrap.style.width = LW * k / dpr + 'px'; cv.style.imageRendering = k % HR ? 'auto' : 'pixelated'; // an odd size cannot show the fine pixels whole, so let the browser average wrap.style.setProperty('--u', k / dpr + 'px'); // --u: one art pixel, the unit of every menu size
   };
   fit(); addEventListener('resize', fit);
   const toggle = (kind, open) => { if (G.ui === kind) closeUI(); else if (!G.ui && G.p) open(); };

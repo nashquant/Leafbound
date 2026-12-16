@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'game.js', 'audio.js', 'px.js', 'sprites.js', 'scene.js', 'draw.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
@@ -65,9 +65,17 @@ assert(m.dead, 'two sword hits kill a Bumblepuff');
 assert.strictEqual(p.xp, 6);
 const coin = G.drops.find(d => d.k === 'coin');
 assert(coin, 'a coin dropped');
-G.mons.length = 0; p.x = coin.x; p.y = coin.fy; p.vy = 0;
-keys.KeyZ = true; step(0.5); release();
-assert.strictEqual(p.coins, 4, 'coin picked up with Z');
+G.mons.length = 0; p.x = coin.x + 40; p.y = coin.fy; p.vy = 0; step(1);
+assert.strictEqual(p.coins, 0, 'loot out of reach stays on the ground');
+keys.KeyZ = true; step(0.2); release();
+assert.strictEqual(p.coins, 4, 'Z picks up loot from farther away');
+// walking over landed loot picks it up; a full bag leaves gear on the ground
+G.drops.push({ k: 'item', id: 'fuzz', x: p.x, y: GROUND, vx: 0, vy: 0, fy: GROUND, t: 30 }, { k: 'gear', it: { s: 'hat', t: 0, r: 0 }, x: p.x, y: GROUND, vx: 0, vy: 0, fy: GROUND, t: 30 });
+const fuzz0 = p.inv.fuzz, bag0 = p.bag.length + (p.eq.hat ? 1 : 0); step(0.5);
+assert.strictEqual(p.inv.fuzz, fuzz0 + 1, 'an item is picked up by walking over it'); assert.strictEqual(p.bag.length + (p.eq.hat ? 1 : 0), bag0 + 1, 'gear too');
+const spare = { s: 'hat', t: 0, r: 0 }; while (p.bag.length < g.BAG_MAX) p.bag.push(spare);
+G.drops.push({ k: 'gear', it: { s: 'hat', t: 0, r: 0 }, x: p.x, y: GROUND, vx: 0, vy: 0, fy: GROUND, t: 30 }); step(0.5);
+assert(G.drops.some(d => d.k === 'gear' && !d.got), 'a full bag leaves gear on the ground'); p.bag = p.bag.filter(it => it !== spare); G.drops.length = 0;
 
 // ropes: climb from the 260 platform to the 130 ledge, then stand on it
 p.x = 1860; p.y = 260; p.vy = 0; p.hurtT = 0;
@@ -178,5 +186,12 @@ for (const [diff, hp, atk, xp] of [[0, 14, 2, 6], [1, 18, 4, 6], [2, 27, 6, 8]])
 }
 assert.strictEqual(g.MON.puff.hp, 18); G.slot = 0;
 store[g.SAVE_KEY] = JSON.stringify({ cls: 'constructor' }); assert.strictEqual(g.loadSave(), null);
+
+// fine sprites (characters): twice the resolution with averaged edges; scenery sprites stay hard-edged
+const fine = g.sprite(8, 8, 4, 4, () => g.fill(g.E(0, 0, 2), '#ff0000'), true), hard = g.sprite(8, 8, 4, 4, () => g.fill(g.E(0, 0, 2), '#ff0000'));
+assert.deepStrictEqual([fine.k, fine.d.length, hard.k, hard.d.length], [2, 256, 1, 64]);
+assert(fine.d.some(v => v >>> 24 > 0 && v >>> 24 < 255), 'fine edges are averaged'); assert.strictEqual(fine.d[8 * 16 + 8], 0xff0000ff, 'the centre keeps its colour');
+assert(hard.d.every(v => v >>> 24 === 0 || v >>> 24 === 255), 'scenery edges stay hard');
+assert.strictEqual(g.hero('knight', 'run', 3).k, 2); assert.strictEqual(g.mon('puff', 1).k, 2);
 
 console.log('ok');

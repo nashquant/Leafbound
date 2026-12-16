@@ -1,11 +1,13 @@
 'use strict';
 // Leafbound pixel kit. A small software rasterizer paints every sprite pixel by pixel, with no anti-aliasing,
-// so the art gets clean one-pixel outlines and flat tones. Finished sprites are cached by key in SPR.
-// To use drawn image files later, fill the same SPR keys with { cv, w, h, ax, ay } before the generator runs.
+// so the scenery gets clean one-pixel outlines and flat tones. Characters are "fine" sprites: the same painter at a higher
+// resolution, averaged down for smooth edges. Finished sprites are cached by key in SPR.
+// To use drawn image files later, fill the same SPR keys with { cv, w, h, ax, ay, k } before the generator runs.
 
 const LW = 640, LH = 360, PXS = 2 / 3; // the screen is 640x360 art pixels; PXS converts world units to art pixels
+const HR = 2, SS = 2; // the canvas holds HR x HR real pixels per art pixel; fine sprites are painted SS times larger still, then averaged
 const wpx = v => Math.round(v * PXS);
-let ctx; // the 640x360 canvas everything is composed on
+let ctx; // the canvas everything is composed on, scaled so that drawing code works in art pixels
 const INK = '#2b2136', SHADE = '#1a1030', LIGHT = '#fffbe8';
 const hash = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
 const hash2 = (x, y) => hash(x * 0.731 + y * 57.13 + 0.17);
@@ -38,7 +40,7 @@ function tone(v, to, f) { // move a packed pixel toward a colour
 }
 
 // ---------- target buffer and transform ----------
-let B = null; // { w, h, d: Uint32Array, m: affine [a,b,c,d,e,f], st: saved transforms, clip: mask or null }
+let B = null; // { w, h, s: buffer pixels per art pixel, d: Uint32Array, m: affine [a,b,c,d,e,f], st: saved transforms, clip: mask or null }
 const sv = () => B.st.push(B.m.slice()), rs = () => { B.m = B.st.pop(); };
 function tr(x, y) { const m = B.m; m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; }
 function ro(a) { const m = B.m, c = Math.cos(a), s = Math.sin(a), [a0, b0, c0, d0] = m; m[0] = a0 * c + c0 * s; m[1] = b0 * c + d0 * s; m[2] = c0 * c - a0 * s; m[3] = d0 * c - b0 * s; }
@@ -96,16 +98,24 @@ const DZ = (pts, lvl) => pts.filter(i => bayer(i % B.w, (i / B.w) | 0) < lvl); /
 
 // fill: paint a shape. o.in paints details clipped to it; o.sh is the width of the lower-right shadow, o.hi of the upper-left light; o.ol the outline colour (false for none)
 function fill(pts, col, o = {}) {
-  const b = B, w = b.w, d = b.d, n = d.length, M = new Uint8Array(n), clip = b.clip, c = u32(col), list = [];
+  const b = B, w = b.w, d = b.d, n = d.length, M = new Uint8Array(n), clip = b.clip, c = u32(col), list = [], S = b.s;
   for (const i of pts) if (!M[i] && (!clip || clip[i])) { M[i] = 1; d[i] = c; list.push(i); }
   if (o.in) { b.clip = M; o.in(); b.clip = clip; }
-  const sh = o.sh ?? 1, hi = o.hi ?? 0;
+  const sh = Math.round((o.sh ?? 1) * S), hi = Math.round((o.hi ?? 0) * S);
   if (hi) for (const i of list) { const j = i - hi * (w + 1); if (i % w < hi || j < 0 || !M[j]) d[i] = tone(d[i], LIGHT, o.hif ?? 0.32); }
   if (sh) for (const i of list) { const j = i + sh * (w + 1); if (i % w + sh >= w || j >= n || !M[j]) d[i] = tone(d[i], o.shc || SHADE, o.shf ?? 0.26); }
   const ol = o.ol === undefined ? mix(col, INK, 0.74) : o.ol;
   if (ol) {
-    const oc = u32(ol), put = j => { if (!M[j] && (!clip || clip[j])) d[j] = oc; };
-    for (const i of list) { const x = i % w; if (x > 0) put(i - 1); if (x < w - 1) put(i + 1); if (i >= w) put(i - w); if (i + w < n) put(i + w); }
+    const oc = u32(ol); let edge = list; // grow the outline one ring per buffer pixel of thickness; odd rings take the diagonals too, for round corners
+    for (let t = 0; t < S; t++) {
+      const next = [], put = j => { if (!M[j] && (!clip || clip[j])) { M[j] = 2; d[j] = oc; next.push(j); } };
+      for (const i of edge) {
+        const x = i % w, l = x > 0, r = x < w - 1, u = i >= w, dn = i + w < n;
+        if (l) put(i - 1); if (r) put(i + 1); if (u) put(i - w); if (dn) put(i + w);
+        if (t & 1) { if (l && u) put(i - w - 1); if (r && u) put(i - w + 1); if (l && dn) put(i + w - 1); if (r && dn) put(i + w + 1); }
+      }
+      edge = next;
+    }
   }
   return list;
 }
@@ -136,20 +146,32 @@ function PT(pts, fn) { const b = B; for (const i of pts) if (!b.clip || b.clip[i
 function each(fn) { const b = B; for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) { const c = fn(x, y, b.d[y * b.w + x]); if (c) b.d[y * b.w + x] = u32(c); } } // per-pixel painter
 
 // ---------- sprites ----------
-function bake(d, w, h, ax, ay) {
+function bake(d, w, h, ax, ay, k = 1) { // w, h and the anchor are in art pixels; the pixel data is k times finer
   let cv = null;
-  if (typeof document !== 'undefined') { cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.buffer), w, h), 0, 0); }
-  return { cv, d, w, h, ax, ay };
+  if (typeof document !== 'undefined') { cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.buffer), w * k, h * k), 0, 0); }
+  return { cv, d, w, h, ax, ay, k };
 }
-function sprite(w, h, ax, ay, fn) { // paint a new sprite; (ax, ay) is its anchor and the origin for fn
-  const prev = B; B = { w, h, d: new Uint32Array(w * h), m: [1, 0, 0, 1, ax, ay], st: [], clip: null };
-  fn(); const s = bake(B.d, w, h, ax, ay); B = prev; return s;
+function shrink(d, W, H, n) { // average n x n blocks, weighted by alpha, so edges come out smooth
+  const w = W / n, h = H / n, o = new Uint32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let a = 0, r = 0, g = 0, b = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = d[(y * n + j) * W + x * n + i], q = v >>> 24; a += q; r += (v & 255) * q; g += (v >> 8 & 255) * q; b += (v >> 16 & 255) * q; }
+    if (a) o[y * w + x] = ((Math.round(a / (n * n)) << 24) | (Math.round(b / a) << 16) | (Math.round(g / a) << 8) | Math.round(r / a)) >>> 0;
+  }
+  return o;
+}
+// paint a new sprite; (ax, ay) is its anchor and the origin for fn. fine: a character sprite, HR times finer than the scenery and smooth.
+function sprite(w, h, ax, ay, fn, fine = false) {
+  const s = fine ? HR * SS : 1, W = w * s, H = h * s, prev = B;
+  B = { w: W, h: H, s, d: new Uint32Array(W * H), m: [s, 0, 0, s, ax * s, ay * s], st: [], clip: null };
+  fn(); const d = fine ? shrink(B.d, W, H, SS) : B.d; B = prev;
+  return bake(d, w, h, ax, ay, fine ? HR : 1);
 }
 const SPR = new Map();
 const spr = (key, make) => SPR.get(key) || (SPR.set(key, make()), SPR.get(key));
-const flashOf = s => s.fl || (s.fl = bake(s.d.map(v => v >>> 24 ? 0xffffffff : 0), s.w, s.h, s.ax, s.ay)); // white silhouette for hit flashes
+const flashOf = s => s.fl || (s.fl = bake(s.d.map(v => v >>> 24 ? (v | 0xffffff) >>> 0 : 0), s.w, s.h, s.ax, s.ay, s.k)); // white silhouette for hit flashes
 function blit(s, x, y, flip) {
-  if (flip) { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); ctx.drawImage(s.cv, -s.ax, -s.ay); ctx.restore(); } else ctx.drawImage(s.cv, x - s.ax, y - s.ay);
+  if (flip) { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); ctx.drawImage(s.cv, -s.ax, -s.ay, s.w, s.h); ctx.restore(); } else ctx.drawImage(s.cv, x - s.ax, y - s.ay, s.w, s.h);
 }
 const rect = (x, y, w, h, f) => { ctx.fillStyle = f; ctx.fillRect(x, y, w, h); };
 const glow = f => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; f(); ctx.restore(); }; // additive light

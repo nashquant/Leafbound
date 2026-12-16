@@ -116,12 +116,12 @@ function drawMon(m) {
 const heroOf = (p, st, f) => hero(p.cls, st, f, p.eq.weapon ? p.eq.weapon.t : 0, p.adv);
 function heroSprite(p) {
   if (p.rope) return heroOf(p, 'climb', Math.floor(p.y / 12) & 1);
-  if (p.dash > 0) return heroOf(p, 'cast', 2);
+  if (p.dash > 0) return heroOf(p, 'cast', SWING_F >> 1);
   if (p.swing > 0) return heroOf(p, p.big ? 'cast' : 'atk', Math.min(SWING_F - 1, Math.floor((1 - p.swing / SWING) * SWING_F)));
   if (p.hurtT > 0.75) return heroOf(p, 'hurt', 0);
   if (!p.ground) return heroOf(p, 'jump', p.vy < 0 ? 0 : 1);
-  if (Math.abs(p.vx) > 10) return heroOf(p, 'run', anim(11, 6));
-  return heroOf(p, (G.t * 0.9) % 3.4 < 0.14 ? 'blink' : 'idle', anim(3, 4));
+  if (Math.abs(p.vx) > 10) return heroOf(p, 'run', anim(RUN_F * 1.8, RUN_F));
+  return heroOf(p, (G.t * 0.9) % 3.4 < 0.14 ? 'blink' : 'idle', anim(6, IDLE_F));
 }
 function drawHero(p) { const x = X(p.x), y = Y(p.y); if (p.ground) shadow(x, y + 1, 9); blit(heroSprite(p), x, y, p.face < 0); }
 
@@ -139,7 +139,7 @@ function drawFx(o) {
     else { const s = poofArt(Math.min(4, Math.floor((f - 0.22) / 0.78 * 5))); blit(s, mx, cy); if (wide > 10) { blit(s, mx - wide, cy + 5, true); blit(s, mx + wide, cy - 4); } }
   }
   else if (o.k === 'hit') blit(hitArt(fr(4), o.crit ? 1 : 0), x, y);
-  else if (o.k === 'ghost' && p) { ctx.globalAlpha = 0.45 * (1 - f); blit(flashOf(heroOf(p, 'cast', 2)), x, y, o.face < 0); ctx.globalAlpha = 1; }
+  else if (o.k === 'ghost' && p) { ctx.globalAlpha = 0.45 * (1 - f); blit(flashOf(heroOf(p, 'cast', SWING_F >> 1)), x, y, o.face < 0); ctx.globalAlpha = 1; }
   else if (o.k === 'meteor') {
     const k = Math.min(1, f / 0.75), ph = anim(12, 2);
     if (k < 1) { // a marked spot, then the rock comes down at an angle

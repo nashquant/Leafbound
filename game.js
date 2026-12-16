@@ -224,9 +224,10 @@ function updPlayer(dt) {
   }
   if (pressed.Digit1) usePotion('hp');
   if (pressed.Digit2) usePotion('mp');
-  if (keys.KeyZ && p.pickT <= 0) {
-    const d = G.drops.find(d => d.t > 0 && !d.got && Math.abs(d.x - p.x) < 44 && Math.abs(d.y - p.y) < 56);
-    if (d) { collect(d); p.pickT = 0.12; }
+  if (p.pickT <= 0) { // walking over loot that has landed picks it up; Z reaches farther and also catches loot in the air
+    const z = keys.KeyZ, full = p.bag.length >= BAG_MAX; // a full bag leaves gear on the ground, without repeating the warning
+    const d = G.drops.find(d => d.t > 0 && !d.got && Math.abs(d.x - p.x) < (z ? 44 : 24) && Math.abs(d.y - p.y) < 56 && (z || (d.vy === 0 && d.y >= d.fy && !(d.k === 'gear' && full))));
+    if (d) { collect(d); p.pickT = 0.1; }
   }
   const town = G.mapId === 'town';
   p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (town ? 0.08 : 0.004) * dt);
