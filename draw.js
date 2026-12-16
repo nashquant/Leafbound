@@ -18,6 +18,11 @@ function drawBack(id, th) {
   const t = G.t, cam = G.cam * PXS;
   ctx.drawImage(skyArt(id).cv, 0, 0);
   if (th.moon) { for (let i = 0; i < 12; i++) if (Math.sin(t * 2 + i * 1.7) > 0.6) rect(Math.floor(hash(i * 5) * LW), Math.floor(hash(i * 5 + 50) * 190), 1, 1, '#ffffff'); if ((t * 0.23) % 1 < 0.02) rect(0, 0, LW, LH, 'rgba(220,230,255,.25)'); }
+  if (th.far === 'hills') strip(stripArt(id, 2), 0.05, 0);
+  if (th.cloud && !th.moon) for (let i = 0; i < 3; i++) { // far birds
+    const span = LW + 60, x = Math.round((((i * 250 + t * (9 + i * 2) - cam * 0.06) % span) + span) % span) - 30, y = 52 + i * 21 + Math.round(Math.sin(t * 0.8 + i) * 4), w = anim(3, 2, i) ? -1 : 1;
+    ctx.fillStyle = 'rgba(40,50,90,.5)'; for (const dx of [-2, -1, 0, 1, 2]) ctx.fillRect(x + dx, y + (Math.abs(dx) === 2 ? w : 0), 1, 1);
+  }
   if (th.cloud) for (let i = 0; i < 8; i++) {
     const far = i & 1, span = LW + 200, x = (((i * 163 + t * (far ? 2.5 : 6) - cam * (far ? 0.04 : 0.1)) % span) + span) % span - 100;
     blit(cloudArt(id, far ? 2 : i % 4 ? 1 : 0), Math.round(x), (far ? 108 : 46) + Math.round(hash(i) * 50));
@@ -62,7 +67,7 @@ function drawNpc(n) {
     if (near) hint('↑ Trade', x, GY - 122);
   } else {
     blit(folk('elder', anim(1.5, 2)), x, GY);
-    const mark = !p || !QUESTS[p.q.i] ? '' : p.q.st === 'new' ? '!' : questReady(p) ? '?' : '';
+    const mark = !p ? '' : canAdvance(p) ? '!' : !QUESTS[p.q.i] ? '' : p.q.st === 'new' ? '!' : questReady(p) ? '?' : '';
     ptxt('Elder Mira', x, GY - 60, '#ffffff', 0.5);
     if (mark) { const by = GY - 72 + Math.round(Math.sin(G.t * 5) * 2); glow(() => halo(x, by - 7, 16, '255,220,100', 0.5)); ptxt(mark, x, by, '#ffd23f', 0.5, INK, 2, true); }
     if (near) hint('↑ Talk', x, GY - (mark ? 94 : 72));
@@ -94,26 +99,29 @@ function drawDrop(d) {
     blit(gearArt(d.it.s), x, y);
   } else blit(itemArt(d.id), x, y);
 }
-const monSprite = m => mon(m.type, m.stun > 0 ? 0 : Math.floor(m.ph * (m.d.fly || m.moving ? 7 : 3)) % 4, m.d.boss && m.bs !== 'walk' ? m.bs : '');
+const monSprite = m => mon(m.type, m.stun > 0 || m.cast > 0 ? 0 : Math.floor(m.ph * (m.d.fly || m.moving ? 7 : 3)) % 4, m.d.boss && m.bs !== 'walk' ? m.bs : '', m.d.elite, m.d.boss || m.hitT <= 0 ? 0 : m.hitT > 0.08 ? 1 : 2);
 function drawMon(m) {
   const d = m.d, s = monSprite(m), x = X(m.x), y = Y(m.y), top = y - wpx(d.h);
   shadow(x, d.fly ? GY + 1 : y + 1, Math.round(wpx(d.w) * (d.fly ? 0.3 : 0.42)));
-  blit(m.hitT > 0.07 ? flashOf(s) : s, x - (m.hitT > 0 ? m.face : 0), y, m.face < 0);
+  if (d.elite) glow(() => halo(x, y - (wpx(d.h) >> 1), wpx(d.w), '255,200,90', 0.24 + 0.08 * Math.sin(G.t * 4)));
+  blit(m.hitT > 0.07 ? flashOf(s) : s, x - (m.hitT > 0 ? m.face : 0) + (m.cast > 0 ? anim(24, 2) : 0), y, m.face < 0);
+  if (m.cast > 0) ptxt('!', x, top - (m.hp < d.hp || d.elite ? 24 : 3), '#ff5d6c', 0.5, INK, 2); // about to fire
   if (m.stun > 0) for (let i = 0; i < 3; i++) ptxt('★', x + Math.round(Math.cos(G.t * 6 + i * 2.1) * 12), top - 2 + Math.round(Math.sin(G.t * 6 + i * 2.1) * 3), '#ffd23f', 0.5);
-  if (m.hp < d.hp && !d.boss) {
-    const w = Math.max(1, Math.round(26 * m.hp / d.hp));
-    panel(x - 14, top - 10, 28, 5, '#4a2030'); rect(x - 13, top - 9, w, 3, '#ff5d6c'); rect(x - 13, top - 9, w, 1, '#ffb3ba');
-    ptxt(`Lv${d.lvl} ${d.name}`, x, top - 13, '#ffffff', 0.5);
+  if ((m.hp < d.hp || d.elite) && !d.boss) {
+    const bw = d.elite ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
+    panel(bx - 1, top - 10, bw + 2, 5, '#4a2030'); rect(bx, top - 9, w, 3, '#ff5d6c'); rect(bx, top - 9, w, 1, '#ffb3ba');
+    ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : '#ffffff', 0.5);
   }
 }
+const heroOf = (p, st, f) => hero(p.cls, st, f, p.eq.weapon ? p.eq.weapon.t : 0, p.adv);
 function heroSprite(p) {
-  const tier = p.eq.weapon ? p.eq.weapon.t : 0;
-  if (p.rope) return hero(p.cls, 'climb', Math.floor(p.y / 12) & 1, tier);
-  if (p.swing > 0) return hero(p.cls, p.big ? 'cast' : 'atk', Math.min(SWING_F - 1, Math.floor((1 - p.swing / SWING) * SWING_F)), tier);
-  if (p.hurtT > 0.75) return hero(p.cls, 'hurt', 0, tier);
-  if (!p.ground) return hero(p.cls, 'jump', p.vy < 0 ? 0 : 1, tier);
-  if (Math.abs(p.vx) > 10) return hero(p.cls, 'run', anim(11, 6), tier);
-  return hero(p.cls, (G.t * 0.9) % 3.4 < 0.14 ? 'blink' : 'idle', anim(3, 4), tier);
+  if (p.rope) return heroOf(p, 'climb', Math.floor(p.y / 12) & 1);
+  if (p.dash > 0) return heroOf(p, 'cast', 2);
+  if (p.swing > 0) return heroOf(p, p.big ? 'cast' : 'atk', Math.min(SWING_F - 1, Math.floor((1 - p.swing / SWING) * SWING_F)));
+  if (p.hurtT > 0.75) return heroOf(p, 'hurt', 0);
+  if (!p.ground) return heroOf(p, 'jump', p.vy < 0 ? 0 : 1);
+  if (Math.abs(p.vx) > 10) return heroOf(p, 'run', anim(11, 6));
+  return heroOf(p, (G.t * 0.9) % 3.4 < 0.14 ? 'blink' : 'idle', anim(3, 4));
 }
 function drawHero(p) { const x = X(p.x), y = Y(p.y); if (p.ground) shadow(x, y + 1, 9); blit(heroSprite(p), x, y, p.face < 0); }
 
@@ -125,8 +133,21 @@ function zap(pts, seed, c1, c2) { // jagged lightning through the points
 }
 function drawFx(o) {
   const f = 1 - o.t / o.t0, p = G.p, x = X(o.x), y = Y(o.y), fr = n => Math.min(n - 1, Math.floor(f * n));
-  if (o.k === 'die') { const m = o.m, s = mon(m.type, 0); ctx.globalAlpha = f < 0.35 ? 1 : f < 0.7 ? 0.66 : 0.33; blit(f < 0.3 ? flashOf(s) : s, X(m.x), Y(m.y) - Math.round(f * 8), m.face < 0); ctx.globalAlpha = 1; }
+  if (o.k === 'die') { // a white squashed flash, then a burst of smoke and stars
+    const m = o.m, d = m.d, mx = X(m.x), cy = Y(m.y) - (wpx(d.h) >> 1), wide = wpx(d.w) >> 2;
+    if (f < 0.22) blit(flashOf(mon(m.type, 0, '', d.elite, d.boss ? 0 : 1)), mx, Y(m.y), m.face < 0);
+    else { const s = poofArt(Math.min(4, Math.floor((f - 0.22) / 0.78 * 5))); blit(s, mx, cy); if (wide > 10) { blit(s, mx - wide, cy + 5, true); blit(s, mx + wide, cy - 4); } }
+  }
   else if (o.k === 'hit') blit(hitArt(fr(4), o.crit ? 1 : 0), x, y);
+  else if (o.k === 'ghost' && p) { ctx.globalAlpha = 0.45 * (1 - f); blit(flashOf(heroOf(p, 'cast', 2)), x, y, o.face < 0); ctx.globalAlpha = 1; }
+  else if (o.k === 'meteor') {
+    const k = Math.min(1, f / 0.75), ph = anim(12, 2);
+    if (k < 1) { // a marked spot, then the rock comes down at an angle
+      for (let i = 0; i < 16; i++) if ((i + ph) & 1) rect(x + Math.round(Math.cos(i * 0.393) * 40), y - 1 + Math.round(Math.sin(i * 0.393) * 5), 2, 1, '#ff8a1f');
+      const mx = x - Math.round(110 * (1 - k)) * o.face, my = y - 8 - Math.round(230 * (1 - k));
+      glow(() => halo(mx, my, 34, '255,150,60', 0.5)); blit(meteorArt(ph), mx, my, o.face < 0);
+    }
+  } else if (o.k === 'boom') { glow(() => halo(x, y - 20, 80 + f * 50, '255,170,80', 0.55 * (1 - f))); blit(boomArt(fr(6)), x, y + 1); }
   else if (o.k === 'slash') blit(slashArt(fr(5), o.big ? 1 : 0), x, y, o.face < 0);
   else if (o.k === 'nova') { glow(() => halo(x, y, 50 + f * 70, '170,120,255', 0.4 * (1 - f))); blit(novaArt(fr(8)), x, y); }
   else if (o.k === 'slam') { glow(() => halo(x, y - 4, 60 + f * 40, '255,220,150', 0.4 * (1 - f))); blit(slamArt(fr(6)), x, y + 1); }
@@ -143,17 +164,19 @@ function drawFx(o) {
     const px = X(p.x), py = Y(p.y), a = Math.min(1, o.t * 1.6), e = ease(Math.min(1, f * 3));
     glow(() => { rect(px - 12, py - 220, 24, 220, `rgba(255,235,150,${0.1 * a})`); rect(px - 6, py - 220, 12, 220, `rgba(255,245,200,${0.12 * a})`); halo(px, py - 20, 50, '255,235,150', 0.3 * a); });
     for (const k of [0, 0.33, 0.66]) { const q = (f * 1.6 + k) % 1; if (a > 0.4) for (let i = 0; i < 12; i += 1 + (q > 0.6 ? 1 : 0)) rect(px + Math.round(Math.cos(i * 0.524 + q * 3) * (22 - q * 5)), py - Math.round(q * 60) + Math.round(Math.sin(i * 0.524 + q * 3) * 5), 2, 1, '#fff1a8'); }
-    if (a > 0.3) ptxt('LEVEL UP!', px, py - 62 - Math.round(e * 8), '#ffd23f', 0.5, INK, 2, true);
+    if (a > 0.3) ptxt(o.s || 'LEVEL UP!', px, py - 62 - Math.round(e * 8), '#ffd23f', 0.5, INK, 2, true);
   }
 }
 function drawShot(s) {
   const dir = Math.sign(s.vx), x = X(s.x), y = Y(s.y);
-  if (s.k === 'arrow') { for (let k = 1; k < 5; k++) rect(x - dir * (10 + k * 5) - 2, y, 4, 1, `rgba(${s.mult > 1 ? '170,255,170' : '255,255,255'},${0.6 - k * 0.12})`); blit(arrowArt(0), x, y, dir < 0); }
+  if (s.k === 'comet') { glow(() => { halo(x, y, 26, '150,255,170', 0.6); rect(dir > 0 ? x - 70 : x, y - 1, 70, 3, 'rgba(150,255,170,.25)'); }); blit(cometArt(anim(16, 2)), x, y, dir < 0); }
+  else if (s.k === 'arrow') { for (let k = 1; k < 5; k++) rect(x - dir * (10 + k * 5) - 2, y, 4, 1, `rgba(${s.mult > 1 ? '170,255,170' : '255,255,255'},${0.6 - k * 0.12})`); blit(arrowArt(0), x, y, dir < 0); }
   else { glow(() => halo(x, y, 16, '190,150,255', 0.6)); for (let k = 1; k < 5; k++) rect(x - dir * k * 6 - 1, y - 1 + Math.round(Math.sin(G.t * 30 + k) * 2), 3 - (k >> 1), 3 - (k >> 1), k < 3 ? '#d9c2ff' : '#8a63c9'); blit(orbArt(anim(14, 2)), x, y); }
 }
 function drawHaz(h) {
   const x = X(h.x);
-  if (h.k === 'wave') { glow(() => halo(x, Y(h.y) - 10, 30, '127,227,255', 0.45)); blit(waveArt(), x, Y(h.y) + 1, h.vx < 0); }
+  if (h.k === 'shot') { if (h.art !== 'thorn') glow(() => halo(x, Y(h.y), 12, '127,227,255', 0.5)); blit(shotArt(h.art, anim(10, 2)), x, Y(h.y), h.vx < 0); }
+  else if (h.k === 'wave') { glow(() => halo(x, Y(h.y) - 10, 30, '127,227,255', 0.45)); blit(waveArt(), x, Y(h.y) + 1, h.vx < 0); }
   else if (h.t > 0) { // telegraph: a marked spot that fills up
     const k = 1 - Math.min(1, h.t / 0.8), ph = anim(12, 2);
     glow(() => { halo(x, GY - 2, 34, '255,210,63', 0.2 + 0.3 * k); rect(x, 0, 1, GY, `rgba(255,230,120,${0.15 + 0.3 * k})`); });
@@ -186,22 +209,22 @@ function bar(x, y, w, f, col, label) {
   ptxt(label, x + w / 2, y + 9, '#ffffff', 0.5, null);
 }
 function drawHud() {
-  const p = G.p, c = CLASSES[p.cls], map = G.map, y = LH - 41, tier = p.eq.weapon ? p.eq.weapon.t : 0;
+  const p = G.p, c = CLASSES[p.cls], map = G.map, y = LH - 41;
   panel(3, y, LW - 6, 38, '#26233f', INK, '#3d3a66');
   panel(7, y + 4, 30, 30, '#3d3a66', INK, '#55518a');
-  ctx.save(); ctx.beginPath(); ctx.rect(8, y + 5, 28, 28); ctx.clip(); blit(hero(p.cls, p.hurtT > 0.5 ? 'hurt' : 'idle', 0, tier), 22, y + 47); ctx.restore();
-  ptxt(c.name, 42, y + (p.sp > 0 ? 12 : 16), '#ffffff'); ptxt(`Lv ${p.lvl}`, 42, y + (p.sp > 0 ? 22 : 28), '#ffd23f');
+  ctx.save(); ctx.beginPath(); ctx.rect(8, y + 5, 28, 28); ctx.clip(); blit(heroOf(p, p.hurtT > 0.5 ? 'hurt' : 'idle', 0), 22, y + 47); ctx.restore();
+  ptxt(className(p), 42, y + (p.sp > 0 ? 12 : 16), '#ffffff'); ptxt(`Lv ${p.lvl}`, 42, y + (p.sp > 0 ? 22 : 28), '#ffd23f');
   if (p.sp > 0) ptxt(`K: +${p.sp} skill`, 42, y + 32, anim(2.5, 2) ? '#7ee081' : '#d6ffd8');
   bar(100, y + 5, 116, p.hp / p.maxHp, '#d93a4c', `HP ${Math.ceil(p.hp)}/${p.maxHp}`);
   bar(100, y + 21, 116, p.mp / p.maxMp, '#2f7fe0', `MP ${Math.floor(p.mp)}/${p.maxMp}`);
   const need = xpNeed(p.lvl), max = p.lvl >= MAX_LVL;
-  bar(222, y + 5, 134, max ? 1 : p.xp / need, '#c98a12', max ? 'EXP MAX' : `EXP ${p.xp}/${need}`);
+  bar(222, y + 5, 94, max ? 1 : p.xp / need, '#c98a12', max ? 'EXP MAX' : `EXP ${p.xp}/${need}`);
   blit(coinArt(0), 229, y + 33); ptxt(`${p.coins}`, 238, y + 31, '#ffd23f');
   const slots = [['X'], ...c.skills.filter(s => s.key).map(s => [s.key, s]), ['1', null, 'hp'], ['2', null, 'mp'], ['Z']];
   slots.forEach(([key, sk, pot], i) => {
-    const x = 364 + i * 45, off2 = sk && !p.skills[sk.id], cx = x + 26, cy = y + 19;
+    const x = 322 + i * 45, off2 = sk && !p.skills[sk.id], cx = x + 26, cy = y + 19;
     panel(x, y + 4, 42, 30, off2 ? '#1e1b32' : '#3d3a66', INK, off2 ? '#2a2745' : '#55518a');
-    if (sk) { if (off2) ptxt(`Lv ${sk.lvl}`, cx, cy + 4, '#6d6a94', 0.5, null); else blit(iconArt(sk.id), cx, cy); }
+    if (sk) { if (off2) ptxt(`Lv ${sk.lvl}`, cx - 5, cy + 11, '#6d6a94', 0.5, null); else blit(iconArt(sk.id), cx, cy); }
     else if (pot) { blit(itemArt(pot), cx - 7, cy + 7); ptxt(`×${p.inv[pot]}`, cx, cy + 5, '#ffffff'); }
     else if (key === 'X') blit(p.cls === 'knight' ? gearArt('weapon') : iconArt(p.cls), cx, cy + (p.cls === 'knight' ? 7 : 0));
     else { blit(coinArt(0), cx, cy + 3); ptxt('LOOT', cx, cy + 12, '#9a97c0', 0.5, null); }
@@ -222,11 +245,12 @@ function drawHud() {
   for (const m of G.mons) { const b = m.d.boss ? 3 : 1; rect(mxx(m.x) - (b >> 1), my(m.y) - b - 1, b, b, '#ff6b7a'); }
   rect(mxx(p.x) - 1, my(p.y) - 4, 3, 3, INK); rect(mxx(p.x), my(p.y) - 3, 1, 1, '#ffffff'); rect(mxx(p.x) - 1, my(p.y) - 3, 3, 1, '#ffffff'); rect(mxx(p.x), my(p.y) - 4, 1, 3, '#ffffff');
   // quest tracker
-  const q = QUESTS[p.q.i];
+  const q = QUESTS[p.q.i], adv = canAdvance(p), ty = adv ? 63 : 52;
+  if (adv) ptxt('★ Elder Mira can advance your class', LW - 5, 52, '#8dff9a', 1);
   if (q && p.q.st === 'active') {
     const what = q.type === 'kill' ? `Defeat ${MON[q.mon].name}` : q.type === 'collect' ? `Collect ${ITEMS[q.item].name}` : `Reach ${MAPS[q.map].name}`, ok = questReady(p);
-    ptxt(`◆ ${q.name}`, LW - 5, 52, '#ffd23f', 1); ptxt(ok ? 'Return to Elder Mira' : `${what} ${questCount(p)}/${questGoal(q)}`, LW - 5, 63, ok ? '#8dff9a' : '#ffffff', 1);
-  } else if (q) ptxt('◆ Elder Mira has a task', LW - 5, 52, '#ffd23f', 1);
+    ptxt(`◆ ${q.name}`, LW - 5, ty, '#ffd23f', 1); ptxt(ok ? 'Return to Elder Mira' : `${what} ${questCount(p)}/${questGoal(q)}`, LW - 5, ty + 11, ok ? '#8dff9a' : '#ffffff', 1);
+  } else if (q) ptxt('◆ Elder Mira has a task', LW - 5, ty, '#ffd23f', 1);
   const boss = G.mons.find(m => m.d.boss);
   if (boss) { ptxt(boss.d.name, LW / 2, 13, '#ffffff', 0.5); bar(LW / 2 - 130, 16, 260, boss.hp / boss.d.hp, '#d96a14', `${Math.max(0, Math.ceil(boss.hp))}/${boss.d.hp}`); }
   G.log.forEach((o, i) => { ctx.globalAlpha = Math.min(1, Math.max(0, o.t)); ptxt(o.s, 8, y - 5 - (G.log.length - 1 - i) * 10, o.c); });
@@ -243,6 +267,13 @@ function draw() {
   for (const [x, top, bot] of G.map.ropes) blit(ropeArt(wpx(bot) - wpx(top)), X(x), Y(top) + 2);
   for (const [x, y, w] of G.map.plats) blit(platArt(id, wpx(w)), X(x), Y(y));
   if (th.flowers) for (let i = Math.floor(G.cam / 74) - 1, n = i + 15; i < n; i++) { const k = hash(i + 8); if (k > 0.2) blit(flowerArt(k > 0.55 ? i & 3 : 4, Math.round(Math.sin(G.t * 2 + i))), X(i * 74 + hash(i + 21) * 50), GY); }
+  const sway = i => th.tile === 'earth' ? Math.round(Math.sin(G.t * 2 + i)) : 0, kind = k => [0, 0, 1, 0, 2, 3, 0, 1][Math.floor(k * 8)];
+  for (let i = Math.floor(G.cam / 52) - 1, n = i + 21; i < n; i++) { const k = hash(i + 77); if (hash(i + 8) > 0.25) blit(decoArt(id, kind(k), sway(i)), X(i * 52 + hash(i + 5) * 36), GY); }
+  for (const [x, y, w] of G.map.plats) for (let j = 0; j * 64 + 40 < w; j++) { const i = x + j * 7; blit(decoArt(id, kind(hash(i + 3)), sway(i)), X(x + 18 + j * 64 + hash(i) * 26), Y(y)); }
+  if (th.flowers && th.cloud) for (let i = Math.floor(G.cam / 240) - 1, n = i + 6; i < n; i++) { // butterflies
+    const x = X(i * 240 + hash(i + 3) * 180 + Math.sin(G.t * 0.6 + i * 2) * 40), y = GY - 16 - Math.round(hash(i + 9) * 50 + Math.sin(G.t * 1.7 + i) * 8), c = ['#ffe27a', '#ff9fbd', '#9fdcff', '#ffffff'][i & 3], open = anim(7, 2, i) ? 2 : 1;
+    rect(x - open, y - open + 1, open, 2, c); rect(x + 1, y - open + 1, open, 2, c); rect(x, y, 1, 2, INK);
+  }
   for (const q of G.map.portals) drawPortal(q);
   for (const n of G.map.npcs || []) drawNpc(n);
   for (const c of G.map.chests || []) drawChest(c);
@@ -257,4 +288,6 @@ function draw() {
   ctx.restore();
   drawAmbient(th);
   if (p) drawHud();
+  const k = (G.t - G.irisT) / 0.5; // a round opening on the hero after each map change
+  if (p && k < 1) { const r = 12 + k * k * 400, cx = X(p.x), cy = Y(p.y) - 16; ctx.fillStyle = '#14101e'; for (let y = 0; y < LH; y++) { const dy = Math.abs(y - cy), hw = dy < r ? Math.round(Math.sqrt(r * r - dy * dy)) : 0; if (!hw) ctx.fillRect(0, y, LW, 1); else { ctx.fillRect(0, y, cx - hw, 1); ctx.fillRect(cx + hw, y, LW, 1); } } }
 }

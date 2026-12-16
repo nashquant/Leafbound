@@ -4,11 +4,11 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 
 const store = {};
-Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } } });
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'game.js', 'px.js', 'sprites.js', 'scene.js', 'draw.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'game.js', 'audio.js', 'px.js', 'sprites.js', 'scene.js', 'draw.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, BAG_MAX, update, draw, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
@@ -30,13 +30,28 @@ for (const [id, m] of Object.entries(g.MAPS)) {
 }
 for (const q of g.QUESTS) assert(q.type === 'kill' ? g.MON[q.mon] : q.type === 'visit' ? g.MAPS[q.map] : q.item, `quest ${q.name}`);
 
+// music: every map has a tune and an ambience, tunes are well formed, and the scheduler runs against a stand-in audio clock
+for (const [id, T] of Object.entries(g.TUNES)) {
+  const mel = T.mel.split(/[ |]+/);
+  assert.strictEqual(mel.length, T.chords.length * 8, `${id}: 8 steps per bar`); assert(mel.every(k => k === '-' || k === '.' || /^\d+$/.test(k)) && /^\d+$/.test(mel[0]), `${id}: melody tokens`);
+}
+for (const [id, m] of Object.entries(g.MAPS)) assert(g.TUNES[g.MAP_TUNE[id]] && g.AMBIENT[m.theme], `${id}: tune and ambience`);
+let clock = 0, notes = 0;
+g.setAC(new Proxy({}, { get: (t, k) => k === 'state' ? 'running' : k === 'currentTime' ? clock : k === 'sampleRate' ? 100 : k === 'createOscillator' ? () => (notes++, stub) : stub }));
+G.p = g.newPlayer('knight');
+for (const id in g.MAPS) { g.loadMap(id, 300); for (let i = 0; i < 400; i++) { clock += 0.05; g.music(); } }
+assert(notes > 1000, 'the music schedules notes'); const n0 = notes; G.noMusic = true; for (let i = 0; i < 100; i++) { clock += 0.05; g.music(); }
+assert(notes - n0 < 60, 'music off leaves only ambience'); G.noMusic = false; g.setAC(null);
+
 // every class uses every skill and draws on every map without throwing
 for (const cls in g.CLASSES) for (const map in g.MAPS) {
-  const p = G.p = g.newPlayer(cls); p.lvl = 30; p.sp = 30;
+  const p = G.p = g.newPlayer(cls); p.lvl = 30; p.sp = 30; g.advance();
   for (const sk of g.CLASSES[cls].skills) g.learn(sk.id);
+  assert(Object.values(p.skills).every(v => v > 0), `${cls}: every skill learned`);
   g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; g.loadMap(map, 400);
   keys.KeyX = keys.KeyC = keys.KeyV = keys.ArrowRight = true; pressed.Space = true;
   step(3); g.draw(); release();
+  keys.KeyB = true; for (let i = 0; i < 50; i++) { step(1 / 60); g.draw(); } release(); // the advanced skill, drawn on every frame
 }
 
 // combat, loot and experience
@@ -104,6 +119,37 @@ for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
   assert(G.drops.some(d => d.k === 'gear' && d.it.r >= 2), `${boss} drops rare gear`);
 }
 
+// class advancement: needs level 10, unlocks the B skill and raises stats, once
+p = G.p = g.newPlayer('knight'); g.loadMap('meadow', 400);
+p.lvl = g.ADV_LVL - 1; p.sp = 5; g.calcStats(p);
+assert.strictEqual(g.advance(), false, 'too early to advance'); assert.strictEqual(g.learn('charge'), false, 'Lion Charge needs the advancement');
+p.lvl = g.ADV_LVL; g.calcStats(p); const hpA = p.maxHp, atkA = p.atk;
+assert.strictEqual(g.advance(), true); assert.strictEqual(g.advance(), false);
+assert.deepStrictEqual([p.adv, p.skills.charge, g.className(p)], [true, 1, 'Paladin']); assert(p.maxHp > hpA && p.atk > atkA, 'advancement raises HP and attack');
+G.mons.length = 0; const dummy = g.spawnMon('beetle', 520, 520); dummy.y = dummy.baseY = GROUND; p.x = 400; p.y = GROUND; p.vy = 0; p.face = 1; p.mp = p.maxMp; p.hurtT = 0;
+const hpD = dummy.hp; keys.KeyB = true; step(0.1); release(); step(0.4);
+assert(p.x > 560 && (dummy.dead || dummy.hp < hpD), 'Lion Charge dashes through and hits'); assert.strictEqual(p.hp, p.maxHp, 'no damage taken while dashing');
+
+// ranged monsters warn, then fire something that can hurt
+p = G.p = g.newPlayer('knight'); g.loadMap('wood', 400); G.mons.length = 0; G.haz.length = 0;
+const th = g.spawnMon('thorn', 600, 600); th.y = th.baseY = GROUND; th.shotT = 0; p.x = 400; p.y = GROUND;
+step(0.3); assert(th.cast > 0 && !G.haz.length, 'Thornling winds up first');
+const hp1 = p.hp; step(1.5); assert(p.hp < hp1, 'the thorn hit the hero');
+for (const [type, map] of [['spore', 'cave'], ['wisp', 'ridge']]) {
+  p = G.p = g.newPlayer('mage'); p.lvl = 30; g.calcStats(p); p.hp = p.maxHp; g.loadMap(map, 400); G.mons.length = 0;
+  const sm = g.spawnMon(type, 650, 650); sm.shotT = 0; if (!sm.d.fly) sm.y = sm.baseY = GROUND; p.x = 400; p.y = GROUND;
+  let shot = false; for (let i = 0; i < 90 && !shot; i++) { step(1 / 60); g.draw(); shot = G.haz.some(h => h.k === 'shot'); }
+  assert(shot, `${type} fires`);
+}
+
+// elites: bigger, tougher, and always drop gear that is at least Fine
+p = G.p = g.newPlayer('knight'); p.lvl = 30; g.calcStats(p); g.loadMap('meadow', 400); G.mons.length = 0;
+Math.random = () => 0.01; const el = g.spawnMon('puff', 500, 500), second = g.spawnMon('puff', 500, 500); Math.random = () => 0.5;
+assert(el.d.elite && !second.d.elite, 'one elite at a time'); assert.deepStrictEqual([el.d.name, el.hp, el.d.w], ['Giant Bumblepuff', 18 * g.ELITE.hp, 56]);
+G.mons.length = 0; G.mons.push(el); el.y = el.baseY = GROUND; el.x = 450; p.x = 400; p.y = GROUND; p.face = 1; p.hurtT = 9;
+keys.KeyX = true; step(2); g.draw(); release();
+assert(el.dead && G.drops.some(d => d.k === 'gear' && d.it.r >= 1), 'elite drops gear'); assert.strictEqual(g.MON.puff.hp, 18, 'the base monster is untouched');
+
 // save round trip, tampered and corrupt saves
 p = G.p = g.newPlayer('mage'); p.lvl = 9; p.coins = 90; p.sp = 2; p.skills.spark = 3; p.bag.push({ s: 'hat', t: 2, r: 3 }); p.chests = ['wood2']; p.q = { i: 4, st: 'active', n: 7 };
 g.save();
@@ -114,7 +160,23 @@ store[g.SAVE_KEY] = JSON.stringify({ cls: 'knight', lvl: 5, coins: -5, sp: 99, s
 const t = g.loadSave();
 assert.deepStrictEqual([t.coins, t.inv.hp, t.skills.cleave, t.skills.slam, t.sp], [0, 0, 8, 0, 0], 'skills clamp to level and points');
 assert.deepStrictEqual([t.eq.weapon.t, t.eq.hat, t.bag, t.chests, t.q], [0, null, [{ s: 'charm', t: 0, r: 2 }], ['meadow1'], { i: g.QUESTS.length, st: 'new', n: 0 }]);
+p = G.p = g.newPlayer('ranger'); p.lvl = 12; g.advance(); p.sp = 3; p.skills.comet = 4; g.save();
+const a = g.loadSave(); assert.deepStrictEqual([a.adv, a.skills.comet, a.sp], [true, 4, 3], 'advancement survives a save');
+store[g.SAVE_KEY] = JSON.stringify({ cls: 'ranger', lvl: 9, adv: true, sp: 9, skills: { comet: 8 } });
+const b9 = g.loadSave(); assert.deepStrictEqual([b9.adv, b9.skills.comet, b9.sp], [false, 0, 8], 'a save cannot advance below level 10');
 store[g.SAVE_KEY] = '{broken'; assert.strictEqual(g.loadSave(), null);
+// hero slots are independent, and each hero keeps its own difficulty
+G.slot = 0; p = G.p = g.newPlayer('knight'); p.lvl = 4; g.save();
+G.slot = 2; p = G.p = g.newPlayer('mage'); p.diff = 2; p.lvl = 7; g.save();
+assert.deepStrictEqual([g.loadSave(0).cls, g.loadSave(0).diff, g.loadSave(1), g.loadSave(2).cls, g.loadSave(2).diff, g.loadSave().lvl], ['knight', 1, null, 'mage', 2, 7]);
+store[g.SAVE_KEY + '-2'] = JSON.stringify({ cls: 'mage', diff: 9 }); assert.strictEqual(g.loadSave(2).diff, 1, 'unknown difficulty falls back to Normal');
+// difficulty scales monsters when they spawn; the base table stays untouched
+for (const [diff, hp, atk, xp] of [[0, 14, 2, 6], [1, 18, 4, 6], [2, 27, 6, 8]]) {
+  G.p = g.newPlayer('knight'); G.p.diff = diff; g.loadMap('meadow', 300);
+  const m = G.mons.find(m => m.type === 'puff' && !m.d.elite);
+  assert.deepStrictEqual([m.hp, m.d.atk, m.d.xp], [hp, atk, xp], `${g.DIFF[diff].name} monster stats`);
+}
+assert.strictEqual(g.MON.puff.hp, 18); G.slot = 0;
 store[g.SAVE_KEY] = JSON.stringify({ cls: 'constructor' }); assert.strictEqual(g.loadSave(), null);
 
 console.log('ok');

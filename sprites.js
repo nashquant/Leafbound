@@ -6,6 +6,11 @@ const LOOK = {
   ranger: { skin: '#ffd9b3', hair: '#c4622e', top: '#55ad5c', sleeve: '#55ad5c', trim: '#f2c94c', pants: '#7a5c3c', shoe: '#5a4030', accent: '#f09a3a', iris: '#3f9a45' },
   mage: { skin: '#ffe2c6', hair: '#cdb6f5', top: '#7256cc', sleeve: '#7256cc', trim: '#f2c94c', pants: '#3a2f6b', shoe: '#4a3a7a', accent: '#5a3fb0', iris: '#8a5fe0' },
 };
+const LOOK2 = { // after the class advancement
+  knight: { top: '#f1f4fa', sleeve: '#c9a23a', accent: '#3d6fe0', pants: '#2f3f7a' },
+  ranger: { top: '#2f9a94', sleeve: '#2f9a94', accent: '#ffd23f', pants: '#4a3f5c' },
+  mage: { top: '#f1ecff', sleeve: '#f1ecff', accent: '#2f3f9a', pants: '#2a2f6b', hair: '#ffd9f0' },
+};
 const TIER_TINT = ['#dfe7ee', '#dfe7ee', '#cfe3ff', '#a9ecff', '#ffe7a3', '#d3b3ff']; // weapon look by tier
 const EYE = '#33252b', BLUSH = '#ff9a8f', WOOD = '#8a5a30', GOLD = '#f2c94c';
 const off = { ol: false, sh: 0 }; // flat paint: no outline, no shadow
@@ -72,10 +77,10 @@ function hTorso(cls, K, back) {
   else fill(R(-6, -19, 12, 12, 3), K.top, { sh: 2, in: () => { belt(); if (cls === 'knight' && !back) { L(0, -18, 0, -11, dk(K.top, 0.25)); D(-4, -17, '#ffffff', 2, 1); } if (cls === 'ranger') L(-6, -19, 5, -11, WOOD); } });
 }
 const SWING_F = 4; // frames in an attack
-// hero(cls, st, f, tier): st is idle | blink | run | jump | atk | cast | climb | hurt
-function hero(cls, st, f = 0, tier = 0) {
-  return spr(`h${cls}${st}${f}${tier}`, () => sprite(96, 92, 44, 80, () => {
-    const K = LOOK[cls], tint = TIER_TINT[tier];
+// hero(cls, st, f, tier, adv): st is idle | blink | run | jump | atk | cast | climb | hurt; adv is the advanced-class look
+function hero(cls, st, f = 0, tier = 0, adv = false) {
+  return spr(`h${cls}${st}${f}${tier}${adv ? 'a' : ''}`, () => sprite(96, 92, 44, 80, () => {
+    const K = adv ? { ...LOOK[cls], ...LOOK2[cls] } : LOOK[cls], tint = TIER_TINT[tier];
     let bob = 0, la = 0, lb = 0, ba = 0.15, fa = { knight: 0.3, ranger: 0.45, mage: 0.75 }[cls], th = { knight: 0.65, ranger: 0.1, mage: 0.05 }[cls];
     let wav = 0, eye = 0, dx = 0, trail = null, pull = 0, arrow = false, flare = 0;
     if (st === 'idle' || st === 'blink') { bob = f >> 1 & 1; wav = [0, 1, 1, 0][f]; eye = st === 'blink' ? 1 : 0; }
@@ -209,6 +214,17 @@ const MONART = {
     for (const x of [-1, 3]) { D(x, -18, EYE, 2, 3); D(x, -18, '#ffffff'); }
     C(-1, -21, -4, -27, -7, -26, '#8a6a3a'); C(2, -21, 5, -27, 8, -26, '#8a6a3a');
   },
+  spore(f) {
+    const b = f & 1, C1 = '#7a5fd0', S1 = '#f3e6d0';
+    fill(E(-5, -1 - (f === 1 ? 1 : 0), 3, 2), '#c9b592'); fill(E(5, -1 - (f === 3 ? 1 : 0), 3, 2), '#c9b592');
+    fill(R(-7, -15 + b, 14, 14, 5), S1, { sh: 2 });
+    for (const x of [1, 6]) { D(x, -10 + b, EYE, 2, 3); D(x, -10 + b, '#ffffff'); }
+    D(-2, -6 + b, BLUSH, 2, 1); D(8, -6 + b, BLUSH, 2, 1); D(3, -5 + b, EYE, 3, 1);
+    fill(AND(E(0, -13 + b, 15, 15), R(-16, -29 + b, 32, 16)), C1, { sh: 3, in: () => {
+      for (const [x, y, r] of [[-7, -19, 3], [4, -23, 2.5], [10, -17, 2], [-1, -16, 1.5]]) { fill(E(x, y + b, r), '#9ff3ff', off); D(x - 1, y - 1 + b, '#ffffff'); }
+      fill(R(-16, -15 + b, 32, 2), dk(C1, 0.3), off);
+    } });
+  },
   crag(f) {
     const b = f & 1, S1 = '#8f89ad';
     fill(R(-11, -5 - (f === 1 ? 1 : 0), 8, 5, 2), dk(S1, 0.3)); fill(R(4, -5 - (f === 3 ? 1 : 0), 8, 5, 2), dk(S1, 0.3));
@@ -277,7 +293,10 @@ const MONART = {
     });
   },
 };
-// mon(type, f, pose): f 0..3; pose is '' | 'tele' | 'charge' (bosses)
-function mon(type, f = 0, pose = '') {
-  return spr(`m${type}${f}${pose}`, () => { const d = MON[type], w = wpx(d.w) + 34, h = wpx(d.h) + 30; return sprite(w, h, w >> 1, h - 6, () => MONART[type](f, pose)); });
+// mon(type, f, pose, big): f 0..3; pose is '' | 'tele' | 'charge' (bosses); big paints the elite size
+function mon(type, f = 0, pose = '', big = false, sq = 0) { // sq: 1 squashed, 2 stretched (the reaction to a hit)
+  return spr(`m${type}${f}${pose}${big ? 'e' : ''}${sq || ''}`, () => {
+    const d = MON[type], k = big ? ELITE.size : 1, w = Math.round((wpx(d.w) + 34) * k), h = Math.round((wpx(d.h) + 30) * k);
+    return sprite(w, h, w >> 1, h - Math.round(6 * k), () => { sc(k * [1, 1.14, 0.92][sq], k * [1, 0.84, 1.1][sq]); MONART[type](f, pose); });
+  });
 }

@@ -36,15 +36,24 @@ function cloudArt(id, v) {
 function stripArt(id, layer) {
   return spr(`st${id}${layer}`, () => sprite(LW, GY + 14, 0, 0, () => {
     const th = TH(id), col = layer ? th.midCol : th.farCol, far = th.far, bot = GY + 14;
-    if (far === 'hills') {
+    if (far === 'hills' && layer === 2) { // distant mountains, close to the colour of the sky
+      const c = mix(th.sky[1], '#6f7fc4', 0.42), PI = Math.PI, h = x => 206 - 58 * Math.abs(Math.sin(PI * 2 * x / LW + 0.5)) - 24 * Math.abs(Math.sin(PI * 5 * x / LW + 1)) - 7 * Math.abs(Math.sin(PI * 13 * x / LW));
+      each((x, y) => { // the sun is on the right: faces that fall to the right are lit, and only the high peaks carry snow
+        const t = h(x); if (y < t) return null;
+        const d = y - t, xs = x - d * 0.45, lit = h(xs + 3) > h(xs - 3), k = lit ? lt(c, 0.2) : c;
+        if (d / 64 > bayer(x, y)) return mix(k, th.sky[2], 0.55);
+        return t < 142 && d < (142 - t) * 0.55 + hash(x >> 1) * 3 ? (lit ? '#f6faff' : '#cddcf6') : k;
+      });
+    } else if (far === 'hills') {
       const base = layer ? 238 : 208, h = x => Math.round(base - Math.sin(x / LW * TAU * (layer ? 3 : 2) + layer * 2) * (layer ? 20 : 28) - Math.sin(x / LW * TAU * (layer ? 7 : 5) + 1) * (layer ? 7 : 9));
       each((x, y) => { const t = h(x); return y < t ? null : y < t + 2 ? lt(col, 0.3) : (y - t) / 80 > bayer(x, y) ? dk(col, 0.1) : col; });
       const n = layer ? 9 : 16;
       for (let k = 0; k < n; k++) {
         const x = Math.round((k + 0.15 + hash(k + layer * 9) * 0.7) * LW / n), y = h(x);
         if (x < 16 || x > LW - 16) continue;
-        if (layer) { fill(R(x - 1, y - 8, 2, 10), dk(col, 0.4), off); fill(U(E(x, y - 15, 8), E(x - 6, y - 10, 6), E(x + 6, y - 10, 6)), dk(col, 0.22), { ol: false, sh: 3, in: () => fill(E(x - 2, y - 17, 4), dk(col, 0.1), off) }); }
-        else fill(U(E(x, y - 3, 5), E(x + 5, y - 1, 4)), dk(col, 0.12), { ol: false, sh: 2 });
+        fill(AND(E(x + 20, y + 22 + hash(k) * 10, 30, 5), R(0, h(x + 20) + 8, LW, 60)), lt(col, 0.14), off); // a sunlit field
+        if (layer) { fill(R(x - 1, y - 8, 2, 10), dk(col, 0.45), off); foliage([[x, y - 16, 8], [x - 7, y - 10, 6], [x + 7, y - 10, 6], [x, y - 9, 6]], dk(col, 0.14), k, { ol: false }); }
+        else foliage([[x, y - 4, 5], [x + 6, y - 2, 4], [x - 6, y - 2, 4]], dk(col, 0.1), k, { ol: false });
       }
     } else if (far === 'forest') {
       each((x, y) => y > GY - 26 - layer * 10 - Math.sin(x / LW * TAU * 4 + layer) * 6 ? dk(col, 0.1) : null);
@@ -85,28 +94,44 @@ function roofArt(id) { // stalactites along the cave ceiling
 function canopyArt(id, layer) { // leaf ceiling of the wood
   return spr(`cn${id}${layer}`, () => sprite(LW, 70, 0, 0, () => {
     const c = TH(id).leaf[layer ? 0 : 2], list = [];
-    for (let k = -1; k <= 20; k++) { const q = (k + 20) % 20; list.push([k * 32 + 16 + (hash(q + layer * 3) - 0.5) * 10, (layer ? 2 : 14) + hash(q * 3 + layer) * 12, 19 + hash(q * 7 + layer) * 8]); }
-    fill(U(...list.map(([x, y, r]) => E(x, y, r)), R(0, 0, LW, layer ? 8 : 18)), c, { ol: layer ? undefined : false, sh: 4, shf: 0.3, in: () => {
-      for (const [x, y, r] of list) { fill(E(x - 4, y + 2, r * 0.5), lt(c, 0.14), off); fill(E(x - 5, y + 1, r * 0.25), lt(c, 0.3), off); }
-      spk(0, 0, LW, 50, dk(c, 0.3), 0.02, layer + 1, 2, 1);
-    } });
+    for (let k = -1; k <= 20; k++) { const q = (k + 20) % 20; list.push([k * 32 + 16 + (hash(q + layer * 3) - 0.5) * 10, (layer ? 2 : 14) + hash(q * 3 + layer) * 12, 19 + hash(q * 7 + layer) * 8, q]); }
+    foliage(list, c, layer + 3, { extra: [R(0, 0, LW, layer ? 8 : 18)], ol: layer ? undefined : false });
   }));
 }
 
 // ---------- props ----------
-function leafClumps(list, c, seed) { // lighter leaf masses and leaf texture inside a canopy
-  for (const [x, y, r] of list) { fill(E(x - 2, y - 2, r * 0.62), lt(c, 0.16), off); fill(E(x - 3, y - 4, r * 0.34), lt(c, 0.36), off); }
-  const xs = list.map(q => q[0]), ys = list.map(q => q[1]), x0 = Math.min(...xs) - 18, y0 = Math.min(...ys) - 18;
-  spk(x0, y0, Math.max(...xs) - x0 + 18, Math.max(...ys) - y0 + 18, dk(c, 0.3), 0.03, seed, 2, 1); spk(x0, y0, Math.max(...xs) - x0 + 18, Math.max(...ys) - y0 + 18, lt(c, 0.5), 0.018, seed + 9, 2, 1);
+// foliage: leaf masses painted as lit balls over a dark base, with a scalloped leafy edge. list: [x, y, r, id?] clumps, back to front.
+function foliage(list, c, seed = 0, o = {}) {
+  const bumps = [], dark = dk(c, 0.34), light = lt(c, 0.2), hi = lt(c, 0.44);
+  list.forEach(([x, y, r, id], i) => { for (let k = 0; k < 7; k++) { const a = k * 0.9 + hash(seed * 7 + (id ?? i) * 13 + k) * 0.6; bumps.push([x + Math.cos(a) * r * 0.88, y + Math.sin(a) * r * 0.88, r * 0.3, Math.cos(a) + Math.sin(a) < 0.5]); } });
+  fill(U(...list.map(([x, y, r]) => E(x, y, r)), ...bumps.map(([x, y, r]) => E(x, y, r)), ...(o.extra || [])), dark, { sh: 0, ol: o.ol, in: () => {
+    for (const [x, y, r, lit] of bumps) if (lit) fill(E(x, y, r), c, off);
+    list.forEach(([x, y, r, id], i) => {
+      fill(E(x - r * 0.08, y - r * 0.12, r * 0.92), c, off); // the dark base stays visible as a crescent under each ball
+      fill(DZ(E(x - r * 0.2, y - r * 0.24, r * 0.7), 0.5), light, off); fill(E(x - r * 0.27, y - r * 0.32, r * 0.5), light, off);
+      fill(DZ(E(x - r * 0.33, y - r * 0.4, r * 0.34), 0.5), hi, off); fill(E(x - r * 0.37, y - r * 0.45, r * 0.2), hi, off);
+      const q = seed * 5 + (id ?? i) * 3;
+      for (let k = 0; k < r * 0.9; k++) { const a = hash(q + k) * TAU, d = Math.sqrt(hash(q + k + 50)) * r * 0.9, lx = x + Math.cos(a) * d, ly = y + Math.sin(a) * d; D(lx, ly, Math.cos(a) + Math.sin(a) < 0 ? hi : dark, 2, 1); }
+    });
+  } });
 }
 const PROP = {
-  leaf(th, v) {
-    return sprite(88, 124, 44, 118, () => {
-      const tk = th.trunk, c = th.leaf[v % 3], tall = v & 1 ? 12 : 0, cy = -66 - tall;
-      fill(P([4, -30 - tall, 16, -40 - tall, 17, -37 - tall, 5, -25 - tall]), tk);
-      fill(P([-10, 0, -5, -6, -3, -46 - tall, 4, -46 - tall, 5, -8, 11, 0]), tk, { sh: 2, in: () => { L(-2, -40 - tall, -2, -10, lt(tk, 0.25)); for (const [x, y] of [[0, -34], [2, -22], [-1, -14], [1, -44]]) L(x, y - tall * 0.5, x, y - tall * 0.5 + 5, dk(tk, 0.35)); } });
-      const list = [[-17, cy + 9, 13], [17, cy + 7, 14], [0, cy - 11, 17], [-13, cy - 6, 13], [14, cy - 8, 12], [0, cy + 7, 16]];
-      fill(U(...list.map(([x, y, r]) => E(x, y, r))), c, { sh: 5, shf: 0.3, in: () => { leafClumps(list, c, v); if (v === 2) for (const [x, y] of [[-14, cy + 4], [6, cy - 12], [18, cy + 2], [-3, cy + 12], [-20, cy - 6]]) { fill(E(x, y, 2.4), '#ff6b6b', { sh: 0, ol: '#a63d3d' }); D(x - 1, y - 2, '#ffffff'); } } });
+  leaf(th, v) { // v: 0 round, 1 tall, 2 wide with apples, 3 big
+    const big = v === 3;
+    return sprite(big ? 126 : 96, big ? 172 : 134, big ? 63 : 48, big ? 166 : 128, () => {
+      if (big) sc(1.3);
+      const tk = th.trunk, c = th.leaf[v % 3], tall = v & 1 ? 12 : 0, cy = -61 - tall, top = -44 - tall;
+      fill(P([4, top + 16, 18, top + 2, 19, top + 5, 5, top + 22]), tk); fill(P([-3, top + 24, -17, top + 12, -18, top + 15, -4, top + 30]), tk);
+      fill(P([-13, 0, -6, -6, -4, top, -9, top - 12, -6, top - 14, 0, top - 4, 6, top - 16, 9, top - 14, 4, top, 6, -8, 14, 0, 7, -3, 0, 0, -6, -3]), tk, { sh: 2, in: () => {
+        fill(R(-4, top, 2, -top - 6), lt(tk, 0.22), off);
+        for (let k = 0; k < 9; k++) { const x = -2 + (k % 4) * 2, y = -8 - hash(k + v * 5) * (-top - 14); L(x, y, x, y - 3 - hash(k) * 5, dk(tk, 0.35)); }
+        fill(E(1, top + 14, 2, 3), dk(tk, 0.5), off);
+      } });
+      const list = v === 2 ? [[-8, cy - 12, 15], [10, cy - 11, 15], [-24, cy + 2, 12], [25, cy + 3, 12], [-11, cy + 8, 14], [10, cy + 9, 14]]
+        : [...(tall ? [[1, cy - 25, 12]] : []), [0, cy - 12, 17], [-15, cy - 5, 14], [15, cy - 7, 13], [-19, cy + 9, 12], [19, cy + 8, 13], [0, cy + 6, 16]];
+      foliage(list, c, v);
+      if (v === 2) for (const [x, y] of [[-20, cy + 2], [4, cy - 14], [22, cy + 6], [-5, cy + 12], [-12, cy - 14], [13, cy - 2]]) { fill(E(x, y, 2.6), '#ff5d5d', { sh: 1, ol: '#8a2f3a' }); D(x - 1, y - 2, '#ffffff'); }
+      for (const [x, h] of [[-10, 4], [-8, 6], [9, 5], [11, 3]]) L(x, 0, x + (x < 0 ? -1 : 1), -h, th.grass);
     });
   },
   giant(th, v) {
@@ -115,7 +140,7 @@ const PROP = {
       const tk = th.trunk, s = v & 1 ? 1 : -1, by = -150 - (v % 3) * 30, c = th.leaf[1];
       fill(P([s * 9, by, s * 42, by - 17, s * 42, by - 22, s * 9, by - 10]), tk);
       const list = [[s * 46, by - 24, 13], [s * 33, by - 29, 10], [s * 57, by - 20, 9], [s * 45, by - 36, 9]];
-      fill(U(...list.map(([x, y, r]) => E(x, y, r))), c, { sh: 4, shf: 0.3, in: () => leafClumps(list, c, v) });
+      foliage(list, c, v);
       fill(P([-24, 0, -12, -12, -10, -H, 11, -H, 13, -12, 26, 0]), tk, { sh: 4, in: () => {
         fill(R(-10, -H, 3, H - 16), lt(tk, 0.14), off);
         for (let k = 0; k < 34; k++) { const x = -7 + (k % 6) * 3, y = -18 - hash(k + v * 9) * (H - 40); L(x, y, x, y - 8 - hash(k) * 16, dk(tk, 0.3)); }
@@ -156,7 +181,7 @@ const propArt = (id, v) => spr(`pr${id}${v}`, () => PROP[TH(id).tree](TH(id), v)
 function bushArt(id, v) {
   return spr(`bu${id}${v}`, () => sprite(56, 36, 28, 32, () => {
     const th = TH(id), c = th.leaf[v % 3], list = [[-13, -6, 9], [0, -11, 12], [13, -7, 10], [-5, -4, 8], [7, -3, 8]];
-    fill(U(...list.map(([x, y, r]) => E(x, y, r)), R(-20, -5, 40, 5)), c, { sh: 3, shf: 0.3, in: () => leafClumps(list, c, v + 20) });
+    foliage(list, c, v + 20, { extra: [R(-20, -5, 40, 5)] });
     if (th.flowers) [[-12, -10], [3, -17], [14, -9]].forEach(([x, y], i) => { const f = ['#ff7fa8', '#ffd23f', '#ffffff'][(i + v) % 3]; D(x - 1, y, f, 3, 1); D(x, y - 1, f, 1, 3); D(x, y, '#e0913a'); });
   }));
 }
@@ -168,6 +193,27 @@ function flowerArt(v, f) { // small plants on the ground line; f sways them
     D(f - 1, -h - 1, c, 3, 1); D(f, -h - 2, c, 1, 3); D(f, -h - 1, '#e0913a');
     for (const [i, j] of [[-2, -1], [2, -1], [0, -3], [0, 1]]) D(f + i, -h + j, mix(c, INK, 0.45));
     D(f - 1, -h - 1, c, 3, 1); D(f, -h - 2, c, 1, 3); D(f, -h - 1, '#e0913a');
+  }));
+}
+
+function decoArt(id, v, f) { // small things on the ground line: v 0..3, f sways the plants
+  return spr(`de${id}${v}${f}`, () => sprite(26, 24, 13, 22, () => {
+    const th = TH(id), g = th.grass;
+    if (th.tile === 'earth') {
+      if (v === 0) for (const [x, h] of [[-6, 5], [-4, 9], [-2, 6], [0, 11], [2, 7], [4, 9], [6, 4]]) L(x, 0, x + (h > 6 ? f : 0), -h, h > 8 ? lt(g, 0.25) : x & 2 ? g : dk(g, 0.15));
+      else if (v === 1) { for (const s of [-1, 1]) for (const [dx, dy] of [[7, -5], [5, -9], [2, -12]]) { C(0, 0, s * dx * 0.4, dy, s * dx + f, dy, dk(g, 0.2)); fill(E(s * dx + f, dy, 2.6, 1.6), s < 0 ? lt(g, 0.2) : g, { sh: 0 }); } }
+      else if (v === 2) { fill(R(-1, -5, 3, 5), '#f3e6d0', { sh: 0 }); fill(AND(E(0, -5, 6, 5), R(-7, -11, 14, 6)), th.leaf ? '#e5484d' : '#9a8ad9', { sh: 1, in: () => { D(-3, -8, '#ffffff', 2, 1); D(2, -9, '#ffffff'); } }); fill(R(4, -3, 2, 3), '#f3e6d0', { sh: 0 }); fill(AND(E(5, -3, 3, 3), R(1, -7, 8, 4)), '#e5484d', { sh: 0 }); }
+      else { fill(BL([-7, 0, -6, -5, -1, -8, 5, -6, 7, 0]), th.stone, { sh: 2, in: () => fill(E(-2, -6, 3, 1.5), lt(th.stone, 0.35), off) }); for (const x of [-8, 7, 9]) L(x, 0, x, -4, g); }
+    } else if (v === 1 && th.tree === 'crystal') { for (const [x, h, c] of [[-3, 9, '#7fe3ff'], [2, 13, '#c59bff'], [6, 7, '#8fffd8']]) fill(P([x - 2, 0, x, -h, x + 2, 0]), c, { sh: 1, hi: 1 }); }
+    else { for (const [x, r] of v === 0 ? [[-5, 3], [1, 4], [6, 2.5]] : v === 2 ? [[0, 5], [-7, 2.5]] : [[-3, 2.5], [4, 3]]) fill(AND(E(x, 0, r, r * 0.9), R(-13, -12, 26, 12)), th.stone, { sh: 1, in: () => D(x - 1, -r * 0.6, lt(th.stone, 0.4)) }); }
+  }));
+}
+function poofArt(f) { // a defeated monster bursts into this, 5 frames
+  return spr('pfx' + f, () => sprite(60, 60, 30, 30, () => {
+    const r = 5 + f * 4.5, pr = Math.max(1.5, 7.5 - f * 1.5), lvl = f < 3 ? 1 : f < 4 ? 0.6 : 0.3;
+    if (!f) fill(E(0, 0, 9), '#ffffff', { ol: false, sh: 2, shc: '#b9b3c9' });
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; fill(DZ(E(Math.cos(a) * r, Math.sin(a) * r * 0.9, pr), lvl), '#ffffff', { ol: false, sh: lvl === 1 ? 1 : 0, shc: '#b9b3c9' }); }
+    if (f > 0 && f < 4) for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.8 + f * 0.2; at(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7), 0, () => star(4 - f * 0.6, '#fff1a8')); }
   }));
 }
 
@@ -410,6 +456,37 @@ function waveArt() {
     for (const [x, h, c] of [[-20, 16, '#5fc9ea'], [-8, 26, '#7fe3ff'], [6, 34, '#a8f0ff']]) fill(P([x - 7, 0, x + 6, -h, x + 9, 0]), c, { sh: 2, hi: 1 });
   }));
 }
+function shotArt(k, f) { // what ranged monsters fire, 2 frames
+  return spr(`sh${k}${f}`, () => sprite(24, 24, 12, 12, () => {
+    if (k === 'thorn') { fill(P([-7, -2, 3, -3, 9, 0, 3, 3, -7, 2]), '#e2ee9a', { sh: 1, ol: '#4a7a2f' }); D(-8 - f * 2, -1 + f, '#c9f7cb', 2, 1); }
+    else if (k === 'spore') { fill(E(0, 0, 5 + f), '#7fe3ff', { ol: '#3a6fb0', sh: 2 }); fill(E(-1, -2, 2), '#ffffff', off); for (const [x, y] of [[-7, 3], [6, -6], [7, 5]]) D(x + f, y - f, '#c9f7ff'); }
+    else { fill(SUB(E(0, 0, 8), E(-4 - f, 0, 8)), '#d2fff8', { ol: '#2a8fa8', sh: 0 }); fill(SUB(E(-6, 0, 6), E(-9 - f, 0, 6)), '#7fe9e0', { ol: false, sh: 0 }); }
+  }));
+}
+function cometArt(f) { // the Marksman's giant arrow, 2 frames
+  return spr('cm' + f, () => sprite(80, 30, 62, 15, () => {
+    fill(DZ(P([-58, 0, -10, -7 - f, 6, 0, -10, 7 + f]), 0.5), '#7ee081', off); fill(P([-40, 0, -6, -4, 8, 0, -6, 4]), '#c9f7cb', off);
+    L(-26, 0, 8, 0, '#ffffff', 3); fill(P([6, -6, 17, 0, 6, 6, 9, 0]), '#ffffff', { ol: '#2f8f3a', sh: 0 });
+    for (const [x, y] of [[-30, -6], [-44, 5], [-18, 7]]) D(x - f * 3, y, '#ffffff');
+  }));
+}
+function meteorArt(f) { // falling rock with a flame tail, 2 frames; it travels down and to the right
+  return spr('mt' + f, () => sprite(80, 80, 60, 60, () => {
+    fill(DZ(P([-52, -56, -8, -18, 8, -4, -22, -6]), 0.5), '#ffb347', off); fill(P([-36 - f * 4, -40, -6, -14, 6, -4, -16, -8]), '#ff8a1f', off);
+    fill(P([-22, -24, -4, -10, 4, -4, -10, -8]), '#ffe27a', off);
+    fill(BL([-8, -6, -2, -12, 8, -9, 12, 0, 6, 9, -4, 8]), '#6b4a3f', { sh: 3, in: () => { fill(E(4, 2, 5), '#ff8a1f', off); fill(E(5, 3, 2.5), '#ffe27a', off); D(-3, -5, '#3a2620', 2, 2); } });
+  }));
+}
+function boomArt(f) { // explosion, 6 frames
+  return spr('bm' + f, () => sprite(220, 150, 110, 132, () => {
+    const e = ease((f + 1) / 6), r = 18 + e * 72, lvl = [1, 1, 1, 0.7, 0.45, 0.2][f];
+    fill(DZ(AND(E(0, 0, r, r * 0.9), R(-110, -130, 220, 132)), lvl), '#ff8a1f', { ol: lvl === 1 ? '#a8401a' : false, sh: 0 });
+    fill(DZ(AND(E(0, 0, r * 0.76, r * 0.66), R(-110, -130, 220, 132)), lvl), '#ffc247', off);
+    if (f < 4) fill(AND(E(0, 0, r * (0.5 - f * 0.1), r * (0.42 - f * 0.08)), R(-110, -130, 220, 132)), '#fff6d0', off);
+    for (let i = 0; i < 7; i++) { const a = -2.7 + i * 0.4, d = r + 6 + f * 3; at(Math.cos(a) * d, Math.sin(a) * d, 0, () => star(Math.max(1.5, 5 - f * 0.6), '#ffe27a')); }
+    fill(DZ(R(-r - 14, -2, r * 2 + 28, 3), lvl), '#fff3d6', off);
+  }));
+}
 function puffArt(k) { return spr('pf' + k, () => sprite(16, 16, 8, 8, () => fill(E(0, 0, 2 + k * 1.5), '#ffffff', { ol: false, sh: 1, shc: '#b9b3c9' }))); } // dust puff, 4 sizes
 const ICONART = { // HUD slot icons
   cleave() { fill(SUB(E(-3, 0, 7), E(-6, 0, 6.4)), '#fff7c2', { ol: '#e0913a', sh: 0 }); },
@@ -418,6 +495,15 @@ const ICONART = { // HUD slot icons
   rain() { for (const x of [-5, 0, 5]) { L(x - 2, -7, x, 3, '#c9f7cb'); fill(P([x - 2, 3, x + 3, 3, x + 1, 7]), '#ffffff', off); } },
   nova() { fill(ARC(0, 0, 5, 7.5, 0, TAU), '#d9c2ff', { sh: 0, ol: '#6a4fc1' }); star(4, '#ffffff'); },
   spark() { fill(P([1, -8, -5, 1, -1, 1, -3, 8, 5, -2, 1, -2]), '#ffe27a', { sh: 0, ol: '#b58a2a' }); },
+  charge() { for (const [x, c] of [[-7, '#7a8bb0'], [-3, '#b9c6e0']]) fill(P([x, -5, x + 5, 0, x, 5, x + 2, 0]), c, off); fill(P([1, -6, 9, 0, 1, 6, 4, 0]), '#fff7c2', { ol: '#e0913a', sh: 0 }); },
+  comet() { fill(P([-9, 0, -1, -4, 4, 0, -1, 4]), '#7ee081', off); L(-5, 0, 4, 0, '#ffffff', 2); fill(P([3, -5, 9, 0, 3, 5, 5, 0]), '#ffffff', { ol: '#2f8f3a', sh: 0 }); },
+  meteor() { fill(P([-9, -9, 0, -4, 3, 1, -4, -1]), '#ff8a1f', off); fill(P([-5, -6, 0, -3, 2, 0, -3, -2]), '#ffe27a', off); fill(E(3, 3, 5), '#6b4a3f', { sh: 2, in: () => fill(E(4, 4, 2), '#ff8a1f', off) }); },
+  ironskin() { fill(P([-6, -7, 6, -7, 6, 1, 0, 8, -6, 1]), '#b9c6d6', { sh: 2, in: () => fill(R(-1, -7, 2, 15), GOLD, off) }); },
+  vigor() { fill(U(E(-3, -3, 4), E(3, -3, 4), P([-7, -1, 7, -1, 0, 8])), '#ff5d6c', { sh: 1 }); D(-4, -5, '#ffffff', 2, 1); },
+  eagle() { fill(E(0, 0, 8, 5), '#fff7c2', { ol: '#b58a2a', sh: 0 }); fill(E(0, 0, 3), '#3f9a45', off); D(-1, -1, EYE, 2, 2); },
+  fleet() { fill(P([-8, 4, -5, -6, 0, -2, 3, -7, 4, -1, 8, -3, 5, 4, -2, 6]), '#c9f7cb', { sh: 1 }); L(-5, 2, 3, -1, '#7ee081'); },
+  focus() { fill(P([0, -8, 6, 0, 0, 8, -6, 0]), '#b79bff', { hi: 1, sh: 1 }); star(3, '#ffffff'); },
+  well() { fill(U(E(0, 2, 5), P([-4, 0, 0, -8, 4, 0])), '#3f9bff', { sh: 2 }); D(-2, 1, '#ffffff', 1, 2); },
   ranger() { fill(ARC(-4, 0, 7, 9, 0.4, 2.74), '#c08a55', { sh: 0 }); L(-1, -8, -1, 8, '#f4f7fa'); L(-5, 0, 6, 0, '#e2cba6'); fill(P([6, -2, 9, 0, 6, 3]), '#ffffff', off); },
   mage() { L(-5, 7, 2, -3, WOOD, 2); fill(E(4, -5, 3.5), '#b79bff', { sh: 1 }); D(3, -7, '#ffffff'); },
 };

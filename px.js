@@ -42,6 +42,7 @@ let B = null; // { w, h, d: Uint32Array, m: affine [a,b,c,d,e,f], st: saved tran
 const sv = () => B.st.push(B.m.slice()), rs = () => { B.m = B.st.pop(); };
 function tr(x, y) { const m = B.m; m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; }
 function ro(a) { const m = B.m, c = Math.cos(a), s = Math.sin(a), [a0, b0, c0, d0] = m; m[0] = a0 * c + c0 * s; m[1] = b0 * c + d0 * s; m[2] = c0 * c - a0 * s; m[3] = d0 * c - b0 * s; }
+const sc = (kx, ky = kx) => { const m = B.m; m[0] *= kx; m[1] *= kx; m[2] *= ky; m[3] *= ky; }; // scale or squash: shapes are rasterized again at the new size, so outlines stay one pixel
 const at = (x, y, a, fn) => { sv(); tr(x, y); if (a) ro(a); fn(); rs(); };
 const tp = (x, y) => { const m = B.m; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; };
 
@@ -111,10 +112,11 @@ function fill(pts, col, o = {}) {
 function set(x, y, c) { const b = B; if (x < 0 || y < 0 || x >= b.w || y >= b.h) return; const i = y * b.w + x; if (!b.clip || b.clip[i]) b.d[i] = c; }
 function D(x, y, col, w = 1, h = 1) { // a block of pixels at a transformed point
   const [X, Y] = tp(x, y), bx = Math.floor(X + 1e-6), by = Math.floor(Y + 1e-6), c = u32(col);
+  w = Math.max(1, Math.round(w * Math.hypot(B.m[0], B.m[1]))); h = Math.max(1, Math.round(h * Math.hypot(B.m[2], B.m[3])));
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(bx + i, by + j, c);
 }
 function L(x0, y0, x1, y1, col, w = 1) { // pixel line
-  let [X0, Y0] = tp(x0, y0), [X1, Y1] = tp(x1, y1); const c = u32(col), o = (w - 1) >> 1;
+  let [X0, Y0] = tp(x0, y0), [X1, Y1] = tp(x1, y1); w = Math.max(1, Math.round(w * Math.hypot(B.m[0], B.m[1]))); const c = u32(col), o = (w - 1) >> 1;
   X0 = Math.floor(X0 + 1e-6); Y0 = Math.floor(Y0 + 1e-6); X1 = Math.floor(X1 + 1e-6); Y1 = Math.floor(Y1 + 1e-6);
   const dx = Math.abs(X1 - X0), dy = -Math.abs(Y1 - Y0), sx = X0 < X1 ? 1 : -1, sy = Y0 < Y1 ? 1 : -1; let err = dx + dy;
   for (;;) {
@@ -183,7 +185,7 @@ u ...../...../#...#/#...#/#...#/#...#/.####|v ...../...../#...#/#...#/#...#/.#.#
 y ...../...../#...#/#...#/#...#/.####/....#/.###.|z ...../...../#####/...#./..#../.#.../#####
 ! #/#/#/#/#/./#|? .###./#...#/....#/...#./..#../...../..#..|. ././././././#|, ../../../../../../.#/#.|: ././#/././#/.|+ ...../..#../..#../#####/..#../..#../.....
 - ..../..../..../####/..../..../....|/ ....#/...#./...#./..#../.#.../.#.../#....|' #/#/././././.|( .#/#./#./#./#./#./.#|) #./.#/.#/.#/.#/.#/#.|% ##..#/##.#./...#./..#../.#.../.#.##/#..##
-× .../.../#.#/.#./#.#/.../...|↑ ..#../.###./#.#.#/..#../..#../..#../..#..|◆ ...../..#../.###./#####/.###./..#../.....|★ ...../..#../..#../#####/.###./.#.#./.....`)
+× .../.../#.#/.#./#.#/.../...|↑ ..#../.###./#.#.#/..#../..#../..#../..#..|◆ ...../..#../.###./#####/.###./..#../.....|★ ...../..#../..#../#####/.###./.#.#./.....|· ./././#/././.|▲ ...../..#../..#../.###./.###./#####/.....|▼ ...../#####/.###./.###./..#../..#../.....`)
   .split(/[|\n]/).forEach(g => { const rows = g.slice(2).split('/'); FONT[g[0]] = { rows, w: Math.max(...rows.map(r => r.length)) }; });
 const tw = s => { let w = -1; for (const ch of s) w += (FONT[ch] ? FONT[ch].w : 3) + 1; return Math.max(0, w); };
 function glyph(ch, col, ol, grad) {

@@ -1,8 +1,8 @@
 'use strict';
 // Leafbound game logic: state, player, monsters, loot, quests, save. No DOM or canvas in this file.
 
-const G = { p: null, map: MAPS.town, mapId: 'town', mons: [], drops: [], shots: [], haz: [], fx: [], parts: [], texts: [], log: [], respawns: [],
-  cam: 0, t: 0, shake: 0, freeze: 0, paused: true, ui: null, muted: false };
+const G = { slot: 0, p: null, map: MAPS.town, mapId: 'town', mons: [], drops: [], shots: [], haz: [], fx: [], parts: [], texts: [], log: [], respawns: [],
+  cam: 0, t: 0, shake: 0, freeze: 0, paused: true, ui: null, muted: false, noMusic: false, nextShot: 0 };
 const keys = {}, pressed = {};
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -26,7 +26,8 @@ const SFX = { hit: ['square', 220, 90, 0.08, 0.07], swing: ['triangle', 320, 130
   skill: ['sawtooth', 520, 140, 0.2, 0.06], hurt: ['sawtooth', 180, 60, 0.2, 0.08], coin: ['square', 990, 1480, 0.09, 0.04],
   pick: ['triangle', 520, 780, 0.08, 0.06], jump: ['triangle', 260, 420, 0.1, 0.035], level: ['square', 440, 1320, 0.5, 0.06],
   buy: ['square', 660, 990, 0.1, 0.045], portal: ['sine', 300, 900, 0.3, 0.07], down: ['sawtooth', 300, 40, 0.6, 0.08],
-  quest: ['triangle', 520, 1040, 0.4, 0.08], slam: ['sawtooth', 110, 35, 0.35, 0.1] };
+  quest: ['triangle', 520, 1040, 0.4, 0.08], slam: ['sawtooth', 110, 35, 0.35, 0.1], spit: ['triangle', 520, 190, 0.12, 0.05],
+  dash: ['sawtooth', 260, 880, 0.2, 0.05], boom: ['sawtooth', 170, 28, 0.55, 0.11] };
 let AC = null;
 function sfx(name) {
   if (G.muted || typeof AudioContext === 'undefined') return;
@@ -47,11 +48,14 @@ const gearPrice = (s, t) => Math.round(TIER_COST[t] * GEAR[s].price);
 const gearValue = it => Math.max(1, Math.round(gearPrice(it.s, it.t) * 0.3 * RARITY[it.r].mult));
 const pas = (p, key) => CLASSES[p.cls].skills.reduce((s, k) => s + (k.passive && k.passive[key] || 0) * p.skills[k.id], 0);
 const skillMult = (sk, lv) => sk.base + sk.per * (lv - 1);
+const className = p => p.adv ? CLASSES[p.cls].adv : CLASSES[p.cls].name;
+const canAdvance = p => !p.adv && p.lvl >= ADV_LVL;
+const safe = p => p.hurtT > 0 || p.dash > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, lvl: 1, xp: 0, coins: 0, sp: 0, skills: {}, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, sp: 0, adv: false, skills: {}, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
-    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, hurtT: 0, dropT: 0, pickT: 0, cdT: {} };
+    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, cdT: {} };
   for (const id in ITEMS) p.inv[id] = 0;
   p.inv.hp = 5; p.inv.mp = 3;
   for (const s of CLASSES[cls].skills) { p.skills[s.id] = 0; p.cdT[s.id] = 0; }
@@ -60,10 +64,10 @@ function newPlayer(cls) {
   return p;
 }
 function calcStats(p) {
-  const c = CLASSES[p.cls], g = s => p.eq[s] ? gearStat(p.eq[s]) : 0;
-  p.maxHp = Math.round((c.hp[0] + c.hp[1] * p.lvl + g('hat')) * (1 + pas(p, 'hpPct') / 100));
+  const c = CLASSES[p.cls], g = s => p.eq[s] ? gearStat(p.eq[s]) : 0, adv = p.adv ? 1.1 : 1;
+  p.maxHp = Math.round((c.hp[0] + c.hp[1] * p.lvl + g('hat')) * (1 + pas(p, 'hpPct') / 100) * adv);
   p.maxMp = Math.round((c.mp[0] + c.mp[1] * p.lvl) * (1 + pas(p, 'mpPct') / 100));
-  p.atk = (c.atk[0] + c.atk[1] * p.lvl + g('weapon')) * (1 + pas(p, 'dmgPct') / 100);
+  p.atk = (c.atk[0] + c.atk[1] * p.lvl + g('weapon')) * (1 + pas(p, 'dmgPct') / 100) * adv;
   p.def = g('armor'); p.crit = 5 + g('charm') + pas(p, 'critPct'); p.spd = 215 * (1 + pas(p, 'spdPct') / 100);
   if (p.hp > p.maxHp) p.hp = p.maxHp;
   if (p.mp > p.maxMp) p.mp = p.maxMp;
@@ -74,13 +78,23 @@ function gainXp(p, n) {
   while (p.lvl < MAX_LVL && p.xp >= xpNeed(p.lvl)) {
     p.xp -= xpNeed(p.lvl); p.lvl++; p.sp++; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
     fx('lvl', p.x, p.y, 1.6); sfx('level'); burst(p.x, p.y - 20, 26, { k: 1, c: '255,225,120', v0: 60, v1: 220, g: -60, l0: 0.6, l1: 1.2, r0: 2, r1: 4.5, rx: 16 }); say(`Level up! You are level ${p.lvl}. Press K to spend your skill point.`, '#7ee081');
+    if (p.lvl === ADV_LVL && !p.adv) say('Elder Mira can advance your class now. Visit her in town.', '#ffd23f');
   }
   if (p.lvl >= MAX_LVL) p.xp = 0;
 }
 function learn(id) {
   const p = G.p, sk = CLASSES[p.cls].skills.find(s => s.id === id);
-  if (!sk || p.sp < 1 || p.lvl < sk.lvl || p.skills[id] >= SKILL_MAX) return false;
+  if (!sk || p.sp < 1 || p.lvl < sk.lvl || p.skills[id] >= SKILL_MAX || (sk.adv && !p.adv)) return false;
   p.sp--; p.skills[id]++; calcStats(p); sfx('buy');
+  return true;
+}
+function advance() { // class advancement, offered by Elder Mira at ADV_LVL
+  const p = G.p;
+  if (!canAdvance(p)) return false;
+  p.adv = true; p.skills[CLASSES[p.cls].skills.find(k => k.adv).id] = 1; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
+  fx('lvl', p.x, p.y, 2.2, { s: `${className(p).toUpperCase()}!` }); sfx('level');
+  burst(p.x, p.y - 20, 40, { k: 1, c: '255,225,120', v0: 60, v1: 260, g: -60, l0: 0.7, l1: 1.5, r0: 2, r1: 4.5, rx: 16 });
+  say(`You advanced to ${className(p)}! Your new skill is on B.`, '#ffd23f'); save();
   return true;
 }
 function equip(i) {
@@ -101,7 +115,7 @@ function usePotion(id) {
 }
 function hurtPlayer(atk, dir) {
   const p = G.p, dmg = Math.max(1, Math.round((atk - p.def) * rnd(0.85, 1.15)));
-  p.hp -= dmg; p.hurtT = 1; p.vx = dir * 220; p.vy = -260; p.ground = false; p.rope = null; G.shake = 0.15; sfx('hurt');
+  p.hp -= dmg; p.hurtT = 1; p.dash = 0; p.vx = dir * 220; p.vy = -260; p.ground = false; p.rope = null; G.shake = 0.15; sfx('hurt');
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
   if (p.hp <= 0) {
     const lost = Math.floor(p.coins * 0.1);
@@ -151,7 +165,19 @@ const SKILLFX = {
     fx('spark', 0, 0, 0.35, { pts: [[p.x + p.face * 22, p.y - 78], ...near.map(m => [m.x, m.y - m.d.h / 2])] });
     for (const m of near) { burst(m.x, m.y - m.d.h / 2, 8, { c: '190,220,255', v0: 100, v1: 300, g: 0, l0: 0.15, l1: 0.35 }); hitMon(m, mult); }
   },
+  charge(p, mult) { p.dash = 0.3; p.dashHit = new Set(); p.dashMult = mult; sfx('dash'); fx('slash', p.x + p.face * 52, p.y - 34, 0.3, { face: p.face, big: true }); },
+  comet(p, mult) {
+    G.shots.push({ k: 'comet', x: p.x + p.face * 24, y: p.y - 28, vx: p.face * 900, life: 0.9, mult, pierce: 99, hit: new Set() }); G.shake = 0.12;
+    burst(p.x + p.face * 22, p.y - 28, 10, { k: 1, c: '170,255,190', dir: p.face > 0 ? 0 : 3.14, spread: 0.6, v0: 100, v1: 320, g: 0, l0: 0.2, l1: 0.45 });
+  },
+  meteor(p, mult) { const x = clamp(p.x + p.face * 190, 40, G.map.w - 40); fx('meteor', x, floorAt(x, p.y - 2), 0.6, { face: p.face, mult }); },
 };
+function meteorHit(o) { // the meteor lands a moment after the cast
+  o.hit = true; G.shake = 0.35; sfx('boom'); fx('boom', o.x, o.y, 0.45);
+  for (const m of G.mons) if (!m.dead && Math.hypot(m.x - o.x, m.y - m.d.h / 2 - (o.y - 30)) < 140 + m.d.w / 2) hitMon(m, o.mult);
+  burst(o.x, o.y - 4, 16, { k: 3, c: '120,80,60', dir: -1.57, spread: 1.2, v0: 180, v1: 420, g: 900, l0: 0.5, l1: 0.9, r0: 2.5, r1: 5, rx: 40 });
+  burst(o.x, o.y - 20, 18, { k: 1, c: '255,170,80', v0: 120, v1: 340, g: 100, l0: 0.3, l1: 0.7, r0: 2, r1: 4.5 });
+}
 function cast(sk) {
   const p = G.p, lv = p.skills[sk.id];
   if (!lv || p.cdT[sk.id] > 0) return;
@@ -163,7 +189,7 @@ function cast(sk) {
 // ---------- player update ----------
 function updPlayer(dt) {
   const p = G.p, map = G.map, c = CLASSES[p.cls];
-  for (const k of ['atkT', 'swing', 'hurtT', 'dropT', 'pickT']) p[k] -= dt;
+  for (const k of ['atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash']) p[k] -= dt;
   for (const id in p.cdT) p.cdT[id] -= dt;
   const ax = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
   const portal = map.portals.find(q => Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
@@ -177,7 +203,10 @@ function updPlayer(dt) {
     const rope = !portal && (keys.ArrowUp || keys.ArrowDown) && map.ropes.find(r => Math.abs(r[0] - p.x) < 16 &&
       (keys.ArrowUp ? p.y > r[1] + 4 && p.y <= r[2] + 2 : p.ground && Math.abs(p.y - r[1]) < 2));
     if (rope) { p.rope = rope; p.ground = false; if (!keys.ArrowUp) p.y += 6; return; }
-    if (p.hurtT < 0.75) { p.vx = ax * p.spd; if (ax) p.face = ax; } // input locked during knockback
+    if (p.dash > 0) { // Lion Charge: fly forward and hit each enemy once
+      p.vx = p.face * 780; p.vy = 0; if (Math.floor(p.dash * 20) !== Math.floor((p.dash + dt) * 20)) fx('ghost', p.x, p.y, 0.25, { face: p.face });
+      for (const m of G.mons) if (!m.dead && !p.dashHit.has(m) && Math.abs(m.x - p.x) < m.d.w / 2 + 34 && m.y > p.y - 90 && m.y - m.d.h < p.y + 10) { p.dashHit.add(m); hitMon(m, p.dashMult); }
+    } else if (p.hurtT < 0.75) { p.vx = ax * p.spd; if (ax) p.face = ax; } // input locked during knockback
     if (pressed.Space && p.ground) {
       if (keys.ArrowDown && p.y < GROUND) p.dropT = 0.25; else { p.vy = -625; sfx('jump'); dust(p.x, p.y, 4); }
       p.ground = false;
@@ -262,13 +291,17 @@ function questComplete() {
 
 // ---------- monsters ----------
 function spawnMon(type, x0, x1) {
-  const d = MON[type], x = rnd(x0, x1);
+  let d = MON[type]; const x = rnd(x0, x1), el = ELITE;
+  if (!d.boss && Math.random() < el.chance && !G.mons.some(q => q.d.elite))
+    d = { ...d, elite: true, name: `${el.name} ${d.name}`, hp: d.hp * el.hp, atk: Math.round(d.atk * el.atk), xp: d.xp * el.xp, coin: d.coin.map(c => c * el.coin), w: Math.round(d.w * el.size), h: Math.round(d.h * el.size) };
+  const k = DIFF[G.p ? G.p.diff : 1];
+  if (k !== DIFF[1]) d = { ...d, hp: Math.round(d.hp * k.hp), atk: Math.round(d.atk * k.atk), xp: Math.round(d.xp * k.xp) };
   const surf = d.boss ? [GROUND] : [GROUND, ...G.map.plats.filter(q => x > q[0] + 30 && x < q[0] + q[2] - 30).map(q => q[1])];
   const y = d.fly ? rnd(300, 420) : surf[ri(0, surf.length - 1)];
   let lo = x0, hi = x1;
   if (!d.fly && y !== GROUND) { const q = G.map.plats.find(q => q[1] === y && x > q[0] && x < q[0] + q[2]); lo = q[0] + d.w / 2; hi = q[0] + q[2] - d.w / 2; }
   const m = { type, d, x, y, baseY: y, hov: y, lo, hi, zone: [x0, x1], face: Math.random() < 0.5 ? -1 : 1, hp: d.hp, hitT: 0, aggro: 0, kbv: 0, stun: 0,
-    thinkT: rnd(0, 2), dir: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3 };
+    thinkT: rnd(0, 2), dir: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3, cast: 0, shotT: rnd(1, 3) };
   G.mons.push(m);
   return m;
 }
@@ -293,12 +326,28 @@ function updBoss(m, dt) {
   }
   m.x = clamp(m.x, 70, w - 70);
 }
+function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire. True while winding up.
+  const sh = m.d.shot, p = G.p, dx = p.x - m.x;
+  if (m.cast > 0) {
+    m.face = Math.sign(dx) || 1; m.moving = false;
+    if ((m.cast -= dt) <= 0) {
+      const y = m.y - m.d.h * 0.55, o = { k: 'shot', art: sh.k, x: m.x + m.face * m.d.w * 0.4, y, vx: m.face * sh.v, vy: 0, g: 0, life: 2.2, atk: m.d.atk * 0.8 };
+      if (sh.lob) { o.g = 900; o.vx = clamp(dx / 0.9, -430, 430); o.vy = (p.y - 10 - y) / 0.9 - 405; } // lands where the hero stands, 0.9 s later
+      if (sh.aim) { const dy = p.y - 24 - y, n = Math.hypot(dx, dy) || 1; o.vx = dx / n * sh.v; o.vy = dy / n * sh.v; }
+      G.haz.push(o); sfx('spit');
+    }
+    return true;
+  }
+  const see = Math.abs(dx) < sh.range && Math.abs(dx) > 40 && Math.abs(p.y - m.y) < (sh.lob || sh.aim ? 190 : 46);
+  if (see && (m.shotT -= dt) <= 0 && G.t >= G.nextShot) { m.cast = 0.55; m.shotT = sh.cd * rnd(0.8, 1.3); G.nextShot = G.t + 0.9; } // one wind-up at a time, so shots can be dodged
+  return false;
+}
 function updMon(m, dt) {
   const d = m.d, p = G.p;
   m.hitT -= dt; m.aggro -= dt; m.ph += dt;
   if (m.stun > 0) { m.stun -= dt; m.moving = false; return; }
   if (d.boss) updBoss(m, dt);
-  else {
+  else if (!(d.shot && monShot(m, dt))) {
     if (d.fly && Math.abs(p.x - m.x) < 260) m.aggro = Math.max(m.aggro, 1);
     const hot = m.aggro > 0;
     let dir;
@@ -313,7 +362,7 @@ function updMon(m, dt) {
     if (!hot && (m.x <= m.lo && dir < 0 || m.x >= m.hi && dir > 0)) m.dir = -dir;
     if (d.fly) { m.hov += clamp((hot ? p.y - 4 : m.baseY) - m.hov, -80 * dt, 80 * dt); m.y = m.hov + Math.sin(m.ph * 2.2) * 8; }
   }
-  if (p.hurtT <= 0 && Math.abs(p.x - m.x) < d.w / 2 + 10 && p.y > m.y - d.h && p.y - 44 < m.y)
+  if (!safe(p) && Math.abs(p.x - m.x) < d.w / 2 + 10 && p.y > m.y - d.h && p.y - 44 < m.y)
     hurtPlayer(d.atk * (m.bs === 'charge' ? 1.5 : 1), Math.sign(p.x - m.x) || 1);
 }
 function hitMon(m, mult) {
@@ -323,7 +372,7 @@ function hitMon(m, mult) {
   m.hp -= dmg; m.hitT = 0.15; m.aggro = 6; sfx('hit'); G.freeze = crit ? 0.07 : 0.04;
   fx('hit', m.x + rnd(-6, 6), m.y - m.d.h * 0.5 + rnd(-6, 6), 0.18, { crit });
   burst(m.x, m.y - m.d.h * 0.5, crit ? 10 : 5, { k: crit ? 1 : 0, c: crit ? '255,215,90' : '255,255,255', v0: 90, v1: 260, l0: 0.15, l1: 0.35, r0: 1.5, r1: crit ? 4 : 2.8 });
-  if (!m.d.boss) m.kbv = (Math.sign(m.x - p.x) || p.face) * 160;
+  if (!m.d.boss) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160);
   floatText(m.x + rnd(-8, 8), m.y - m.d.h - 6, crit ? `${dmg}!` : String(dmg), crit ? '#ffd23f' : '#fff', crit);
   if (m.hp <= 0) killMon(m);
 }
@@ -341,11 +390,11 @@ function killMon(m) {
   if (d.mat && Math.random() < 0.45) drop({ k: 'item', id: d.mat });
   if (Math.random() < 0.08) drop({ k: 'item', id: 'hp' });
   if (Math.random() < 0.05) drop({ k: 'item', id: 'mp' });
-  if (d.boss || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, r: rollRarity(d.boss) } });
+  if (d.boss || d.elite || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, r: d.elite ? Math.max(1, rollRarity(false)) : rollRarity(d.boss) } });
   fx('die', m.x, m.y, 0.4, { m }); burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: 2, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
   const leech = pas(p, 'leech');
   if (leech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * leech / 100);
-  if (d.boss) { say(`${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
+  if (d.boss || d.elite) { say(`${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
   G.respawns.push({ type: m.type, zone: m.zone, t: d.boss ? 60 : rnd(5, 9) });
   questEvent('kill', m.type); gainXp(p, d.xp);
 }
@@ -356,7 +405,7 @@ function loadMap(id, x, y = GROUND) {
   G.mons = []; G.drops = []; G.shots = []; G.haz = []; G.fx = []; G.parts = []; G.texts = []; G.respawns = [];
   for (const [type, n, x0, x1] of G.map.spawns) for (let i = 0; i < n; i++) spawnMon(type, x0, x1);
   const p = G.p; p.x = x; p.y = y; p.vx = p.vy = 0; p.rope = null;
-  G.cam = clamp(p.x - W / 2, 0, G.map.w - W);
+  G.cam = clamp(p.x - W / 2, 0, G.map.w - W); G.irisT = G.t;
   questEvent('visit', id); save();
 }
 function update(dt) {
@@ -371,18 +420,24 @@ function update(dt) {
     s.x += s.vx * dt; s.life -= dt;
     if (s.k === 'bolt') burst(s.x, s.y, 1, { c: '200,165,255', v0: 5, v1: 40, g: 0, l0: 0.15, l1: 0.3, r0: 1.5, r1: 3 });
     for (const m of G.mons) {
-      if (m.dead || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + 4 || s.y < m.y - m.d.h - 4) continue;
+      const pad = s.k === 'comet' ? 26 : 4;
+      if (m.dead || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
       s.hit.add(m); hitMon(m, s.mult);
       if (--s.pierce <= 0) { s.life = 0; break; }
     }
   }
-  for (const h of G.haz) { // boss attacks: ground waves and telegraphed lightning
-    if (h.k === 'wave') {
+  for (const h of G.haz) { // monster shots, and boss attacks: ground waves and telegraphed lightning
+    if (h.k === 'shot') {
+      h.vy += h.g * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt;
+      if (h.y >= GROUND) h.life = 0;
+      if (!safe(p) && Math.abs(p.x - h.x) < 16 && h.y > p.y - 50 && h.y < p.y + 4) { hurtPlayer(h.atk, Math.sign(h.vx) || 1); h.life = 0; }
+      if (h.life <= 0) burst(h.x, h.y, 5, { k: 2, c: '255,255,255', v0: 20, v1: 70, g: 0, l0: 0.2, l1: 0.4, r0: 2, r1: 5 });
+    } else if (h.k === 'wave') {
       h.x += h.vx * dt; h.life -= dt;
-      if (p.hurtT <= 0 && Math.abs(p.x - h.x) < 26 && p.y > h.y - 30 && p.y <= h.y + 2) hurtPlayer(h.atk, Math.sign(h.vx));
+      if (!safe(p) && Math.abs(p.x - h.x) < 26 && p.y > h.y - 30 && p.y <= h.y + 2) hurtPlayer(h.atk, Math.sign(h.vx));
     } else {
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.25;
-      if (armed && h.t <= 0) { G.shake = 0.2; sfx('slam'); if (p.hurtT <= 0 && Math.abs(p.x - h.x) < 36) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1); }
+      if (armed && h.t <= 0) { G.shake = 0.2; sfx('slam'); if (!safe(p) && Math.abs(p.x - h.x) < 36) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1); }
     }
   }
   for (const d of G.drops) {
@@ -394,6 +449,7 @@ function update(dt) {
     }
   }
   for (const r of G.respawns) if ((r.t -= dt) <= 0) spawnMon(r.type, r.zone[0], r.zone[1]);
+  for (const o of G.fx) if (o.k === 'meteor' && !o.hit && o.t < 0.15) meteorHit(o);
   for (const list of [G.fx, G.texts, G.log]) for (const o of list) o.t -= dt;
   for (const o of G.texts) { o.y -= (o.t > o.t0 - 0.25 ? 110 : 22) * dt; o.x += (o.vx || 0) * dt; }
   for (const q of G.parts) { q.life -= dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
@@ -432,30 +488,32 @@ function sellMats() { // keeps what the active collect quest still needs
 }
 
 // ---------- save ----------
+const slotKey = i => SAVE_KEY + (i ? '-' + i : '');
 function save() {
   const p = G.p; if (!p) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ cls: p.cls, lvl: p.lvl, xp: p.xp, coins: p.coins, sp: p.sp, skills: p.skills, inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, q: p.q, muted: G.muted })); }
+  try { localStorage.setItem(slotKey(G.slot), JSON.stringify({ cls: p.cls, diff: p.diff, lvl: p.lvl, xp: p.xp, coins: p.coins, sp: p.sp, adv: p.adv, skills: p.skills, inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, q: p.q, muted: G.muted, noMusic: G.noMusic })); }
   catch { if (!G.saveWarned) { G.saveWarned = true; say('Could not save progress in this browser.', '#ff9a9a'); } }
 }
-function loadSave() { // saved data is untrusted: rebuild every field with clamps
+function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field with clamps
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const s = JSON.parse(localStorage.getItem(slotKey(i)));
     if (!s || !Object.hasOwn(CLASSES, s.cls)) return null;
     const int = (v, lo, hi) => Number.isFinite(v) ? clamp(Math.floor(v), lo, hi) : lo;
     const item = o => o && SLOTS.includes(o.s) ? { s: o.s, t: int(o.t, 0, 5), r: int(o.r, 0, 3) } : null;
-    const p = newPlayer(s.cls);
+    const p = newPlayer(s.cls); p.diff = [0, 1, 2].includes(s.diff) ? s.diff : 1;
     p.lvl = int(s.lvl, 1, MAX_LVL); p.xp = int(s.xp, 0, xpNeed(p.lvl) - 1); p.coins = int(s.coins, 0, 1e9);
     for (const id in ITEMS) p.inv[id] = int(s.inv && s.inv[id], 0, 9999);
     for (const slot of SLOTS) { const it = item(s.eq && s.eq[slot]); p.eq[slot] = it && it.s === slot && TIER_LVL[it.t] <= p.lvl ? it : p.eq[slot]; }
     p.bag = (Array.isArray(s.bag) ? s.bag : []).map(item).filter(Boolean).slice(0, BAG_MAX + QUESTS.length);
-    let spent = 0;
-    for (const sk of CLASSES[p.cls].skills) { p.skills[sk.id] = Math.max(p.skills[sk.id], p.lvl >= sk.lvl ? int(s.skills && s.skills[sk.id], 0, SKILL_MAX) : 0); spent += p.skills[sk.id]; }
+    p.adv = s.adv === true && p.lvl >= ADV_LVL;
+    let spent = p.adv ? -1 : 0; // the advancement gives its skill's first level for free
+    for (const sk of CLASSES[p.cls].skills) { p.skills[sk.id] = Math.max(p.skills[sk.id], sk.adv && p.adv ? 1 : 0, p.lvl >= sk.lvl && (!sk.adv || p.adv) ? int(s.skills && s.skills[sk.id], 0, SKILL_MAX) : 0); spent += p.skills[sk.id]; }
     p.sp = clamp(int(s.sp, 0, MAX_LVL), 0, Math.max(0, p.lvl - spent)); // one point per level
     const known = Object.values(MAPS).flatMap(m => m.chests || []).map(c => c.id);
     p.chests = known.filter(id => Array.isArray(s.chests) && s.chests.includes(id));
     const qi = int(s.q && s.q.i, 0, QUESTS.length);
     p.q = { i: qi, st: s.q && s.q.st === 'active' && qi < QUESTS.length ? 'active' : 'new', n: int(s.q && s.q.n, 0, 999) };
-    G.muted = s.muted === true;
+    G.muted = s.muted === true; G.noMusic = s.noMusic === true;
     calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
     return p;
   } catch { return null; }

@@ -2,34 +2,45 @@
 // Leafbound content tables. Loaded first; game.js, draw.js and ui.js share this global scope.
 
 const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 30, BAG_MAX = 24, SKILL_MAX = 8;
-const SAVE_KEY = 'leafbound-save-v2';
+const SAVE_KEY = 'leafbound-save-v2', HEROES = 3; // hero slots; slot 0 keeps the key of the older single save
+// Difficulty is chosen per hero and scales monsters when they spawn.
+const DIFF = [
+  { name: 'Easy', note: 'Monsters are weaker and hit softer.', hp: 0.75, atk: 0.6, xp: 1 },
+  { name: 'Normal', note: 'The intended balance.', hp: 1, atk: 1, xp: 1 },
+  { name: 'Hard', note: 'Monsters are tougher and hit harder. +25% EXP.', hp: 1.5, atk: 1.5, xp: 1.25 },
+];
 const SWING = 0.26; // seconds an attack pose lasts
+const ADV_LVL = 10; // Elder Mira advances the class at this level: new name, new look, a third active skill, +10% damage and max HP
+const ELITE = { chance: 0.06, name: 'Giant', size: 1.4, hp: 6, atk: 1.4, xp: 6, coin: 5 }; // rare big version of a normal monster, at most one per map
 
-// Skills: `key` marks an active skill (damage = base + per * (level - 1)); `passive` is a bonus per level.
+// Skills: `key` marks an active skill (damage = base + per * (level - 1)); `passive` is a bonus per level; `adv` needs the class advancement.
 const CLASSES = {
-  knight: { name: 'Knight', blurb: 'Tough melee fighter with wide sword swings.', hp: [60, 14], mp: [20, 3], atk: [9, 2.2], cd: 0.36,
+  knight: { name: 'Knight', adv: 'Paladin', blurb: 'Tough melee fighter with wide sword swings.', hp: [60, 14], mp: [20, 3], atk: [9, 2.2], cd: 0.36,
     weapons: ['Training Sword', 'Iron Blade', 'Steel Claymore', 'Rune Greatsword', 'Dawnbreaker', 'Stormcleaver'],
     skills: [
       { id: 'cleave', name: 'Cleave', key: 'C', lvl: 1, mp: 6, cd: 1, base: 1.8, per: 0.12, desc: 'Wide slash that hits up to 6 enemies.' },
       { id: 'ironskin', name: 'Iron Skin', lvl: 4, passive: { hpPct: 6 }, desc: '+6% max HP per level.' },
       { id: 'slam', name: 'Slam', key: 'V', lvl: 8, mp: 14, cd: 4, base: 2.4, per: 0.18, desc: 'Shockwave on both sides that stuns enemies.' },
       { id: 'vigor', name: 'Battle Vigor', lvl: 12, passive: { leech: 1.5 }, desc: 'Each kill heals 1.5% max HP per level.' },
+      { id: 'charge', name: 'Lion Charge', key: 'B', lvl: ADV_LVL, adv: true, mp: 16, cd: 5, base: 3.0, per: 0.2, desc: 'Dash through enemies. Nothing can hurt you on the way.' },
     ] },
-  ranger: { name: 'Ranger', blurb: 'Quick archer who hits from far away.', hp: [45, 10], mp: [30, 5], atk: [8, 2.0], cd: 0.42,
+  ranger: { name: 'Ranger', adv: 'Marksman', blurb: 'Quick archer who hits from far away.', hp: [45, 10], mp: [30, 5], atk: [8, 2.0], cd: 0.42,
     weapons: ['Twig Bow', 'Hunter Bow', 'Longbow', 'Gale Bow', 'Skypiercer', 'Thunderstring'],
     skills: [
       { id: 'volley', name: 'Volley', key: 'C', lvl: 1, mp: 8, cd: 1, base: 1.1, per: 0.08, desc: 'Three piercing arrows.' },
       { id: 'eagle', name: 'Eagle Eye', lvl: 4, passive: { critPct: 3 }, desc: '+3% critical chance per level.' },
       { id: 'rain', name: 'Rain', key: 'V', lvl: 8, mp: 16, cd: 4, base: 2.0, per: 0.15, desc: 'Arrows fall on every enemy ahead of you.' },
       { id: 'fleet', name: 'Fleet Foot', lvl: 12, passive: { spdPct: 3 }, desc: '+3% movement speed per level.' },
+      { id: 'comet', name: 'Comet Arrow', key: 'B', lvl: ADV_LVL, adv: true, mp: 20, cd: 5, base: 3.4, per: 0.22, desc: 'One huge arrow that pierces every enemy in its path.' },
     ] },
-  mage: { name: 'Mage', blurb: 'Fragile caster with big area magic.', hp: [38, 8], mp: [50, 9], atk: [7, 2.4], cd: 0.5,
+  mage: { name: 'Mage', adv: 'Archmage', blurb: 'Fragile caster with big area magic.', hp: [38, 8], mp: [50, 9], atk: [7, 2.4], cd: 0.5,
     weapons: ['Twig Wand', 'Oak Staff', 'Crystal Staff', 'Rune Staff', 'Starcaller', 'Tempest Rod'],
     skills: [
       { id: 'nova', name: 'Nova', key: 'C', lvl: 1, mp: 12, cd: 1, base: 2.2, per: 0.15, desc: 'Burst that hits everything around you.' },
       { id: 'focus', name: 'Focus', lvl: 4, passive: { dmgPct: 4 }, desc: '+4% damage per level.' },
       { id: 'spark', name: 'Spark', key: 'V', lvl: 8, mp: 20, cd: 4, base: 1.9, per: 0.14, desc: 'Lightning that jumps to the 5 nearest enemies.' },
       { id: 'well', name: 'Mana Well', lvl: 12, passive: { mpPct: 8 }, desc: '+8% max MP per level.' },
+      { id: 'meteor', name: 'Meteor', key: 'B', lvl: ADV_LVL, adv: true, mp: 28, cd: 6, base: 4.0, per: 0.25, desc: 'A meteor falls ahead of you and explodes.' },
     ] },
 };
 
@@ -55,15 +66,17 @@ const ITEMS = {
   feather: { name: 'Storm Feather', sell: 48, color: '#8fe3df' },
   bristle: { name: 'Iron Bristle', sell: 70, color: '#9aa3ad' },
 };
+// shot: a ranged attack. cd seconds between shots, v speed, range. Default flies level; `lob` arcs to where you stand; `aim` flies straight at you.
 const MON = {
   puff: { name: 'Bumblepuff', lvl: 1, hp: 18, atk: 4, xp: 6, coin: [2, 6], spd: 38, w: 40, h: 36, mat: 'fuzz', gear: 0 },
   beetle: { name: 'Clover Beetle', lvl: 3, hp: 36, atk: 8, xp: 12, coin: [4, 10], spd: 52, w: 54, h: 34, mat: 'shell', gear: 1 },
-  thorn: { name: 'Thornling', lvl: 6, hp: 62, atk: 14, xp: 22, coin: [8, 16], spd: 50, w: 48, h: 46, mat: 'thornbit', gear: 1 },
+  thorn: { name: 'Thornling', lvl: 6, hp: 62, atk: 14, xp: 22, coin: [8, 16], spd: 50, w: 48, h: 46, mat: 'thornbit', gear: 1, shot: { k: 'thorn', cd: 3.4, v: 250, range: 360 } },
   owl: { name: 'Hootling', lvl: 8, hp: 85, atk: 19, xp: 32, coin: [10, 22], spd: 66, w: 50, h: 48, mat: 'plume', gear: 2, fly: true },
   moth: { name: 'Lantern Moth', lvl: 10, hp: 110, atk: 24, xp: 42, coin: [14, 26], spd: 60, w: 46, h: 44, mat: 'dust', gear: 2, fly: true },
+  spore: { name: 'Sporecap', lvl: 11, hp: 130, atk: 27, xp: 50, coin: [16, 30], spd: 28, w: 46, h: 46, mat: 'dust', gear: 2, shot: { k: 'spore', cd: 3, lob: true, range: 400 } },
   crag: { name: 'Cragling', lvl: 13, hp: 170, atk: 30, xp: 62, coin: [20, 38], spd: 44, w: 56, h: 54, mat: 'ore', gear: 3 },
   golem: { name: 'Crystal Golem', lvl: 15, hp: 1800, atk: 44, xp: 900, coin: [250, 400], spd: 45, w: 108, h: 114, gear: 3, boss: true, ai: 'slam' },
-  wisp: { name: 'Gale Wisp', lvl: 17, hp: 240, atk: 40, xp: 95, coin: [30, 55], spd: 75, w: 46, h: 48, mat: 'feather', gear: 4, fly: true },
+  wisp: { name: 'Gale Wisp', lvl: 17, hp: 240, atk: 40, xp: 95, coin: [30, 55], spd: 75, w: 46, h: 48, mat: 'feather', gear: 4, fly: true, shot: { k: 'gust', cd: 3.6, v: 290, aim: true, range: 400 } },
   boar: { name: 'Ironhide Boar', lvl: 20, hp: 360, atk: 50, xp: 140, coin: [45, 80], spd: 70, w: 72, h: 50, mat: 'bristle', gear: 4 },
   ram: { name: 'Thunder Ram', lvl: 25, hp: 5000, atk: 72, xp: 3000, coin: [600, 900], spd: 80, w: 128, h: 100, gear: 5, boss: true, ai: 'charge' },
 };
@@ -84,7 +97,7 @@ const MAPS = {
   cave: { name: 'Glowcave', w: 2800, theme: 'cave',
     plats: [[240, 345, 280], [560, 260, 220], [900, 345, 300], [1300, 260, 260], [1340, 130, 220], [1640, 345, 240], [1960, 260, 300], [2360, 345, 260]], ropes: [[1400, 130, 260]],
     portals: [{ x: 60, to: 'wood', tx: 2650 }, { x: 2740, to: 'ridge', tx: 130 }, { x: 1500, y: 130, to: 'depths', tx: 130 }],
-    spawns: [['moth', 9, 180, 1500], ['crag', 7, 1600, 2650]] },
+    spawns: [['moth', 8, 180, 1500], ['spore', 4, 700, 2100], ['crag', 7, 1600, 2650]] },
   depths: { name: 'Crystal Depths', w: 1400, theme: 'depths', plats: [[240, 345, 220], [940, 345, 220]], ropes: [],
     portals: [{ x: 60, to: 'cave', tx: 1440, ty: 130 }], spawns: [['golem', 1, 800, 1000], ['crag', 2, 400, 1300]] },
   ridge: { name: 'Stormridge', w: 2800, theme: 'ridge',
