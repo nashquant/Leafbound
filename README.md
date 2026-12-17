@@ -241,3 +241,7 @@ Switching equipment clears the previous outfit's animations. Attacks draw the up
 The same armor tier selects the outfit and its icon. Hat and charm stats still work independently of the art.
 
 Game logic never touches the art, so drawn image files can replace it later one sprite at a time: put `{ cv, w, h, ax, ay, k }` in `SPR` under the same key before the first frame (`cv` is the image, `w, h` its size and `ax, ay` its anchor in art pixels, `k` the image pixels per art pixel; monsters also need `fl`, a white silhouette for the hit flash). No loader for this exists yet.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

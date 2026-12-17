@@ -3,6 +3,14 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Public repo and contribution rules**
+
+- The repo is now public as `nashquant/leafbound`. Pointed `origin` at the new URL.
+- GitHub settings (not in git): ruleset "Protect main" on the default branch requires a pull request, 1 approval, code-owner review, resolved threads and fresh approval after new pushes. It blocks force-push and deletion. The admin role bypasses it, so the owner can still push directly.
+- Enabled secret scanning, push protection, private vulnerability reporting, branch deletion after merge, and workflow approval for all outside contributors.
+- Added `CONTRIBUTING.md`, `.github/CODEOWNERS` and `.github/pull_request_template.md`.
+- Added the MIT `LICENSE`. Set this repo's `user.email` to the GitHub noreply address. Rewrote the 13 commits with the personal email to the noreply address in a scratch clone (same trees, new head `47631aa`). Force-push is blocked by the agent permissions; the owner must push it.
+
 **Class skill animation**
 
 - Published the approved movement, dash and fourth skill as `a422afe` on `main`. Verified the remote hash before starting this second animation pass.
