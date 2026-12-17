@@ -2,7 +2,7 @@
 // Leafbound scenery and objects, painted once with the pixel kit and cached: sky, parallax strips, ground, platforms, props, town, portals, loot, effects.
 
 function makeScene(kit, actors, { THEMES, ITEMS, GROUND }) {
-const { LW, LH, wpx, INK, hash, hash2, ease, dith, rgbHex, mix, lt, dk, u32, sc, at, scan, E, R, P, BL, ARC,
+const { LW, LH, wpx, INK, hash, hash2, ease, dith, rgbHex, mix, lt, dk, u32, sc, at, scan, E, R, P, Q, BL, ARC,
   U, SUB, AND, DZ, fill, D, L, C, spk, PT, hfield, rows, sprite, spr, tw, btxt } = kit;
 const { EYE, WOOD, GOLD, off } = actors;
 const GY = wpx(GROUND), TAU = 6.2832;
@@ -438,6 +438,55 @@ function ropeArt(h) {
 }
 
 // ---------- town ----------
+// Bellhaven's blue tiled belfry, brass bell and stone arch.
+function bellTowerArt() {
+  return spr('belfry', () => sprite(178, 236, 89, 231, () => {
+    const gold = '#ffbe56', lit = '#ffefab', beam = '#63324a', edge = '#352442';
+    const box = (x,y,w,h,col) => fill(R(x,y,w,h), col);
+    const roof = (y, w, h) => {
+      for (const side of [-1,1]) at(0, y, 0, () => {
+        sc(side, 1);
+        fill(P([0,-h, w*0.48,-h*0.36, w*0.83,-7, w,-9, w-6,0, 0,3]), side < 0 ? '#5467a6' : '#353973');
+        for (let j = 1; j < 5; j++) {
+          const u = j / 5;
+          L(0, -h * (1-u), w*u*0.8, -h*(1-u)*0.88, side < 0 ? '#8297d4' : '#5762a3', 1.6);
+        }
+        L(0,0,w-4,-4,gold,2.5);
+        fill(E(w-2,-8,2.4),lit);
+      });
+      fill(P([0,-15, 9,-4, 0,6, -9,-4]),gold);
+      fill(P([0,-11, 5,-4, 0,2, -5,-4]),'#f65358',off);
+    };
+    box(-49,-88,98,87,'#ba817d');
+    for (let j=0;j<9;j++) {
+      D(-48,-84+10*j,'#895770',96,1);
+      for (let i=-2;i<2;i++) D(22*i+10*(j%2),-83+10*j,'#945970',1,9);
+    }
+    fill(R(-30,-72,60,95,30),beam);
+    fill(R(-25,-66,50,90,25),'#422845');
+    for (let i=-3;i<=3;i++) D(i*7,-53,'#68334e',1,53);
+    for (const side of [-1,1]) {
+      const x=side*39;
+      box(x-5,-171,10,91,beam); D(x-3,-164,'#dc865b',2,77);
+      for (const y of [-158,-114,-96,-69,-14]) box(x-7,y,14,5,gold);
+      box(x-4,-61,8,39,'#832948');
+      D(x-1,-57,lit,2,30);
+      box(x-9,-9,18,8,'#9e6472');
+      L(x,-140,0,-168,beam,6);
+    }
+    box(-47,-172,94,11,beam); box(-3,-166,6,20,edge);
+    fill(E(0,-111,6),'#ed7843');
+    fill(Q(-25,-114,[-15,-120,-16,-136],[-15,-149,0,-150],[15,-149,16,-136],[15,-120,25,-114]),gold,{in:()=>{
+      fill(E(14,-134,12,24),'#c35a45',off);
+      fill(E(-8,-134,4,11),lit,off); D(-23,-120,'#ffe891',45,2);
+    }});
+    fill(R(-25,-116,50,5,2),gold);
+    D(-22,-115,lit,31,1);
+    box(-1,-220,2,25,beam);
+    fill(P([0,-228,3,-221,10,-218,3,-216,0,-210,-3,-216,-10,-218,-3,-221]),lit);
+    roof(-166,64,43); roof(-85,73,22);
+  }));
+}
 function houseArt(v) {
   return spr('ho' + v, () => sprite(136, 146, 68, 140, () => {
     const wall = ['#f7e6c4', '#eaf0f7', '#f9ecd2'][v], roof = ['#d15a42', '#4f86c4', '#5d9e58'][v], stone = '#b9ab98';
@@ -647,6 +696,32 @@ function boomArt(f) { // explosion, 6 frames
 }
 function puffArt(k) { return spr('pf' + k, () => sprite(16, 16, 8, 8, () => fill(E(0, 0, 2 + k * 1.5), '#ffffff', { ol: false, sh: 1, shc: '#b9b3c9' }))); } // dust puff, 4 sizes
 const ICONART = { // HUD slot icons
+  lance() {
+    L(-6, 7, 5, -4, '#d8554c', 2); fill(P([8,-8, 5,1, 0,-3]), '#fff1af', { ol: '#d78032', sh: 0 });
+    L(-1,-2, 3,2, GOLD, 2);
+  },
+  guard() {
+    fill(P([-7,-6, 0,-8, 7,-6, 6,3, 0,8, -6,3]), '#417ad7', { ol: GOLD, sh: 2 }); star(5, '#ffffbc');
+  },
+  shuriken() {
+    for (let i = 0; i < 4; i++) at(0,0,i*Math.PI/2, () => {
+      fill(P([-3,1, -3,-5, 2,-9, 1,-4, 5,-2, 2,1]), '#ce9eff', { ol: '#431b76', sh: 0 });
+      fill(P([-2,-4, 1,-8, 0,-4, -3,0]), '#fff6ff', off);
+    });
+    fill(E(0,0,2.5),'#3c234c',{ol:'#ffdb64',sh:0});
+  },
+  fists() {
+    fill(R(-5,-1,11,8,3), '#7939a3');
+    for (let i = 0; i < 4; i++) fill(R(-6+i*3,-6+Math.abs(2-i),3,8,1), '#e088ff');
+    L(-3,4,4,4,GOLD,1);
+  },
+  veil() { fill(SUB(E(0,0,8), E(3,-3,7)), '#eea1ff', { sh: 0 }); star(3, '#fff8bf'); },
+  step() {
+    for (const x of [-7,-2,3]) fill(P([x,-6, x+5,0, x,6, x+2,0]), x === 3 ? '#fff5db' : '#d980fe', off);
+  },
+  tome() { fill(R(-6,-7,12,15,1), '#8654b0', { sh: 2 }); L(-4,-6,-4,6,GOLD); star(4,'#fff0ac'); },
+  pact() { fill(E(0,0,7),'#371653',{ ol: '#dd85ff', sh: 0 }); star(5, '#ff9be1'); },
+
   cleave() { fill(SUB(E(-3, 0, 7), E(-6, 0, 6.4)), '#fff7c2', { ol: '#e0913a', sh: 0 }); },
   slam() { for (const [x, h] of [[-4, 7], [1, 11], [5, 8]]) fill(P([x - 3, 5, x + 3, 5, x, 5 - h]), '#d9b48a', { sh: 1 }); },
   volley() { for (const y of [-5, 0, 5]) { L(-7, y, 4, y, '#c9f7cb'); fill(P([4, y - 2, 8, y, 4, y + 3]), '#ffffff', off); } },
@@ -668,11 +743,11 @@ const ICONART = { // HUD slot icons
 const iconArt = id => spr('ic' + id, () => sprite(22, 22, 11, 11, ICONART[id]));
 
 return { GY, TH, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
-  poofArt, groundArt, platArt, ropeArt, houseArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
+  poofArt, groundArt, platArt, ropeArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
 }
 
 const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND });
 const { GY, TH, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
-  poofArt, groundArt, platArt, ropeArt, houseArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
+  poofArt, groundArt, platArt, ropeArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;

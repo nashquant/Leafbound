@@ -18,9 +18,10 @@ const TUNES = {
   boss: { bpm: 152, key: 146.83, scale: 'minor', lead: 'square', drum: 2, chords: [0, 0, 5, 6, 0, 0, 5, 4],
     mel: '7 7 14 7 13 7 12 7|11 7 12 7 11 7 9 -|12 12 14 12 16 12 14 12|13 13 15 13 17 13 15 -|14 - 16 14 18 - 16 14|16 - 14 16 18 - - .|19 - 18 16 14 - 16 -|15 - 13 11 15 - 18 -' },
 };
-const MAP_TUNE = { town: 'town', meadow: 'meadow', wood: 'wood', cave: 'cave', depths: 'boss', ridge: 'ridge', peak: 'boss' };
+const MAP_TUNE = { bell: 'town', amber: 'wood', moon: 'cave', town: 'town', meadow: 'meadow', wood: 'wood', cave: 'cave', depths: 'boss', ridge: 'ridge', peak: 'boss' };
 // Ambience per map theme. air: [filter Hz, volume] of a steady noise bed (breeze, wind, rain). ev: [sound, mean seconds between].
 const AMBIENT = {
+  bell: { air: [450, 0.018], ev: ['cricket', 4] }, amber: { air: [520, 0.04], ev: ['bird', 4] }, moon: { air: [350, 0.03], ev: ['drip', 2.5] },
   town: { air: [500, 0.02], ev: ['bird', 5] }, meadow: { air: [600, 0.025], ev: ['bird', 3.5] }, wood: { air: [400, 0.02], ev: ['cricket', 2.5] },
   cave: { air: [160, 0.03], ev: ['drip', 3] }, depths: { air: [140, 0.04], ev: ['drip', 2] }, ridge: { air: [520, 0.09], ev: ['gust', 6] }, peak: { air: [2400, 0.07], ev: ['thunder', 11] },
 };

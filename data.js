@@ -1,7 +1,7 @@
 'use strict';
 // Leafbound content tables. Loaded first; game.js, draw.js and ui.js share this global scope.
 
-const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 30, BAG_MAX = 24, SKILL_MAX = 8;
+const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
 const SAVE_KEY = 'leafbound-save-v2', HEROES = 3; // hero slots; slot 0 keeps the key of the older single save
 // Difficulty is chosen per hero and scales monsters when they spawn.
 const DIFF = [
@@ -9,13 +9,14 @@ const DIFF = [
   { name: 'Normal', note: 'The intended balance.', hp: 1, atk: 1, xp: 1 },
   { name: 'Hard', note: 'Monsters are tougher and hit harder. +25% EXP.', hp: 1.5, atk: 1.5, xp: 1.25 },
 ];
+const WEST_LVL = 15, TRAIT_LVL = 40;
 const SWING = 0.26; // seconds an attack pose lasts
-const ADV_LVL = 10; // Elder Mira advances the class at this level: new name, new look, a third active skill, +10% damage and max HP
+const ADV_LVL = 30; // Choose a path from Skills or Elder Mira. The first choice unlocks B.
 const ELITE = { chance: 0.06, name: 'Giant', size: 1.4, hp: 6, atk: 1.4, xp: 6, coin: 5 }; // rare big version of a normal monster, at most one per map
 
 // Skills: `key` marks an active skill (damage = base + per * (level - 1)); `passive` is a bonus per level; `adv` needs the class advancement.
 const CLASSES = {
-  knight: { name: 'Knight', adv: 'Paladin', blurb: 'Tough melee fighter with wide sword swings.', hp: [60, 14], mp: [20, 3], atk: [9, 2.2], cd: 0.36,
+  knight: { name: 'Knight', blurb: 'Tough melee fighter with wide sword swings.', hp: [60, 14], mp: [20, 3], atk: [9, 2.2], cd: 0.36,
     weapons: ['Training Sword', 'Iron Blade', 'Steel Claymore', 'Rune Greatsword', 'Dawnbreaker', 'Stormcleaver'],
     skills: [
       { id: 'cleave', name: 'Cleave', key: 'C', lvl: 1, mp: 6, cd: 1, base: 1.8, per: 0.12, desc: 'Wide slash that hits up to 6 enemies.' },
@@ -24,7 +25,7 @@ const CLASSES = {
       { id: 'vigor', name: 'Battle Vigor', lvl: 12, passive: { leech: 1.5 }, desc: 'Each kill heals 1.5% max HP per level.' },
       { id: 'charge', name: 'Lion Charge', key: 'B', lvl: ADV_LVL, adv: true, mp: 16, cd: 5, base: 3.0, per: 0.2, desc: 'Dash through enemies. Nothing can hurt you on the way.' },
     ] },
-  ranger: { name: 'Ranger', adv: 'Marksman', blurb: 'Quick archer who hits from far away.', hp: [45, 10], mp: [30, 5], atk: [8, 2.0], cd: 0.42,
+  ranger: { name: 'Ranger', blurb: 'Quick archer who hits from far away.', hp: [45, 10], mp: [30, 5], atk: [8, 2.0], cd: 0.42,
     weapons: ['Twig Bow', 'Hunter Bow', 'Longbow', 'Gale Bow', 'Skypiercer', 'Thunderstring'],
     skills: [
       { id: 'volley', name: 'Volley', key: 'C', lvl: 1, mp: 8, cd: 1, base: 1.1, per: 0.08, desc: 'Three piercing arrows.' },
@@ -33,7 +34,7 @@ const CLASSES = {
       { id: 'fleet', name: 'Fleet Foot', lvl: 12, passive: { spdPct: 3 }, desc: '+3% movement speed per level.' },
       { id: 'comet', name: 'Comet Arrow', key: 'B', lvl: ADV_LVL, adv: true, mp: 20, cd: 5, base: 3.4, per: 0.22, desc: 'One huge arrow that pierces every enemy in its path.' },
     ] },
-  mage: { name: 'Mage', adv: 'Archmage', blurb: 'Fragile caster with big area magic.', hp: [38, 8], mp: [50, 9], atk: [7, 2.4], cd: 0.5,
+  mage: { name: 'Mage', blurb: 'Fragile caster with big area magic.', hp: [38, 8], mp: [50, 9], atk: [7, 2.4], cd: 0.5,
     weapons: ['Twig Wand', 'Oak Staff', 'Crystal Staff', 'Rune Staff', 'Starcaller', 'Tempest Rod'],
     skills: [
       { id: 'nova', name: 'Nova', key: 'C', lvl: 1, mp: 12, cd: 1, base: 2.2, per: 0.15, desc: 'Burst that hits everything around you.' },
@@ -78,6 +79,8 @@ const MON = {
   golem: { name: 'Crystal Golem', lvl: 15, hp: 1800, atk: 44, xp: 900, coin: [250, 400], spd: 45, w: 108, h: 114, gear: 3, boss: true, ai: 'slam' },
   wisp: { name: 'Gale Wisp', lvl: 17, hp: 240, atk: 40, xp: 95, coin: [30, 55], spd: 75, w: 46, h: 48, mat: 'feather', gear: 4, fly: true, shot: { k: 'gust', cd: 3.6, v: 290, aim: true, range: 400 } },
   boar: { name: 'Ironhide Boar', lvl: 20, hp: 360, atk: 50, xp: 140, coin: [45, 80], spd: 70, w: 72, h: 50, mat: 'bristle', gear: 4 },
+  fox: { name: 'Ember Fox', lvl: 15, hp: 196, atk: 34, xp: 80, coin: [24, 44], spd: 86, w: 55, h: 46, mat: 'bristle', gear: 3 },
+  shade: { name: 'Moon Jelly', lvl: 18, hp: 255, atk: 42, xp: 113, coin: [36, 60], spd: 61, w: 50, h: 56, fly: true, shot: { k: 'gust', cd: 3.3, v: 254, aim: true, range: 380 }, mat: 'dust', gear: 4 },
   ram: { name: 'Thunder Ram', lvl: 25, hp: 5000, atk: 72, xp: 3000, coin: [600, 900], spd: 80, w: 128, h: 100, gear: 5, boss: true, ai: 'charge' },
 };
 
@@ -85,8 +88,8 @@ const MON = {
 // chests: { id, x, y, t: gear tier }, opened once per hero.
 // Tiers 430 / 345 / 260 are one jump apart; ledges at 130 need a rope.
 const MAPS = {
-  town: { name: 'Hearthvale', w: 1700, theme: 'town', plats: [[380, 345, 200], [1300, 345, 200]], ropes: [],
-    npcs: [{ id: 'shop', x: 760 }, { id: 'elder', x: 1130 }], portals: [{ x: 1630, to: 'meadow', tx: 130 }], spawns: [] },
+  town: { name: 'Hearthvale', hub: true, start: 300, w: 1700, theme: 'town', plats: [[380, 345, 200], [1300, 345, 200]], ropes: [],
+    npcs: [{ id: 'shop', x: 760 }, { id: 'elder', x: 1130 }], portals: [{ x: 75, to: 'amber', tx: 2040, level: WEST_LVL }, { x: 1630, to: 'meadow', tx: 130 }], spawns: [] },
   meadow: { name: 'Sunny Meadow', w: 2600, theme: 'meadow',
     plats: [[260, 345, 240], [620, 260, 260], [1000, 345, 260], [1500, 345, 300], [1750, 260, 260], [1780, 130, 220], [2150, 345, 260]], ropes: [[1860, 130, 260]], chests: [{ id: 'meadow1', x: 1950, y: 130, t: 1 }],
     portals: [{ x: 60, to: 'town', tx: 1540 }, { x: 2540, to: 'wood', tx: 130 }], spawns: [['puff', 9, 180, 1350], ['beetle', 7, 1350, 2450]] },
@@ -102,12 +105,28 @@ const MAPS = {
     portals: [{ x: 60, to: 'cave', tx: 1440, ty: 130 }], spawns: [['golem', 1, 800, 1000], ['crag', 2, 400, 1300]] },
   ridge: { name: 'Stormridge', w: 2800, theme: 'ridge',
     plats: [[300, 345, 220], [600, 260, 240], [940, 345, 240], [1300, 260, 240], [1640, 345, 300], [2000, 260, 240], [2040, 130, 200], [2340, 345, 260]], ropes: [[2120, 130, 260]], chests: [{ id: 'ridge1', x: 2200, y: 130, t: 4 }],
-    portals: [{ x: 60, to: 'cave', tx: 2650 }, { x: 2740, to: 'peak', tx: 130 }], spawns: [['wisp', 9, 180, 1500], ['boar', 7, 1400, 2650]] },
+    portals: [{ x: 1710, y: 345, to: 'moon', tx: 170, level: WEST_LVL }, { x: 60, to: 'cave', tx: 2650 }, { x: 2740, to: 'peak', tx: 130 }], spawns: [['wisp', 9, 180, 1500], ['boar', 7, 1400, 2650]] },
+  amber: { name: 'Amberwood', w: 2200, theme: 'amber',
+    plats: [[230,345,320],[370,260,305],[445,130,190],[800,345,300],[1030,260,360],[1140,130,245],[1430,345,320],[1690,260,240],[1870,345,210]],
+    ropes: [[505,130,260],[1180,130,260]], chests: [{ id: 'amber1', x: 597, y: 130, t: 3 }],
+    portals: [{ x: 75, to: 'bell', tx: 1490 }, { x: 1310, y: 130, to: 'moon', tx: 930, ty: 130 }, { x: 2130, to: 'town', tx: 175 }],
+    spawns: [['fox', 6, 230, 1900], ['crag', 3, 340, 1570], ['wisp', 2, 760, 1850]] },
+  bell: { name: 'Bellhaven', hub: true, start: 850, w: 1650, theme: 'bell',
+    plats: [[280,345,220],[1200,345,200]], ropes: [], npcs: [{ id: 'market', x: 336 }, { id: 'shop', x: 602 }, { id: 'elder', x: 1070 }],
+    portals: [{ x: 80, to: 'moon', tx: 1990 }, { x: 1570, to: 'amber', tx: 160 }], spawns: [] },
+  moon: { name: 'Moonfall', w: 2160, theme: 'moon',
+    plats: [[220,345,260],[360,260,300],[490,130,190],[790,260,350],[890,130,250],[1100,345,290],[1460,345,320],[1610,260,290],[1650,130,200]],
+    ropes: [[570,130,260],[1060,130,260],[1800,130,260]], chests: [{ id: 'moon1', x: 1690, y: 130, t: 4 }],
+    portals: [{ x: 70, to: 'ridge', tx: 1810, ty: 345 }, { x: 985, y: 130, to: 'amber', tx: 1250, ty: 130 }, { x: 2080, to: 'bell', tx: 175 }],
+    spawns: [['shade', 5, 220, 1930], ['fox', 4, 250, 1380], ['boar', 3, 1390, 1900]] },
   peak: { name: 'Thunder Peak', w: 1400, theme: 'peak', plats: [[240, 345, 200], [960, 345, 200]], ropes: [],
     portals: [{ x: 60, to: 'ridge', tx: 2650 }], spawns: [['ram', 1, 800, 1000]] },
 };
 // Scenery per map. sky: gradient top to horizon. sun/fog: "r,g,b". far: backdrop style. tree: prop style. tile: ground style.
 const THEMES = {
+  amber: { sky: ['#af4764','#ff9861','#ffda9c'], sun: '255,240,164', far: 'forest', farCol: '#984c57', midCol: '#c28262', fog: '255,200,115', tree: 'giant', leaf: ['#e57830','#b3403d','#ffa540'], trunk: '#632e3b', tile: 'earth', grass: '#dea243', dirt: '#824041', stone: '#b79a80', ambient: 'petal', flowers: true },
+  bell: { sky: ['#352e79','#be77b3','#ffbc89'], moon: true, cloud: '#875e9d', far: 'peaks', farCol: '#6e518d', midCol: '#764866', fog: '249,183,199', tree: 'leaf', leaf: ['#b05083','#e78993','#785697'], trunk: '#532c58', tile: 'earth', grass: '#688981', dirt: '#764058', stone: '#997391', ambient: 'firefly' },
+  moon: { sky: ['#071930','#243160','#625898'], moon: true, far: 'cave', farCol: '#222054', midCol: '#422864', fog: '126,133,245', tree: 'crystal', tile: 'stone', grass: '#a190db', dirt: '#2e2152', stone: '#573987', ambient: 'mote' },
   town: { sky: ['#4ca7e2', '#a8e4f5', '#fff1cd'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#8cd3ba', midCol: '#91c974', fog: '236,250,255', tree: 'leaf', leaf: ['#58ac66', '#e98794', '#65b258'], trunk: '#9a6638', tile: 'earth', grass: '#62c545', dirt: '#b5804c', stone: '#cdbda6', ambient: 'petal', flowers: true },
   meadow: { sky: ['#409be1', '#98def2', '#fff5cd'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#83ccaa', midCol: '#93ce69', fog: '226,246,255', tree: 'leaf', leaf: ['#5ba95b', '#82bd51', '#389c70'], trunk: '#9a6638', tile: 'earth', grass: '#58bf3c', dirt: '#b07a48', stone: '#c9b9a0', ambient: 'petal', flowers: true },
   wood: { sky: ['#1c5560', '#4a9682', '#c4ebbd'], sun: '240,255,210', far: 'forest', farCol: '#3f8a6a', midCol: '#2c6a52', fog: '190,236,200', tree: 'giant', leaf: ['#2b6a4a', '#34805a', '#245a41'], trunk: '#4d3828', tile: 'earth', grass: '#3f9a45', dirt: '#6f4e37', stone: '#8f937c', ambient: 'firefly', flowers: true },

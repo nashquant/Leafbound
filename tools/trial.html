@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leafbound · Thunder Peak trial</title>
+<link rel="icon" href="../assets/icon.svg">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: #fff4d7; background: #121321; font: 15px system-ui, sans-serif; }
+  main { width: min(100%,1280px, max(660px, (100vh - 128px) * 16 / 9)); }
+  header, footer, nav, .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  header, footer { padding: 12px; justify-content: space-between; }
+  h1 { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 0; }
+  h1 img { width: 30px; }
+  nav { gap: 20px; }
+  .group { gap: 2px; }
+  button { border: 0; border-radius: 5px; background: #272844; color: #c8c9eb; padding: 9px 12px; cursor: pointer; font: 650 13px system-ui; }
+  button:hover { background: #414364; }
+  button[aria-pressed=true] { background: #ffdb85; color: #36243b; }
+  #play { min-width: 95px; background: #86e0b0; color: #142939; }
+  canvas { display: block; width: 100%; aspect-ratio: 16/9; background: #161629; border-radius: 8px; }
+  footer { color: #acabc9; font-size: 13px; }
+  strong { color: #ffe2a3; }
+  @media (max-width: 920px) { nav { gap: 6px; } button { padding: 8px; } h1 { font-size: 15px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><img src="../assets/icon.svg" alt="">Thunder Peak trial</h1>
+    <nav>
+      <div class="group" aria-label="Hero">
+        <button data-hero="knight">Knight</button><button data-hero="ranger">Ranger</button><button data-hero="mage">Mage</button>
+      </div>
+      <div class="group" aria-label="Encounter">
+        <button data-mode="normal">Original</button><button data-mode="seals">Storm seals</button>
+      </div>
+      <button id="play">Start</button>
+    </nav>
+  </header>
+  <canvas id="game" width="1280" height="720" aria-label="Thunder Ram practice fight"></canvas>
+  <footer>
+    <span><strong>← →</strong> Move　 <strong>Space</strong> Jump　 <strong>X</strong> Attack　 <strong>C</strong> Skill　 <strong>Esc</strong> Pause　 <strong>R</strong> Retry</span>
+    <span>Level 25 · Common gear · Normal · No save data</span>
+  </footer>
+</main>
+<script src="../data.js"></script>
+<script src="../game.js"></script>
+<script src="../paths.js"></script>
+<script src="../audio.js"></script>
+<script src="../px.js"></script>
+<script src="../heroes.js"></script>
+<script src="../sprites.js"></script>
+<script src="../scene.js"></script>
+<script src="../draw.js"></script>
+<script src="../encounters.js"></script>
+<script src="../builds.js"></script>
+<script src="seals.js"></script>
+<script src="trial.js"></script>
+</body>
+</html>

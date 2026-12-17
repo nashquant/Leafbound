@@ -1,0 +1,149 @@
+'use strict';
+// Run from Node. Use the game's actual 60 Hz input loop with deterministic rolls and no persistent saves.
+const fs = require('node:fs');
+const path = require('node:path');
+const source = ['data', 'game', 'paths', 'encounters', 'builds', 'tools/seals'].map(file =>
+  fs.readFileSync(path.join(__dirname, '..', file + '.js'), 'utf8')).join('\n');
+const makeGame = new Function('Math', 'localStorage', source + `
+return { G, MAPS, MON, CLASSES, PATHS, SLOTS, QUESTS, ADV_LVL, MAX_LVL, GROUND, keys, pressed, clearInput, newPlayer, loadMap,
+  calcStats, learn, advance, advanceFrame, shopTier, xpNeed, useOriginalRam };
+`);
+const rolls = Object.create(Math);
+let seed;
+rolls.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+const game = makeGame(rolls, { setItem() {} });
+const { G, MAPS, MON, CLASSES, SLOTS, QUESTS, MAX_LVL, keys, pressed, advanceFrame, xpNeed } = game;
+const trials = 30, hz = 60;
+const round = n => +n.toFixed(1);
+function median(list) {
+  const sorted = list.slice().sort((a,b) => a-b), i = Math.floor(sorted.length/2);
+  return round((sorted[i] + sorted[sorted.length - 1 - i])/2);
+}
+const sum = list => list.reduce((a,b) => a+b, 0);
+const cost = level => sum(Array.from({ length: level - 1 }, (_, i) => xpNeed(i + 1)));
+
+function start(cls, n, level, map, x, diff = 1) {
+  seed = n;
+  game.clearInput();
+  G.log = []; G.t = 0; G.paused = false; G.muted = true;
+  const p = G.p = game.newPlayer(cls);
+  p.lvl = level; p.diff = diff;
+  if (level > 1) {
+    p.sp = level - 1;
+    for (const s of SLOTS) p.eq[s] = { s, t: game.shopTier(p), r: 0 };
+    game.advance();
+    for (const sk of CLASSES[cls].skills.slice(0,2)) while (game.learn(sk.id)) {}
+    game.calcStats(p);
+    p.hp = p.maxHp; p.mp = p.maxMp;
+  }
+  game.loadMap(map, x);
+  return p;
+}
+
+// A deliberately simple leveling route. Patrol the ground in both directions until a level threshold.
+// Use X and C and loot with Z. No quests, bosses, shops or manual equips.
+// The optional exploration route walks back through early zones, then loops through the west via Stormridge.
+function patrol(cls, n, build) {
+  const p = start(cls, n, 1, 'town', MAPS.town.start);
+  const levels = { town: 0, meadow: 1, wood: 5, cave: 9, ridge: 15, peak: Infinity };
+  const milestones = {};
+  let dir = 1, level = 0, deaths = 0, circuits = 0;
+  for (let f = 1; f <= 1800*hz; f++) {
+    if (p.lvl !== level) {
+      level = p.lvl;
+      if ([10,15,20,25,30].includes(level)) milestones[level] = round((f-1) / hz);
+      if (p.lvl >= game.ADV_LVL) return { ...milestones, deaths, ...(build && { circuits }) };
+      for (const i of [0,1,3,2,4]) while (p.sp > 0 && game.learn(CLASSES[cls].skills[i].id)) {}
+    }
+    const id = G.mapId;
+    const high = build && id === 'ridge';
+    const gate = G.map.portals.find(q => high ? q.to === 'moon' : !q.y && (q.x > G.map.w / 2) === (dir > 0));
+    if (high) {
+      const dx = gate.x - p.x;
+      dir = Math.abs(dx) < 12 ? 0 : Math.sign(dx);
+      if (p.ground && p.y > gate.y && Math.abs(dx) < 90) pressed.Space = true;
+    }
+    keys.Space = !!high;
+    if (gate && p.ground && p.y === (gate.y || game.GROUND) && Math.abs(p.x - gate.x) < 38) {
+      if (!high && dir > 0 && p.lvl < levels[gate.to]) dir = -1;
+      else pressed.ArrowUp = true;
+    }
+    keys.ArrowRight = dir > 0; keys.ArrowLeft = dir < 0;
+    const reach = cls === 'ranger' && p.path !== 'assassin' ? 330 : 120;
+    const near = G.mons.some(m => Math.abs(p.y - m.y) < 90 && (m.x-p.x)*(dir || p.face) >= -10 && (m.x-p.x)*(dir || p.face) < reach);
+    const c = CLASSES[cls].skills[0];
+    keys.KeyC = near && p.cdT[c.id] <= 0 && p.mp >= c.mp;
+    keys.KeyX = !keys.KeyC && !G.map.hub;
+    keys.KeyZ = true;
+    if (!build?.noTonics) {
+      if (p.hp < .5*p.maxHp && p.inv.hp) pressed.Digit1 = true;
+      if (p.mp < .25*p.maxMp && p.inv.mp) pressed.Digit2 = true;
+    }
+    advanceFrame(1/hz);
+    if (G.mapId !== id) {
+      // The 60 Hz loop can move the hero slightly during the substep after a knockout.
+      if (G.map.hub && Math.abs(p.x - G.map.start) < 4) deaths++;
+      else if (id === 'amber' && G.mapId === 'town') circuits++;
+      if (!build || G.map.hub || high) dir = 1;
+    }
+  }
+  return null;
+}
+
+// Level 25, common shop gear, base class, no talents. Walk toward the Ram, never dodge.
+// Prioritize C at close range and use X between casts. No tonics, V, B or town visits.
+function duel(cls, n, diff, mode = 'original') {
+  const p = start(cls, n, MON.ram.lvl, 'peak', MAPS.ridge.portals.find(q => q.to === 'peak').tx, diff);
+  const ram = G.mons.find(m => m.type === 'ram');
+  if (mode === 'original') game.useOriginalRam(ram);
+  const initialHp = p.maxHp;
+  let low = p.hp, hits = 0, first, rushes = 0;
+  for (let f = 1; f <= hz * 90; f++) {
+    const dx = ram.x - p.x;
+    keys.ArrowRight = dx > 75 || (dx > 0 && p.face < 0);
+    keys.ArrowLeft = dx < -75 || (dx < 0 && p.face > 0);
+    const c = CLASSES[cls].skills[0];
+    keys.KeyC = Math.abs(dx) < 120 && p.cdT[c.id] <= 0 && p.mp >= c.mp;
+    keys.KeyX = !keys.KeyC && Math.abs(dx) < (cls === 'knight' ? 118 : 305);
+    if (mode === 'react') {
+      const q = ram.seal;
+      if (q.phase !== 'open') {
+        keys.KeyX = keys.KeyC = false;
+        keys.ArrowRight = q.x > p.x + 15; keys.ArrowLeft = q.x < p.x - 15;
+        const jumpNow = q.phase === 'charge' || (q.phase === 'aim' && q.left < 0.08);
+        if (jumpNow && !keys.Space) pressed.Space = true;
+        keys.Space = jumpNow;
+      } else keys.Space = false;
+    }
+    const hp = p.hp, phase = ram.bs;
+    advanceFrame(1/hz);
+    if (G.mapId !== 'peak') return null;
+    if (phase !== 'charge' && ram.bs === 'charge') rushes++;
+    if (hp > p.hp) hits++;
+    if (ram.hp < ram.d.hp) first ??= f;
+    low = Math.min(low, p.hp);
+    if (ram.dead) return { seconds: (f-first)/hz, elapsed: f/hz, hits, rushes, minHpPct: 100*low/initialHp };
+  }
+  return null;
+}
+function measure(test) {
+  const wins = Array.from({length:trials}, (_,i) => test(i+1)).filter(Boolean);
+  const medians = Object.fromEntries(Object.keys(wins[0] || {}).map(k => [k,median(wins.map(w => w[k]))]));
+  if (wins[0]?.deaths != null) return { success: wins.length, noDeaths: wins.filter(w => !w.deaths).length, medians };
+  return { success: wins.length, medians };
+}
+if (process.argv.includes('--explore')) {
+  const noTonics = process.argv.includes('--no-tonics');
+  const ranger = measure(n => patrol('ranger', n, { noTonics }));
+  console.log(JSON.stringify({ trials, noTonics, ranger }, null, 2));
+  return;
+}
+const xp = { path: cost(game.ADV_LVL), cap: cost(MAX_LVL), quests: sum(QUESTS.map(q => q.xp)), lastQuest: QUESTS.at(-1).xp,
+  lastBoss: MON.ram.xp, toPathFrom25: cost(game.ADV_LVL) - cost(25) };
+const results = { trials, xp, patrol: {}, normal: {}, hard: {}, ignore: {}, react: {} };
+for (const cls in CLASSES) {
+  if (!process.argv.includes('--duels')) results.patrol[cls] = measure(n => patrol(cls, n));
+  for (const mode of ['ignore','react']) results[mode][cls] = measure(n => duel(cls, n, 1, mode));
+  for (const [i, key] of [[1,'normal'],[2,'hard']]) results[key][cls] = measure(n => duel(cls, n, i));
+}
+console.log(JSON.stringify(results, null, 2));

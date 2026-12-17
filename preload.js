@@ -22,7 +22,8 @@ function paintWorker() {
       frames(th.far === 'hills' ? 3 : 2, i => scene.stripArt(id, i));
       if (th.far === 'hills') { scene.landmarkArt(id); if (id === 'meadow') scene.sailArt(); }
       if (th.cloud) frames(3, i => scene.cloudArt(id, i));
-      if (th.roof) { scene.roofArt(id); scene.fallsArt(id); }
+      if (th.roof) scene.roofArt(id);
+      if (th.far === 'cave') scene.fallsArt(id);
       if (th.tree === 'giant') frames(2, i => scene.canopyArt(id, i));
       frames(4, i => scene.propArt(id, i));
       if (th.leaf) frames(3, i => scene.bushArt(id, i));
@@ -30,11 +31,13 @@ function paintWorker() {
       for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
       for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
       if (chests) frames(2, scene.chestArt);
-      if (id === 'town') {
+      if (maps[map].hub) {
+        if (id === 'bell') scene.bellTowerArt();
         frames(3, scene.houseArt);
         frames(2, i => { scene.stallArt(i); actors.folk('shop', i); actors.folk('elder', i); });
         scene.lampArt(); scene.fenceArt(); scene.signArt('MEADOW');
-      } else if (!prepared.has('portal')) {
+      }
+      if (!prepared.has('portal')) {
         prepared.add('portal');
         frames(6, scene.portalArt);
       }
@@ -53,6 +56,10 @@ function paintWorker() {
         if (state === 'run' || state === 'jump') frames(count, i => actors.footwork(cls, state, i, tier, adv, armor));
       }
       actors.footwork(cls, 'stance', 0, tier, adv, armor);
+      if (adv === 'lord') {
+        actors.hero(cls, 'ride', 0, tier, adv, armor);
+        frames(8, i => actors.spiritDeer(i + 1));
+      }
       if (adv && cls === 'knight') actors.hero(cls, 'cast', actors.SWING_F >> 1, tier, adv, armor);
       sendFrames(); // movement can play while the larger effects are still being painted
       if (!prepared.has(cls)) {
@@ -77,7 +84,7 @@ function paintWorker() {
 // Keep only the current outfit's animation frames. A late worker response may belong to the previous outfit.
 let currentOutfit;
 function selectOutfit(p) {
-  const key = actors.outfit(p.cls, p.eq.weapon?.t || 0, p.adv, p.eq.armor?.t || 0);
+  const key = actors.outfit(p.cls, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p));
   if (key === currentOutfit) return;
   currentOutfit = key;
   for (const k of SPR.keys()) if (k.startsWith('hero/') && !k.startsWith(key)) SPR.delete(k);
@@ -104,11 +111,11 @@ function startPainter() {
     prepare(map, p) {
       if (failed) return;
       if (p && currentOutfit !== requestedOutfit) {
-        const player = { cls: p.cls, tier: p.eq.weapon?.t || 0, adv: p.adv, armor: p.eq.armor?.t || 0 };
+        const player = { cls: p.cls, tier: p.eq.weapon?.t || 0, adv: p.path || p.adv, armor: visibleArmor(p) };
         requestedOutfit = currentOutfit;
         worker.postMessage({ player });
       }
-      for (const { to } of map.portals) if (!requested.has(to)) {
+      for (const { to } of [{ to: map.theme }, ...map.portals]) if (!requested.has(to)) {
         requested.add(to);
         worker.postMessage({ map: to });
       }

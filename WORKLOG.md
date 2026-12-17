@@ -65,6 +65,54 @@ User feedback after delivery 5: the look still needs much more care (the look is
 - The comparison copy of delivery 9 and the temporary browser check are in ignored `tools/out/d9/` and `tools/out/equip-test.js`.
 - The user approved the artwork and requested publication. Deliveries 8–10 ship together on `main` in `Polish hero art, armor, movement and browser rendering`.
 
+**Class concepts (local design study)**
+- Explored two branches per starting class at level 10 and one optional trait at level 15. Proposed Lord, Assassin and Warlock alongside Paladin, Marksman and Archmage. No decision yet.
+- The standalone study is in ignored `tools/out/class-concepts.html`. Rebuild from `tools/out/paths/` with `node tools/out/paths/build.js`. It uses original character layers and the current game art. No game logic, saves or balance changed.
+- Checked all 13 trait selectors and rendered 130 animation samples. Checked desktop and narrow layouts. This tests presentation only.
+
+**Delivery 11 (local) — class paths, towns and combat**
+- The user approved the class study and asked for skill modifiers, branching routes, active monsters and a town portal.
+- Implemented six paths at level 10 and 13 traits at level 15. Each trait changes two active skills. Added path outfits, equipment names, icons and the Lord's spirit stag during Stag Rush.
+- K opens Skills. Elder Mira also offers paths alongside quests. First choices work anywhere. Both towns allow free changes with the same ranks. The old save key and skill IDs remain valid. Old advancements retain their original paths.
+- Added the level 15 western route through Amberwood, Bellhaven and Moonfall to Stormridge, including a rope shortcut, two chests, Ember Foxes and Moon Jellies. Bellhaven has a shop, quests, recovery and an original lantern-lit belfry. N shows all ten maps and connects discovered towns.
+- T visits the last town. A temporary portal preserves field position, enemies, loot and respawn timers until used, another departure or a reload. Map changes clear pending damage, movement effects and projectiles. Only home and town discovery persist with the hero.
+- Added proximity reactions, spacing, committed ranged aim, rushes, dives, warnings and recovery. Corrected a ledge-grace regression found while testing map loads.
+- Passed `node test.js` including both gates, town return, saved ranks, trait effects, enemy behavior, poses and legacy saves. Reviewed Chrome screenshots and exercised all 13 choices, both towns, the shop, map travel, T and three saved heroes in a disposable Chrome profile. Temporary browser check in ignored `tools/out/browser-flow.js`.
+- Headless Chrome recorded one 266.6 ms interval in Bellhaven on the initial Knight route. No recurrence there across three follow-up runs. One of 2,700 repeat intervals exceeded 25 ms (33.3 ms in Hearthvale with the Ranger). These are animation timestamps with scripted input. Safari, manual play and long-term balance remain unverified.
+- No commit or push for this delivery. No user saves edited outside normal gameplay. The last published commit is `2ea4f41`.
+
+**Balance study and isolated combat trial (local)**
+- The user reached level 30 quickly on Normal and explored every map. Investigated whether pace, difficulty or repetition drove the experience. No changes to campaign rules, save keys or existing heroes in this study.
+- Added `tools/balance.js`. Run `node tools/balance.js` for all cases or add `--duels` for combat only. The script runs the current engine at 60 Hz with 30 deterministic seeds per class and scenario. Saves use a stub.
+- The ground route fights using X and C, collects loot, uses carried tonics, spends points and chooses the default advancement and a trait immediately. It loops through portals until levels 5, 9 and 15, then alternates between Stormridge and Glowcave. No jumping, bosses, quests, shop visits, manual equips or menu time. All 90 runs reached level 30 without a knockout. Median simulated times were 15m31s for Knight, 10m25s for Ranger and 9m16s for Mage. These are scripted routes, not an estimate of the user's actual play time.
+- At level 25 with common shop gear, the first two skills maxed, default advancement, no trait, no tonics and no dodging, X and C beat Thunder Ram in 87/90 Normal runs and 0/90 Hard runs. The final quest and boss together pay 8,000 XP against 10,917 XP from level 25 to 30. Ordinary portal re-entry currently recreates bosses before their respawn timers expire.
+- Added `tools/trial.html`, `tools/trial.js` and `tools/seals.js`. Open the standalone page to compare the original boss and Storm seals. The variant changes damage windows and movement at the same base stats. The chase-only script won 0/90. A script that knows the timing won 90/90. This demonstrates a meaningful mechanical difference. Human difficulty remains unknown.
+- The normal campaign tests passed. Scripted Chrome exercised all three heroes in both trial modes, pause, retry, knockout and victory, with zero storage writes. No Safari or manual playtest. The screenshot and temporary browser driver are under ignored `tools/out/`.
+- Prepared `FABLE_BRIEF.md` as a potential narrative handoff. Nothing was sent or delegated. Proposed investigating Bellhaven before expanding the level cap. No commit or push.
+
+**Ranger exploration follow-up (local)**
+- The player used the Ranger family and earned most levels by exploring and fighting ordinary monsters. The exact path and trait are unknown.
+- Added `node tools/balance.js --explore` and the optional `--no-tonics` flag. Thirty seeds per build walk the eastern fields and then loop through Stormridge, Moonfall, Bellhaven, Amberwood and Hearthvale. Only X and C deal damage. The route includes the jump to the raised portal, no quests, boss fights, shopping or manual equipment changes. It repeats regions and skips menu time.
+- All 120 runs with tonics reached level 30 without a knockout. Without tonics all 120 reached level 30 and 106 avoided knockouts. Both Marksman builds had 29/30 deathless runs each. Both Assassin builds had 24/30 each. Median times with tonics ranged from 14m29s to 18m47s. These simulated times do not reconstruct the player's route.
+- Fixed knockout counting after a movement substep. The original 90-run baseline stayed unchanged. `node test.js` passed. No gameplay or user save changes.
+
+**Delivery 12 — fast progression, build choices, hunt bosses and the Night Market**
+- The player enjoys rapid levels and Volley clearing groups. Kept the first 29 level costs (27,840 total XP) and base Volley unchanged. New heroes choose a path at 30 and a trait at 40. Level 60 grants a path mastery. Earlier advancements, B ranks, traits and all three save keys still work.
+- K now offers two rank-gated forks per active skill, nine four-rank talents and five attributes. A level grants one skill point and one separate attribute point. Attributes apply retroactively. Both pools have independent free resets in town.
+- Added three basic attack forms per weapon family. Assassin throws a returning shuriken that marks targets for Twin Fang. Paladin parries to power Radiant Slam. Lord builds a second lance sweep by moving.
+- I opens equipment, item levels, the wardrobe and 13 collectible monster cards. Eight normal defeats or two boss victories earn a permanent card. Each occupied gear slot can hold one matching card. Replacing an item keeps the socket. Historical saves had no species counts.
+- The campaign uses the Golem's quake and the Ram's golden seal, with warnings, shield breaks, four-second openings and second phases. The practice page and balance script share the live Ram behavior. Their comparison mode alone loads the old attack pattern.
+- N in a town offers three fixed-tier hunts on existing maps at 30, 40 and 50. Each starts with a field goal and ends in one or two boss arenas. Hunt bosses award starred gear and guaranteed crystals or horns. Town return preserves a hunt during the session.
+- Added Bellhaven's Night Market with three permanent Rare outfits, per-character previews, animated wings, fox tails and light effects. Prices use coins plus boss trophies. Cosmetic gear never changes stats. Updated the narrative brief to reflect the new campaign.
+- Fixed invalid shoulder coordinates in the cosmetic previews, missing ranks after resetting skills, and a DOM property collision blocking the Attributes button. Added in-game and save round-trip tests, plus a repeatable disposable-profile Chrome check in `node tools/bench.js --menus`.
+- Passed `node test.js`, JS syntax checks, `git diff --check`, all three browser save slots and 13 trait combinations, purchases, sockets, point resets, travel, hunts and reloads. The isolated Chrome trial covered both modes, retry and no save writes. A 900-frame Ranger run measured 16.7 ms median frame spacing and 1.4 ms p95 JS drawing time in headless Chrome.
+- Scripted Normal checks with common equipment at level 25 ran 30 seeds per class. Ignoring the Ram's mechanic won 0/90, following it won 90/90. Thirty Ranger exploration runs reached level 30 with a 933-second median. These scripts do not measure human difficulty or enjoyment.
+- No live player saves were edited. Manual play, Safari, hunt pacing and market prices still need player feedback.
+
+**Release of deliveries 11 and 12**
+- The owner requested a push of all pending changes to main. The release includes the game, test tools, practice arena and narrative brief. Rechecked gameplay and the three-slot Chrome menu flow before release.
+- Next direction from the owner: introduce dungeons, expand the map and monster roster and let several local NPCs share quest handoffs. Keep the artwork original and consistent with the existing heroes.
+
 ## 2026-12-14
 - Project created in T3 Code. Folder moved from `~/.t3/projects/maple-story` to `~/projects/maple-story`; the T3 project points at the new folder.
 - The game session started in the old folder and kept writing there after the move. Its files were moved here afterwards; the old folder is empty.

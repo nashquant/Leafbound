@@ -171,6 +171,7 @@ function L(x0, y0, x1, y1, col, w = 1) { // pixel line
   let [X0, Y0] = tp(x0, y0), [X1, Y1] = tp(x1, y1); w = Math.max(1, Math.round(w * Math.hypot(B.m[0], B.m[1]))); const c = u32(col), o = (w - 1) >> 1;
   X0 = Math.floor(X0 + 1e-6); Y0 = Math.floor(Y0 + 1e-6); X1 = Math.floor(X1 + 1e-6); Y1 = Math.floor(Y1 + 1e-6);
   const dx = Math.abs(X1 - X0), dy = -Math.abs(Y1 - Y0), sx = X0 < X1 ? 1 : -1, sy = Y0 < Y1 ? 1 : -1; let err = dx + dy;
+  if (!Number.isFinite(dx + dy)) throw Error('Invalid sprite line coordinates');
   for (;;) {
     for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) set(X0 + i - o, Y0 + j - o, c);
     if (X0 === X1 && Y0 === Y1) break;

@@ -24,6 +24,9 @@ const ARMOR = [
   { cape: '#347ed8', plate: '#c5edff', edge: '#4a69ac', trim: '#3789e9' },
   { cape: '#ed4840', plate: '#ffcf54', edge: '#a3532e', trim: '#fff6bc' },
   { cape: '#5344be', plate: '#5854bc', edge: '#282b66', trim: '#64fcff' },
+  { cape: '#17878f', plate: '#dbfff3', edge: '#17879b', trim: '#fee692' },
+  { cape: '#cf253e', plate: '#ff733d', edge: '#852043', trim: '#ffe29a' },
+  { cape: '#361565', plate: '#8648cd', edge: '#311451', trim: '#ffb66c' },
 ];
 const CLOTH = {
   knight: ARMOR[0],
@@ -194,7 +197,9 @@ function head(K, expression, wave, back = false) {
   if (K.cls === 'knight') knightHair(K,wave,back);
   else {
     if (!back) fringe(K);
-    if (K.cls === 'ranger') rangerCap(K,wave); else mageHat(K,wave);
+    if (K.adv === 'assassin') hood();
+    else if (K.cls === 'ranger') rangerCap(K,wave);
+    else mageHat(K,wave);
   }
   if (back) {
     outline(Q(-12,-35, [1,-40,12,-35], [13,-23,10,-21], [9,-25], [6,-19,2,-20],
@@ -219,7 +224,7 @@ function shoulder(A, t) {
       () => C(-4,2,-3,-1,2,-2,A.trim,0.9));
     return;
   }
-  const w = [3.7,4,4.5,5.4,6.3,6.15][t];
+  const w = [3.7,4,4.5,5.4,6.3,6.15][Math.min(5,t)];
   outline(Q(3.3,1, [2,-4.6,-1,-3.5], [-w,-2,-w,1.7], [-w+1,3.9,2,3.3]), A.plate, () => {
     paint(Q(-w,-2, [-w+1,1,3,-1], [5,5], [-w,4]), A.edge);
     paint(E(-1.3,-1.76,1.95,0.78),white);
@@ -391,11 +396,204 @@ const lerpA = (a, t) => { const i = Math.max(0, Math.min(a.length - 2, Math.floo
 
 const SWING_F = 6, RUN_F = 8, IDLE_F = 8; // frames in an attack, a run cycle and an idle breath
 
-function outfit(cls, tier, adv, armor) {
-  return `hero/${cls}/${tier}/${+adv}/${armor}/`;
+// Equipment and mount for advanced paths
+function guard() {
+  at(-10,-12,0.17,()=>{
+    outline(Q(0,-11,[-5,-7,-10,-7],[-10,6,0,12],[10,6,10,-7],[5,-7,0,-11]),gold,()=> {
+      paint(Q(0,-9,[-4,-6,-8,-6],[-8,5,0,10],[8,5,8,-6],[4,-6,0,-9]),'#2c53ae');
+      paint(P([0,-8,7.7,-5,6,2,0,9]),'#193478');
+      C(-8,-7,-7,6,0,10,cream,1);
+      paint(P([0,-7,1.4,-2,7,-1,1.45,0,0,8,-1.4,0,-7,-1,-1.2,-2]),cream);
+      jewel(0,-1,2.1);
+      for(const x of [-6.4,6.4]) paint(E(x,-4.3,0.7),white);
+    });
+  });
 }
+function lance(angle) {
+ at(0,0,angle,()=>{
+   outline(R(-1.22,-31,2.44,41,0.8),'#af4734',()=>{ L(-0.55,-24,-0.55,9,'#ffbd70',0.62); for(const y of [-25,-10,-6,6,8])paint(R(-2,y,5,1.7),gold);});
+   outline(Q(-1,-27,[-10,-26,-9,-19],[-7,-21,-5,-20],[-4,-24,0,-22]),'#d62e40',()=>C(-8,-20,-6,-26,0,-25,'#ff9360',0.84));
+   outline(P([0,-47,4.35,-31,2,-26,-2,-26,-4.35,-31]),cream,()=>{
+     paint(P([0,-46,4,-31,1,-27,0,-26]),'#e98a35');
+     paint(P([0,-44,-0.9,-31,-3.8,-31]),white);
+   });
+   outline(P([-5,-31,0,-28,5,-31,3,-26,0,-24,-3,-26]),gold);
+   jewel(0,-28,1.8,'#ed3558'); jewel(0,9,1.45,'#f83e50');
+ });
+}
+function coronet(){
+ outline(Q(-6,-43,[-9,-50],[-3,-47],[0,-53],[3,-47],[8,-50],[6,-43],[1,-40,-6,-43]),gold,()=>{
+   paint(P([-6,-48,-2,-45,0,-50,2,-45,6,-48,5,-45,0,-43,-5,-45]),cream);
+   C(-7,-44,0,-41,7,-44,'#c25631',1.2);
+ });
+ jewel(0,-44.4,1.82,'#f94857');
+}
+function gauntlet(x,y,d) {
+ at(x,y,d,()=>{
+   outline(Q(-5,2,[-5,-5,2,-5],[6,-5,6,1],[5,6,-1,5]),'#352265',()=>{
+     paint(P([-5,1,-3,-4,2,-4,4,-1,1,2]),'#8662dc');
+     for(const a of [0,2.5,5])L(a,-4,a+1.1,-1.6,'#f995ff',1.1);
+     paint(R(-5,1,12,1.4),'#2d1d4d');
+   });
+   jewel(-2,0,1.6,'#fa43e0');
+ });
+}
+function hood() {
+ outline(Q(-12,-24,[-17,-24,-18,-36],[-20,-48,-10,-48],[-5,-55,5,-48],[13,-46,15,-34],
+   [9,-37,5,-37],[-5,-38,-8,-31],[-8,-26,-12,-24]),'#312554',()=>{
+   paint(Q(-18,-39,[-10,-49,1,-49],[8,-46,13,-38],[-4,-47,-14,-34]),'#57458c');
+   paint(Q(-15,-42,[-12,-49,-4,-48],[-8,-47,-15,-42]),'#a097ed');
+   C(-12,-24,-7,-45,17,-34,'#c785ff',1.5);
+   C(-15,-26,-6,-48,11,-39,'#8563c6',0.75);
+ });
+ outline(Q(-8,-24,[1,-20,12,-24],[9,-18,1,-19],[-6,-19,-8,-24]),'#392342',()=>{
+   paint(P([-9,-24,2,-22,6,-23,3,-21,-9,-22]),'#773577');
+ });
+ jewel(-11,-32,1.85,'#fd59e4');
+}
+function tome(){
+ at(0,-6,-0.15,()=>{
+   outline(Q(-8,-5,[-5,-6,0,-3],[4,-6,8,-5],[8,4],[4,3,0,6],[-5,3,-8,4]),'#472375',()=>{
+     C(-7,-4,0,-2,7,-4,cream,1.15);
+     C(-7,3,-1,4,0,5,gold,1.3); C(0,5,1,4,7,3,gold,1.3);
+     L(0,-3,0,6,gold,1); star(4,0,3,'#e5a7ff'); L(-7,-1,-3,0,'#de8cff',1);
+   });
+ });
+}
+function spiritDeer(i) {
+ return spr('mount'+i,()=>sprite(94,66,42,60,()=>{
+   const stride=i===0?0:Math.sin((i-1)*Math.PI/4), rose='#d15b32', coat='#f6a452', bone='#fff1c9', dark='#653142';
+   function hoof(x,a,far) {
+     at(x,-15,-a,()=>{
+       outline(Q(-3,-1,[3,-1],[1,10],[3,14],[-2,14]),far?'#96373c':coat,()=>{
+         paint(R(-4,6,7,6),far?'#c95441':bone);
+         paint(R(-4,11,8,5),dark); L(-2,9.5,1,9.5,gold,1.27);
+       });
+     });
+   }
+   hoof(-13,stride*0.94-0.22,true);hoof(9,-stride*0.83+0.2,true);
+   outline(Q(-15,-20,[-27,-18,-33,-33],[-27,-28,-22,-31],[-13,-29,-15,-20]),rose,()=>{
+     paint(Q(-33,-33,[-29,-24,-22,-25],[-26,-28,-22,-33]),bone);
+   });
+   outline(Q(-21,-22,[-18,-31,-4,-27],[6,-26,15,-37],[23,-35,19,-22],[14,-8,0,-11],[-13,-10,-20,-14],[-22,-18,-21,-22]),coat,()=>{
+     paint(Q(-19,-15,[7,-12,16,-29],[18,-19],[8,-6,-18,-10]),bone);
+     for(const [x,y] of [[-18,-21],[-15,-24],[-14,-19]])paint(E(x,y,1.12),bone);
+   });
+   hoof(-15,-stride*0.92+0.15,false);hoof(12,stride-0.24,false);
+   outline(Q(-13,-27,[4,-24,11,-29],[7,-17],[-3,-13,-13,-16]),'#ac1f40',()=>{
+     C(-13,-17,-7,-14,9,-18,gold,1.6);L(-5,-23,-6,-15,'#ff8258',2.1);
+   });
+   outline(Q(10,-27,[9,-32,15,-34],[27,-34,22,-23],[19,-15,14,-13],[14,-18],[10,-16],[12,-21],[7,-21]),bone,()=>{
+     paint(P([8,-28,23,-27,20,-23,13,-21]),'#ffd477');
+     C(9,-27,16,-21,24,-26,'#b62842',2.8);
+   });
+   jewel(17,-23.5,1.93,'#ff4a40');
+   at(22,-33,0.035*stride,()=>{
+     const antler=(x,y,s)=>at(x,y,0,()=>{
+       sc(s,1);
+       outline(Q(0,0,[-7,-8,-4,-16],[-3,-10,-1,-9],[2,-14],[1,-6],[5,-8],[2,-1]),gold,()=>{
+         C(-4,-15,-3,-6,1,-2,cream,1.35);
+       },'#753337');
+     });
+     antler(6,-5,-1);antler(0,-6,1);
+     outline(Q(-4,-4,[-8,-12,-16,-10],[-13,0,-4,-1]),coat,()=>paint(Q(-6,-3,[-12,-9,-14,-9],[-12,-3,-6,-3]),'#eb6254'));
+     outline(Q(-8,-2,[-6,-12,5,-9],[10,-8,11,-2],[17,3,13,7],[8,11,-2,7],[-9,6,-8,-2]),coat,()=>{
+       paint(E(10,5,8,5.4),bone);
+       paint(E(2,0,2.15,3.1),ink);paint(E(1.3,-1.2,0.89),white);
+       paint(E(12,2,1.55,1.06),dark);
+       paint(E(-1,3,2.2,0.8),'#fa7260');
+       C(10,6,11,7,13,5.5,dark,0.62);
+       C(-8,-7,-3,-5,-4,8,'#a2313c',1.5);
+     });
+     outline(Q(-6,-6,[0,-11,8,-10],[8,-6,6,-4],[5,-6],[3,-3,-2,-3],[0,-6],[-4,-4,-6,-6]),bone,null,'#8e412a');
+     jewel(-5,-2,1.55);
+   });
+ }));
+}
+
+function outfit(cls, tier, adv, armor) {
+  return `hero/${cls}/${tier}/${adv || 0}/${armor}/`;
+}
+const PATH_COLORS = {
+  lord: { sash: '#df293e', deep: '#7e183a' },
+  assassin: { sash: '#9733a4', hair: '#b5a6ff', light: '#e4e2ff', shade: '#513e8b', shine: '#fff9ff', iris: '#e238b4', boots: '#453156' },
+  warlock: { sash: '#362057', deep: '#180d39', hair: '#9b8df6', shade: '#533690', light: '#d6cbff', iris: '#f13cc8' },
+};
+// The market pieces sit behind the shoulders and over the hair, leaving class equipment readable.
+function mantle(K, wave) {
+  const t = K.armor;
+  const flutter = Math.sin(wave * 0.85);
+  if (t === 7) {
+    for (let i = 0; i < 3; i++) at(-6,-10,0.08 + i * 0.46 + flutter * 0.1, () => {
+      outline(Q(0,1, [-16,8,-28,-5], [-31,-11,-27,-15], [-25,-9,-13,-11], [-6,-12,0,1]), '#ee5032', () => {
+        paint(Q(-16,-12, [-18,-5,-14,-3], [-24,-1,-31,-9], [-30,-18]), '#ffcf64');
+        paint(Q(-26,-3, [-25,-6,-26,-9], [-29,-7,-28,-13], [-29,-18,-17,-14], [-24,-10,-23,-7]), cream);
+        C(-21,-2,-13,1,-4,-3,'#ff9650',1.7);
+        C(-29,-5,-18,5,-3,0,'#ac2642',2.6);
+      },'#70203e');
+    });
+    return;
+  }
+  for (const side of [-1,1]) at(side*4,-16,side * flutter * 0.09, () => {
+    sc(side,1);
+    if (t === 6) {
+      for (let i = 0; i < 4; i++) at(0,0,i * 0.33 - 0.17, () => {
+        const x = 33 - 4*i;
+        outline(Q(0,3, [x-8,6,x,-20], [x-8,-13,x-13,-13], [2,-13,0,3]), i % 2 ? '#4bcdbf' : '#a3fff0', () => {
+          paint(Q(0,0, [10,0,x,-20], [10,-8,1,-7]), '#fffce5');
+          C(1,1,x-9,-1,x-2,-15,'#32bfc3',1.15);
+        },'#1b5570');
+      });
+      jewel(16,-3,2.25,'#37efff');
+      star(25,-9,2.6,white);
+    } else {
+      outline(Q(1,4, [11,-19,22,-21], [29,-23,34,-30], [32,-19,36,-9],
+        [26,-12,26,-2], [16,-6,14,5], [8,2,1,4]), '#332478', () => {
+        paint(Q(1,5, [10,-17,36,-27], [27,-23,24,4], [16,-2,13,5]), '#7847d0');
+        C(2,1,16,-18,34,-29,'#feaedb',1.6);
+        C(26,0,24,-14,34,-29,'#ffb05d',1);
+        C(13,9,17,-12,31,-24,'#e194ff',1.2);
+        for (const [x,y] of [[21,-9],[13,-6],[30,-16],[21,-4]]) star(x,y,1.7,white);
+      },'#321345');
+      jewel(33,-28,1.8,'#ff69a5');
+    }
+  });
+}
+function headdress(K) {
+  if (K.armor === 6) {
+    for (let i=0; i<3; i++) at(-10,-35,-1.28 + i * 0.46, () => {
+      outline(Q(-1,1, [-6,-5,0,-17+i*2], [3,-7,3,-5], [3,-2,-1,1]),'#56efe2', () => {
+        paint(P([0,0,-2,-8,0,-17,1,-6]),white);
+      },'#17667d');
+    });
+    jewel(-11,-36,3.5,'#1dc3cf');
+    for (let i=0;i<3;i++) paint(E(-13,-31+i*2.8,1.2),cream);
+  } else if (K.armor === 7) {
+    for (const side of [-1,1]) at(side*10-2,-43,side*0.26, () => {
+      outline(Q(-6,3, [-7,-8,0,-15], [8,-8,6,4]),'#ee5531',()=>{
+        paint(P([-3,0,0,-11,4,1]),'#8d2337');
+        paint(P([-4,2,-2,-5,0,-3,2,-6,4,1]),'#fff0bc');
+      });
+    });
+    at(-12,-34,0,()=>{
+      for (let i=0;i<5;i++) at(0,0,i*1.2566,()=>outline(E(0,-3,2,3),'#fc5656',null,'#a32242'));
+      jewel(0,0,2,'#ffaf31');
+      L(-1,3,-3,10,gold,1.1); star(-3,11,2.7,cream);
+    });
+  } else if (K.armor === 8) {
+    outline(SUB(E(-10,-46,9),E(-6,-50,8)),gold,()=>{
+      C(-17,-51,-19,-39,-7,-39,cream,1.2);
+    },'#703054');
+    star(-8,-48,4,white);
+    jewel(-14,-40,2.45,'#ff6ea0');
+    C(-14,-38,-13,-31,3,-37,'#ffcd78',1);
+    for (const [x,y] of [[-12,-35],[-9,-34.5],[-5,-34.5]]) paint(E(x,y,0.92),cream);
+    star(0,-36,2.6,cream);
+  }
+}
+
 function costume(cls, adv, armor) {
-  return { ...LOOK[cls], ...(adv && ADVANCED[cls]), cls, adv, armor, A: armor ? ARMOR[armor] : CLOTH[cls] };
+  return { ...LOOK[cls], ...(adv && ADVANCED[cls]), ...PATH_COLORS[adv], cls, adv, armor, A: armor ? ARMOR[armor] : CLOTH[cls] };
 }
 // The same stride drives both the normal pose and the feet under a moving attack.
 function legs(K, state, f) {
@@ -419,7 +617,8 @@ function footwork(cls, state, f, tier, adv, armor) {
 
 // Use a separate cache key per outfit so an equipment change updates every pose.
 function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
-  return spr(outfit(cls,tier,adv,armor) + st + '/' + f + (upper ? '/upper' : ''), () => sprite(104, 80, 36, 68, () => {
+  const path = adv;
+  return spr(outfit(cls,tier,adv,armor) + st + '/' + f + (upper ? '/upper' : ''), () => sprite(116, 98, 48, 76, () => {
     const K = costume(cls,adv,armor), tint = BLADES[tier];
     let bob = 0, ba = -0.29, fa = { knight: 0.54, ranger: 1.26, mage: 1.05 }[cls], th = { knight: 0.71, ranger: 0.37, mage: 0.14 }[cls];
     let wav = 0, eye = 0, dx = 0, trail = null, pull = 0, arrow = false, flare = 0, lean = 0;
@@ -458,18 +657,50 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
           star(0,-12,3.4,K.A.trim);
         });
       }
-      at(0,k*0.6,k*0.042, () => head(K,0,wav,true));
+      at(0,k*0.6,k*0.042, () => { head(K,0,wav,true); if (armor >= 6) headdress(K); });
       return;
     }
+    const striking = st === 'atk' || st === 'cast';
+    if (path === 'lord') {
+      const thrust = striking ? Math.sin(f / (SWING_F - 1) * Math.PI) : 0;
+      th = st === 'ride' ? 0.42 : 0.59 + thrust * 0.8; fa = 0.68 + thrust * 0.48; trail = null;
+    }
+    if (path === 'assassin') {
+      const punch = striking ? Math.sin(f / (SWING_F - 1) * Math.PI) : 0;
+      fa = 1.04 + punch * 0.64; ba = -0.36 - punch * 0.52; lean += 0.04;
+    }
+    if (path === 'warlock') { fa = 1.3; th = 0.25; }
     const pose = fn => at(dx,bob,lean,fn);
     pose(() => {
       if (cls === 'knight') cape(K,wav,st === 'run' || st === 'jump');
-      hairBack(K,wav);
+      if(path==='assassin'){
+        outline(Q(-3,-18,[-27,-26,-34,-15],[-26,-17,-26,-14],[-18,-21,-5,-14]),'#c62d76',()=>C(-30,-17,-19,-21,-9,-16,'#ff6f92',1.6));
+        outline(Q(-7,-16,[-24,-17,-28,-7],[-20,-12,-6,-13]),'#8e1e60');
+      }
+      if(path==='warlock')cape(K,wav,true);
+      if (armor >= 6) mantle(K, wav);
+      if(path!=='assassin')hairBack(K,wav);
     });
-    if (!upper) legs(K,st === 'atk' || st === 'cast' ? 'stance' : st,f);
+    if (st === 'ride') {
+      outline(Q(-4,-9,[7,-10,6,-3],[1,2],[0,5],[-5,4],[-2,-3]),'#753032',()=>{
+        paint(R(-5,-4,11,1.9),'#e68846');
+        paint(E(3,-6,2.5,2),gold);
+      });
+      outline(Q(-4,0,[0,0],[1,3,4,3],[5,6],[-5,6]),'#653142',()=>{
+        paint(R(-5,0,6,1.3),gold);paint(R(-5,4.3,10,1.3),'#e8ad46');
+        paint(E(2.4,3.6,1.6,0.62),cream);
+      });
+    }
+    else if (!upper) legs(K,st === 'atk' || st === 'cast' ? 'stance' : st,f);
     pose(() => {
-      const held = cls === 'knight' ? () => sword(tint,th,adv) : cls === 'ranger' ? () => bow(tint,th,pull,arrow) : () => staff(tint,th,flare);
-      const windup = cls === 'knight' && (st === 'atk' || st === 'cast') && f <= 1;
+      const held = () => {
+        if (path === 'lord') lance(th);
+        else if (path === 'warlock') tome();
+        else if (cls === 'knight') sword(tint,th,adv);
+        else if (cls === 'mage') staff(tint,th,flare);
+        else if (path !== 'assassin') bow(tint,th,pull,arrow);
+      };
+      const windup = path !== 'lord' && cls === 'knight' && (st === 'atk' || st === 'cast') && f <= 1;
       if (windup) arm(K,6.5,fa,held);
       torso(K);
       arm(K,-6.3,ba);
@@ -483,8 +714,16 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         paint(DZ(ARC(6,-16,r-4,r-1,mid,a1),lvl),white);
       }
       if (!windup) arm(K,6.5,fa,held);
+      if(path==='paladin')guard();
+      if(path==='lord')coronet();
+      if (armor >= 6) headdress(K);
+      if (path === 'assassin') {
+        gauntlet(-6.3+7.5*Math.sin(ba),-16+7.5*Math.cos(ba),ba*0.45);
+        gauntlet(9+7.5*Math.sin(fa),-16+7.5*Math.cos(fa),-0.18);
+      }
+      if(path==='warlock'){star(-6,-14,3,'#ff92e5');}
     });
   }));
 }
-return { hero, outfit, footwork, armorIcon, SWING_F, RUN_F, IDLE_F };
+return { spiritDeer, hero, outfit, footwork, armorIcon, SWING_F, RUN_F, IDLE_F };
 }

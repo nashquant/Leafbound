@@ -60,13 +60,16 @@ async function measure(hero) {
   console.log('LEAFBENCH ' + JSON.stringify({ hero, townReadyMs, firstDrawMs: maps, drawMs: stats(times), frameMs: stats(frames), over25ms: missed, slowDraws, frames: frames.length }));
 }
 
-const base = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+// Run the interaction checks instead of the timing benchmark with --menus.
+const menus = process.argv.includes('--menus');
+const run = menus ? require('./menus') : measure;
+const base = path.resolve(!menus && process.argv[2] || path.join(__dirname, '..'));
 const out = path.join(__dirname, 'out');
 fs.mkdirSync(out, { recursive: true });
 const dir = fs.mkdtempSync(path.join(out, 'bench-'));
 const page = path.join(dir, 'bench.html');
 const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8').replace('<head>', '<head><base href="' + pathToFileURL(base + '/') + '">');
-fs.writeFileSync(page, html.replace('<script src="ui.js"></script>', '<script>(' + measure + ')(' + JSON.stringify(process.env.HERO || 'knight') + ').catch(console.error)</script><script src="ui.js"></script>'));
+fs.writeFileSync(page, html.replace('<script src="ui.js"></script>', '<script>(' + run + ')(' + JSON.stringify(process.env.HERO || 'knight') + ').catch(err=>console.log("LEAFBENCH " + JSON.stringify({error:err.message})))</script><script src="ui.js"></script>'));
 const child = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--enable-logging=stderr', '--window-size=1280,754',
    '--user-data-dir=' + path.join(dir, 'profile'), pathToFileURL(page).href]);
@@ -81,5 +84,6 @@ child.on('exit', () => {
   clearTimeout(timeout);
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   if (!result) throw Error('Chrome did not report measurements');
+  if (result.error) throw Error(result.error);
   console.log(result);
 });

@@ -1,0 +1,214 @@
+'use strict';
+// Skills and talents share a point budget. Read each branch from top to bottom when loading a save.
+const TALENTS = [
+  { name: 'Momentum', color: '#217464', nodes: [
+    ['stride', 'Quickstep', 'fleet', '+2% move speed'],
+    ['running', 'On the move', 'step', '+6% damage while running'],
+    ['air', 'High ground', 'rain', '+9% damage in the air'],
+  ] },
+  { name: 'Precision', color: '#a3483f', nodes: [
+    ['crit', 'Keen eye', 'eagle', '+2% critical chance'],
+    ['power', 'Deadly aim', 'focus', '+10% critical damage'],
+    ['break', 'Shatter', 'slam', '+10% vs exposed bosses'],
+  ] },
+  { name: 'Recovery', color: '#6156a2', nodes: [
+    ['mana', 'Flow', 'well', '+1 MP per kill'],
+    ['heart', 'Second wind', 'vigor', '+1% HP per kill'],
+    ['rhythm', 'Encore', 'spark', 'Kills cut V cooldown by 0.2s'],
+  ] },
+];
+const TALENT_MAX = 4, TALENT_GATE = 2;
+const talentReady = (p, branch, i) => !i || p.talents[branch.nodes[i-1][0]] >= TALENT_GATE;
+function invest(id) {
+  const p = G.p;
+  for (const branch of TALENTS) {
+    const i = branch.nodes.findIndex(node => node[0] === id);
+    if (i < 0) continue;
+    if (!p.sp || !talentReady(p, branch, i) || p.talents[id] >= TALENT_MAX) return false;
+    p.sp--; p.talents[id]++; calcStats(p); sfx('buy'); save(); return true;
+  }
+  return false;
+}
+function refundBuild() {
+  const p = G.p;
+  if (!G.map.hub) return false;
+  for (const sk of CLASSES[p.cls].skills) p.skills[sk.id] = (sk.key === 'C' || (sk.adv && p.adv)) ? 1 : 0;
+  for (const id in p.talents) p.talents[id] = 0;
+  for (const key in p.forks) p.forks[key] = [];
+  p.sp = p.lvl - 1; calcStats(p); sfx('pick'); save(); return true;
+}
+
+// The equipped tier and rarity stay with the hero. The weapon form changes the basic attack only.
+const FORMS = {
+  knight: ['Sword', 'Wind Saber', 'Sun Cleaver'],
+  lord: ['Lance', 'Wind Pike', 'Crown Lance'],
+  ranger: ['Bow', 'Shortbow', 'Greatbow'],
+  assassin: ['Fists', 'Dusk Talons', 'Titan Fists'],
+  mage: ['Staff', 'Glimmer Wand', 'Astral Rod'],
+  warlock: ['Tome', 'Hex Scroll', 'Doom Codex'],
+};
+const formsFor = p => FORMS[p.path] || FORMS[p.cls];
+const closeRange = p => p.cls === 'knight' || p.path === 'assassin';
+function setForm(i) {
+  const p = G.p;
+  if (!G.map.hub || !Number.isInteger(i) || !formsFor(p)[i] || p.form === i) return false;
+  p.form = i; sfx('pick'); save(); return true;
+}
+const FORM_STATS = [
+  { label: 'Balanced', delay: 1, damage: 1, reach: 1, life: 0.62, icon: 'focus' },
+  { label: 'Swift', delay: 0.6, damage: 0.7, reach: 0.8, life: 0.4, icon: 'fleet' },
+  { label: 'Heavy', delay: 1.5, damage: 1.45, reach: 1.3, life: 0.9, icon: 'slam' },
+];
+const formCooldown = (p, form) => (p.path === 'assassin' ? 0.24 : CLASSES[p.cls].cd) * form.delay / (1 + p.attrs.agility / 100);
+function basicAttack(p) {
+  const fists = p.path === 'assassin', reach = p.path === 'lord' ? 126 : fists ? 80 : 78;
+  const fast = p.form === 1, heavy = p.form === 2;
+  const form = FORM_STATS[p.form];
+  p.atkT = formCooldown(p, form);
+  const mult = (fists ? 0.78 : 1) * form.damage;
+  if (closeRange(p)) {
+    melee(p, reach * form.reach, fast ? 1 : heavy ? 5 : 2, mult);
+    if (fists) pulse(p.x + p.face * 48, p.y - 30, heavy ? 64 : 36, '#e798ff', 0.16);
+    else fx('slash', p.x + p.face * 40, p.y - 34, 0.2, { face: p.face, big: heavy });
+    sfx('swing');
+  } else {
+    shoot(p, p.cls === 'ranger' ? 'arrow' : 'bolt', 1, mult, heavy ? 5 : 1);
+    G.shots.at(-1).life = form.life;
+    sfx('shoot');
+  }
+}
+const mastery = p => p.path && p.lvl >= MAX_LVL ? PATHS[p.path].mastery : null;
+const traitLevel = p => p.legacy ? 15 : TRAIT_LVL;
+
+// Night Market outfits are permanent wardrobe unlocks per hero. They never replace an equipped item.
+const MARKET = [
+  { id: 'tide', name: 'Tideglass', look: 6, lvl: 30, coins: 8500, crystals: 3, horns: 0, note: 'Seafoam wings and a pearl crest' },
+  { id: 'ember', name: 'Emberfox', look: 7, lvl: 40, coins: 16000, crystals: 0, horns: 4, note: 'Fox ears and three fiery tails' },
+  { id: 'eclipse', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, note: 'A crescent moon and starry wings' },
+];
+const visibleArmor = p => MARKET.find(it => it.id === p.look)?.look || p.eq.armor?.t || 0;
+const itemLevel = it => it.stars ? HUNTS[it.stars-1].level : TIER_LVL[it.t];
+function canBuyLook(p, it) {
+  return G.mapId === 'bell' && p.lvl >= it.lvl && !p.wardrobe.includes(it.id) &&
+    p.coins >= it.coins && p.crystals >= it.crystals && p.horns >= it.horns;
+}
+function buyLook(id) {
+  const it = MARKET.find(o => o.id === id), p = G.p;
+  if (!it || !canBuyLook(p, it)) return false;
+  p.coins -= it.coins; p.crystals -= it.crystals; p.horns -= it.horns;
+  p.wardrobe.push(id); p.look = id;
+  save(); sfx('quest'); return true;
+}
+function wearLook(id) {
+  const p = G.p;
+  if (id !== null && !p.wardrobe.includes(id)) return false;
+  p.look = id; save(); sfx('pick'); return true;
+}
+
+// One independent attribute point for each level gained, including levels earned in older saves.
+const ATTRS = {
+  might: ['Might', 'cleave', '+1 attack before bonuses'],
+  vitality: ['Vitality', 'vigor', '+8 HP before bonuses'],
+  agility: ['Agility', 'fleet', '+0.5% speed and 1% faster X'],
+  insight: ['Insight', 'well', '+5 MP and +1% skill damage'],
+  luck: ['Luck', 'eagle', '+1% critical chance'],
+};
+const ATTR_MAX = 25;
+const pointsLeft = p => p.lvl - 1 - Object.values(p.attrs).reduce((a,b) => a+b,0);
+function train(id, n) {
+  const p = G.p;
+  if (!Object.hasOwn(ATTRS,id) || ![1,5].includes(n) || pointsLeft(p) < n || p.attrs[id] + n > ATTR_MAX) return false;
+  p.attrs[id] += n; calcStats(p); save(); sfx('buy'); return true;
+}
+function refundAttrs() {
+  const p = G.p;
+  if (!G.map.hub) return false;
+  for (const id in ATTRS) p.attrs[id] = 0;
+  calcStats(p); save(); sfx('pick'); return true;
+}
+
+// Each two-way fork uses one SP. Choices follow the hotkey through path changes.
+const FORKS = {
+  C: [
+    [['swift','Rapid','-20% cooldown'], ['force','Force','+20% damage']],
+    [['arc','Arc','Strike a nearby foe again'], ['flow','Frugal','Half MP cost']],
+  ],
+  V: [
+    [['swift','Rapid','-20% cooldown'], ['flow','Frugal','Half MP cost']],
+    [['link','Link','Refresh C on cast'], ['ward','Ward','Guard for 0.45s']],
+  ],
+  B: [
+    [['force','Force','+20% damage'], ['swift','Rapid','-20% cooldown']],
+    [['link','Link','Refresh C and V'], ['storm','Storm','Blast around you after 0.5s']],
+  ],
+};
+const FORK_RANKS = [3,6];
+function chooseFork(key, tier, id) {
+  const p = G.p, sk = CLASSES[p.cls].skills.find(s => s.key === key);
+  if (!sk?.key || ![0,1].includes(tier) || p.skills[sk.id] < FORK_RANKS[tier] ||
+      !FORKS[key][tier].some(([k]) => k === id)) return false;
+  const list = p.forks[key];
+  if (list.length < tier || list[tier] === id || (list[tier] ? !G.map.hub : !p.sp)) return false;
+  if (!list[tier]) p.sp--;
+  list[tier] = id; save(); sfx('buy'); return true;
+}
+const skillCost = (p, sk) => p.forks[sk.key].includes('flow') ? sk.mp / 2 : sk.mp;
+const skillCooldown = (p, sk) => sk.cd * (p.forks[sk.key].includes('swift') ? 0.8 : 1);
+const skillPower = (p, sk, rank) => skillMult(sk, rank) * (1 + p.attrs.insight / 100) * (p.forks[sk.key].includes('force') ? 1.2 : 1);
+function triggerFork(p, key, mult) {
+  const effect = p.forks[key][1];
+  if (!effect) return;
+  if (effect === 'link') {
+    for (const sk of CLASSES[p.cls].skills) if (sk.key === 'C' || (key === 'B' && sk.key === 'V')) p.cdT[sk.id] = 0;
+  }
+  if (effect === 'ward') raiseGuard(p, 0.45, 1, mult * 0.4);
+  if (effect === 'arc') later(0.23, () => {
+    const m = targets(p.x,p.y-25,320)[0];
+    if (!m) return;
+    fx('spark',0,0,0.25,{pts:[[p.x,p.y-40],[m.x,m.y-m.d.h/2]]});
+    hitMon(m, mult * 0.7);
+  });
+  if (effect === 'storm') later(0.5, () => wave(p.x,p.y-28,215,mult*0.65,'#87ddff'));
+}
+
+// Each card is a permanent unlock. Its socket follows the equipped slot when a better item drops.
+const CARDS = {
+  thorn:  ['weapon','+8% to all damage'],
+  fox:    ['weapon','+20% vs foes above 80% HP'],
+  ram:    ['weapon','+25% vs exposed bosses'],
+  beetle: ['armor','+6 defense'],
+  crag:   ['armor','+12% max HP'],
+  golem:  ['armor','Take 20% less boss damage'],
+  puff:   ['hat','Heal 2% HP per kill'],
+  moth:   ['hat','+20% max MP'],
+  owl:    ['hat','+15% damage in the air'],
+  spore:  ['charm','Recover 4 MP per kill'],
+  wisp:   ['charm','+8% move speed'],
+  boar:   ['charm','+8% critical chance'],
+  shade:  ['charm','+25% monster coins'],
+};
+const cardGoal = id => MON[id].boss ? 2 : 8;
+function recordCard(p,id) {
+  const n = p.defeats[id] || 0;
+  if (n >= cardGoal(id)) return;
+  p.defeats[id] = n + 1;
+  if (p.defeats[id] === cardGoal(id)) {
+    say(MON[id].name + ' card unlocked! Press I to socket it.', '#b9f1fb'); sfx('quest');
+  }
+}
+function socketCard(id) {
+  const p = G.p;
+  if (!Object.hasOwn(CARDS,id) || p.defeats[id] !== cardGoal(id)) return false;
+  const slot = CARDS[id][0];
+  if (!p.eq[slot]) return false;
+  if (p.cards[slot] === id) delete p.cards[slot]; else p.cards[slot] = id;
+  calcStats(p); save(); sfx('pick'); return true;
+}
+function restoreBuild(p, s, int) {
+  for (const id in ATTRS) p.attrs[id] = int(s.attrs?.[id], 0, Math.min(ATTR_MAX, pointsLeft(p)));
+  for (const [id,[slot]] of Object.entries(CARDS)) {
+    const n = int(s.defeats?.[id],0,cardGoal(id));
+    if (n) p.defeats[id] = n;
+    if (n === cardGoal(id) && p.eq[slot] && s.cards?.[slot] === id) p.cards[slot] = id;
+  }
+}

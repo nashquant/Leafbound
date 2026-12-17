@@ -21,9 +21,24 @@ function pixelize(root) { // every word becomes a small canvas, so text wraps li
 function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
   for (const cv of root.querySelectorAll('canvas[data-pic]')) {
     const [kind, id, variant, tier, armor] = cv.dataset.pic.split(':'), g = cv.getContext('2d'); let w, h; // size in art pixels
-    if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
-      const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, !!variant, +armor || 0) : heroOf(G.p, 'idle', 0);
-      w = 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (30 - s.ax) * s.k, (62 - s.ay) * s.k);
+    if (kind === 'card') {
+      const s = mon(id);
+      w = 94; h = 64; cv.width = 2*w; cv.height = 2*h;
+      const scale = MON[id].boss ? 0.65 : 1.18;
+      g.translate(w,2*h-12); g.scale(scale,scale); g.drawImage(s.cv,-s.ax*s.k,-s.ay*s.k);
+    } else if (kind === 'look') {
+      const s = hero(id, 'idle', 0, +tier, variant || false, +armor);
+      w = 112; h = 85; cv.width = w * 2; cv.height = h * 2;
+      g.translate(w, 156); g.scale(1.19,1.19);
+      g.drawImage(s.cv, -s.ax*s.k, -s.ay*s.k);
+    } else if (kind === 'boss') {
+      const s = mon(id);
+      w = 44; h = 46; cv.width = w * 2; cv.height = h * 2;
+      g.translate(w, h * 2 - 4); g.scale(-0.47, 0.47);
+      g.drawImage(s.cv, -s.ax*s.k, -s.ay*s.k);
+    } else if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
+      const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0) : heroOf(G.p, 'idle', 0);
+      w = +armor >= 6 || (!id && G.p && visibleArmor(G.p) >= 6) ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
     } else {
       const s = kind === 'gear' ? gearArt(id, +variant || 0) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
       w = h = kind === 'coin' ? 12 : 22; cv.width = cv.height = w * s.k; g.drawImage(s.cv, ((w - s.w) >> 1) * s.k, ((h - s.h) >> 1) * s.k);
@@ -33,12 +48,12 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
 }
 const pic = (id, color) => `<canvas class="pic" data-pic="${id}"${color ? ` style="border-color:${color}"` : ''}></canvas>`;
 const live = () => [...document.querySelectorAll('#ui button:not(:disabled)')];
-function show(html, kind, close = 'Close') { // close: label of the button under the scrolling part, or '' for none
+function show(html, kind, close = 'Close', extra = '') { // close: label of the button under the scrolling part, or '' for none
   const u = document.getElementById('ui'), body = () => u.querySelector('.body'), same = G.ui === kind && body(), top = same ? body().scrollTop : 0;
   const was = same ? [...u.querySelectorAll('button')].indexOf(document.activeElement) : -1; // keep the place after an action redraws the menu
   clearInput(); G.paused = true; G.ui = kind; u.hidden = false;
   u.dataset.screen = kind;
-  u.innerHTML = `<div class="panel"><div class="body">${html}</div>${close ? `<div class="foot"><button class="big" onclick="closeUI()">${close} (Esc)</button></div>` : ''}</div>`;
+  u.innerHTML = `<div class="panel"><div class="body">${html}</div>${close ? `<div class="foot">${extra}<button class="big" onclick="closeUI()">${close} (Esc)</button></div>` : ''}</div>`;
   pixelize(u); paint(u); body().scrollTop = top;
   const all = [...u.querySelectorAll('button')], next = was < 0 ? null : all.slice(was).find(b => !b.disabled);
   (next || u.querySelector('.cards:not(.roster) button') || u.querySelector('.go:not(:disabled)') || u.querySelector('.card') || all.at(-1)).focus({ preventScroll: true });
@@ -54,7 +69,7 @@ function title() {
   const saves = Array.from({ length: HEROES }, (_, i) => loadSave(i));
   const slots = saves.map((s, i) => {
     const cls = s?.cls || Object.keys(CLASSES)[i];
-    const portrait = `<span class="stage"><canvas data-pic="hero:${cls}:${s?.adv ? 'a' : ''}:${s?.eq.weapon?.t || 0}:${s?.eq.armor?.t || 0}"></canvas></span>`;
+    const portrait = `<span class="stage"><canvas data-pic="hero:${cls}:${s?.path || ''}:${s?.eq.weapon?.t || 0}:${s ? visibleArmor(s) : 0}"></canvas></span>`;
     if (!s) return `<button class="card slot empty" onclick="create(${i})">
       <small>Slot ${i + 1}</small>${portrait}<b>New hero</b><span class="play">Create</span></button>`;
     return `<div class="card slot"><small>Slot ${i + 1}</small>${portrait}<b>Lv ${s.lvl} ${className(s)}</b>
@@ -77,60 +92,281 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
   const p = cls ? newPlayer(cls) : loadSave(i);
   if (!p) return;
   if (cls) p.diff = diff;
-  G.p = p; G.log = []; loadMap('town', 300); G.ui = 'game'; closeUI();
-  say(cls ? 'Welcome to Hearthvale! Talk to Elder Mira (↑), then head east.' : 'Welcome back to Hearthvale.', '#ffd23f');
+  G.p = p; G.log = []; loadMap(p.home, MAPS[p.home].start); G.ui = 'game'; closeUI();
+  say(cls ? 'Welcome to Hearthvale! Talk to Elder Mira (↑), then head east.' : 'Welcome back to ' + G.map.name + '.', '#ffd23f');
 }
 
 // ---------- gear rows shared by bag and shop ----------
-function gearRow(it, cls, button = '') {
-  const p = G.p, cur = p.eq[it.s], diff = cur && cur !== it ? gearStat(it) - gearStat(cur) : 0, low = p.lvl < TIER_LVL[it.t];
-  return `<div class="row">${pic(it.s === 'weapon' && ICONART[cls] ? 'icon:' + cls : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color)}<span><span style="color:${RARITY[it.r].color}">${gearName(it, cls)}</span>
-    <small>+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · needs Lv ${TIER_LVL[it.t]}` : ''}</small></span>${button}</div>`;
+function gearRow(it, button = '') {
+  const p = G.p, cur = p.eq[it.s], diff = cur && cur !== it ? gearStat(it) - gearStat(cur) : 0, low = p.lvl < itemLevel(it);
+  return `<div class="row">${pic(it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color)}<span><span style="color:${RARITY[it.r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>
+    <small>${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small></span>${button}</div>`;
 }
 const btn = (label, act, ok = true, cls = '') => `<button class="${cls}" ${ok ? '' : 'disabled'} onclick="${act}">${label}</button>`;
 const row = (label, note, button, icon = '') => `<div class="row">${icon}<span>${label}<small>${note}</small></span><div class="btns">${button}</div></div>`;
 const price = n => `<canvas class="coin" data-pic="coin:0"></canvas>${n}`;
 
 function bag() {
-  const p = G.p, c = CLASSES[p.cls];
+  const p = G.p;
   const items = Object.keys(ITEMS).filter(id => p.inv[id]).map(id => `<span class="chip">${pic('item:' + id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('');
   show(`<h2>${className(p)}, level ${p.lvl} · ${DIFF[p.diff].name}</h2>
     <div class="who"><canvas class="por" data-pic="hero:"></canvas><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
     <span>Critical</span><b>${p.crit}%</b><span>Coins</span><b class="gold">${p.coins}</b></div></div>
-    <h3>Equipped</h3>${SLOTS.map(s => p.eq[s] ? gearRow(p.eq[s], p.cls) : row(`<em>No ${s}</em>`, 'Empty slot', '', pic('gear:' + s, '#b9a57a'))).join('')}
-    <h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${p.bag.map((it, i) => gearRow(it, p.cls, btn('Equip', `act(equip,${i})`, p.lvl >= TIER_LVL[it.t]))).join('') || '<p class="sub">No spare gear. Monsters drop it now and then.</p>'}
+    <div class="btns mid">${btn('Weapon forms · ' + formsFor(p)[p.form], 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}</div>
+    <h3>Equipped</h3>${SLOTS.map(s => p.eq[s] ? gearRow(p.eq[s]) : row(`<em>No ${s}</em>`, 'Empty slot', '', pic('gear:' + s, '#b9a57a'))).join('')}
+    <h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${p.bag.map((it, i) => gearRow(it, btn('Equip', `act(equip,${i})`, p.lvl >= itemLevel(it)))).join('') || '<p class="sub">No spare gear. Monsters drop it now and then.</p>'}
     <h3>Items</h3><div class="chips">${items || '<p class="sub">Empty</p>'}</div>
     <p>${btn('Change hero', 'save();location.reload()')}</p>`, 'bag');
 }
 function skills() {
-  const p = G.p, c = CLASSES[p.cls];
-  show(`<h2>Skills</h2><p class="sub">Skill points: <b class="gold">${p.sp}</b> · one per level</p>
+  const p = G.p, c = CLASSES[p.cls], path = PATHS[p.path], trait = path?.traits[p.trait];
+  const label = p.trait ? 'Paths · ' + traitName(p.trait) : path ? 'Paths and traits' : 'Class paths';
+  show(`<h2>${className(p)} skills</h2>
+    <div class="btns mid">${btn(label, 'paths()', true, 'go')}${btn('Skill tree', 'skillTree()')}${btn('Passive tree', 'talents()')}${btn('Attributes · ' + pointsLeft(p), 'attributeMenu()')}<span class="points">${p.sp} skill points</span></div>
     ${c.skills.map(sk => {
-      const lv = p.skills[sk.id], open = p.lvl >= sk.lvl && (!sk.adv || p.adv);
-      const now = sk.key ? `${Math.round(skillMult(sk, Math.max(1, lv)) * 100)}% damage · ${sk.mp} MP · key ${sk.key}` : 'Passive';
-      const lock = sk.adv ? `Needs the class advancement (level ${sk.lvl}, Elder Mira)` : `Unlocks at level ${sk.lvl}`;
-      return row(`${sk.name} <em>${lv} / ${SKILL_MAX}</em>`, `${sk.desc}<br>${open ? now : lock}`, btn('+1', `act(learn,'${sk.id}')`, open && p.sp > 0 && lv < SKILL_MAX), pic('icon:' + sk.id, open ? '' : '#b9a57a'));
-    }).join('')}`, 'skills');
+      const lv = p.skills[sk.id], open = sk.adv ? p.adv : p.lvl >= sk.lvl;
+      const [name, desc] = path?.[sk.key] || [sk.name, sk.desc];
+      const bonus = trait?.[sk.key] ? `<br><b class="up">${traitName(p.trait)} · ${trait[sk.key]}</b>` : '';
+      const factor = path?.power?.[sk.key] || 1;
+      const repeat = factor === 1 ? '' : p.path === 'assassin' ? ' per pass' : ' per pulse';
+      const now = sk.key ? `${Math.round(skillPower(p, sk, Math.max(1, lv)) * factor * 100)}% damage${repeat} · ${skillCost(p,sk)} MP · ${+skillCooldown(p,sk).toFixed(2)}s · ${sk.key}` : 'Passive';
+      const lock = sk.adv ? `Choose a path at level ${sk.lvl}` : `Unlocks at level ${sk.lvl}`;
+      return row(`${sk.adv && !path ? 'Path skill' : name} <em>${lv} / ${SKILL_MAX}</em>`, `${sk.adv && !path ? 'Your path unlocks a new skill on B.' : desc}${bonus}<br>${open ? now : lock}`, btn('+1', `act(learn,'${sk.id}')`, open && p.sp > 0 && lv < SKILL_MAX), pic('icon:' + skillIcon(p, sk), open ? '' : '#b9a57a'));
+    }).join('')}
+    ${path ? `<p class="${mastery(p) ? 'up' : 'sub'}">★ ${path.mastery[0]} · Lv ${MAX_LVL} · ${path.mastery[1]}</p>` : ''}`, 'skills');
+}
+function paths() {
+  const p = G.p, path = PATHS[p.path], canSwitch = G.map.hub;
+  const cards = pathsFor(p.cls).map(id => {
+    const spec = PATHS[id], active = id === p.path;
+    const ready = p.adv ? canSwitch : p.lvl >= ADV_LVL;
+    return `<div class="path ${active ? 'selected' : ''}" style="--accent:${spec.color}">
+      <div class="banner"><canvas data-pic="hero:${p.cls}:${id}:${p.eq.weapon?.t || 0}:${visibleArmor(p)}"></canvas>
+        <div><b>${spec.name}</b><br>B · ${spec.B[0]}</div></div>
+      <div class="detail">${spec.B[1]}<br><b style="color:${spec.color}">Lv ${MAX_LVL} · ${spec.mastery[0]}</b></div>
+      ${btn(active ? 'Active' : path ? 'Switch' : 'Choose', `act(advance,'${id}')`, !active && ready, active ? 'active' : ready ? 'go' : '')}
+    </div>`;
+  }).join('');
+  const choices = path ? Object.entries(path.traits).map(([id, mods]) => {
+    const active = p.trait === id, ready = p.lvl >= traitLevel(p) && (!p.trait || canSwitch);
+    return row(`<b>${traitName(id)}</b>`, Object.entries(mods).map(([key, note]) => `<b>${key}</b> ${note}`).join(' · '),
+      btn(active ? 'Active' : p.trait ? 'Switch' : 'Choose', `act(chooseTrait,'${id}')`, !active && ready, active ? 'active' : ''));
+  }).join('') : '';
+  const note = !path ? `Level ${ADV_LVL} · +10% attack and max HP · Free skill on B`
+    : canSwitch ? 'Switch freely in town. Keep skill ranks and pick a new trait.' : 'Visit either town to change your path or trait.';
+  show(`<h2>${CLASSES[p.cls].name} paths</h2><p>${note}</p>
+    <div class="cards">${cards}</div>
+    <h3>Traits · Level ${traitLevel(p)}</h3>${choices || '<p>Choose a path to see its traits.</p>'}`,
+    'paths', 'Close', btn('Skills (K)', 'skills()'));
+}
+
+function talents() {
+  const p = G.p;
+  const columns = TALENTS.map(branch => {
+    const cards = branch.nodes.map(([id, name, icon, note], i) => {
+      const rank = p.talents[id], ready = talentReady(p, branch, i), max = rank === TALENT_MAX;
+      const dots = Array.from({ length: TALENT_MAX }, (_, j) => '<i' + (j < rank ? ' class="lit"' : '') + '></i>').join('');
+      const locked = !ready ? 'locked' : rank ? 'lit' : '';
+      return `<button class="talent ${locked}" onclick="act(invest,'${id}')" ${!ready || !p.sp || max ? 'disabled' : ''}>
+        <span class="node">${pic('icon:' + icon)}<b>${name}<br><span class="ranks">${dots}</span></b>
+        <span class="number">${rank}/${TALENT_MAX}</span></span>
+        <span class="benefit">${note}</span></button>`;
+    }).join('');
+    return `<div class="branch" style="--accent:${branch.color}"><div class="band">${branch.name}</div>${cards}</div>`;
+  }).join('');
+  show(`<h2>Passive tree</h2><p>${p.sp} skill points · Each rank costs 1 · Rank ${TALENT_GATE} unlocks the next talent</p>
+    <div class="tree">${columns}</div><p>Bonuses stack per rank. Skills and talents share points.</p>`,
+    'talents', 'Close', btn('Skills (K)', 'skills()') + btn(G.map.hub ? 'Reset points' : 'Reset in town', 'resetMenu()', G.map.hub && p.sp < p.lvl - 1));
+}
+function resetMenu(attrs = false) {
+  const from = attrs ? 'attributeMenu' : G.ui === 'talents' ? 'talents' : 'skillTree';
+  const action = attrs ? 'refundAttrs' : 'refundBuild';
+  const message = attrs ? 'Refund all attribute points. Keep your skill ranks and talents.' :
+    'Refund all skill ranks, tree choices and talents. Keep free skills, attributes, path and trait.';
+  show('<h2>Reset points?</h2><p>' + message + '</p>' +
+    btn('Refund points', `if (${action}()) ${from}()`) + btn('Cancel', from+'()', true, 'go'), 'reset', '');
+}
+function attributeMenu() {
+  const p = G.p, left = pointsLeft(p);
+  const rows = Object.entries(ATTRS).map(([id,[name,icon,note]]) => {
+    const rank = p.attrs[id];
+    const amounts = [1,5].map(n => btn('+' + n, `act(train,'${id}',${n})`, left >= n && rank+n <= ATTR_MAX)).join('');
+    return row(`<b>${name}</b> · ${rank} / ${ATTR_MAX}`, note, amounts, pic('icon:' + icon));
+  }).join('');
+  show(`<h2>Attributes</h2><p>${left} points left · Earn one per level · Bonuses per point</p>
+    <div class="statline">ATK ${Math.round(p.atk)} · HP ${p.maxHp} · MP ${p.maxMp} · SPD ${Math.round(p.spd)} · CRIT ${p.crit}%</div>
+    ${rows}<p class="sub">Attribute points are separate from skill points.</p>`,
+    'attributes', 'Close', btn('Skills (K)', 'skills()') + btn(G.map.hub ? 'Reset attributes' : 'Reset in town', 'resetMenu(true)', G.map.hub && left < p.lvl - 1));
+}
+function skillTree() {
+  const p = G.p;
+  const columns = CLASSES[p.cls].skills.filter(sk => sk.key).map((sk,index) => {
+    const k = sk.key, rank = p.skills[sk.id], picks = p.forks[k];
+    const name = PATHS[p.path]?.[k]?.[0] || (sk.adv ? 'Path skill' : sk.name);
+    const tiers = FORKS[k].map((pair,i) => {
+      const ready = rank >= FORK_RANKS[i] && picks.length >= i;
+      const choices = pair.map(([id,label,note]) => {
+        const active = picks[i] === id, ok = !active && ready && (picks[i] ? G.map.hub : p.sp > 0);
+        return btn((active ? '★ ' : '') + label + '<br><span>' + note + '</span>',
+          `act(chooseFork,'${k}',${i},'${id}')`, ok, active ? 'chosen' : '');
+      }).join('');
+      return `<div class="fork"><b>Rank ${FORK_RANKS[i]} · ${picks[i] ? 'Learned' : ready ? 'Choose one' : 'Locked'}</b>${choices}</div>`;
+    }).join('');
+    const available = (sk.adv ? p.adv : p.lvl >= sk.lvl) && rank < SKILL_MAX && p.sp;
+    return `<div class="branch" style="--accent:${TALENTS[index].color}">
+      <div class="band">${k} · ${name}</div>
+      <div class="root">${pic('icon:' + skillIcon(p,sk))} ${rank}/${SKILL_MAX}
+        ${btn(sk.adv && !p.path ? 'Path' : !sk.adv && p.lvl < sk.lvl ? 'Lv '+sk.lvl : '+1', `act(learn,'${sk.id}')`, available)}</div>${tiers}</div>`;
+  }).join('');
+  show(`<h2>Skill tree</h2><p>${p.sp} skill points · 1 point per rank or choice · Switch choices freely in town</p>
+    <div class="tree">${columns}</div>`, 'skillTree', 'Close',
+    btn('Skills (K)', 'skills()') + btn('Passive tree', 'talents()') + btn(G.map.hub ? 'Reset points' : 'Reset in town','resetMenu()',G.map.hub && p.sp < p.lvl-1));
+}
+function album(slot = 'weapon') {
+  const p = G.p;
+  const tabs = SLOTS.map(s => btn(traitName(s), `album('${s}')`, s !== slot, slot === s ? 'active' : '')).join('');
+  const list = Object.entries(CARDS).filter(([, [s]]) => s === slot).map(([id, [, note]]) => {
+    const n = p.defeats[id] || 0, goal = cardGoal(id), earned = n === goal, active = p.cards[slot] === id;
+    const where = Object.values(MAPS).find(map => map.spawns.some(([type]) => type === id)).name;
+    const label = !earned ? n + ' / ' + goal + ' defeated' : active ? 'Remove' : p.eq[slot] ? 'Socket' : 'Equip ' + slot;
+    return `<div class="monsterCard ${active ? 'socketed' : earned ? '' : 'missing'}">
+      <div class="scene"><canvas data-pic="card:${id}"></canvas></div>
+      <b>${MON[id].name}</b><small>${where}</small><span>${note}</span>
+      ${btn(label,`socketCard('${id}');album('${slot}')`,earned && !!p.eq[slot], active ? 'active' : earned && p.eq[slot] ? 'go' : '')}</div>`;
+  }).join('');
+  const socket = p.cards[slot];
+  const item = p.eq[slot] ? gearName(p.eq[slot],p) : 'No ' + slot + ' equipped';
+  show(`<h2>Monster cards</h2><div class="btns mid">${tabs}</div>
+    <p>${item} · ${socket ? MON[socket].name + ' card' : 'Empty socket'}</p>
+    <div class="cards album">${list}</div>
+    <p>Defeat each monster to earn its card. Each slot holds one card.</p>
+    <p class="sub">Changing gear keeps the card. Swap or remove it for free.</p>`, 'album', 'Close', btn('Bag (I)', 'bag()'));
+}
+
+function market() {
+  const p = G.p, here = G.mapId === 'bell';
+  const cards = MARKET.map(it => {
+    const owned = p.wardrobe.includes(it.id), wearing = p.look === it.id;
+    const cost = [it.crystals && it.crystals + ' Crystals', it.horns && it.horns + ' Horns'].filter(Boolean).join(' + ');
+    const buy = canBuyLook(p,it);
+    const button = owned
+      ? btn(wearing ? 'Remove' : 'Wear', `act(wearLook,${wearing ? 'null' : "'" + it.id + "'"})`, true, wearing ? 'active' : 'go')
+      : btn(p.lvl < it.lvl ? 'Requires Lv ' + it.lvl : buy ? 'Buy and wear' : here ? 'Collect more' : 'Visit Bellhaven', `act(buyLook,'${it.id}')`, buy, buy ? 'go' : '');
+    return `<div class="look ${it.id}">
+      <div class="showcase"><canvas data-pic="look:${p.cls}:${p.path || ''}:${p.eq.weapon.t}:${it.look}"></canvas></div>
+      <b>${it.name}</b><span class="quality">Rare · Item Lv ${it.lvl}</span>
+      <span class="desc">${it.note}</span>
+      <span class="cost">${owned ? (wearing ? 'Equipped' : 'In wardrobe') : price(it.coins) + '<br>' + cost}</span>${button}</div>`;
+  }).join('');
+  show(`<h2>${here ? 'Night Market' : 'Wardrobe'}</h2>
+    <p class="wallet">Lv ${p.lvl} · ${price(p.coins)} · ${p.crystals} Crystals · ${p.horns} Horns</p>
+    <div class="collection">${cards}</div>
+    <p>Hunt bosses drop materials. Crystal Golem gives Crystals. Thunder Ram gives Horns.</p>
+    <p class="marketTip">${here ? 'Permanent outfits for this hero. Your equipment stats stay the same.' : 'Buy outfits at the Night Market in Bellhaven. Wear them anywhere.'}</p>`,
+    'market', 'Close', btn('Bag (I)', 'bag()') + (G.map.hub ? btn('Hunt board', 'hunts()') : ''));
+}
+
+function armory() {
+  const p = G.p, melee = closeRange(p);
+  const rows = formsFor(p).map((name,i) => {
+    const form = FORM_STATS[i], active = i === p.form, count = i === 2 ? 5 : !i && melee ? 2 : 1;
+    const note = ['Normal range', 'Short range', 'Long range'][i] + ' · ' + count + (count === 1 ? ' target' : ' targets');
+    const stats = Math.round(form.damage * 100) + '% of base damage every ' + +formCooldown(p,form).toFixed(2) + 's';
+    return row(`<b>${name}</b> · ${form.label}`, note + '<br>' + stats,
+      btn(active ? 'Active' : 'Equip', `act(setForm,${i})`, G.map.hub && !active, active ? 'active' : ''), pic('icon:' + form.icon));
+  }).join('');
+  show(`<h2>Weapon forms</h2><p>${gearName(p.eq.weapon, p)} · +${gearStat(p.eq.weapon)} attack</p>
+    ${rows}<p>Forms change X. Skills, weapon tier and rarity stay the same.</p>
+    <p class="sub">Switch freely in either town.</p>`, 'armory', 'Close', btn('Bag (I)', 'bag()'));
+}
+function hunts() {
+  const p = G.p;
+  const cards = HUNTS.map((h,i) => {
+    const ready = p.lvl >= h.level && G.map.hub;
+    const names = h.bosses.map(id => MON[id].name).join(' + ');
+    return `<div class="bounty"><div class="scene hunt${i}">${h.bosses.map(id => '<canvas data-pic="boss:' + id + '"></canvas>').join('')}</div>
+      <div class="contract"><b>${h.name}</b> · Lv ${h.level}<br>
+      ${MAPS[h.field].name} · ${h.elite ? 'Defeat the Giant' : 'Defeat ' + h.goal + ' foes'}<br>
+      <small>${names}</small></div>
+      <div><span class="gold">${'★'.repeat(i+1)} Gear</span><br>
+      ${btn(ready ? 'Start hunt' : 'Lv ' + h.level, `if (startHunt(${i})) closeUI()`, ready, ready ? 'go' : '')}</div></div>`;
+  }).join('');
+  show(`<h2>Hunt board</h2><p>Clear the field goal, then press N to face the boss.</p>
+    ${cards}<p>Each star adds 15% to the gear stat. Hunts are repeatable.</p>
+    <p class="sub">${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'Leaving through a field gate ends the hunt. T lets you take a break.'}</p>`,
+    'hunts', 'Close', btn('Map (N)', 'world()'));
+}
+
+// Navigation uses the playable portals as its source of truth.
+function world() {
+  const p = G.p, other = G.mapId === 'bell' ? 'town' : 'bell';
+  const trip = G.returnTrip;
+  const hint = !G.map.hub ? 'Press T to visit ' + MAPS[p.home].name + ' and T again to return.'
+    : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.'
+    : p.bellVisited ? 'Travel freely between towns.' : 'Visit Bellhaven to unlock travel between towns.';
+  const go = G.map.hub && p.bellVisited ? btn('Travel to ' + MAPS[other].name, `if (travel('${other}')) closeUI()`, true, 'go') : '';
+  const hunt = G.hunt;
+  const board = G.map.hub ? btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
+    : hunt && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '';
+  show(`<h2>World map</h2><p>${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
+    <canvas id="atlas" width="960" height="372" aria-label="World map"></canvas>
+    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
+    <p>${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + go + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
+  const main = ctx;
+  ctx = document.getElementById('atlas').getContext('2d');
+  try { ctx.scale(2, 2); paintAtlas(); } finally { ctx = main; }
+}
+function paintAtlas() {
+  const points = {
+    bell: [45, 97, bellTowerArt(), 0.14], moon: [121, 42, mon('shade'), 0.76],
+    amber: [134, 147, mon('fox'), 0.83], town: [218, 147, houseArt(0), 0.22],
+    meadow: [310, 147, mon('puff'), 0.95], wood: [416, 147, mon('owl'), 0.78],
+    cave: [422, 91, mon('spore'), 0.8], depths: [425, 36, mon('golem'), 0.36],
+    ridge: [298, 91, mon('wisp'), 0.84], peak: [298, 36, mon('ram'), 0.38],
+  };
+  const sky = ctx.createLinearGradient(0, 0, 0, 186);
+  sky.addColorStop(0, '#212342'); sky.addColorStop(1, '#41517b'); rect(0, 0, 480, 186, sky);
+  for (let i = 0; i < 140; i++) rect(hash(i) * 480, hash(i + 83) * 186, 1, 1, i % 6 ? '#6e70a1' : '#aeaeda');
+  const locked = G.p.lvl < WEST_LVL;
+  for (const [id, [x,y]] of Object.entries(points)) for (const q of MAPS[id].portals) {
+    const [tx,ty] = points[q.to];
+    if (id > q.to) continue;
+    const gate = q.level || MAPS[q.to].portals.find(r => r.to === id)?.level;
+    const n = Math.ceil(Math.hypot(x-tx, y-ty) / 5);
+    for (let i = 1; i < n; i++) rect(x + (tx-x)*i/n, y + (ty-y)*i/n, 2, 2, gate && locked ? '#ff9989' : '#bfb6e9');
+    if (gate && locked) {
+      const cx = (x+tx)/2, cy = (y+ty)/2;
+      panel(cx - 15, cy - 7, 30, 12, '#703e50');
+      ptxt('Lv ' + gate, cx, cy + 2, '#ffda8b', 0.5, null);
+    }
+  }
+  for (const [id, [x,y,art,k]] of Object.entries(points)) {
+    const here = id === G.mapId, hub = MAPS[id].hub, name = MAPS[id].name;
+    const color = here ? '#ffdf66' : hub ? '#83efbe' : '#ffffff';
+    ctx.save(); ctx.translate(x,y); ctx.scale(k,k); blit(art, 0, 0); ctx.restore();
+    const w = tw(name) + 10;
+    panel(x - w/2, y + 2, w, 14, here ? '#ffc951' : '#232440', here ? '#fff1ac' : '#171934');
+    ptxt(name, x, y + 12, here ? '#33233f' : color, 0.5, null);
+    if (here) ptxt('▲', x, y + 25, color, 0.5);
+  }
 }
 function shop() {
   const p = G.p, t = shopTier(p), v = matValue(p);
-  let h = `<h2>Hearthvale Shop</h2><p class="sub">You have <b class="gold">${p.coins}</b> coins</p><h3>Buy</h3>`;
+  let h = `<h2>${G.map.name} Shop</h2><p class="sub">You have <b class="gold">${p.coins}</b> coins</p><h3>Buy</h3>`;
   for (const id of ['hp', 'mp']) {
     const c = ITEMS[id].buy;
     h += row(`${ITEMS[id].name} <em>×${p.inv[id]}</em>`, `Restores 40% ${id.toUpperCase()}`, btn(price(c), `act(buy,'${id}')`, p.coins >= c) + btn(`×5 ${price(c * 5)}`, `act(buy,'${id}',5)`, p.coins >= c * 5), pic('item:' + id));
   }
-  for (const s of SLOTS) h += gearRow({ s, t, r: 0 }, p.cls, btn(price(gearPrice(s, t)), `act(buyGear,'${s}')`, p.coins >= gearPrice(s, t) && p.bag.length < BAG_MAX));
+  for (const s of SLOTS) h += gearRow({ s, t, r: 0 }, btn(price(gearPrice(s, t)), `act(buyGear,'${s}')`, p.coins >= gearPrice(s, t) && p.bag.length < BAG_MAX));
   h += `<h3>Sell</h3>` + row('All monster materials', 'Keeps what your quest still needs', btn(`+${price(v)}`, 'act(sellMats)', v > 0), pic('item:fuzz'));
-  h += p.bag.map((it, i) => gearRow(it, p.cls, btn(`+${price(gearValue(it))}`, `act(sellGear,${i})`))).join('');
-  show(h, 'shop', 'Leave');
+  h += p.bag.map((it, i) => gearRow(it, btn(`+${price(gearValue(it))}`, `act(sellGear,${i})`))).join('');
+  show(h, 'shop', 'Leave', btn(G.mapId === 'bell' ? 'Night Market' : 'Preview Night Market', 'market()'));
 }
-const elder = body => `<h2>Elder Mira</h2><div class="who"><canvas class="por" data-pic="folk:elder"></canvas><div class="say">${body}</div></div>`;
+const elder = body => `<h2>Elder Mira</h2><div class="who"><canvas class="por" data-pic="folk:elder"></canvas><div class="say">${body}</div></div><p>${btn("Class paths", "paths()")}</p>`;
 function talk() {
-  const p = G.p, q = QUESTS[p.q.i], c = CLASSES[p.cls];
-  if (canAdvance(p)) return show(elder(`<p>You have grown strong, ${c.name}. Take the oath of the ${c.adv} and you will fight as one.</p>
-    <p class="sub">New look · new skill on B: ${c.skills.find(k => k.adv).name} · +10% damage and max HP</p>${btn(`Advance to ${c.adv}`, 'act(advance)', true, 'go')}`), 'talk');
+  const p = G.p, q = QUESTS[p.q.i];
   if (!q) return show(elder('<p>The storm has passed and Hearthvale sleeps safe. The valley is yours to roam, hero.</p>'), 'talk');
-  const reward = `<p class="sub">Reward: ${q.xp} EXP · ${q.coins} coins${Object.keys(q.items || {}).map(id => ` · ${q.items[id]} ${ITEMS[id].name}`).join('')}${q.gear ? ` · <span style="color:${RARITY[q.gear.r].color}">${gearName(q.gear, p.cls)}</span>` : ''}</p>`;
+  const reward = `<p class="sub">Reward: ${q.xp} EXP · ${q.coins} coins${Object.keys(q.items || {}).map(id => ` · ${q.items[id]} ${ITEMS[id].name}`).join('')}${q.gear ? ` · <span style="color:${RARITY[q.gear.r].color}">${gearName(q.gear, p)}</span>` : ''}</p>`;
   const body = p.q.st === 'new' ? `<p>${q.text}</p>${reward}${btn('Accept quest', 'act(questAccept)', true, 'go')}`
     : questReady(p) ? `<p>Well done. You have earned this.</p>${reward}${btn('Complete quest', 'finishQuest()', true, 'go')}`
     : `<p>${q.text}</p><p class="sub">Progress: ${questCount(p)} / ${questGoal(q)}</p>`;
@@ -142,7 +378,7 @@ function finishQuest() {
     <p class="sub">You can keep exploring. The bosses return, and better gear still drops.</p>`, 'talk', 'Keep playing');
   else talk();
 }
-const SCREENS = { bag, skills, shop, talk };
+const SCREENS = { bag, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, hunts, shop, talk };
 function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } // run a game action, then redraw the open menu
 
 // ---------- boot ----------
@@ -163,7 +399,7 @@ function boot() {
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey) return;
     audioOn();
-    if (e.repeat && /^(KeyI|KeyK|KeyM|Escape)$/.test(e.code)) return;
+    if (e.repeat && /^(KeyI|KeyK|KeyN|KeyM|Escape)$/.test(e.code)) return;
     if (G.ui) { // menus: arrow keys move between buttons; Enter or Space presses the focused one
       const b = live(), d = /Down|Right/.test(e.code) ? 1 : /Up|Left/.test(e.code) ? -1 : 0;
       if (d) { e.preventDefault(); if (b.length && !e.repeat) b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); }
@@ -172,25 +408,26 @@ function boot() {
       if (!e.repeat) { pressed[e.code] = true; keys[e.code] = true; }
     }
     if (e.code === 'Escape') closeUI();
-    if (e.code === 'KeyI') toggle('bag', bag);
-    if (e.code === 'KeyK') toggle('skills', skills);
+    if (e.code === 'KeyI') { if (['armory', 'market', 'album'].includes(G.ui)) bag(); else toggle('bag', bag); }
+    if (e.code === 'KeyK') { if (['paths', 'talents', 'armory', 'skillTree', 'attributes'].includes(G.ui)) skills(); else toggle('skills', skills); }
+    if (e.code === 'KeyN') { if (G.ui === 'hunts') world(); else toggle('world', world); }
     if (e.code === 'KeyM' && !e.repeat) { const st = ((G.muted ? 2 : G.noMusic ? 1 : 0) + 1) % 3; G.noMusic = st === 1; G.muted = st === 2; say(['Sound on', 'Music off', 'Sound off'][st]); }
   });
   addEventListener('pointerdown', audioOn);
   addEventListener('keyup', e => { keys[e.code] = false; });
   addEventListener('blur', clearInput);
   setInterval(() => { if (!G.paused) save(); }, 10000);
-  let last = performance.now(), lastDraw = -Infinity, prevMap, prevGear, prevArmor, prevAdv;
+  let last = performance.now(), lastDraw = -Infinity, prevMap, prevGear, prevArmor, prevAdv, prevLook;
   requestAnimationFrame(function frame(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     requestAnimationFrame(frame);
     if (painter?.starting()) return;
     if (!G.paused) advanceFrame(dt);
     else if (!G.p) G.t += dt;
-    if (G.map !== prevMap || G.p?.eq.weapon !== prevGear || G.p?.eq.armor !== prevArmor || G.p?.adv !== prevAdv) {
+    if (G.map !== prevMap || G.p?.eq.weapon !== prevGear || G.p?.eq.armor !== prevArmor || G.p?.path !== prevAdv || G.p?.look !== prevLook) {
       if (G.p) selectOutfit(G.p);
       painter?.prepare(G.map, G.p);
-      prevMap = G.map; prevGear = G.p?.eq.weapon; prevArmor = G.p?.eq.armor; prevAdv = G.p?.adv;
+      prevMap = G.map; prevGear = G.p?.eq.weapon; prevArmor = G.p?.eq.armor; prevAdv = G.p?.path; prevLook = G.p?.look;
     }
     // In menus the world stands still. The animated title only needs 24 frames per second.
     if (!G.paused || lastDraw === -Infinity || (!G.p && now - lastDraw >= 1000 / 24)) {

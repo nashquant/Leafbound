@@ -1,0 +1,94 @@
+'use strict';
+// Injected into a clean Chrome profile by node tools/bench.js --menus.
+module.exports = async function () {
+  const check = (condition, msg) => { if (!condition) throw Error(msg); };
+  const press = code => {
+    for (const event of ['keydown','keyup']) window.dispatchEvent(new KeyboardEvent(event, {code}));
+  };
+  const click = selector => {
+    const btn = document.querySelector('#ui ' + selector);
+    check(btn && !btn.disabled, 'Missing button ' + selector);
+    btn.click();
+  };
+  const frame = () => new Promise(requestAnimationFrame);
+  const checkMenu = type => {
+    const b = document.querySelector('#ui .body');
+    check(G.ui === type && G.paused, type + ' must be open');
+    if (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1)
+      throw Error('Layout overflow in ' + G.p.path + ' ' + type);
+  };
+  for (let i = 0; i < 4; i++) await frame();
+  await new Promise(resolve => setTimeout(resolve, 1300));
+  const observed = [];
+  for (const [n, cls] of Object.keys(CLASSES).entries()) {
+    startGame(n, cls);
+    const p = G.p;
+    p.lvl = 60; p.sp = 59; calcStats(p);
+    p.hp = p.maxHp; p.mp = p.maxMp;
+    press('KeyK'); checkMenu('skills');
+    click('.go'); checkMenu('paths');
+    for (const id of pathsFor(cls)) {
+      click('[onclick*="advance,\'' + id + '\'"]');
+      check(p.path === id, 'Could not advance to ' + id);
+      for (const trait of Object.keys(PATHS[id].traits)) {
+        click('[onclick*="chooseTrait,\'' + trait + '\'"]');
+        checkMenu('paths'); check(p.trait === trait, 'Missing trait ' + trait);
+        press('KeyK'); checkMenu('skills'); click('.go');
+        observed.push(trait);
+      }
+      press('Escape'); await frame(); await frame();
+      check(!G.paused && currentOutfit.includes(id), 'Outfit cache ' + id);
+      press('KeyK'); click('.go');
+    }
+    press('Escape');
+    p.x = 75; press('ArrowUp'); await frame(); check(G.mapId === 'amber','West gate');
+    p.x = 75; press('ArrowUp'); await frame(); check(G.mapId === 'bell','Bellhaven gate');
+    p.coins = 250; p.x = 602; press('ArrowUp'); await frame(); check(G.ui === 'shop','Bellhaven shop');
+    click('[onclick*="buy,"]'); check(p.inv.hp === 6,'Tonic purchase');
+    press('Escape'); p.x = 1070; press('ArrowUp'); await frame(); check(G.ui === 'talk','Elder');
+    click('[onclick="paths()"]'); checkMenu('paths'); press('Escape');
+    p.x = 336; p.crystals = 3; p.coins = 8500; press('ArrowUp'); await frame();
+    checkMenu('market');
+    click('.tide button'); check(p.look === 'tide' && !p.crystals && p.coins === 0,'Buy outfit');
+    press('KeyI'); click('[onclick="market()"]'); click('.tide button'); check(p.look === null,'Remove');
+    click('.tide button'); check(p.look === 'tide','Reequip');
+    press('Escape'); await frame(); await frame();
+    check(currentOutfit.endsWith('/6/'),'Sprite worker');
+    press('KeyK'); click('[onclick="talents()"]'); checkMenu('talents');
+    click('.branch button'); click('.branch button'); click('.branch .talent:nth-child(3)');
+    check(p.sp === 56 && p.talents.running === 1,'Talent ranks');
+    click('[onclick="resetMenu()"]'); click('[onclick*="refundBuild"]');
+    check(p.sp === 59 && Number.isFinite(p.crit),'Refund');
+    press('KeyK'); click('[onclick="skillTree()"]'); checkMenu('skillTree');
+    for(let j=0;j<5;j++)click('.root button');
+    click('.fork button'); click('.branch .fork:nth-child(4) button');
+    check(p.forks.C.join(',')==='swift,arc','Skill choices');
+    press('KeyK'); click('[onclick="attributeMenu()"]'); checkMenu('attributes');
+    click('.row button:nth-child(2)'); check(p.attrs.might === 5,'Train');
+    click('[onclick="resetMenu(true)"]'); click('[onclick*="refundAttrs"]'); check(!p.attrs.might,'Reset stats');
+    press('Escape'); press('KeyI'); p.defeats.fox=8;
+    click('[onclick="album()"]'); checkMenu('album');
+    click('.monsterCard:nth-child(2) button'); check(p.cards.weapon === 'fox','Insert card');
+    for(const slot of SLOTS.slice(1)){click('[onclick*=\''+slot+'\']');checkMenu('album');}
+    press('KeyI'); click('[onclick="armory()"]'); checkMenu('armory');
+    click('[onclick*="setForm,2"]'); check(p.form === 2,'Heavy'); press('Escape');
+    p.x = 80; press('ArrowUp'); await frame(); check(G.mapId === 'moon','West exit');
+    press('KeyT'); await frame(); check(G.mapId === 'bell' && G.returnTrip?.id === 'moon','T recall');
+    press('KeyN'); checkMenu('world'); press('KeyN');
+    press('KeyT'); await frame(); check(G.mapId === 'moon', 'T return');
+    press('KeyT'); await frame(); press('KeyN'); click('[onclick*="travel("]'); await frame();
+    check(G.mapId === 'town' && !G.returnTrip, 'Travel to Hearthvale');
+    press('KeyN'); click('[onclick*="travel("]'); await frame(); check(G.mapId === 'bell','Travel to Bellhaven');
+    press('KeyN'); checkMenu('world'); click('[onclick="hunts()"]'); checkMenu('hunts');
+    click('[onclick*="startHunt(1)"]');
+    check(G.hunt && G.mapId === 'moon', 'Hunt field');
+    hitMon(G.mons.find(m=>m.d.elite),1000);
+    press('KeyN'); checkMenu('world'); click('[onclick*="enterArena()"]'); await frame();
+    check(G.mapId === 'peak' && G.hunt.stage === 0,'Hunt arena');
+    press('KeyT'); await frame();
+    title(); click('.slot:nth-child(' + (n+1) + ') .play');
+    check(G.p !== p && G.p.look === 'tide' && G.p.form === 2 && G.p.cards.weapon === 'fox' && G.p.forks.C.length === 2 && G.p.trait === p.trait && G.p.home === 'bell' && G.mapId === 'bell','Load saved hero');
+    await frame();
+  }
+  console.log('LEAFBENCH ' + JSON.stringify({observed, slots: HEROES}));
+};

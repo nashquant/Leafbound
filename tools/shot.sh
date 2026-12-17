@@ -1,7 +1,7 @@
 #!/bin/sh
 # Screenshot of a game scene in headless Chrome, for checking art changes. Output: tools/out/<name>.png (default SIZE=1280,754 DPR=1).
-# usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,adv,armor>
-#   fn: kill | hit | empty | slots | newhero | bagshot | a menu name (bag, skills, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | boss (sheet of both bosses)
+# usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look>
+#   fn: recall | kill | hit | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
 python3 - "$T/.." "$O" <<'PY'
@@ -10,24 +10,39 @@ root, out = sys.argv[1], sys.argv[2]
 h = open(root + '/index.html').read().replace('<head>', '<head><script>window.Worker = undefined</script><base href="file://' + root + '/">', 1)
 inject = r'''<script>
 (() => {
-  const [cls = 'knight', map = 'meadow', x = 600, y = '', lvl = 1, ks = '', n = 90, fn = '', adv = '', armor = 0] = decodeURIComponent(location.hash.slice(1)).split(',');
+  const [cls = 'knight', map = 'meadow', x = 600, y = '', lvl = 1, ks = '', n = 90, fn = '', adv = '', armor = 0, trait = '', look = ''] = decodeURIComponent(location.hash.slice(1)).split(',');
   if (!location.hash) return;
   let seed = 71; Math.random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
-  const p = G.p = newPlayer(cls); p.lvl = +lvl; p.eq.armor.t = +armor; p.sp = 0; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; p.coins = 500;
-  if (adv) advance();
+  const p = G.p = newPlayer(cls); p.lvl = +lvl; p.eq.armor.t = +armor; p.sp = +lvl - 1; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; p.coins = 500;
+  if (fn === 'market') { p.coins = 18540; p.crystals = 3; p.horns = 2; }
+  if (adv) advance(adv === 'a' ? undefined : adv);
+  if (trait) chooseTrait(trait);
+  if (look && MARKET.some(it => it.id === look && it.lvl <= p.lvl)) { p.wardrobe.push(look); wearLook(look); }
+  if (ks.includes('KeyV')) learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
   G.log = []; loadMap(map, +x, y ? +y : GROUND); G.ui = 'game'; closeUI();
   for (const k of ks.split('+').filter(Boolean)) keys[k] = pressed[k] = true;
   for (let i = 0; i < +n; i++) advanceFrame(1 / 60);
   const near = () => G.mons.filter(m => Math.abs(m.x - p.x) < 300)[0];
   const sheet = (list, n = 6, dx = 52, dy = 58, y0 = 56, scale = 2) => { draw = () => { ctx.fillStyle = '#7fb6e6'; ctx.fillRect(0, 0, LW, LH); ctx.save(); ctx.scale(scale, scale); list.forEach((s, i) => blit(s, dx / 2 + (i % n) * dx, y0 + Math.floor(i / n) * dy)); ctx.restore(); }; };
   const F = {
+    recall() { townPortal(); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     empty() { for (let i = 0; i < HEROES; i++) localStorage.removeItem(slotKey(i)); G.p = null; title(); },
     kill() { const m = near(); if (m) { m.x = p.x + 70; m.y = GROUND; hitMon(m, 9999); for (let i = 0; i < 9; i++) advanceFrame(1 / 60); } },
     hit() { const m = near(); if (m) { m.x = p.x + 70; hitMon(m, 0.01); advanceFrame(1 / 60); advanceFrame(1 / 60); } },
-    slots() { G.slot = 0; save(); G.slot = 2; G.p = newPlayer('mage'); G.p.lvl = 12; G.p.diff = 2; advance(); save(); G.p = null; G.ui = null; title(); },
+    slots() { G.slot = 0; save(); G.slot = 2; G.p = newPlayer('mage'); G.p.lvl = ADV_LVL; G.p.diff = 2; advance(); save(); G.p = null; G.ui = null; title(); },
     newhero() { G.p = null; G.ui = null; create(1, 2); },
     bagshot() { bag(); },
-    gal() { const h = (st, f) => hero(cls, st, f, +lvl > 9 ? 3 : 0, !!adv, +armor); sheet([h('idle', 0), h('idle', 2), h('blink', 0), h('hurt', 0), ...[0, 1, 2, 3].map(i => h('jump', i)), ...Array.from({ length: RUN_F }, (_, i) => h('run', i)), ...Array.from({ length: SWING_F }, (_, i) => h('atk', i)), ...Array.from({ length: SWING_F }, (_, i) => h('cast', i)), h('climb', 0), h('climb', 1)], 6, 104, 70, 64, 1); },
+    stats() { for (const id of ['might','might','agility','insight','luck']) train(id,5); attributeMenu(); },
+    forks() {
+      for (const sk of CLASSES[p.cls].skills.filter(sk => sk.key)) while (p.skills[sk.id] < 6 && learn(sk.id)) {}
+      chooseFork('C',0,'swift'); chooseFork('C',1,'arc'); chooseFork('V',0,'flow'); chooseFork('V',1,'link'); skillTree();
+    },
+    cards() {
+      for (const id of ['fox','thorn']) p.defeats[id] = cardGoal(id);
+      p.defeats.ram = 1; socketCard('fox'); album();
+    },
+    tree() { for (const id of ['stride','stride','running','crit','crit','crit','power','power','break','break','mana']) invest(id); talents(); },
+    gal() { const h = (st, f) => hero(cls, st, f, +lvl > 9 ? 3 : 0, p.path, +armor); sheet([h('idle', 0), h('idle', 2), h('blink', 0), h('hurt', 0), ...[0, 1, 2, 3].map(i => h('jump', i)), ...Array.from({ length: RUN_F }, (_, i) => h('run', i)), ...Array.from({ length: SWING_F }, (_, i) => h('atk', i)), ...Array.from({ length: SWING_F }, (_, i) => h('cast', i)), h('climb', 0), h('climb', 1)], 6, 104, 70, 64, 1); },
     wardrobe() {
       draw = () => {
         ctx.fillStyle = '#1b1a33'; ctx.fillRect(0, 0, LW, LH);
@@ -37,7 +52,7 @@ inject = r'''<script>
           ctx.fillRect(x-95, y-123, 189, 167);
           ctx.fillStyle = '#131328'; ctx.beginPath(); ctx.ellipse(x, y+1, 36, 6, 0, 0, 2*Math.PI); ctx.fill();
           ctx.save(); ctx.translate(x,y); ctx.scale(2,2);
-          blit(hero(cls,'idle',0,t,!!adv,t),0,0); ctx.restore();
+          blit(hero(cls,'idle',0,t,p.path,t),0,0); ctx.restore();
           ptxt(name, x, y+24, '#ffecba', 0.5, INK, 1.5);
         });
       };

@@ -17,11 +17,13 @@ Open `index.html` in a browser (`open index.html`). There is no build step, serv
 | ↑ | Enter a portal, talk, open a chest, grab a rope |
 | ↑ ↓ | Climb a rope (Space jumps off) |
 | X | Tap to attack or hold to repeat |
-| C, V, B | Class skills (V unlocks at level 8, B with the class advancement at level 10) |
+| C, V, B | Class skills (V unlocks at level 8, B with the class advancement at level 30) |
 | Z | Pick up loot from a little farther (walking over loot picks it up) |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP) |
-| I | Bag and equipment |
-| K | Spend skill points |
+| I | Bag, weapon forms, monster cards and wardrobe |
+| K | Skills, passive tree, attributes, class paths and free resets in town |
+| N | World map, travel, hunts and the Night Market in Bellhaven |
+| T | Visit the last town, then press T again to return to the field |
 | M | Sound: all on, music off, all off |
 
 In a menu, the arrow keys move between buttons, Enter presses one and Esc closes it. The mouse works too.
@@ -29,17 +31,93 @@ In a menu, the arrow keys move between buttons, Enter presses one and Esc closes
 You can start a jump just after leaving a ledge or press Space just before landing.
 Tap a skill near the end of an attack to queue it, even if you keep holding X.
 
+## Building a hero
+
+Each level after the first grants one skill point and one attribute point. Previous heroes receive all earned attribute points.
+
+- **K → Skill tree** has two choices at rank 3 and another pair at rank 6 for each of C, V and B.
+  Pay one skill point per choice. For example, give Volley a shorter cooldown and a follow-up lightning strike.
+- **K → Passive tree** shares points with skill ranks and choices. Invest two ranks to unlock the next node.
+  Momentum rewards movement, Precision rewards critical hits and shield breaks, and Recovery sustains a long fight.
+- **K → Attributes** offers Might, Vitality, Agility, Insight and Luck. Each accepts up to 25 points.
+- Change an unlocked choice freely in town. Reset either point pool separately for free in either town.
+  Resetting skills also refunds passives and choices. It keeps C, any free B rank, the path and the trait.
+- **I → Weapon forms** switches the basic attack between balanced, quick single-target and heavy multi-target forms.
+  Change forms freely in town. The weapon keeps its tier and rarity.
+- **I → Monster cards** tracks 13 species. Defeat eight of one species or a boss twice to unlock its card.
+  Each occupied equipment slot accepts one compatible card. Upgrade gear without losing the card.
+  Swapping or removing cards costs nothing. The collection starts when the new version first runs.
+
+## Paths and traits
+
+Pick one of two paths at level 30 through **K → Class paths** or Elder Mira.
+Your first advancement grants +10% attack, +10% max HP and one free rank in B.
+At level 40, choose one trait. Each trait changes two skills. The Skills menu lists the changes under each skill.
+
+| Class | Path | B skill | Traits |
+| --- | --- | --- | --- |
+| Knight | Paladin | Dawn Guard counters after a dash | Bastion, Reprisal |
+| Knight | Lord | Stag Rush summons a mount during the rush | Gallop, Skybound |
+| Ranger | Marksman | Comet Arrow pierces the line | Pierce, Split |
+| Ranger | Assassin | Shadow Step blinks behind a target | Echo, Rebound |
+| Mage | Archmage | Meteor infuses the impact with an element | Fire, Water, Wind |
+| Mage | Warlock | Night Pact curses an enemy for four pulses | Siphon, Contagion |
+
+Make the first choice anywhere. Change paths or traits for free in either town.
+Switching paths keeps skill ranks and gear. Pick a new trait for the new path.
+Heroes already advanced in older saves keep their path, B ranks and level 15 trait eligibility.
+At level 60 your path grants a mastery automatically. Check K for its effect on B.
+
+- Paladin can parry with C. A successful block refreshes V and charges a second blast.
+- Lord charges a second C sweep by running or riding.
+- Assassin throws a returning shuriken with V. Use C on a marked target within three seconds for an extra strike.
+
+## Bosses, hunts and the Night Market
+
+The Crystal Golem telegraphs its quake. Jump, block or stand on a ledge. Watch for two strikes below half health.
+Stand on the Thunder Ram's golden seal until it locks. Hold Space on the jump cue, then attack during the four-second opening.
+Move out of the lightning zone on later breaks. A shielded boss survives even the strongest hit.
+
+At levels 30, 40 and 50, **N → Hunt board** in town unlocks repeatable hunts at fixed difficulty tiers.
+Meet the field goal, press N and enter the arena. Collect drops before moving to the next boss or returning home.
+Hunts reuse existing maps. The ordinary routes keep their original monsters and XP.
+Use T to pause a hunt in town. Leaving through a regular gate, starting another hunt, a knockout or reloading ends it.
+Gear from hunt bosses has one to three stars. Each star adds 15% to the gear stat.
+A hunt Golem always grants one Crystal. A hunt Ram always grants one Horn.
+
+Open **I → Wardrobe** anywhere to preview outfits. Buy them at **Bellhaven → N → Night Market** or the stall west of the shop.
+Each Rare outfit stays with its hero and leaves combat stats unchanged.
+
+| Outfit | Item level | Coins | Crystals | Horns |
+| --- | ---: | ---: | ---: | ---: |
+| Tideglass | 30 | 8,500 | 3 | 0 |
+| Emberfox | 40 | 16,000 | 0 | 4 |
+| Eclipse | 50 | 28,000 | 5 | 5 |
+
+## Exploring the west
+
+At level 15, take the left portal out of Hearthvale or the raised portal in Stormridge.
+Amberwood leads to Bellhaven. The upper portal in Amberwood connects directly to Moonfall.
+Bellhaven offers the shop, quests, class changes and fast recovery.
+Visit it once to unlock town travel through **N**. The last town you visited becomes your home.
+
+Use **T** in the field to take a break. Your return portal keeps your position, monsters, drops and respawn timers.
+It closes when you use it, leave town by another route, switch heroes or reload the page.
+Projectiles and delayed skills end on map changes.
+
 ## What is in the game
 
 - 3 classes (Knight, Ranger, Mage), each with 2 active and 2 passive skills, 8 levels per skill.
-- A class advancement at level 10, given by Elder Mira: Paladin, Marksman or Archmage, with a new look, a third active skill, and +10% damage and max HP.
-- 7 maps, 9 monster types, 2 bosses, level cap 30. Three monster types attack from a distance; they warn before each shot.
+- Six paths and 13 traits. Each path has its own appearance.
+- 10 maps, 11 regular monster types, 2 bosses, level cap 60.
+- Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery.
+- Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
 - Gear in 4 slots, 6 tiers and 4 rarities; monsters, chests and quests give it, the shop sells the common version.
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town.
-- Knockout sends you back to town and costs 10% of your coins.
+- Knockout sends you to your last town and costs 10% of your coins.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 
 ## Code
@@ -48,7 +126,10 @@ Tap a skill near the end of an attack to queue it, even if you keep holding X.
 | --- | --- |
 | `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
 | `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
-| `audio.js` | Music sequencer (one tune per map, written as note tables) and ambience, on WebAudio. |
+| `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
+| `encounters.js` | Boss attack phases, shield openings and hunts. |
+| `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
+| `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
 | `px.js` | Paint kit: a software rasterizer (shapes, shading, outlines, see-through fills), the sprite cache and the bitmap font. |
 | `heroes.js` | Animated heroes, clothing, armor icons and equipment palettes. |
 | `sprites.js` | Townsfolk, monsters and bosses. |
@@ -58,26 +139,30 @@ Tap a skill near the end of an attack to queue it, even if you keep holding X.
 | `ui.js` | Menus (DOM buttons and rows, drawn with the bitmap font and the game's sprites), keyboard, game loop. |
 | `test.js` | Headless self-check: `node test.js`. |
 
-The ten game files load in the order above as classic scripts. The worker uses the same paint functions as the main thread.
+The game files load in the order above as classic scripts. The worker uses the same paint functions as the main thread.
 It sends finished pixels to the sprite cache. If workers are unavailable or a sprite is missing, the main thread paints it on demand.
 
 ## Checks
 
-- `node test.js` checks gameplay, saves, and jump behavior at 30, 60, 90, 120 and 144 simulated frames per second.
-- `node tools/bench.js` runs a seeded route through all seven maps in headless Chrome with a disposable profile.
+- `node test.js` checks gameplay, both western gates, return portals, trait effects, saves and jump behavior at 30, 60, 90, 120 and 144 simulated frames per second.
+- `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, hunts and saved heroes in disposable Chrome profiles.
+- `node tools/balance.js --duels` compares seeded combat scripts. `--explore` follows a Ranger to level 30.
+- Open `tools/trial.html` to try both versions of the Ram encounter without loading or writing a campaign save.
+- `node tools/bench.js` runs a seeded route through all ten maps in headless Chrome with a disposable profile.
   It creates a Knight, runs, jumps, attacks, uses a skill and checks the bag and skills menus.
   Set `HERO=mage` or `HERO=ranger` for the other classes. Set `CHROME` to override the macOS executable path.
   The optional directory argument selects a different copy of the game for comparison.
   First draw measures main-thread JavaScript time. Frame intervals use animation timestamps and include stalls.
   These measurements do not establish the frame rate on a physical display.
 - `tools/shot.sh village knight,town,305,,1,ArrowRight+Space,24` writes a deterministic screenshot in `tools/out/`.
-  Use `tools/shot.sh gear knight,town,600,,26,,0,wardrobe,a` for the six Paladin outfits.
+  Use `tools/shot.sh gear knight,town,600,,30,,0,wardrobe,a` for the six Paladin outfits.
   Use `tools/shot.sh poses ranger,town,600,,26,,0,gal,,5` for the Ranger in Stormguard.
+  Use `tools/shot.sh paths mage,bell,850,,40,,45,paths,archmage,3,fire` to inspect the trait menu.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 
 ## Art
 
-The game draws its sprites in code and synthesizes audio. The title and browser tab share a small SVG leaf. Art code works in a 640x360 grid of art pixels. Every sprite (scenery, characters, items, effects) is painted four times finer and averaged down to a 1280x720 canvas, which gives smooth edges. Only the bitmap font of the HUD and menus keeps hard pixels. The game caches each sprite in `SPR`. For example, `hero/knight/0/0/3/run/3` identifies the class, weapon tier, advancement flag, armor tier, action and frame.
+The game draws its sprites in code and synthesizes audio. The title and browser tab share a small SVG leaf. Art code works in a 640x360 grid of art pixels. Every sprite (scenery, characters, items, effects) is painted four times finer and averaged down to a 1280x720 canvas, which gives smooth edges. Only the bitmap font of the HUD and menus keeps hard pixels. The game caches each sprite in `SPR`. For example, `hero/knight/0/0/3/run/3` identifies the class, weapon tier, path or zero, armor tier, action and frame.
 Switching equipment clears the previous outfit's animations. Attacks draw the upper body over a separate stride or jump pose.
 The same armor tier selects the outfit and its icon. Hat and charm stats still work independently of the art.
 

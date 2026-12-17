@@ -2,7 +2,7 @@
 // Leafbound sprites, painted with the pixel kit in px.js. Each one faces right and stands on y = 0; the renderer mirrors it.
 
 function makeActors(kit, { MON, ELITE }) {
-const { wpx, mix, lt, dk, tr, sc, at, E, R, P, BL, ARC, U, SUB, AND, DZ, fill, D, L, C, sprite, spr } = kit;
+const { wpx, mix, lt, dk, tr, sc, at, E, R, P, Q, BL, ARC, U, SUB, AND, DZ, fill, D, L, C, sprite, spr } = kit;
 const EYE = '#33252b', BLUSH = '#ff9a8f', WOOD = '#8a5a30', GOLD = '#f2c94c';
 const off = { ol: false, sh: 0 }; // flat paint: no outline, no shadow
 function eye(x, y, h = 4) { // a round shiny eye; (x, y) is the top-left corner of the 2 x h block it fills
@@ -50,6 +50,55 @@ function folk(kind, f = 0) {
 
 // ---------- monsters ----------
 const MONART = {
+  fox(f) {
+    const step = [0, 1, 0, -1][f], coat = '#ef6a27', cream = '#fff0bf', dark = '#612940';
+    at(-5, -8, -0.17 * step, () => {
+      fill(Q(2, 2, [-18, 5, -15, -11], [-14, -16, -19, -18], [-3, -18, -3, -9], [0, -13], [4, -8, 2, 2]), '#c93a32', { in: () => {
+        fill(E(-7, -10, 7.5, 10), '#ff962b', off);
+        fill(Q(-20, -20, [-12, -14], [-10, -8], [-7, -12], [-3, -7], [-4, -18], [-14, -23]), cream, off);
+      } });
+    });
+    for (const side of [-1, 1]) fill(R(side * (6 + 2 * step) - 2, -7, 5, 6 - side * step, 2), dark);
+    at(1, -Math.abs(step), 0, () => {
+      fill(E(-1, -8, 10, 6), coat);
+      fill(Q(1, -11, [-2, -6], [0, -7], [4, -3], [8, -10]), cream);
+      for (const side of [-1, 1]) at(3 + 7 * side, -20, side * 0.36, () => {
+        fill(Q(-5, 1, [-2, -11, 0, -11], [3, -10, 5, 1]), dark, { in: () => {
+          fill(P([-4, 0, 0, -8, 4, 1]), '#ff8965', off);
+          fill(P([-3, 1, 0, -5, 3, 1]), '#ffe7a4', off);
+        } });
+      });
+      fill(Q(-8, -16, [-8, -24, 2, -25], [13, -26, 14, -16], [17, -15], [14, -10, 4, -9], [-6, -9, -11, -15]), coat, { in: () => {
+        fill(Q(-13, -16, [-4, -17, 6, -12], [12, -17, 19, -16], [16, -6], [-9, -6]), cream, off);
+        fill(P([2, -24, 5, -20, 7, -24, 6, -19, 4, -18]), '#ffbf4b', off);
+        eye(0, -18); eye(10, -18); blush(-3, -14); blush(12, -14);
+        fill(E(7, -13, 1.25, 0.83), dark, off);
+      } });
+    });
+  },
+  shade(f) {
+    const sway = [0, 1, 0, -1][f], moon = '#caffff';
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 5, y = -4 - (i * i % 3) * 2 + (i % 2 ? sway : -sway) * 2;
+      C(x, -17, x - 5 + 3 * sway, y - 2, x + sway * 3, y, '#342378', 3.5);
+      C(x, -17, x - 5 + 3 * sway, y - 2, x + sway * 3, y, '#ab9bff', 1.7);
+      fill(E(x + sway * 3, y, 1.56), moon, off);
+    }
+    at(0, sway, 0, () => {
+      fill(E(1, -17, 12, 9), '#564499');
+      for (const x of [-3, 6]) {
+        fill(E(x, -15, 1.6, 2.6), '#362766', off);
+        fill(E(x, -16, 1, 1.7), moon, off);
+      }
+      blush(-7, -13, '#f59dfe'); blush(8, -13, '#f59dfe');
+      fill(Q(-17, -20, [-14, -35, 0, -35], [14, -35, 17, -20], [11, -16, 6, -20], [0, -16, -5, -20], [-11, -16, -17, -20]), '#7798f2', { in: () => {
+        fill(E(-3, -29, 15, 7), '#71e0fa', off);
+        fill(E(-6, -31, 4, 1.7), moon, off);
+        for (const x of [-12, -9, 10]) fill(E(x, -24 + x % 2, 1.35), '#ead3ff', off);
+        fill(SUB(E(2, -26, 5), E(4, -28, 4.4)), '#fff4ac', off);
+      } });
+    });
+  },
   puff(f) {
     const b = [0, -1, -2, -1][f], w = f & 1 ? -2 : 0, D2 = '#5a3d28';
     fill(E(-5, -22 + b + w, 5, 3), '#eaf6ff', { ol: '#7d9cc4', shc: '#8fb6e8' }); fill(E(4, -23 + b + w, 4, 3), '#ffffff', { ol: '#7d9cc4', sh: 0 });
