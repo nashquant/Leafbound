@@ -105,7 +105,7 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
   if (!p) return;
   if (cls) p.diff = diff;
   G.p = p; G.log = []; loadMap(p.home, MAPS[p.home].start); G.ui = 'game'; closeUI();
-  say(cls ? 'Welcome to Hearthvale! Talk to Elder Mira (↑), then head east.' : 'Welcome back to ' + G.map.name + '.', '#ffd23f');
+  say(cls ? 'Welcome to Hearthvale! Talk to Elder Mira (E), then head east.' : 'Welcome back to ' + G.map.name + '.', '#ffd23f');
   storyHint();
 }
 
@@ -146,9 +146,9 @@ function skills() {
     const marks = Array.from({length:SKILL_MAX}, (_,i) => '<i' + (i<lv?' class="lit"':'') + '></i>').join('');
     const title = sk.adv && !path ? 'Path skill' : name;
     return '<div class="lesson ' + (open?'':'locked') + '">' + pic('icon:' + skillIcon(p,sk)) +
-      '<div class="ability"><b>' + title + '</b>' + (sk.key ? '<kbd>'+sk.key+'</kbd>' : '') +
+      '<div class="ability"><b>' + title + '</b>' + '<kbd>' + (sk.key || 'Passive') + '</kbd>' +
       '<small>' + (sk.adv && !path ? 'Your path unlocks a new skill on B.' : desc) + '</small>' +
-      bonus + '<small class="effect">' + (open?now:lock) + '</small></div>' +
+      bonus + (open && !sk.key ? '' : '<small class="effect">' + (open?now:lock) + '</small>') + '</div>' +
       '<div class="level">' + lv + ' / ' + SKILL_MAX + '<div class="ranks">' + marks + '</div></div>' +
       btn(lv===SKILL_MAX?'Max':'+1', "act(learn,'" + sk.id + "')", open && p.sp>0 && lv<SKILL_MAX) + '</div>';
   }).join('');
@@ -156,7 +156,8 @@ function skills() {
     '<b>' + className(p) + '</b><small>Level ' + p.lvl + '</small></div>' +
     '<strong class="points">✦ &nbsp;' + p.sp + ' skill points</strong>' +
     btn(label,'paths()',true,'go') + btn('Skill tree','skillTree()') + btn('Passive tree','talents()') +
-    btn('Attributes · ' + pointsLeft(p),'attributeMenu()') + '</aside><section>' + list + '</section></div>' +
+    btn('Attributes · ' + pointsLeft(p),'attributeMenu()') +
+    '<div class="dashHelp"><b>Shift · Dash</b><br>Ground or air · ' + EVADE.cd + 's<br>D after dash · +' + EVADE.bonus * 100 + '%</div></aside><section>' + list + '</section></div>' +
     (path ? '<p class="' + (mastery(p)?'up':'sub') + '">★ ' + path.mastery[0] + ' · Lv ' + MAX_LVL + ' · ' + path.mastery[1] + '</p>' : ''), 'skills');
 }
 function paths() {
@@ -237,7 +238,7 @@ function skillTree() {
       return `<div class="fork"><b>Rank ${FORK_RANKS[i]} · ${picks[i] ? 'Learned' : ready ? 'Choose one' : 'Locked'}</b>${choices}</div>`;
     }).join('');
     const available = (sk.adv ? p.adv : p.lvl >= sk.lvl) && rank < SKILL_MAX && p.sp;
-    return `<div class="branch" style="--accent:${TALENTS[index].color}">
+    return `<div class="branch" style="--accent:${TALENTS[index]?.color || '#225f91'}">
       <div class="band">${k} · ${name}</div>
       <div class="root">${pic('icon:' + skillIcon(p,sk))} ${rank}/${SKILL_MAX}
         ${btn(sk.adv && !p.path ? 'Path' : !sk.adv && p.lvl < sk.lvl ? 'Lv '+sk.lvl : '+1', `act(learn,'${sk.id}')`, available)}</div>${tiers}</div>`;

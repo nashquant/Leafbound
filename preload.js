@@ -72,11 +72,16 @@ function paintWorker() {
     }
     if (player) {
       const { cls, tier, adv, armor } = player;
-      for (const [state, count] of [['run', actors.RUN_F], ['jump', 4], ['idle', actors.IDLE_F], ['atk', actors.SWING_F], ['cast', actors.SWING_F], ['hurt', 1], ['blink', 1], ['climb', 2]]) {
+      for (const [state, count] of [['run', actors.RUN_F], ['jump', 4], ['idle', actors.IDLE_F], ['evade', 4], ['atk', actors.SWING_F], ['cast', actors.SWING_F], ['hurt', 1], ['blink', 1], ['climb', 2]]) {
         frames(count, i => actors.hero(cls, state, i, tier, adv, armor, state === 'atk' || state === 'cast'));
         if (state === 'run' || state === 'jump') frames(count, i => actors.footwork(cls, state, i, tier, adv, armor));
       }
-      actors.footwork(cls, 'stance', 0, tier, adv, armor);
+      sendFrames();
+      frames(actors.SWING_F, i => {
+        actors.footwork(cls, 'strike', i, tier, adv, armor);
+        actors.hero(cls, 'follow', i, tier, adv, armor, true);
+        actors.hero(cls, 'finisher', i, tier, adv, armor, true);
+      });
       if (adv === 'lord') {
         actors.hero(cls, 'ride', 0, tier, adv, armor);
         frames(8, i => actors.spiritDeer(i + 1));

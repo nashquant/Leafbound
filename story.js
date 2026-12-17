@@ -419,7 +419,7 @@ const RITES = {
     },
     yield(m) {
       const again = flag('hoarfang');
-      setFlag('hoarfang', 'Glass Step: press SPACE in mid-air for one more hop.');
+      setFlag('hoarfang', 'Glass Step! Press ↑ in midair for one more hop.');
       later(0.9, () => speak({ then: () => { ripple('white'); later(0.6, () => ripple('teal')); }, lines: [
         [N, 'The last curtain falls. Hoarfang kneels with a cracked horn, and Wick sets her hook on it.'],
         [N, 'One pull would silence the valley for good. Then a low note comes up through the open pass, from far below.'],

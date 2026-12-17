@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, setCtx: c => { ctx = c; } };`)();
@@ -32,17 +32,17 @@ function runner(map = 'town', x = 680, y = GROUND) {
 }
 function jumpHeight(fps, held) {
   const p = runner();
-  keys.Space = held; pressed.Space = true;
+  keys.ArrowUp = held; pressed.ArrowUp = true;
   let high = 0;
   for (let i = 0; i < fps; i++) { frame(1 / fps); high = Math.max(high, GROUND - p.y); }
-  assert(p.ground && p.y === GROUND, 'no repeated jump while holding Space');
+  assert(p.ground && p.y === GROUND, 'no repeated jump while holding ArrowUp');
   return high;
 }
 for (const fps of [30, 60, 90, 120, 144]) {
   const full = jumpHeight(fps, true), tap = jumpHeight(fps, false);
   assert(Math.abs(full - 108.5) < 0.25 && Math.abs(tap - 47.8) < 0.25, 'consistent jump heights at ' + fps + ' Hz');
   const p = runner('town', 335);
-  keys.ArrowRight = keys.Space = pressed.Space = true;
+  keys.ArrowRight = keys.ArrowUp = pressed.ArrowUp = true;
   for (let i = 0; i < Math.ceil(fps * 0.55); i++) frame(1 / fps);
   assert(p.ground && p.y === 345, 'reaches the first platform at ' + fps + ' Hz');
   keys.ArrowRight = false;
@@ -51,8 +51,8 @@ for (const fps of [30, 60, 90, 120, 144]) {
 }
 {
   const p = runner();
-  pressed.Space = true; frame(1 / 60);
-  keys.Space = pressed.Space = true; frame(1 / 60);
+  pressed.ArrowUp = true; frame(1 / 60);
+  keys.ArrowUp = pressed.ArrowUp = true; frame(1 / 60);
   assert(p.vy > -415 && p.grace <= 0, 'releasing a short jump never grants a second jump');
 }
 for (const delay of [0.05, 0.14]) {
@@ -60,37 +60,154 @@ for (const delay of [0.05, 0.14]) {
   p.vx = p.spd; keys.ArrowRight = true;
   frame(1 / 120); assert(!p.ground);
   for (let i = 0; i < Math.round(delay * 120); i++) frame(1 / 120);
-  keys.Space = pressed.Space = true; frame(1 / 60);
+  keys.ArrowUp = pressed.ArrowUp = true; frame(1 / 60);
   assert.strictEqual(p.vy < 0, delay < 0.09, 'ledge grace expires');
-  if (p.vy < 0) { pressed.Space = true; const vy = p.vy; frame(1 / 60); assert(p.vy > vy, 'cannot jump twice'); }
+  if (p.vy < 0) { pressed.ArrowUp = true; const vy = p.vy; frame(1 / 60); assert(p.vy > vy, 'cannot jump twice'); }
 }
 for (const gap of [18, 95]) {
   const p = runner();
   p.y -= gap; p.vy = 300; p.ground = false;
-  pressed.Space = true;
+  pressed.ArrowUp = true;
   for (let i = 0; i < 13; i++) frame(1 / 60);
   assert.strictEqual(!p.ground, gap === 18, 'an early jump tap is queued only briefly');
 }
 {
   const p = runner('meadow', 1860, 130);
-  keys.ArrowDown = pressed.Space = true;
+  keys.ArrowDown = pressed.ArrowDown = keys.ArrowLeft = true; frame(1 / 60); keys.ArrowLeft = false;
   for (let i = 0; i < 25; i++) frame(1 / 60);
   assert(p.ground && p.y === 260 && !p.rope, 'dropping by a rope reaches the next platform');
-  keys.ArrowDown = false; keys.ArrowUp = true;
+  keys.ArrowDown = false; keys.ArrowUp = pressed.ArrowUp = true;
   for (let i = 0; i < 12; i++) frame(1 / 60);
   assert(p.rope);
-  pressed.Space = true; frame(1 / 30);
+  keys.ArrowRight = true; frame(1 / 30);
   assert(!p.rope && p.vy < 0, 'holding Up after jumping off does not reattach');
   g.loadMap('town', 300);
-  assert(p.ground && !p.rope && !p.jumpBuffer && !p.grace && !p.ropeLock);
+  assert(p.ground && !p.rope && !p.jumpBuffer && !p.grace);
 }
 {
   const p = runner();
   keys.KeyX = true; p.atkT = 0.055; pressed.KeyC = true;
   frame(1 / 30); frame(1 / 30);
-  assert(p.big && p.cdT.cleave > 0, 'a skill tap near cooldown wins over held attack');
-  pressed.Space = true; keys.ArrowLeft = true; g.clearInput(); frame(1 / 60);
+  assert(p.motion === 'cast' && p.cdT.cleave > 0, 'a skill tap near cooldown wins over held attack');
+  pressed.ArrowUp = true; keys.ArrowLeft = true; g.clearInput(); frame(1 / 60);
   assert(p.ground && p.vx === 0, 'focus loss discards keys and pending taps');
+}
+
+// Traversal and combat share Shift, even before a hero chooses a path.
+{
+  const p = runner('town', 75);
+  keys.Space = pressed.Space = true; frame(1/60);
+  assert(p.ground && !p.rope, 'Space has no movement binding');
+  keys.ArrowUp = pressed.ArrowUp = true; frame(1/60);
+  assert(!p.ground && G.mapId === 'town', 'jumping at a gate never enters it');
+  g.loadMap('watch', 700, -80); G.mons = []; release();
+  tap('ArrowDown'); step(.69);
+  assert(p.ground && p.y === 260, 'a short Down tap crosses a floating platform');
+  g.loadMap('meadow', 1860, 130); G.mons = [];
+  keys.ArrowDown = pressed.ArrowDown = true; step(.12);
+  assert(p.rope && p.y > 130, 'Down descends a rope from its top');
+  keys.ArrowRight = true; frame(1/60);
+  assert(!p.rope && p.vx > 0 && p.vy < 0, 'a sideways leap leaves the rope');
+}
+for (const fps of [30,60,90,120,144]) {
+  const p = runner('town', 660);
+  pressed.ShiftRight = keys.ShiftRight = true;
+  for(let i=0; i<Math.ceil(.3*fps); i++) frame(1/fps);
+  assert(Math.abs(p.x-660-g.EVADE.distance) < 1e-6 && p.ground, 'dash distance at '+fps+' Hz');
+  pressed.ShiftLeft = true; step(.2);
+  assert(Math.abs(p.x-772)<.01, 'both Shift keys share one cooldown');
+  step(1.4); assert(Math.abs(p.x-772)<.01, 'holding Shift never repeats');
+}
+{
+  const p = runner('town', 660);
+  keys.ArrowUp = pressed.ArrowUp = true; step(.1);
+  pressed.ShiftLeft = true; step(.2);
+  assert(!p.ground && p.airDash && Math.abs(p.y - (GROUND-106.5)) < .01, 'a dash preserves jump height');
+  p.cdT.evade = 0; tap('ShiftLeft');
+  assert(!p.evadeT, 'no second air dash even after Footwork');
+  step(.45); release(); assert(p.ground && !p.airDash);
+  p.face = -1; p.x = 30; tap('ShiftLeft'); step(.17);
+  assert.strictEqual(p.x,20,'dash stops at the world edge');
+  step(1.3); tap('ShiftLeft'); g.loadMap('town',660);
+  assert(!p.evadeT && !p.linkT && p.cdT.evade > 0, 'travel clears movement and the bonus but preserves cooldown');
+}
+{
+  const p = runner('town',600);
+  const m = g.spawnMon('beetle',650,650,GROUND), hp=m.hp;
+  m.rushT=9; tap('ShiftLeft'); step(.16);
+  assert(p.x > m.x && p.hp === p.maxHp && m.hp === hp, 'evade crosses a foe without dealing or taking damage');
+  assert(!g.safe(p), 'the invulnerable window ends promptly');
+  const other = runner('town',600);
+  const foe = g.spawnMon('beetle',709,709,GROUND);
+  foe.rushT=9;
+  tap('ShiftLeft'); step(.14);
+  assert(other.evadeT > 0 && g.safe(other) && other.hurtN === 0, 'contact near the end of the dash stays safe');
+  step(.04);
+  assert(!other.evadeT && other.hurtN === 1, 'finishing inside a foe exposes the hero again');
+}
+{
+  const p = runner('town',600);
+  p.lvl=30; g.advance('paladin'); tap('ShiftRight'); step(.2);
+  assert(p.guardT <= 0 && p.dash <= 0 && p.cdT.evade > 0, 'Shift never grants the Paladin charge guard');
+}
+{
+  const p = runner('town', 590);
+  g.hurtPlayer(12, -1);
+  const hp = p.hp;
+  assert(p.vx < 0 && hp < p.maxHp);
+  keys.ArrowRight = true; tap('ShiftRight'); release();
+  assert(p.evadeT > 0 && p.vx > 0 && p.vy < 0, 'dash out of knockback without cancelling the vertical arc');
+  step(.2);
+  assert(p.hurtN === 1 && p.hp < p.maxHp && p.hurtT < .8 && p.cdT.evade > 0, 'recovery costs a dash and preserves the hit');
+}
+for (const cls of Object.keys(g.CLASSES)) {
+  const sk = g.CLASSES[cls].skills.find(s => s.key==='D');
+  const p = G.p = g.newPlayer(cls);
+  g.clearInput(); g.loadMap('town',620);
+  p.lvl = 14; p.sp = 13; g.calcStats(p); tap('KeyD');
+  assert(!p.skills[sk.id] && p.cdT[sk.id]<=0, 'D is gated by level');
+  g.gainXp(p, g.xpNeed(14));
+  assert(p.skills[sk.id]===1 && p.sp===14, 'free D at 15');
+  g.save();
+  const old=JSON.parse(store[g.SAVE_KEY]); delete old.skills[sk.id]; delete old.forks.D;
+  store[g.SAVE_KEY]=JSON.stringify(old);
+  const restored=g.loadSave();
+  assert(restored.skills[sk.id]===1 && restored.sp===14 && !restored.forks.D.length, 'pre-D save retains its points');
+  while(p.skills[sk.id]<6) assert(g.learn(sk.id));
+  assert(g.chooseFork('D',0,'force') && g.chooseFork('D',1,'reset'));
+  g.save(); assert.deepStrictEqual(g.loadSave().forks.D,['force','reset']);
+  pressed.ShiftLeft = pressed.KeyD = true; step(.2);
+  assert(p.motion==='finisher' && p.cdT.evade<=0 && p.cdT[sk.id]>0, 'D queues inside a dash and Footwork readies Shift');
+  assert(g.refundBuild() && p.skills[sk.id]===1 && !p.forks.D.length && p.sp===14, 'D refunds only purchased ranks');
+  const hit = linked => {
+    const p=G.p=g.newPlayer(cls); p.lvl=15; g.calcStats(p); p.mp=p.maxMp;
+    g.loadMap('town',linked ? 588 : 700);
+    if(linked) { tap('ShiftLeft'); step(.21); }
+    const m=g.spawnMon('crag',747,747,GROUND); m.face=-1; m.hp=5000;
+    tap('KeyD'); step(.1); g.draw();
+    if(cls==='mage') assert(m.stun>1 && m.ice>1,'Frost Seal freezes normal targets');
+    if(cls==='ranger') assert(G.shots.filter(s=>s.k==='wind').length===2,'wind blades fly both ways');
+    const mp=p.mp; tap('KeyD'); assert(p.mp>=mp,'no second cast during cooldown');
+    return 5000-m.hp;
+  };
+  const base=hit(false), boosted=hit(true);
+  assert(base>0 && Math.abs(boosted-base*1.5)<=1, cls+' dash bonus');
+  const h=G.p=g.newPlayer(cls); g.loadMap('town',640);
+  keys.KeyX=true; step(g.CLASSES[cls].cd+.06);
+  assert.strictEqual(h.motion,'follow', 'held attacks alternate poses'); release();
+  h.lvl=15; g.calcStats(h); h.mp=h.maxMp; h.atkT=0;
+  keys.KeyX=true; tap('ShiftLeft'); step(.17); tap('KeyD'); step(.52); release();
+  assert(h.motion==='finisher' && h.cdT[sk.id]>0 && h.linkT<=0, 'D takes priority over a held attack after a dash');
+}
+{
+  const p = G.p = g.newPlayer('mage');
+  g.loadMap('town', 580);
+  p.lvl = 15; p.form = 2; g.calcStats(p); p.mp = p.maxMp;
+  tap('ShiftLeft'); step(.2); tap('KeyX'); step(.4); tap('KeyD'); step(.38);
+  assert(G.fx.some(o => o.k === 'link'), 'a timely D keeps its bonus through a heavy attack');
+  step(1.5); p.cdT.frostseal = 0;
+  tap('ShiftRight'); step(.8); tap('KeyD');
+  assert(p.cdT.frostseal > 0 && !G.fx.some(o => o.k === 'link'), 'late D still casts without the bonus');
 }
 
 // map data is consistent: portals lead somewhere, ropes join two surfaces, quests name real things
@@ -125,7 +242,7 @@ for (const cls in g.CLASSES) for (const map in g.MAPS) {
   for (const sk of g.CLASSES[cls].skills) g.learn(sk.id);
   assert(Object.values(p.skills).every(v => v > 0), `${cls}: every skill learned`);
   g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; g.loadMap(map, 400);
-  keys.KeyX = keys.KeyC = keys.KeyV = keys.ArrowRight = true; pressed.Space = true;
+  keys.KeyX = keys.KeyC = keys.KeyV = keys.ArrowRight = true; pressed.ArrowUp = true;
   step(3); g.draw(); release();
   keys.KeyB = true; for (let i = 0; i < 50; i++) { step(1 / 60); g.draw(); } release(); // the advanced skill, drawn on every frame
 }
@@ -155,12 +272,12 @@ assert(G.drops.some(d => d.k === 'gear' && !d.got), 'a full bag leaves gear on t
 
 // ropes: climb from the 260 platform to the 130 ledge, then stand on it
 p.x = 1860; p.y = 260; p.vy = 0; p.hurtT = 0;
-keys.ArrowUp = true; step(1.5); release(); step(0.2);
+keys.ArrowUp = pressed.ArrowUp = true; step(1.5); release(); step(0.2);
 assert.strictEqual(p.y, 130, 'climbed the rope'); assert(p.ground && !p.rope);
 
 // the chest on that ledge opens once
 G.mons.length = 0; p.x = 1950; p.y = 130; p.vy = 0; p.coins = 0;
-pressed.ArrowUp = true; step(0.1); pressed.ArrowUp = true; step(0.1);
+pressed.KeyE = true; step(0.1); pressed.KeyE = true; step(0.1);
 assert.deepStrictEqual([p.chests, p.coins, p.bag.length], [['meadow1'], 40, 1], 'chest gives coins and gear, once');
 p.bag.length = 0; p.coins = 4;
 
@@ -207,8 +324,8 @@ for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
     keys.ArrowRight = move > range || (open && move > 0 && p.face < 0);
     keys.ArrowLeft = move < -range || (open && move < 0 && p.face > 0);
     const jump = (q.phase === 'quake' && q.left < 0.35) || (q.phase === 'aim' && q.left < 0.07) || q.phase === 'charge';
-    if (jump && !keys.Space) { pressed.Space = true; jumps++; }
-    keys.Space = jump;
+    if (jump && !keys.ArrowUp) { pressed.ArrowUp = true; jumps++; }
+    keys.ArrowUp = jump;
     keys.KeyC = open && p.cdT.cleave <= 0 && p.mp >= 6;
     keys.KeyX = open && !keys.KeyC;
     step(1/60);
@@ -293,7 +410,7 @@ function tap(code) { pressed[code] = true; frame(1 / 120); }
 function portal(to) {
   const q = G.map.portals.find(q => q.to === to);
   G.p.x = q.x; G.p.y = q.y || GROUND; G.p.ground = true; G.p.vy = 0;
-  tap('ArrowUp');
+  tap('KeyE');
 }
 {
   const h = runner(); h.lvl = 14;
@@ -382,7 +499,7 @@ function exercise(path, trait, key, dx = 65) {
   const { h: rider } = exercise('lord','gallop','B');
   step(0.48); assert(rider.dash > 0);
   const { h: jumper } = exercise('lord','skybound','B');
-  step(0.08); keys.Space = true; tap('Space'); assert(jumper.vy < 0 && jumper.landPulse);
+  step(0.08); keys.ArrowUp = true; tap('ArrowUp'); assert(jumper.vy < 0 && jumper.landPulse);
   step(0.95); assert(jumper.ground && !jumper.landPulse);
   assert(exercise('lord','skybound','V').first.stun > 0);
   exercise('marksman','pierce','C'); assert(G.shots.every(s => s.pierce > 3));
@@ -631,11 +748,14 @@ for (const cls of Object.keys(g.CLASSES)) {
   }
   assert.strictEqual(looks.size, outfits.length);
   assert(g.advance());
-  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, climb: 2, hurt: 1 })) {
+  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
     for (let f = 0; f < n; f++) {
       withinBounds(g.hero(cls,state,f,5,true,5));
       if (state === 'run' || state === 'jump') withinBounds(g.actors.footwork(cls,state,f,5,true,5));
-      if (state === 'atk' || state === 'cast') withinBounds(g.hero(cls,state,f,5,true,5,true));
+      if (['atk','follow','cast','finisher'].includes(state)) {
+        withinBounds(g.hero(cls,state,f,5,true,5,true));
+        withinBounds(g.actors.footwork(cls,'strike',f,5,true,5));
+      }
     }
   }
 }
@@ -646,7 +766,7 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   }
   const sprite = g.hero(spec.cls, 'idle', 0, 3, id, 3);
   assert.notStrictEqual(fingerprint(sprite), fingerprint(g.hero(spec.cls, 'idle', 0, 3, false, 3)));
-  for (const [state,n] of Object.entries({ idle: 8, run: 8, jump: 4, atk: 6, cast: 6, climb: 2, hurt: 1 })) {
+  for (const [state,n] of Object.entries({ idle: 8, run: 8, jump: 4, atk: 6, cast: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
     for (let f = 0; f < n; f++) withinBounds(g.hero(spec.cls, state, f, 5, id, 5));
   }
 }
@@ -666,7 +786,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   const until = (done, seconds, bot) => { for (let i = 0; i < seconds * 60 && !done(); i++) { bot?.(); frame(1 / 60); } return done(); };
   const stand = (x, y = GROUND) => { const p = G.p; p.x = x; p.y = y; p.vx = p.vy = 0; p.ground = true; p.rope = null; };
   const tough = () => { G.p.maxHp = G.p.hp = 1e6; }; // these checks read the rites, not the hero's endurance
-  const talk = id => { const n = G.map.npcs.find(n => n.id === id && g.shown(n)); assert(n, 'resident ' + id + ' is here'); stand(n.x, n.y || GROUND); tap('ArrowUp'); };
+  const talk = id => { const n = G.map.npcs.find(n => n.id === id && g.shown(n)); assert(n, 'resident ' + id + ' is here'); stand(n.x, n.y || GROUND); tap('KeyE'); };
 
   // In every state of the story, every resident has something to say and every speaker has a portrait.
   let p = hero();
@@ -696,7 +816,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(lurker.lurk && lurker.x === lx, 'a Knothop keeps still until someone comes close'); stand(lurker.x - 100, lurker.y); step(0.2); assert(!lurker.lurk);
   G.mons.length = 0;
   portal('landing'); assert.strictEqual(G.mapId, 'grove', 'no ferry without the handbell');
-  const ringBot = () => { const near = G.haz.some(h => h.art === 'ring' && h.x - p.x > -30 && h.x - p.x < 75); keys.Space = near; if (near && p.ground) pressed.Space = true; };
+  const ringBot = () => { const near = G.haz.some(h => h.art === 'ring' && h.x - p.x > -30 && h.x - p.x < 75); keys.ArrowUp = near; if (near && p.ground) pressed.ArrowUp = true; };
   portal('perch'); let boss = G.mons[0]; stand(300); tough();
   assert(boss.seal.rite === 'peal' && !until(() => boss.seal.phase === 'open', 14), 'standing in the rings never opens Peal');
   assert(p.hurtN > 0);
@@ -763,10 +883,10 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   g.hitMon(boss, 1e6); assert(p.story.hoarfang && !boss.dead); step(1.6);
 
   // Glass Step: one hop in mid-air, and only one.
-  g.loadMap('meadow', 400); G.mons.length = 0; keys.Space = pressed.Space = true; step(0.3); assert(!p.ground);
-  tap('Space'); assert(p.hop && p.vy < -500); const vy = p.vy; tap('Space'); assert(p.vy > vy, 'no third jump');
+  g.loadMap('meadow', 400); G.mons.length = 0; keys.ArrowUp = pressed.ArrowUp = true; step(0.3); assert(!p.ground);
+  tap('ArrowUp'); assert(p.hop && p.vy < -500); const vy = p.vy; tap('ArrowUp'); assert(p.vy > vy, 'no third jump');
   let top = GROUND; until(() => { top = Math.min(top, p.y); return p.ground; }, 3); assert(!p.hop && GROUND - top > 170, 'the hop clears two tiers');
-  release(); p.story.hoarfang = false; pressed.Space = true; step(0.3); tap('Space'); assert(!p.hop, 'no Glass Step before Hoarfang'); p.story.hoarfang = true;
+  release(); p.story.hoarfang = false; pressed.ArrowUp = true; step(0.3); tap('ArrowUp'); assert(!p.hop, 'no Glass Step before Hoarfang'); p.story.hoarfang = true;
 
   // The dusk ring: the valley listens. Then the ending at the Bellhaven rope.
   g.loadMap('meadow', 400); G.dusk = 0.01; step(0.1);
@@ -819,7 +939,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
       for (const r of m.ropes) for (const [a, b] of [[r[1], r[2]], [r[2], r[1]]]) if (on(r[0], a) === i) seen.add(on(r[0], b));
       for (const [x, d, jump] of i ? moves : moves.slice(2)) {
         g.loadMap(id, Math.max(21, Math.min(m.w - 21, x)), sy); G.mons.length = 0; release();
-        p.vx = d * p.spd; keys[d < 0 ? 'ArrowLeft' : 'ArrowRight'] = true; keys.Space = pressed.Space = jump;
+        p.vx = d * p.spd; keys[d < 0 ? 'ArrowLeft' : 'ArrowRight'] = true; keys.ArrowUp = pressed.ArrowUp = jump;
         for (let n = 0, air = false; n < 240 && !(air && p.ground); n++) { frame(1 / 60); air ||= !p.ground; }
         seen.add(on(p.x, p.y));
       }
@@ -844,11 +964,11 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     g.loadMap(id, top[0] + top[2] / 2, top[1]); G.mons.length = 0; step(1.5);
     const view = G.camY, screen = () => p.y - G.camY;
     assert(p.ground && view === m.top && screen() >= 220 && screen() <= 420, `${id}: the highest ledge is in view, with sky above it for a full jump`);
-    keys.Space = pressed.Space = true; step(0.3); assert(!p.ground && G.camY === view, `${id}: a jump does not move the view`); release();
+    keys.ArrowUp = pressed.ArrowUp = true; step(0.3); assert(!p.ground && G.camY === view, `${id}: a jump does not move the view`); release();
     const lower = m.plats.find(q => q[1] - m.top > 500 && q[1] < 0); g.loadMap(id, lower[0] + lower[2] / 2, lower[1]); G.mons.length = 0; step(1.5);
-    const rest = G.camY; keys.ArrowDown = true; step(1.5); assert(Math.abs(G.camY - rest - 150) < 1 && p.ground && p.y === lower[1], `${id}: holding Down looks below`);
+    const rest = G.camY; keys.ArrowDown = pressed.ArrowDown = true; step(1.5); assert(Math.abs(G.camY - rest - 150) < 1 && p.ground && p.y === lower[1], `${id}: holding Down looks below`);
     release(); step(1.5); assert(Math.abs(G.camY - rest) < 1, `${id}: and the view comes back`);
-    g.loadMap(id, top[0] + top[2] / 2, top[1]); G.mons.length = 0; step(1.5); keys.Space = pressed.Space = true; step(0.3); release();
+    g.loadMap(id, top[0] + top[2] / 2, top[1]); G.mons.length = 0; step(1.5); keys.ArrowUp = pressed.ArrowUp = true; step(0.3); release();
     p.dropT = 9; let seenAll = true; for (let n = 0; n < 240 && p.y < GROUND; n++) { frame(1 / 60); seenAll &&= screen() >= 109.9 && screen() <= GROUND; } // never lower on the screen than the ground of a plain map
     step(1); assert(seenAll && p.y === GROUND && G.camY === 0, `${id}: a long fall stays in view and ends on the plain ground view`);
     // Loot over a drop comes to the hero. Loot with a floor near it falls as usual.
@@ -858,13 +978,13 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(spot && kill(...spot).got > 0 && p.coins > coins, `${id}: loot over a drop flies to the hero`);
     assert(!kill(top[0] + top[2] / 2, top[1] - 40).got, `${id}: loot above a ledge lands on it`);
     // A wild chest pays at the hero's level.
-    p.lvl = 30; p.chests = []; p.bag = []; g.loadMap(id, m.chests[0].x, m.chests[0].y); G.mons.length = 0; tap('ArrowUp');
+    p.lvl = 30; p.chests = []; p.bag = []; g.loadMap(id, m.chests[0].x, m.chests[0].y); G.mons.length = 0; tap('KeyE');
     assert(p.chests.includes(m.chests[0].id) && p.bag[0].t === 5, `${id}: its chests pay at the hero's level`);
     g.draw();
   }
   const p = runner(); p.lvl = 30; g.loadMap('meadow', 400);
   assert(G.camY === 0 && G.mons.every(q => q.d.lvl === g.MON[q.type].lvl), 'an old field keeps its levels and its fixed view');
-  keys.Space = pressed.Space = true; step(0.3); assert(G.camY === 0); release();
+  keys.ArrowUp = pressed.ArrowUp = true; step(0.3); assert(G.camY === 0); release();
 }
 
 // The paint worker gets only its own source: it must paint every map without a global from the page.

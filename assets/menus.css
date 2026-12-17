@@ -61,7 +61,16 @@
   .portrait b {margin-top:.28em;font-size:1.16em;}
   .portrait small {color:#ffe4a1}
   .book .points {color:var(--gold);margin:0; padding:.46em 0;}
-  #ui[data-screen=skills] .book section {display:grid;gap:.39em}
+  #ui[data-screen=skills] .book section {display:grid;gap:.28em}
+  #ui[data-screen=skills] .lesson {padding:.14em .64em}
+  #ui[data-screen=skills] .lesson .pic {margin:0}
+  #ui[data-screen=skills] .book aside {gap:.26em}
+  #ui[data-screen=skills] .book .points {padding:.26em 0}
+  .dashHelp {font-size:.9em;color:#bfcbe8;line-height:1.25;margin-top:.22em}
+  .dashHelp b {color:var(--mint)}
+  #ui[data-screen=skillTree] .tree {grid-template-columns:repeat(4,minmax(0,1fr));gap:.56em}
+  #ui[data-screen=skillTree] .fork button {white-space:normal;line-height:1.15}
+  #ui[data-screen=skillTree] .fork {height:100%;grid-template-rows:auto 1fr 1fr}
   .lesson {display:flex;align-items:center;text-align:left;gap:.85em;padding:.32em .77em;border-radius:.78em;
     background:linear-gradient(110deg,#39456b,#30385e 86%);border:.09em solid #505682;box-shadow:0 .12em .1em #11132b;}
   .lesson .ability {flex:1;}

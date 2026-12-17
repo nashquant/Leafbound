@@ -7,7 +7,7 @@ const keys = {}, pressed = {};
 function clearInput() {
   for (const k in pressed) delete pressed[k];
   for (const k in keys) keys[k] = false;
-  if (G.p) { G.p.jumpBuffer = 0; G.p.action = null; }
+  if (G.p) { G.p.jumpBuffer = 0; G.p.downT = null; G.p.action = null; }
 }
 // Split long display frames. Even on a 144 Hz display every frame gets fresh motion.
 function advanceFrame(dt) {
@@ -25,7 +25,18 @@ const ri = (a, b) => Math.min(b, a + Math.floor(Math.random() * (b - a + 1)));
 const xpNeed = l => Math.round(10 + 8 * l ** 1.7);
 function say(s, c = '#fff') { G.log.push({ s, c, t: 4.5 }); if (G.log.length > 6) G.log.shift(); }
 function fx(k, x, y, t, o) { G.fx.push({ k, x, y, t, t0: t, ...o }); }
-const floatText = (x, y, s, c, to) => G.texts.push({ x, y, s, c, to, t: 0.9, t0: 0.9, vx: rnd(-18, 18) }); // to: the colour the text blends into, top to bottom
+function floatText(x, y, s, c, to) {
+  // Spread simultaneous hits horizontally. Stack repeated hits on the same target.
+  const origin = x;
+  for (let i = 0; i < 5; i++) {
+    const near = G.texts.find(o => Math.abs(o.y-y) < 30 && Math.abs(o.x-x) < 10*(s.length+o.s.length)+7);
+    if (!near) break;
+    const side = near.x + Math.sign(x-near.x) * (10*(s.length+near.s.length)+8);
+    if (x !== near.x && Math.abs(side-origin) < 40) x = side;
+    else { y -= 35; x = origin; }
+  }
+  G.texts.push({ x, y, s, c, to, t: 0.9, t0: 0.9, vx: rnd(-7, 7) });
+}
 // burst: spawn n particles. c is "r,g,b"; k: 0 glow dot, 1 star, 2 dust puff, 3 debris
 function burst(x, y, n, o = {}) {
   if (G.parts.length > 500) return;
@@ -70,13 +81,14 @@ const pas = (p, key) => CLASSES[p.cls].skills.reduce((s, k) => s + (k.passive &&
 const skillMult = (sk, lv) => sk.base + sk.per * (lv - 1);
 const className = p => PATHS[p.path]?.name || CLASSES[p.cls].name;
 const canAdvance = p => !p.adv && p.lvl >= ADV_LVL;
-const safe = p => p.hurtT > 0 || p.dash > 0; // nothing can hurt the hero right now
+const freeRank = (p, sk) => sk.key === 'C' || (sk.adv && p.adv) || (sk.key === 'D' && p.lvl >= sk.lvl) ? 1 : 0;
+const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, wardrobe: [], look: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, wardrobe: [], look: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
-    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, cdT: {},
-    grace: 0, jumpBuffer: 0, jumping: false, ropeLock: false, stride: 0, landing: 0, action: null, actionT: 0 };
+    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, downT: null, cdT: { evade: 0 },
+    grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0 };
   for (const id in ATTRS) p.attrs[id] = 0;
   for (const id of FLAGS) p.story[id] = false;
   for (const branch of TALENTS) for (const [id] of branch.nodes) p.talents[id] = 0;
@@ -84,13 +96,13 @@ function newPlayer(cls) {
   p.inv.hp = 5; p.inv.mp = 3;
   for (const s of CLASSES[cls].skills) { p.skills[s.id] = 0; p.cdT[s.id] = 0; }
   p.cdT.hp = p.cdT.mp = 0; // tonics share the skills' cooldown clock
-  p.skills[CLASSES[cls].skills[0].id] = 1;
   calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
   return p;
 }
 function calcStats(p) {
   const c = CLASSES[p.cls], g = s => p.eq[s] ? gearStat(p.eq[s]) : 0, adv = p.adv ? 1.1 : 1;
   const a = p.attrs, cards = p.cards;
+  for (const sk of c.skills) if (freeRank(p, sk) && !p.skills[sk.id]) p.skills[sk.id] = 1;
   p.maxHp = Math.round((c.hp[0] + c.hp[1] * p.lvl + g('hat') + 8*a.vitality) * (1 + pas(p, 'hpPct') / 100 + (cards.armor === 'crag' ? 0.12 : 0)) * adv);
   p.maxMp = Math.round((c.mp[0] + c.mp[1] * p.lvl + 5*a.insight) * (1 + pas(p, 'mpPct') / 100 + (cards.hat === 'moth' ? 0.2 : 0)));
   p.atk = (c.atk[0] + c.atk[1] * p.lvl + g('weapon') + a.might) * (1 + pas(p, 'dmgPct') / 100) * adv * (cards.weapon === 'thorn' ? 1.08 : 1);
@@ -106,6 +118,7 @@ function gainXp(p, n) {
   while (p.lvl < MAX_LVL && p.xp >= xpNeed(p.lvl)) {
     p.xp -= xpNeed(p.lvl); p.lvl++; p.sp++; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
     fx('lvl', p.x, p.y, 1.6); sfx('level'); burst(p.x, p.y - 20, 26, { k: 1, c: '255,225,120', v0: 60, v1: 220, g: -60, l0: 0.6, l1: 1.2, r0: 2, r1: 4.5, rx: 16 }); say(`Level up! You are level ${p.lvl}. K for skills and attributes.`, '#7ee081');
+    if (p.lvl === FINISHER_LVL) say('D unlocked! Dash with Shift, then press D for bonus damage.', '#87ffe0');
     if (p.lvl === WEST_LVL) say('The west road is open! Press N.', '#ffd23f');
     if (p.lvl === ADV_LVL) say('Hunts unlocked! Press N in town.' + (p.adv ? '' : ' Pick a path with K.'), '#ffd23f');
     if (p.lvl === traitLevel(p) && !p.trait) say('Choose a trait with K.', '#ffd23f');
@@ -123,7 +136,6 @@ function advance(path = pathsFor(G.p.cls)[0]) {
   const p = G.p, first = !p.adv;
   if (!pathsFor(p.cls).includes(path) || (first && p.lvl < ADV_LVL) || path === p.path || (!first && !G.map.hub)) return false;
   p.path = path; p.adv = true; p.trait = null;
-  if (first) p.skills[CLASSES[p.cls].skills.find(k => k.adv).id] = 1;
   calcStats(p);
   if (first) { p.hp = p.maxHp; p.mp = p.maxMp; }
   p.guardT = p.dash = p.landPulse = p.momentum = 0; p.radiant = false;
@@ -156,6 +168,7 @@ function hurtPlayer(atk, dir, boss = false) {
   const dmg = Math.max(1, Math.round((atk - p.def) * reduction * rnd(0.85, 1.15)));
   if (p.guardT > 0) return block(p);
   p.landPulse = 0; p.jumping = false; p.grace = p.jumpBuffer = 0; p.hurtN++; // rites read hurtN to tell a clean dodge
+  p.evadeT = p.linkT = 0; p.downT = p.action = null;
   p.hp -= dmg; p.hurtT = 1; p.dash = 0; p.rope = null; G.shake = 0.15; sfx('hurt');
   if (p.cards.armor !== 'knothop') { p.vx = dir * 220; p.vy = -260; p.ground = false; }
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
@@ -180,8 +193,10 @@ function shoot(p, k, n, mult, pierce) {
 }
 function attack() {
   const p = G.p;
-  p.swing = SWING; p.big = false;
+  p.motion = p.chainT > 0 && p.motion === 'atk' ? 'follow' : 'atk';
   basicAttack(p);
+  p.chainT = p.atkT + 0.25;
+  p.swing = p.swingDuration = Math.min(SWING, p.atkT);
 }
 const SKILLFX = {
   cleave(p, mult) { melee(p, 125, 6, mult); fx('slash', p.x + p.face * 52, p.y - 34, 0.28, { face: p.face, big: true }); burst(p.x + p.face * 70, p.y - 4, 8, { k: 2, c: '255,240,210', dir: -1.57, spread: 1.2, v0: 30, v1: 110, g: 60, r0: 3, r1: 6 }); },
@@ -207,7 +222,27 @@ const SKILLFX = {
     fx('spark', 0, 0, 0.35, { pts: [[p.x + p.face * 22, p.y - 78], ...near.map(m => [m.x, m.y - m.d.h / 2])] });
     for (const m of near) { burst(m.x, m.y - m.d.h / 2, 8, { c: '190,220,255', v0: 100, v1: 300, g: 0, l0: 0.15, l1: 0.35 }); hitMon(m, mult); }
   },
-  charge(p, mult) { p.dash = 0.3; p.dashHit = new Set(); p.dashMult = mult; sfx('dash'); if (p.path !== 'lord') fx('slash', p.x + p.face * 52, p.y - 34, 0.3, { face: p.face, big: true }); },
+  sunwheel(p, mult) {
+    const y = p.y - 30, radius = 146;
+    for (const m of targets(p.x, y, radius)) hitMon(m, mult);
+    fx('sunwheel', p.x, y, 0.36, { radius, face: p.face });
+  },
+  crosswind(p, mult) {
+    const hit = new Set(); // a target straddling the launch point takes only one hit
+    for (const dir of [-1, 1]) G.shots.push({ k: 'wind', x: p.x, y: p.y - 28, vx: dir * 800, life: 0.46, mult, pierce: 99, hit });
+    fx('crosswind', p.x, p.y - 28, 0.26);
+  },
+  frostseal(p, mult) {
+    const foe = targets(p.x, p.y - 28, 300)[0];
+    const x = foe ? foe.x : p.x + 90 * p.face, y = foe ? foe.y - foe.d.h / 2 : p.y - 28;
+    const radius = 119;
+    for (const m of targets(x, y, radius)) {
+      hitMon(m, mult);
+      if (!m.d.boss && !m.d.prop) m.ice = m.stun = Math.max(1.25, m.stun);
+    }
+    fx('frostseal', x, y, 0.5, { radius });
+  },
+  charge(p, mult) { p.evadeT = 0; p.dash = 0.3; p.dashHit = new Set(); p.dashMult = mult; sfx('dash'); if (p.path !== 'lord') fx('slash', p.x + p.face * 52, p.y - 34, 0.3, { face: p.face, big: true }); },
   comet(p, mult) {
     G.shots.push({ k: 'comet', x: p.x + p.face * 24, y: p.y - 28, vx: p.face * 900, life: 0.9, mult, pierce: 99, hit: new Set() }); G.shake = 0.12;
     burst(p.x + p.face * 22, p.y - 28, 10, { k: 1, c: '170,255,190', dir: p.face > 0 ? 0 : 3.14, spread: 0.6, v0: 100, v1: 320, g: 0, l0: 0.2, l1: 0.45 });
@@ -221,12 +256,20 @@ function meteorHit(o) { // the meteor lands a moment after the cast
   burst(o.x, o.y - 4, 16, { k: 3, c: '120,80,60', dir: -1.57, spread: 1.2, v0: 180, v1: 420, g: 900, l0: 0.5, l1: 0.9, r0: 2.5, r1: 5, rx: 40 });
   burst(o.x, o.y - 20, 18, { k: 1, c: '255,170,80', v0: 120, v1: 340, g: 100, l0: 0.3, l1: 0.7, r0: 2, r1: 4.5 });
 }
-function cast(sk) {
+function cast(sk, queuedLink = false) {
   const p = G.p, lv = p.skills[sk.id];
   if (!lv || p.cdT[sk.id] > 0) return;
   if (p.mp < skillCost(p,sk)) { p.cdT[sk.id] = 0.8; return say('Not enough MP', '#9ac7ff'); }
-  p.mp -= skillCost(p,sk); p.cdT[sk.id] = skillCooldown(p,sk); p.atkT = CLASSES[p.cls].cd; p.swing = SWING; p.big = true;
-  const mult = skillPower(p, sk, lv);
+  p.mp -= skillCost(p,sk); p.cdT[sk.id] = skillCooldown(p,sk); p.atkT = CLASSES[p.cls].cd;
+  p.motion = sk.key === 'D' ? 'finisher' : 'cast';
+  p.swing = p.swingDuration = sk.key === 'D' ? 0.34 : SWING;
+  const linked = sk.key === 'D' && (p.linkT > 0 || queuedLink);
+  const mult = skillPower(p, sk, lv) * (linked ? 1 + EVADE.bonus : 1);
+  if (linked) {
+    p.linkT = 0;
+    fx('link', p.x, p.y - 31, 0.32);
+    sfx('pick');
+  }
   castSkill(p, sk, mult); triggerFork(p, sk.key, mult); echoCast(p, sk, mult); sfx('skill');
 }
 
@@ -235,9 +278,30 @@ function jump(p) {
   p.vy = -625; p.jumping = true; p.ground = false; p.grace = p.jumpBuffer = p.landing = 0;
   sfx('jump'); dust(p.x, p.y, 4);
 }
+function evade(p, ax) {
+  if (p.dash > 0 || p.evadeT > 0 || p.cdT.evade > 0 || p.airDash) return;
+  // Spend the dash to break horizontal knockback. Keep the damage, the vertical arc and the original recovery clock.
+  p.face = ax || p.face;
+  p.airDash = !p.ground;
+  p.rope = null; p.downT = null;
+  p.evadeT = EVADE.time; p.cdT.evade = EVADE.cd;
+  p.linkT = EVADE.time + EVADE.window;
+  p.swing = p.landing = 0;
+  fx('slip', p.x, p.y, EVADE.time + 0.1, { face: p.face, cls: p.cls });
+  sfx('dash');
+}
 function movePlayer(p, ax, dt) {
   const grounded = p.ground, px = p.x, py = p.y;
-  if (p.dash > 0) {
+  const evading = p.evadeT > 0;
+  if (evading) {
+    // Integrate a decelerating step exactly. Leave the vertical arc and collisions intact.
+    const a = p.evadeT / EVADE.time;
+    p.evadeT = p.evadeT - dt < 1e-9 ? 0 : p.evadeT - dt;
+    const b = p.evadeT / EVADE.time;
+    if (Math.ceil(a * 3) !== Math.ceil(b * 3)) fx('afterimage', px, py, 0.16, { face: p.face });
+    p.vx = p.face * EVADE.distance * (a - b) * (0.5 + (a + b) / 2) / dt;
+    if (p.jumpBuffer > 0 && (grounded || p.grace > 0)) jump(p);
+  } else if (p.dash > 0) {
     p.vx = p.face * 780; p.vy = 0;
     if (p.path === 'lord' && Math.floor(p.dash * 32) !== Math.floor((p.dash + dt) * 32))
       burst(p.x - p.face * 24, p.y - 12, 3, { k: 1, c: '255,204,93', v0: 30, v1: 100, g: -80, r1: 3 });
@@ -256,8 +320,9 @@ function movePlayer(p, ax, dt) {
     if (p.jumpBuffer > 0 && (grounded || p.grace > 0)) jump(p);
   }
   // A short tap cuts only a voluntary jump. Knockback and rope dismounts keep their own arcs.
-  if (p.jumping && !keys.Space) { p.vy = Math.max(p.vy, -415); p.jumping = false; }
+  if (p.jumping && !keys.ArrowUp) { p.vy = Math.max(p.vy, -415); p.jumping = false; }
   p.x = clamp(px + p.vx * dt, 20, G.map.w - 20);
+  if (evading && !p.evadeT) p.vx = ax === p.face ? ax * p.spd : 0;
   if (px === p.x) p.vx = 0;
   if (p.dash <= 0) { p.y += (p.vy + GRAV * dt / 2) * dt; p.vy += GRAV * dt; }
   p.ground = false;
@@ -271,7 +336,7 @@ function movePlayer(p, ax, dt) {
         wave(p.x, land - 25, 166, p.landPulse, '#ffcb70'); p.landPulse = 0;
         fx('slam', p.x, land, 0.5); sfx('slam'); G.shake = 0.22;
       }
-      p.y = land; p.vy = 0; p.ground = true; p.jumping = p.hop = false;
+      p.y = land; p.vy = 0; p.ground = true; p.jumping = p.hop = p.airDash = false;
       if (p.jumpBuffer > 0 && p.dash <= 0 && p.hurtT < 0.75) jump(p);
     }
   }
@@ -281,11 +346,17 @@ function movePlayer(p, ax, dt) {
 }
 function playerActions(p, skills) {
   // A tap just before the next attack is ready should still count, even while holding X.
-  for (const code of ['KeyX', 'KeyC', 'KeyV', 'KeyB']) if (pressed[code]) { p.action = code; p.actionT = 0.1; }
-  if (p.atkT > 0 || p.dash > 0) return;
+  for (const code of ['KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyD']) if (pressed[code]) {
+    // Judge the input when it arrives, even if a heavy swing finishes after the window.
+    const linked = code === 'KeyD' && p.linkT > 0;
+    p.action = { code, linked };
+    p.actionT = 0.1 + (p.evadeT > 0 || linked ? Math.max(p.evadeT, p.atkT) : 0);
+  }
+  if (p.atkT > 0 || p.dash > 0 || p.evadeT > 0) return;
   if (p.actionT > 0 && p.action) {
-    const sk = skills.find(s => s.key && 'Key' + s.key === p.action);
-    if (sk) cast(sk); else if (p.action === 'KeyX') attack();
+    const { code, linked } = p.action;
+    const sk = skills.find(s => s.key && 'Key' + s.key === code);
+    if (sk) cast(sk, linked); else if (code === 'KeyX') attack();
     p.action = null;
   }
   if (keys.KeyX && p.atkT <= 0) attack();
@@ -295,32 +366,47 @@ function updPlayer(dt) {
   const p = G.p, map = G.map, c = CLASSES[p.cls];
   if (pressed.KeyT) { townPortal(); return; }
   const rushing = p.dash > 0;
-  for (const k of ['guardT', 'atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT', 'echoT']) p[k] -= dt;
+  for (const k of ['guardT', 'atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT', 'echoT', 'linkT', 'chainT']) p[k] -= dt;
   if (rushing && p.dash <= 0 && p.path === 'paladin')
     raiseGuard(p, p.trait === 'bastion' ? 3 : 1.6, p.trait === 'bastion' ? 2 : 1, p.dashMult * 0.65);
   for (const id in p.cdT) p.cdT[id] -= dt;
   const ax = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
-  const portal = map.portals.find(q => shown(q) && Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
-  if (p.ropeLock && !keys[p.ropeLock]) p.ropeLock = false;
+  if (pressed.ShiftLeft || pressed.ShiftRight) evade(p, ax);
   if (p.rope) {
-    const [rx, top, bot] = p.rope, dy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
-    p.x = rx; p.vx = p.vy = 0; p.y += dy * 150 * dt; p.climb = (p.climb || 0) + Math.abs(dy) * dt;
-    if (pressed.Space) { p.rope = null; p.ropeLock = keys.ArrowUp ? 'ArrowUp' : 'ArrowDown'; p.vy = -420; p.vx = ax * p.spd; if (ax) p.face = ax; sfx('jump'); }
-    else if (p.y <= top || p.y >= bot) { p.y = clamp(p.y, top, bot); p.rope = null; p.ground = true; }
-  } else {
-    if (pressed.Space && p.dash > 0 && p.trait === 'skybound') {
-      p.dash = 0; p.landPulse = p.dashMult * 0.8; jump(p);
-    } else if (pressed.Space && p.dash <= 0) {
-      if (keys.ArrowDown && p.ground && p.y < GROUND) {
-        p.dropT = 0.2; p.ground = false; p.ropeLock = 'ArrowDown'; p.grace = p.jumpBuffer = 0;
-      } else if (!glassStep(p)) p.jumpBuffer = 0.115;
+    const [rx, top, bot] = p.rope, dy = Number(!!keys.ArrowDown) - Number(!!keys.ArrowUp);
+    p.x = rx; p.vx = p.vy = 0; p.y += dy * 150 * dt;
+    if (ax) {
+      p.rope = null; p.vy = -420; p.vx = ax * p.spd; p.face = ax; sfx('jump');
+    } else if (p.y <= top || p.y >= bot) {
+      p.y = clamp(p.y, top, bot); p.rope = null; p.ground = true; p.airDash = false;
     }
-    const rope = !portal && !p.ropeLock && p.dropT <= 0 && p.jumpBuffer <= 0 && p.dash <= 0 && (keys.ArrowUp || keys.ArrowDown) && map.ropes.find(r => Math.abs(r[0] - p.x) < 16 &&
-      (keys.ArrowUp ? p.y > r[1] + 4 && p.y <= r[2] + 2 : p.ground && Math.abs(p.y - r[1]) < 2));
+  } else {
+    // Tap vertically to grab a rope. A running jump through one must keep its arc.
+    const up = pressed.ArrowUp, down = pressed.ArrowDown;
+    const rope = !ax && p.dash <= 0 && p.evadeT <= 0 && p.hurtT < 0.75 && (up || down) &&
+      map.ropes.find(([x, top, bot]) => Math.abs(x - p.x) < 16 && (up ? p.y > top + 2 && p.y <= bot : p.ground && p.y === top));
     if (rope) {
-      p.landPulse = 0; p.rope = rope; p.ground = p.jumping = p.hop = false; p.grace = p.vx = p.vy = 0; p.x = rope[0];
-      if (!keys.ArrowUp) p.y += 6;
+      p.landPulse = 0; p.rope = rope; p.ground = p.jumping = p.hop = false;
+      p.grace = p.jumpBuffer = p.vx = p.vy = 0; p.x = rope[0]; p.downT = null;
+      p.y += up ? -2 : 2;
       return;
+    }
+    if (pressed.ArrowUp) {
+      p.downT = null;
+      if (p.dash > 0 && p.trait === 'skybound') {
+        p.dash = 0; p.landPulse = p.dashMult * 0.8; jump(p);
+      } else if (p.dash <= 0 && !glassStep(p)) p.jumpBuffer = 0.115;
+    }
+    // On a tall map a stationary hold previews the landing. A tap drops one tier.
+    if (pressed.ArrowDown && !up && p.ground && p.y < GROUND && p.dash <= 0) p.downT = 0;
+    if (p.downT !== null) {
+      if (!p.ground || p.dash > 0) p.downT = null;
+      else if (!keys.ArrowDown || !map.top || ax) {
+        if (p.downT < 0.2) {
+          p.dropT = 0.2; p.ground = false; p.grace = p.jumpBuffer = 0;
+        }
+        p.downT = null;
+      } else p.downT += dt;
     }
     movePlayer(p, ax, dt);
     playerActions(p, c.skills);
@@ -335,7 +421,8 @@ function updPlayer(dt) {
   const town = map.hub || map.safe;
   p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (town ? 0.08 : 0.004) * dt);
   p.mp = Math.min(p.maxMp, p.mp + p.maxMp * (town ? 0.08 : 0.015) * dt);
-  if (pressed.ArrowUp && p.ground) {
+  if (pressed.KeyE && p.ground && p.evadeT <= 0 && p.dash <= 0) {
+    const portal = map.portals.find(q => shown(q) && Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
     const npc = (map.npcs || []).find(n => shown(n) && Math.abs(n.x - p.x) < (FOLK[n.id]?.sign ? 42 : 60) && p.y === (n.y || GROUND));
     const chest = (map.chests || []).find(c => !p.chests.includes(c.id) && Math.abs(c.x - p.x) < 34 && c.y === p.y);
     const lock = portal && portalLock(portal);
@@ -615,7 +702,7 @@ function travel(id) {
 function viewY(p) {
   if (!G.map.top) return 0;
   if (p.ground || p.rope || p.y > G.aimY) G.aimY = p.y; // the last footing, or a fall below it
-  return clamp(G.aimY - (p.ground && keys.ArrowDown ? 200 : 350), G.map.top, 0);
+  return clamp(G.aimY - (p.ground && p.downT >= 0.2 ? 200 : 350), G.map.top, 0);
 }
 function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.hunt = hunt;
@@ -628,8 +715,9 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   const p = G.p; p.x = x; p.y = y; p.vx = p.vy = 0; p.rope = null;
   if (G.map.hub) { p.home = id; if (id === 'bell') p.bellVisited = true; }
   if (!p.seen.includes(id)) p.seen.push(id);
-  p.guardT = p.landPulse = p.swing = p.hurtT = p.momentum = 0; p.radiant = false;
-  p.ground = trip ? trip.ground : true; p.ropeLock = p.jumping = p.hop = false; p.action = null;
+  p.evadeT = p.linkT = 0; p.airDash = false; p.downT = null;
+  p.guardT = p.landPulse = p.chainT = p.swing = p.hurtT = p.momentum = 0; p.radiant = false;
+  p.ground = trip ? trip.ground : true; p.jumping = p.hop = false; p.action = null;
   p.jumpBuffer = p.grace = p.landing = p.stride = p.dropT = p.dash = 0;
   G.cam = clamp(p.x - W / 2, 0, G.map.w - W); G.aimY = p.y; G.camY = viewY(p); G.irisT = G.t;
   questEvent('visit', id); storyEnter(id); save();
@@ -654,7 +742,7 @@ function update(dt) {
     s.x += s.vx * dt; s.life -= dt;
     if (s.k === 'bolt' && Math.floor(s.life * 60) !== Math.floor((s.life + dt) * 60)) burst(s.x, s.y, 1, { c: '200,165,255', v0: 5, v1: 40, g: 0, l0: 0.15, l1: 0.3, r0: 1.5, r1: 3 });
     for (const m of G.mons) {
-      const pad = s.k === 'comet' ? 26 : 4;
+      const pad = s.k === 'comet' ? 26 : s.k === 'wind' ? 17 : 4;
       if (m.dead || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
       const bonus = s.k === 'comet' && p.trait === 'pierce' ? Math.min(s.hit.size, 4) * 0.15 : 0;
       s.hit.add(m); hitMon(m, s.mult * (1 + bonus));
@@ -773,12 +861,12 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     p.bellVisited = p.lvl >= WEST_LVL && s.bellVisited === true;
     if (p.bellVisited && s.home === 'bell') p.home = 'bell';
     restoreBuild(p, s, int);
-    let spent = p.adv ? -1 : 0; // the advancement gives its skill's first level for free
+    let spent = 1; // count the starting rank, then only the ranks bought with points
     for (const sk of CLASSES[p.cls].skills) {
       const unlocked = sk.adv ? p.adv : p.lvl >= sk.lvl;
-      const minRank = sk.adv && p.adv ? 1 : p.skills[sk.id];
+      const minRank = freeRank(p, sk);
       p.skills[sk.id] = unlocked ? int(s.skills?.[sk.id], minRank, SKILL_MAX) : 0;
-      spent += p.skills[sk.id];
+      spent += p.skills[sk.id] - minRank;
     }
     for (const branch of TALENTS) for (const [i, [id]] of branch.nodes.entries()) {
       if (!talentReady(p, branch, i)) break;

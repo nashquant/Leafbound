@@ -14,12 +14,13 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 | Key | Action |
 | --- | --- |
 | ← → | Move |
-| Space | Tap for a short hop or hold to jump higher. Press ↓ + Space to drop through a platform. |
-| ↑ | Enter a portal, talk, open a chest, grab a rope |
-| ↑ ↓ | Climb a rope (Space jumps off) |
-| ↓ | On a ledge of a tall map: hold to look below |
-| X | Tap to attack or hold to repeat |
-| C, V, B | Class skills (V unlocks at level 8, B with the class advancement at level 30) |
+| ↑ | Tap for a short hop or hold to jump higher. Run past a rope to jump through it. |
+| ↓ | Tap to drop through a platform. Hold still on a tall map to look below. |
+| ↑ ↓ at a rope | Stand still and press ↑ at the base or ↓ at the top. Climb with ↑ ↓ and jump off with ← or →. |
+| Shift | Dash in the direction you press or face. Works once per jump. |
+| E | Enter a portal, talk, read a sign or open a chest |
+| X | Tap to attack or hold to alternate two attack animations |
+| C, V, B, D | Class skills. Learn V from level 8. Get D at level 15 and B on advancement at level 30. |
 | Z | Pick up loot from a little farther (walking over loot picks it up) |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
 | I | Bag, weapon forms, monster cards and wardrobe |
@@ -30,24 +31,42 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 
 In a menu, the arrow keys move between buttons, Enter presses one and Esc closes it. The mouse works too.
 
-You can start a jump just after leaving a ledge or press Space just before landing.
+You can start a jump just after leaving a ledge or press ↑ just before landing.
 Tap a skill near the end of an attack to queue it, even if you keep holding X.
 
 A hit on a monster's back deals 25% more and shows **Back!**. A monster that chases you stops for a moment to turn around.
 Slow monsters turn slowly. Dodge a rush, jump over the monster, dash through it or stun it to reach its back.
 Damage numbers are round and blend two colours: yellow for a normal hit, orange for a back attack and red for a critical hit.
 
+## Dash and follow-up attacks
+
+Either Shift key works from level 1. Dash travels 112 world units in 0.16 seconds and preserves your jump arc.
+You can pass through enemies safely until the dash ends. The dash deals no damage and recharges in 1.25 seconds.
+After a hit, you can spend a ready dash to stop horizontal knockback. You still take the hit.
+It has a separate cooldown from the Knight’s charge.
+
+Level 15 grants the first rank of **D** for free, including on returning heroes.
+You can use D on its own. For 50% extra damage, press D during a dash or within 0.55 seconds after it.
+The slot glows gold while the bonus is available. A queued attack fires once the dash and the previous attack finish.
+
+- **Knight · Sunwheel** sweeps a blade of light in a circle.
+- **Ranger · Crosswind** sends a piercing wind blade in each direction. A foe caught between them takes one hit.
+- **Mage · Frost Seal** freezes a group around the closest enemy for 1.25 seconds. Bosses take damage and keep moving.
+
+Both paths keep their class skill. At rank 6, Footwork refreshes Shift when you cast D.
+You still need to land between air dashes. Storm adds a delayed blast instead.
+
 ## Building a hero
 
 Each level after the first grants one skill point and one attribute point. Previous heroes receive all earned attribute points.
 
-- **K → Skill tree** has two choices at rank 3 and another pair at rank 6 for each of C, V and B.
+- **K → Skill tree** has two choices at rank 3 and another pair at rank 6 for each of C, V, B and D.
   Pay one skill point per choice. For example, give Volley a shorter cooldown and a follow-up lightning strike.
 - **K → Passive tree** shares points with skill ranks and choices. Invest two ranks to unlock the next node.
   Momentum rewards movement, Precision rewards critical hits and shield breaks, and Recovery sustains a long fight.
 - **K → Attributes** offers Might, Vitality, Agility, Insight and Luck. Each accepts up to 25 points.
 - Change an unlocked choice freely in town. Reset either point pool separately for free in either town.
-  Resetting skills also refunds passives and choices. It keeps C, any free B rank, the path and the trait.
+  Resetting skills also refunds passives and choices. It keeps free ranks in C, B and D, the path and the trait.
 - **I → Weapon forms** switches the basic attack between balanced, quick single-target and heavy multi-target forms.
   Change forms freely in town. The weapon keeps its tier and rarity.
 - **I → Monster cards** tracks 18 species. Defeat eight of one species or a boss twice to unlock its card.
@@ -82,7 +101,7 @@ At level 60 your path grants a mastery automatically. Check K for its effect on 
 ## Bosses, hunts and the Night Market
 
 The Crystal Golem telegraphs its quake. Jump, block or stand on a ledge. Watch for two strikes below half health.
-Stand on the Thunder Ram's golden seal until it locks. Hold Space on the jump cue, then attack during the four-second opening.
+Stand on the Thunder Ram's golden seal until it locks. Hold ↑ on the jump cue, then attack during the four-second opening.
 Move out of the lightning zone on later breaks. A shielded boss survives even the strongest hit.
 
 At levels 30, 40 and 50, **N → Hunt board** in town unlocks repeatable hunts at fixed difficulty tiers.
@@ -130,7 +149,7 @@ The view follows you up, and its monsters take your level, so the climb stays a 
 
 ## Beyond Bellhaven
 
-A second story starts the first time you enter Bellhaven. Talk to residents and read signs with **↑**.
+A second story starts the first time you enter Bellhaven. Talk to residents and read signs with **E**.
 The HUD shows the next step under the minimap. Residents hand over each reward where the job ends.
 
 The road opens in stages: a stair under the bell tower, a ferry at level 26 and a north gate on Stormridge at level 36.
@@ -147,7 +166,7 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 
 ## What is in the game
 
-- 3 classes (Knight, Ranger, Mage), each with 2 active and 2 passive skills, 8 levels per skill.
+- 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill.
 - Six paths and 13 traits. Each path has its own appearance.
 - 23 maps, 20 regular monster types, 6 bosses, level cap 60. One map is tall and keeps its monsters at the hero's level.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery.
@@ -186,7 +205,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 
 ## Checks
 
-- `node test.js` checks gameplay, both western gates, return portals, trait effects, saves and jump behavior at 30, 60, 90, 120 and 144 simulated frames per second.
+- `node test.js` checks gameplay, both western gates, return portals, trait effects, saves, jump height and dash distance at 30, 60, 90, 120 and 144 simulated frames per second.
   It climbs every tall map with the real jump physics: each chest, sign, portal and platform must be reachable. It checks travel, level-synced monsters and the view of a tall map.
   It also plays the second story from the first dusk to the scenes after the ending, and checks back attacks and cards.
   It fails when `tools/trial.html` or `tools/balance.js` stop loading a game file that `index.html` loads.
@@ -197,11 +216,13 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 - Open `tools/trial.html` to try both versions of the Ram encounter without loading or writing a campaign save.
 - `node tools/bench.js` runs a seeded route through every map in headless Chrome with a disposable profile.
   It creates a Knight, runs, jumps, attacks, uses a skill and checks the bag and skills menus.
+  Set `COMBO=1` to try an air dash into D on each map at level 15. Each sample resets mana and both cooldowns.
   Set `HERO=mage` or `HERO=ranger` for the other classes. Set `CHROME` to override the macOS executable path.
   The optional directory argument selects a different copy of the game for comparison.
   First draw measures main-thread JavaScript time. Frame intervals use animation timestamps and include stalls.
   These measurements do not establish the frame rate on a physical display.
-- `tools/shot.sh village knight,town,305,,1,ArrowRight+Space,24` writes a deterministic screenshot in `tools/out/`.
+- `tools/shot.sh village knight,town,305,,1,ArrowRight+ArrowUp,24` writes a deterministic screenshot in `tools/out/`.
+  Use `tools/shot.sh combo ranger,meadow,680,,24,,34,motion:18,,3` for Crosswind after a dash.
   Use `tools/shot.sh gear knight,town,600,,30,,0,wardrobe,a` for the six Paladin outfits.
   Use `tools/shot.sh poses ranger,town,600,,26,,0,gal,,5` for the Ranger in Stormguard.
   Use `tools/shot.sh paths mage,bell,850,,40,,45,paths,archmage,3,fire` to inspect the trait menu.

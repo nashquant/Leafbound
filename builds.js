@@ -32,7 +32,7 @@ function invest(id) {
 function refundBuild() {
   const p = G.p;
   if (!G.map.hub) return false;
-  for (const sk of CLASSES[p.cls].skills) p.skills[sk.id] = (sk.key === 'C' || (sk.adv && p.adv)) ? 1 : 0;
+  for (const sk of CLASSES[p.cls].skills) p.skills[sk.id] = freeRank(p, sk);
   for (const id in p.talents) p.talents[id] = 0;
   for (const key in p.forks) p.forks[key] = [];
   p.sp = p.lvl - 1; calcStats(p); sfx('pick'); save(); return true;
@@ -68,12 +68,16 @@ function basicAttack(p) {
   const mult = (fists ? 0.78 : 1) * form.damage;
   if (closeRange(p)) {
     melee(p, reach * form.reach, fast ? 1 : heavy ? 5 : 2, mult);
-    if (fists) pulse(p.x + p.face * 48, p.y - 30, heavy ? 64 : 36, '#e798ff', 0.16);
-    else fx('slash', p.x + p.face * 40, p.y - 34, 0.2, { face: p.face, big: heavy });
+    if (fists || p.path === 'lord') {
+      fx(fists ? 'talons' : 'thrust', p.x, p.y - 28, Math.min(p.atkT, 0.22),
+        { face: p.face, reach: reach * form.reach, reverse: p.motion === 'follow' });
+    } else fx('slash', p.x + p.face * 40, p.y - 34, 0.2, { face: p.face, big: heavy, reverse: p.motion === 'follow' });
     sfx('swing');
   } else {
     shoot(p, p.cls === 'ranger' ? 'arrow' : 'bolt', 1, mult, heavy ? 5 : 1);
     G.shots.at(-1).life = form.life;
+    fx(p.cls === 'ranger' ? 'loose' : 'sigil', p.x + p.face * 32, p.y - 28, 0.24,
+      { face: p.face, reverse: p.motion === 'follow' });
     sfx('shoot');
   }
 }
@@ -141,6 +145,10 @@ const FORKS = {
     [['force','Force','+20% damage'], ['swift','Rapid','-20% cooldown']],
     [['link','Link','Refresh C and V'], ['storm','Storm','Blast around you after 0.5s']],
   ],
+  D: [
+    [['swift','Rapid','-20% cooldown'], ['force','Force','+20% damage']],
+    [['reset','Footwork','Recharge Shift on cast'], ['storm','Storm','Blast around you after 0.5s']],
+  ],
 };
 const FORK_RANKS = [3,6];
 function chooseFork(key, tier, id) {
@@ -161,6 +169,7 @@ function triggerFork(p, key, mult) {
   if (effect === 'link') {
     for (const sk of CLASSES[p.cls].skills) if (sk.key === 'C' || (key === 'B' && sk.key === 'V')) p.cdT[sk.id] = 0;
   }
+  if (effect === 'reset') p.cdT.evade = 0;
   if (effect === 'ward') raiseGuard(p, 0.45, 1, mult * 0.4);
   if (effect === 'arc') later(0.23, () => {
     const m = targets(p.x,p.y-25,320)[0];

@@ -378,19 +378,76 @@ function poofArt(f) { // a defeated monster bursts into this, 5 frames
 }
 
 // ---------- ground and platforms ----------
+// One bank for the continuous floor and the floating ledges. All detail stays in the sprite cache.
+function bank(th, w, floor) {
+  const g = th.grass, earth = th.dirt;
+  const soil = mix(earth, '#342436', .26), seam = dk(earth, .53);
+  const moss = mix(g, '#143e37', .48), shade = mix(moss, INK, .36);
+  const lime = mix(g, '#fff973', .40), tip = mix(lime, '#fffbd4', .42);
+  const seed = w * .9, width = w + (floor ? 0 : 6), left = floor ? 0 : -3;
+  const n = Math.round(width / 14), unit = width / n;
+  // Offset shelves of stone. The ledge ends curve back under the sod.
+  const face = [];
+  for (let i = n - 1; !floor && i >= 0; i--) {
+    const x = left + i * unit, bottom = 18 + hash(seed+i)*4;
+    face.push([x+unit*.85,bottom+1,x+unit*.35,bottom], [x+unit*.12,bottom,x,16+hash(i)*2]);
+  }
+  if (floor) rows(y => y < 9 ? null : y < 36 ? soil : dk(earth, .38));
+  const edge = floor ? R(0,4,w,30) : Q(left,4,[w+3,4],[w+3,12,w,17],...face,[left,10]);
+  fill(edge, soil, { ol: floor ? false : seam, sh: floor ? 0 : 3, shf:.44, in: () => {
+    for (let row=0; row < (floor ? 3 : 2); row++) for(let i=-1; i<n; i++) {
+      const r = i + row * 89 + seed, x = left + (i + (row%2)*.5)*unit;
+      const a = x-2 + hash(r+6)*6, b = x+unit-2 + hash(r+7)*6;
+      const y = 4 + row*8 + hash(r+1)*4, h = 7 + hash(r)*5;
+      const rock = hash(r) > .67 ? mix(earth, th.stone, .22) : hash(r) > .3 ? earth : dk(earth,.15);
+      fill(Q(a,y+2, [b-4,y-2,b,y], [b+1,y+h*.52], [b-3,y+h], [a+2,y+h-1], [a-2,y+h*.58,a,y+2]),
+        floor ? dk(rock,.17) : rock, { ol:false, sh:1.8, shf:.26, hi:.9, hif:.12 });
+      if(hash(r+21) > .54) {
+        L(a+2,y+3,a+5,y+2,lt(rock,.22),1.3);
+        D(a+2,y+5,dk(rock,.25),1.6);
+      }
+    }
+    for(let i=0; i<n; i+=2) {
+      const x = left + (i+.4+hash(i+seed))*unit;
+      C(x,6,x-6,14,x-4,16,dk(earth,.45),1.75);
+      C(x,6,x-5,12,x-4,15,mix(earth,g,.22),1);
+      if(hash(i+5)>.46) C(x-3,10,x+2,14,x+2,17,dk(earth,.33));
+    }
+    fill(R(left,3,width,6),seam,off);
+  }});
+  // Low vines give the underside an occasional asymmetrical silhouette.
+  if(!floor) for(let i=1;i<n;i+=3+Math.floor(hash(i+seed)*4)) {
+    const x = (i + hash(i+seed)) * unit, length = 13 + hash(i*6+seed)*16;
+    C(x,5,x-3,16,x+1,length,shade,1.3);
+    for(let y=9, j=0;y<length;y+=3.7,j++){
+      const s = j%2 ? -1 : 1, u = x-1+(y/length)**3;
+      fill(Q(u,y,[u+s*3,y-1,u+s*3.7,y+2.6],[u,y+3,u,y]), j%3 ? moss : g, {ol:false,sh:.75});
+    }
+  }
+  const lip = [], rim = [];
+  for(let x=left+width;x>left+1;x-=5) {
+    const a = Math.max(left,x-5), h = 5+hash(x+seed)*4;
+    lip.push([x-1,h+2,a,h-.9]);
+    rim.push([x-3,h-1,a,h-2.5]);
+  }
+  fill(Q(left,1,[left+width,1],[left+width,5],...lip),moss,{ol:floor?false:shade,sh:1.4});
+  fill(Q(left,0,[left+width,0],[left+width,3],...rim),g,off);
+  L(left,1,left+width,1,lime,2);
+  // Tufts blend the crisp landing line into the hanging grass.
+  for(let x=left+1;x<left+width;x+=2.4){
+    const h = hash(x+seed), lean = Math.sin(x*.31)*2.3;
+    const high = 1.2 + h*3.7, low = 3 + hash(x*2+seed)*4;
+    fill(P([x-1,1,x+lean,-high,x+1.6,1]), h>.54 ? lime : g,off);
+    fill(P([x-1,2,x+lean,low,x+1,1]),h>.6 ? lime : h<.26 ? moss : g,off);
+    if(h>.67) L(x-.7,.5,x+lean,-high,tip,.65);
+  }
+}
 function groundArt(id) {
   return spr('gr' + id, () => sprite(LW, LH - GY + 8, 0, 8, () => {
     const th = TH(id), g = th.grass, dirt = th.dirt;
     const soil = y => mix(dirt, dk(dirt, 0.26), Math.round(Math.min(1, Math.max(0, (y - 12) / 56)) * 10) / 10); // the soil darkens with depth
     if (th.tile === 'earth') {
-      rows(py => py < 9 ? null : soil(py - 8));
-      for (let k = 0; k < 150; k++) D(hash(k * 3 + 1) * LW, 10 + hash(k * 7 + 2) * 58, hash(k + 9) < 0.6 ? dk(dirt, 0.2) : lt(dirt, 0.2), 2, 1);
-      for (let k = 0; k < 9; k++) { const x = 30 + k * 68 + hash(k) * 20, y = 20 + hash(k + 5) * 34; C(x - 16, y, x, y - 3, x + 16, y - 1, dk(dirt, 0.22), 0.6); }
-      // the grass hangs over the soil in scallops; the waves repeat every LW so the strip tiles
-      const dep = u => 3.4 + 3 * Math.abs(Math.sin(TAU * 23 * u / LW)) + Math.sin(TAU * 17 * u / LW), turf = o => scan(0, 0, LW, 12, (u, v) => v >= 0 && v <= dep(u) + o);
-      fill(turf(3), dk(dirt, 0.3), off); fill(turf(1), mix(g, INK, 0.62), off);
-      fill(turf(0), g, { ol: false, sh: 0, in: () => { fill(R(0, 3.6, LW, 9), dk(g, 0.12), off); fill(R(0, 0, LW, 1.8), lt(g, 0.34), off); } });
-      for (let x = 1; x < LW; x++) if (hash(x * 3 + 1) < 0.26) { const h = 2 + hash(x + 40) * 3.5, lean = (hash(x + 5) - 0.5) * 2; fill(P([x - 0.8, 0.6, x + 0.8, 0.6, x + lean, -h]), hash(x) > 0.5 ? lt(g, 0.3) : g, off); }
+      bank(th, LW, true);
     } else {
       rows(py => { const y = py - 8; return y < 0 ? null : y < 8 ? g : y < 11 ? dk(dirt, 0.32) : soil(y); });
       fill(R(0, 0, LW, 2), lt(g, 0.36), off); fill(R(0, 8, LW, 1), mix(g, INK, 0.62), off);
@@ -407,23 +464,7 @@ function platArt(id, w) {
   return spr(`pl${id}${w}`, () => sprite(w + 12, 42, 6, 10, () => {
     const th = TH(id), g = th.grass, dirt = th.dirt, n = Math.max(2, Math.round(w / 30)), q = w / n;
     if (th.tile === 'earth') {
-      const p = [-2, 3, w + 2, 3, w + 1, 9];
-      for (let k = n - 1; k >= 0; k--) { const cx = (k + 0.5) * q, d = 14 + hash(k + w) * 5; p.push(cx + q * 0.36, d, cx - q * 0.36, d); if (k) p.push(k * q, 12); }
-      p.push(-1, 9);
-      for (let k = 0; k < n; k += 2) {
-        const x = (k + 0.5) * q, len = 5 + hash(k + w) * 10, ivy = dk(g, 0.33);
-        C(x, 12, x - 2, 13 + len / 2, x + 1, 13 + len, ivy, 0.8);
-        for (let y = 16, j = 0; y < 13 + len; y += 2.8, j++) {
-          const s = j & 1 ? 1 : -1;
-          fill(P([x - 0.5, y, x + s * 3, y - 1, x + s * 2, y + 1.5, x, y + 2]), j & 1 ? ivy : dk(g, 0.12), off);
-        }
-      }
-      fill(P(p), dirt, { sh: 2, in: () => { spk(-4, 3, w + 8, 20, dk(dirt, 0.2), 0.04, w, 2, 1); for (let k = 0; k < n; k++) { const x = (k + 0.3 + hash(k + w * 3) * 0.4) * q; if (hash(x) > 0.35) fill(E(x, 10, 1.8 + hash(k) * 1.6, 1.6), mix(dirt, th.stone, 0.7), { sh: 0.8, ol: dk(dirt, 0.28) }); } } });
-      const c = [-4, 0, w + 4, 0, w + 4, 4];
-      for (let x = w + 2; x > -4; x -= 3) c.push(x, 4 + (hash(x + w) > 0.5 ? 3 : 1));
-      c.push(-4, 4);
-      fill(P(c), g, { sh: 0, in: () => fill(R(-5, 0, w + 10, 2), lt(g, 0.34), off) });
-      for (let x = 0; x < w; x++) if (hash(x * 3 + w) < 0.2) { const h = 1 + Math.floor(hash(x + w) * 3); D(x, -h, hash(x) > 0.5 ? lt(g, 0.3) : g, 1, h); }
+      bank(th, w, false);
     } else {
       fill(P([2, 6, w - 2, 6, w - 8, 13, w * 0.5, 17, 8, 13]), dirt, { sh: 2 });
       fill(R(-4, 0, w + 8, 8, 2), g, { sh: 2, hi: 1, in: () => { for (let x = 14; x < w; x += 22) L(x, 2, x + 2, 7, dk(g, 0.3)); } });
@@ -438,9 +479,24 @@ function platArt(id, w) {
   }));
 }
 function ropeArt(h) {
-  return spr('rp' + h, () => sprite(9, h + 6, 4, 0, () => {
-    fill(R(-1, 0, 3, h - 3), '#c79a5c', { sh: 0, in: () => { for (let y = 0; y < h; y += 4) L(-1, y + 2, 1, y, '#8a5a30'); } });
-    fill(E(0.5, h - 2, 2.6, 3), '#c79a5c'); fill(R(-2, 0, 5, 3, 1), '#8a5a30');
+  return spr('rp' + h, () => sprite(18, h + 18, 9, 14, () => {
+    const outline = '#493138', cord = '#dca858', lit = '#ffdf91';
+    fill(R(-1.65,-3,3.3,h-1),cord,{ ol:outline,sh:.8 });
+    for (let y = 0; y < h-5; y += 4) {
+      L(-1.4,y+2,1.4,y,'#895132',1.2);
+      L(-1.4,y+3.2,.6,y+1.6,lit,.9);
+    }
+    fill(E(0,h-4,2.9,3.3),cord,{ ol:outline,sh:1 });
+    L(-2,h-4,1.6,h-5,lit);
+    at(0,-5,.13,() => {
+      fill(R(-4,-5,8,11,1.4),'#915338',{ol:outline,sh:2});
+      fill(E(0,-5,4.5,1.9),'#f8c282',{ol:outline,sh:.7});
+      L(-1,-5,1,-5,'#ad6944');
+      for(const y of [0,2.8]){
+        fill(R(-5,y-1,10,2.35,1),cord,{ol:'#704533',sh:.7});
+        L(-3,y-.2,1,y-.2,lit,.65);
+      }
+    });
   }));
 }
 
@@ -895,6 +951,28 @@ function boomArt(f) { // explosion, 6 frames
 }
 function puffArt(k) { return spr('pf' + k, () => sprite(16, 16, 8, 8, () => fill(E(0, 0, 2 + k * 1.5), '#ffffff', { ol: false, sh: 1, shc: '#b9b3c9' }))); } // dust puff, 4 sizes
 const ICONART = { // HUD slot icons
+  evade() {
+    for (const x of [-8,-2,4]) fill(P([x,-6,x+6,0,x,6,x+2,0]),x===4?'#fff4b4':'#65f7ee',{ol:'#153265',sh:0});
+  },
+  sunwheel() {
+    for (const s of [-1,1]) at(0,0,s*1.57,()=>{
+      fill(Q(-9,2,[-7,-12,8,-6],[0,-6,-2,-2],[-5,-3,-9,2]),'#ff9a3a',{ol:'#883147',hi:1});
+    });
+    star(5,'#fff499'); star(3,'#ffffff');
+  },
+  crosswind() {
+    for(const side of [-1,1]) at(0,0,side*1.57,()=>{
+      fill(P([0,-10,6,-2,0,-5,-6,-2]),'#8dffd0',{ol:'#147176',hi:1});
+      L(0,-7,0,0,'#fffcd9',1.6);
+    });
+  },
+  frostseal() {
+    for(let i=0;i<6;i++) at(0,0,i*Math.PI/3,()=>{
+      fill(P([0,-9,1.7,-5,0,0,-1.7,-5]),'#90f4ff',{ol:'#2958aa',sh:0});
+      L(-2.5,-6,0,-4,'#f0ffff'); L(2.5,-6,0,-4,'#f0ffff');
+    });
+    star(4,'#ffffff');
+  },
   lance() {
     L(-6, 7, 5, -4, '#d8554c', 2); fill(P([8,-8, 5,1, 0,-3]), '#fff1af', { ol: '#d78032', sh: 0 });
     L(-1,-2, 3,2, GOLD, 2);

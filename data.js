@@ -11,6 +11,9 @@ const DIFF = [
   { name: 'Hard', note: 'Monsters are tougher and hit harder. +25% EXP.', hp: 1.5, atk: 1.5, mob: 3, xp: 1.25 },
 ];
 const WEST_LVL = 15, TRAIT_LVL = 40;
+// Shift is a movement skill. Lion Charge still owns p.dash and all contact damage.
+const EVADE = { time: 0.16, distance: 112, cd: 1.25, window: 0.55, bonus: 0.5 };
+const FINISHER_LVL = 15;
 const SWING = 0.26; // seconds an attack pose lasts
 const ADV_LVL = 30; // Choose a path from Skills or Elder Mira. The first choice unlocks B.
 const TONIC_CD = 6; // seconds before the same tonic can be drunk again: health is a resource, not a button
@@ -26,6 +29,7 @@ const CLASSES = {
       { id: 'slam', name: 'Slam', key: 'V', lvl: 8, mp: 14, cd: 4, base: 2.4, per: 0.18, desc: 'Shockwave on both sides that stuns enemies.' },
       { id: 'vigor', name: 'Battle Vigor', lvl: 12, passive: { leech: 1.5 }, desc: 'Each kill heals 1.5% max HP per level.' },
       { id: 'charge', name: 'Lion Charge', key: 'B', lvl: ADV_LVL, adv: true, mp: 16, cd: 5, base: 3.0, per: 0.2, desc: 'Dash through enemies. Nothing can hurt you on the way.' },
+      { id: 'sunwheel', name: 'Sunwheel', key: 'D', lvl: FINISHER_LVL, mp: 12, cd: 4, base: 2.2, per: 0.17, desc: 'Spin a blade of light through foes on both sides.' },
     ] },
   ranger: { name: 'Ranger', blurb: 'Quick archer who hits from far away.', hp: [45, 10], mp: [30, 5], atk: [8, 2.0], cd: 0.42,
     weapons: ['Twig Bow', 'Hunter Bow', 'Longbow', 'Gale Bow', 'Skypiercer', 'Thunderstring'],
@@ -35,6 +39,7 @@ const CLASSES = {
       { id: 'rain', name: 'Rain', key: 'V', lvl: 8, mp: 16, cd: 4, base: 2.0, per: 0.15, desc: 'Arrows fall on every enemy ahead of you.' },
       { id: 'fleet', name: 'Fleet Foot', lvl: 12, passive: { spdPct: 3 }, desc: '+3% movement speed per level.' },
       { id: 'comet', name: 'Comet Arrow', key: 'B', lvl: ADV_LVL, adv: true, mp: 20, cd: 5, base: 3.4, per: 0.22, desc: 'One huge arrow that pierces every enemy in its path.' },
+      { id: 'crosswind', name: 'Crosswind', key: 'D', lvl: FINISHER_LVL, mp: 14, cd: 4, base: 1.95, per: 0.16, desc: 'Fire piercing wind blades in both directions.' },
     ] },
   mage: { name: 'Mage', blurb: 'Fragile caster with big area magic.', hp: [38, 8], mp: [50, 9], atk: [7, 2.4], cd: 0.5,
     weapons: ['Twig Wand', 'Oak Staff', 'Crystal Staff', 'Rune Staff', 'Starcaller', 'Tempest Rod'],
@@ -44,6 +49,7 @@ const CLASSES = {
       { id: 'spark', name: 'Spark', key: 'V', lvl: 8, mp: 20, cd: 4, base: 1.9, per: 0.14, desc: 'Lightning that jumps to the 5 nearest enemies.' },
       { id: 'well', name: 'Mana Well', lvl: 12, passive: { mpPct: 8 }, desc: '+8% max MP per level.' },
       { id: 'meteor', name: 'Meteor', key: 'B', lvl: ADV_LVL, adv: true, mp: 28, cd: 6, base: 4.0, per: 0.25, desc: 'A meteor falls ahead of you and explodes.' },
+      { id: 'frostseal', name: 'Frost Seal', key: 'D', lvl: FINISHER_LVL, mp: 18, cd: 5, base: 2.1, per: 0.18, desc: 'Freeze a group near the closest foe. Bosses resist ice.' },
     ] },
 };
 

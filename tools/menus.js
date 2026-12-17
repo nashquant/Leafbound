@@ -25,6 +25,14 @@ module.exports = async function () {
     const p = G.p;
     p.lvl = 60; p.sp = 59; calcStats(p);
     p.hp = p.maxHp; p.mp = p.maxMp;
+    press('Space'); await frame(); check(p.ground,'Space must leave the hero still');
+    press('ArrowUp'); await frame(); check(!p.ground && p.vy < 0,'Jump with Up');
+    press('ShiftLeft'); press('KeyD'); await frame();
+    check(p.evadeT > 0 && p.airDash,'Air dash');
+    for (let j = 0; j < 80 && p.evadeT > 0; j++) await frame();
+    const finisher = CLASSES[cls].skills.find(sk => sk.key === 'D');
+    check(p.cdT[finisher.id] > 0 && p.motion === 'finisher' && p.linkT <= 0,'Dash into D');
+    loadMap('town', MAPS.town.start);
     press('KeyK'); checkMenu('skills');
     click('.go'); checkMenu('paths');
     for (const id of pathsFor(cls)) {
@@ -41,13 +49,13 @@ module.exports = async function () {
       press('KeyK'); click('.go');
     }
     press('Escape');
-    p.x = 75; press('ArrowUp'); await frame(); check(G.mapId === 'amber','West gate');
-    p.x = 75; press('ArrowUp'); await frame(); check(G.mapId === 'bell','Bellhaven gate');
-    p.coins = 250; p.x = 602; press('ArrowUp'); await frame(); check(G.ui === 'shop','Bellhaven shop');
+    p.x = 75; press('KeyE'); await frame(); check(G.mapId === 'amber','West gate');
+    p.x = 75; press('KeyE'); await frame(); check(G.mapId === 'bell','Bellhaven gate');
+    p.coins = 250; p.x = 602; press('KeyE'); await frame(); check(G.ui === 'shop','Bellhaven shop');
     click('[onclick*="buy,"]'); check(p.inv.hp === 6,'Tonic purchase');
-    press('Escape'); p.x = 1070; press('ArrowUp'); await frame(); check(G.ui === 'talk','Elder');
+    press('Escape'); p.x = 1070; press('KeyE'); await frame(); check(G.ui === 'talk','Elder');
     click('[onclick="paths()"]'); checkMenu('paths'); press('Escape');
-    p.x = 336; p.crystals = 3; p.coins = 8500; press('ArrowUp'); await frame();
+    p.x = 336; p.crystals = 3; p.coins = 8500; press('KeyE'); await frame();
     checkMenu('market');
     click('.tide button'); check(p.look === 'tide' && !p.crystals && p.coins === 0,'Buy outfit');
     press('KeyI'); click('[onclick="market()"]'); click('.tide button'); check(p.look === null,'Remove');
@@ -63,6 +71,9 @@ module.exports = async function () {
     for(let j=0;j<5;j++)click('.root button');
     click('.fork button'); click('.branch .fork:nth-child(4) button');
     check(p.forks.C.join(',')==='swift,arc','Skill choices');
+    for(let j=0;j<5;j++)click('.branch:last-child .root button');
+    click('.branch:last-child .fork button'); click('.branch:last-child .fork:nth-child(4) button');
+    check(p.forks.D.join(',')==='swift,reset','Dash skill choices');
     press('KeyK'); click('[onclick="attributeMenu()"]'); checkMenu('attributes');
     click('.row button:nth-child(2)'); check(p.attrs.might === 5,'Train');
     click('[onclick="resetMenu(true)"]'); click('[onclick*="refundAttrs"]'); check(!p.attrs.might,'Reset stats');
@@ -72,7 +83,7 @@ module.exports = async function () {
     for(const slot of SLOTS.slice(1)){click('[onclick*=\''+slot+'\']');checkMenu('album');}
     press('KeyI'); click('[onclick="armory()"]'); checkMenu('armory');
     click('[onclick*="setForm,2"]'); check(p.form === 2,'Heavy'); press('Escape');
-    p.x = 80; press('ArrowUp'); await frame(); check(G.mapId === 'moon','West exit');
+    p.x = 80; press('KeyE'); await frame(); check(G.mapId === 'moon','West exit');
     press('KeyT'); await frame(); check(G.mapId === 'bell' && G.returnTrip?.id === 'moon','T recall');
     press('KeyN'); checkMenu('world'); press('KeyN');
     press('KeyT'); await frame(); check(G.mapId === 'moon', 'T return');
@@ -92,7 +103,7 @@ module.exports = async function () {
     check(G.mapId === 'peak' && G.hunt.stage === 0,'Hunt arena');
     press('KeyT'); await frame();
     title(); click('.slot:nth-child(' + (n+1) + ') .play');
-    check(G.p !== p && G.p.look === 'tide' && G.p.form === 2 && G.p.cards.weapon === 'fox' && G.p.forks.C.length === 2 && G.p.trait === p.trait && G.p.home === 'bell' && G.mapId === 'bell','Load saved hero');
+    check(G.p !== p && G.p.look === 'tide' && G.p.form === 2 && G.p.cards.weapon === 'fox' && G.p.forks.C.length === 2 && G.p.forks.D.length === 2 && G.p.trait === p.trait && G.p.home === 'bell' && G.mapId === 'bell','Load saved hero');
     await frame();
   }
   console.log('LEAFBENCH ' + JSON.stringify({observed, slots: HEROES}));

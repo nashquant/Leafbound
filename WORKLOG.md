@@ -3,6 +3,19 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Dash, a fourth power and attack animation**
+
+- The owner approved the movement and combat changes on top of `d2248fa` and requested a push.
+- Up jumps, Down drops, a stationary hold on a tall ledge looks below, and E handles interactions. Stationary vertical input takes a rope. Left and Right jump off it. Updated the trial, guides, boss cues and route scripts.
+- Both Shift keys trigger a 112-unit dash in 0.16 seconds, with protection throughout the dash and a 1.25-second cooldown. It preserves vertical motion and allows one air dash per landing. It can break horizontal knockback without undoing damage. Lion Charge retains its own damage, cooldown and path effects.
+- D grants Sunwheel, Crosswind or Frost Seal at level 15. It costs no skill points to unlock, including for existing heroes. A tap during the dash or in the next 0.55 seconds grants 50% more damage. The input time counts even during a heavy swing. Added rank 3 and 6 choices, refunds, a cooldown indicator and a gold bonus window.
+- Alternating X strikes, moving footwork, dash poses, trails and class effects use the existing painters. Used the two supplied references for the grass, stone, rope anchors, minimap, impact flashes and outlined damage values. The art is original. Platform collisions and map exits are unchanged.
+- Tested 990 combinations of poses, outfits and paths for clipping, plus 13 traits at three menu widths. Inspected the skill tree, three powers, basic attacks, several fields, the tall map and the isolated boss trial. Temporary captures and replay sheets live in ignored `tools/out/`.
+- An early Ranger benchmark linked 18 of 23 attempts. Logged input timings showed hits just before Shift in all five missed attempts. Removed the knockback restriction and added a regression test.
+- Follow-up runs linked 22 and 21 attempts. The second trace showed enemies cancelling a queued D during the final 30 ms of the dash. Matched protection to the dash animation. Tests now cover crossing a live enemy and ending inside one.
+- The final `COMBO=1 HERO=ranger node tools/bench.js` run linked all 23 attempts. Over 2,070 intervals, median frame time was 16.7 ms and p95 was 16.8 ms. Median draw time was 1.1 ms and p95 was 1.7 ms. The benchmark refreshes mana and both cooldowns at each map entry. Earlier runs had an isolated 33.3 ms interval at startup and one 24.4 ms draw. Neither recurred on the final run.
+- Checked `node test.js`, `node dungeons/test.js`, Chrome menus and story, and `git diff --check`. No manual playthrough or Safari test. Dash balance and the feel of the new controls still need player feedback.
+
 **Astra design pass**
 
 - The owner requested a push. Commit `ba7ff3a` preserves Fable's handoff, travel, field balance and first tall map. The following commit holds the art, UI and visual checks.

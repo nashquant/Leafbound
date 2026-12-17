@@ -601,6 +601,14 @@ function legs(K, state, f) {
     const a = f / RUN_F * Math.PI * 2, step = Math.sin(a), lift = 3.5 * Math.cos(a);
     leg(1.2 + 2.6*step, step*0.9, Math.max(0,lift), K, true);
     leg(-1.8 - 2.6*step, -step*0.9, Math.max(0,-lift), K, false);
+  } else if (state === 'evade') {
+    const bend = [0.48, 1, 0.84, 0.35][f];
+    leg(3, 0.94*bend, 1.4*bend, K, true);
+    leg(-4, -1.29*bend, 0.36, K, false);
+  } else if (state === 'strike') {
+    const weight = Math.sin(f * Math.PI / (SWING_F-1));
+    leg(4.6+weight, 0.25+0.43*weight, 0, K, true);
+    leg(-4.6, -0.21-0.46*weight, 0, K, false);
   } else if (state === 'jump') {
     leg(3, [0.7,1.05,0.63,0.22][f], [0,2.1,1.4,0][f], K, true);
     leg(-4, [-0.8,-0.65,-0.5,-0.36][f], [0,0.2,0.5,0.1][f], K, false);
@@ -635,12 +643,34 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
       fa += [0.12, 0.55, 0.78, 0.44][f]; th += [0.08, 0.12, 0.03, -0.13][f];
     }
     if (st === 'hurt') { eye = 2; ba = 2.2; fa = 1.6; dx = -1; wav = 2; }
-    if (st === 'atk' || st === 'cast') {
+    const follow = st === 'follow', finisher = st === 'finisher';
+    const striking = st === 'atk' || st === 'cast' || follow || finisher;
+    if (striking) {
       const t = f / (SWING_F - 1), q = t * 3, TH = [-1.25, 0.63, 1.72, 1.96]; // q runs along four key poses
       eye = 3; dx = Math.sin(t * Math.PI) * 2.2; lean = lerpA([-0.11,0.04,0.16,0.07], q); wav = 3 * Math.sin(t * Math.PI);
       if (cls === 'knight') { fa = f === 1 ? 2.53 : lerpA([4.15, 2.4, 1.72, 1.3], q); th = f === 1 ? 0.27 : lerpA(TH, q); trail = f ? [lerpA(TH, Math.max(0, q - 0.9)) - (f > 1 ? 0.3 : 0), th] : null; }
       if (cls === 'ranger') { fa = 1.55; th = 0.18; ba = lerpA([1.2, 1.5, 0.9, 0.5], q); arrow = q < 1.4; pull = arrow ? 3 + q * 2.2 : 0; }
       if (cls === 'mage') { fa = lerpA([1.0, 1.5, 1.75, 1.3], q); th = lerpA([0.3, 0.9, 1.15, 0.7], q); flare = lerpA([0, 1, 2, 1], q) + (st === 'cast' ? 1 : 0); ba = 0.6; }
+      if (follow || finisher) {
+        const power = Math.sin(t*Math.PI);
+        lean = lerpA([0.16,-0.09,-0.14,0.06],q);
+        bob = 1.7 - 3.5*power; dx = 1 + 2.4*power; wav = 4.7*power;
+        if (cls === 'knight') {
+          const arc = [2.06,1.57,0.02,-0.67];
+          fa = lerpA([0.89,1.65,2.24,2.86],q);
+          th = lerpA(arc,q);
+          trail = f ? [th,lerpA(arc,Math.max(0,q-0.9))] : null;
+        } else if (cls === 'ranger') {
+          th = lerpA([-0.12,-0.36,-0.15,0.2],q);
+          fa = 1.29 + 0.55*power;
+          ba = finisher ? -1.4*power : 1.5-1.95*power;
+          arrow = f < 2 && !finisher; pull = arrow ? 6-f : 0;
+        } else {
+          th = lerpA([1.22,0.65,-0.24,0.23],q);
+          fa = lerpA([1.4,1.76,2.12,1.2],q);
+          ba = -0.85*power; flare = 3*power;
+        }
+      }
     }
     if (st === 'climb') {
       const k = f ? 1 : -1;
@@ -660,19 +690,24 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
       at(0,k*0.6,k*0.042, () => { head(K,0,wav,true); if (armor >= 6) headdress(K); });
       return;
     }
-    const striking = st === 'atk' || st === 'cast';
     if (path === 'lord') {
       const thrust = striking ? Math.sin(f / (SWING_F - 1) * Math.PI) : 0;
-      th = st === 'ride' ? 0.42 : 0.59 + thrust * 0.8; fa = 0.68 + thrust * 0.48; trail = null;
+      th = st === 'ride' ? 0.42 : 0.59 + thrust * (follow ? 1.06 : 0.8); fa = 0.68 + thrust * 0.48; trail = null;
     }
     if (path === 'assassin') {
       const punch = striking ? Math.sin(f / (SWING_F - 1) * Math.PI) : 0;
-      fa = 1.04 + punch * 0.64; ba = -0.36 - punch * 0.52; lean += 0.04;
+      fa = 1.04 + punch * (follow ? 1.2 : 0.64); ba = -0.36 + punch * (follow ? 1.68 : -0.52); lean += 0.04;
     }
     if (path === 'warlock') { fa = 1.3; th = 0.25; }
+    if (st === 'evade') {
+      const push = [0.56,1,0.83,0.33][f];
+      lean = 0.38*push; dx = 1.8*push; bob = 2*push;
+      wav = 5.1*push; eye = 3; ba = -1.46*push; fa = 0.63 + push*0.37;
+      th = cls === 'knight' ? 1.44 - lean : 0.53;
+    }
     const pose = fn => at(dx,bob,lean,fn);
     pose(() => {
-      if (cls === 'knight') cape(K,wav,st === 'run' || st === 'jump');
+      if (cls === 'knight') cape(K,wav,st === 'run' || st === 'jump' || st === 'evade');
       if(path==='assassin'){
         outline(Q(-3,-18,[-27,-26,-34,-15],[-26,-17,-26,-14],[-18,-21,-5,-14]),'#c62d76',()=>C(-30,-17,-19,-21,-9,-16,'#ff6f92',1.6));
         outline(Q(-7,-16,[-24,-17,-28,-7],[-20,-12,-6,-13]),'#8e1e60');
@@ -691,7 +726,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         paint(E(2.4,3.6,1.6,0.62),cream);
       });
     }
-    else if (!upper) legs(K,st === 'atk' || st === 'cast' ? 'stance' : st,f);
+    else if (!upper) legs(K,striking ? 'strike' : st,f);
     pose(() => {
       const held = () => {
         if (path === 'lord') lance(th);
@@ -707,7 +742,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
       at(-6.4,-16, -ba*0.22, () => shoulder(K.A,armor));
       head(K,eye,wav);
       if (trail) {
-        const r = st === 'cast' ? 36 : 31, c = st === 'cast' ? '#ffe9a8' : '#bcf3ff';
+        const r = st === 'cast' || finisher ? 36 : 31, c = st === 'cast' || finisher ? '#ffe9a8' : '#bcf3ff';
         const [a0,a1] = trail, mid = a0 + (a1-a0)*0.45, lvl = f === SWING_F-1 ? 0.5 : 1;
         paint(DZ(ARC(6,-16,22,r,a0,mid),0.43*lvl),c);
         paint(DZ(ARC(6,-16,21,r,mid,a1),0.84*lvl),c);

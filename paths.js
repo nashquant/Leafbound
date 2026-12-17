@@ -203,6 +203,8 @@ function curse(p, big, mult) {
 }
 function castSkill(p, sk, mult) {
   const { path, trait, x, y, face } = p, key = sk.key;
+  // D stays with the base class on both paths, including Assassin and Warlock.
+  if (key === 'D') return SKILLFX[sk.id](p, mult);
   if (key === 'B' && mastery(p)) {
     if (path === 'assassin') later(0.22, () => wave(x, y - 28, 134, mult * 0.8, '#ed8cff'));
     if (path === 'archmage') later(0.28, () => fx('meteor', x, floorAt(x, y - 2), 0.6, { face, mult: mult * 0.72 }));

@@ -313,7 +313,7 @@ function drawFolk(n, x, y, near) {
   if (who.sign) {
     SIGNS[n.id](x, y);
     if (sc?.mark) ptxt('!', x, y - 66 + Math.round(Math.sin(G.t * 5) * 2), '#ffd23f', 0.5, INK, 2, true);
-    return near && hint('↑ Look', x, Math.max(16 + CAMY, y - (sc?.mark ? 86 : 70)));
+    return near && hint('E Look', x, Math.max(16 + CAMY, y - (sc?.mark ? 86 : 70)));
   }
   if (n.id === 'cinder') { // the fox with a bell on its collar leads, then waits
     const g = G.mapId === 'rise' && G.guide, gx = g ? X(g.x) : x, flip = g ? (g.run ? g.face < 0 : true) : true;
@@ -325,7 +325,7 @@ function drawFolk(n, x, y, near) {
     panel(-2,-1,5,6,'#ffbf29','#773324','#fff6aa');
     rect(-3,3,7,1.5,'#fff2a4'); rect(0,5,1.5,1.6,'#995333');
     ctx.restore();
-    return near && !g && hint('↑ Look', x, y - 52);
+    return near && !g && hint('E Look', x, y - 52);
   }
   const lit = flag('wickLit'), down = n.id === 'wick' && G.mapId === 'glass' && !lit;
   const pose = n.id !== 'wick' ? '' : down ? 'sit:out' : lit ? ':amber' : '';
@@ -335,7 +335,7 @@ function drawFolk(n, x, y, near) {
   ctx.save(); ctx.translate(x, y); ctx.scale(who.k, who.k); blit(bellroot.frame(n.id, down ? 0 : anim(5, 8), pose), 0, 0, face); ctx.restore();
   ptxt(who.name, x, y - 68, '#ffffff', 0.5);
   if (sc?.mark) { const by = y - 80 + Math.round(Math.sin(G.t * 5) * 2); glow(() => halo(x, by - 7, 16, '255,220,100', 0.5)); ptxt('!', x, by, '#ffd23f', 0.5, INK, 2, true); }
-  if (near) hint('↑ Talk', x, y - (sc?.mark ? 102 : 80));
+  if (near) hint('E Talk', x, y - (sc?.mark ? 102 : 80));
 }
 function drawNpc(n) {
   const x = X(n.x), p = G.p, near = p && Math.abs(p.x - n.x) < (FOLK[n.id]?.sign ? 42 : 60) && p.y === (n.y || GROUND);
@@ -369,16 +369,16 @@ function drawNpc(n) {
     ctx.save(); ctx.translate(x,cy); ctx.scale(1.7,1.7); blit(iconArt('veil'),0,0); ctx.restore();
     panel(x-44,GY-89,88,15,'#382351',INK,'#de9048');
     ptxt('Night Market',x,GY-78,'#ffe6a5',0.5);
-    if (near) hint('↑ Browse outfits', x, GY-95);
+    if (near) hint('E Browse outfits', x, GY-95);
   } else if (n.id === 'shop') {
     blit(stallArt(0), x, GY + 1); blit(folk('shop', anim(4, 8)), x, GY - 17, p && p.x < n.x); blit(stallArt(1), x, GY + 1);
-    if (near) hint('↑ Trade', x, GY - 122);
+    if (near) hint('E Trade', x, GY - 122);
   } else {
     blit(folk('elder', anim(4, 8)), x, GY, p && p.x < n.x);
     const mark = !p ? '' : canAdvance(p) ? '!' : !QUESTS[p.q.i] ? '' : p.q.st === 'new' ? '!' : questReady(p) ? '?' : '';
     ptxt('Elder Mira', x, GY - 60, '#ffffff', 0.5);
     if (mark) { const by = GY - 72 + Math.round(Math.sin(G.t * 5) * 2); glow(() => halo(x, by - 7, 16, '255,220,100', 0.5)); ptxt(mark, x, by, '#ffd23f', 0.5, INK, 2, true); }
-    if (near) hint('↑ Talk', x, GY - (mark ? 94 : 72));
+    if (near) hint('E Talk', x, GY - (mark ? 94 : 72));
   }
 }
 function drawPortal(q) {
@@ -402,14 +402,14 @@ function drawPortal(q) {
     ptxt('One way',lx,ly+21,'#ffe995',.5,null);
   }
   panel(lx - half, ly, w, 13, '#9a6638', INK, '#b98252'); ptxt(name, lx, ly + 9, '#ffe9a8', 0.5, '#5a3d28');
-  if (G.p && Math.abs(G.p.x - q.x) < 40 && Math.abs(G.p.y - (q.y || GROUND)) < 4) hint(locked ? 'Locked' : '↑ Enter', lx, high ? ly + (oneWay ? 40 : 30) : ly - 6);
+  if (G.p && Math.abs(G.p.x - q.x) < 40 && Math.abs(G.p.y - (q.y || GROUND)) < 4) hint(locked ? 'Locked' : 'E Enter', lx, high ? ly + (oneWay ? 40 : 30) : ly - 6);
 }
 function drawChest(c) {
   const x = X(c.x), y = Y(c.y), open = G.p && G.p.chests.includes(c.id);
   shadow(x, y + 1, 13);
   if (!open) glow(() => halo(x, y - 10, 26, '255,220,120', 0.22 + 0.1 * Math.sin(G.t * 3)));
   blit(chestArt(open ? 1 : 0), x, y + 1);
-  if (!open && G.p && Math.abs(G.p.x - c.x) < 34 && G.p.y === c.y) hint('↑ Open', x, y - 61);
+  if (!open && G.p && Math.abs(G.p.x - c.x) < 34 && G.p.y === c.y) hint('E Open', x, y - 61);
 }
 function drawDrop(d) {
   if (d.t < 3 && Math.floor(d.t * 8) % 2) return; // blink before vanishing
@@ -532,14 +532,14 @@ function cue(q) {
   if (q.phase === 'open') return G.haz.some(h => h.k === 'bolt' && h.t > 0)
     ? 'Shield down! Step away from lightning' : 'Shield down! Attack now';
   if (q.phase === 'quake') {
-    if (q.left <= 0.52) return 'Hold SPACE now!';
+    if (q.left <= 0.52) return 'Hold ↑ to jump now!';
     return q.double ? 'Double quake! Prepare to jump twice' : 'Quake! Jump or climb to higher ground';
   }
   if (q.phase === 'lure') {
     if (onSeal(G.p,q)) return 'Stay here until the mark locks';
     return (G.p.x < q.x ? 'Move right' : 'Move left') + ' to the golden seal';
   }
-  if (q.phase === 'charge' || q.left < 0.2) return 'Hold SPACE now!';
+  if (q.phase === 'charge' || q.left < 0.2) return 'Hold ↑ to jump now!';
   return q.locked ? 'Locked! Wait for the jump cue' : 'Missed! Dodge the impact';
 }
 function drawBossCue(q) {
@@ -562,8 +562,14 @@ function drawMon(m) {
     ctx.rotate(G.t * 2); blit(iconArt('shuriken'),0,0); ctx.restore();
   }
   if (m.ice > 0) {
-    ctx.save(); ctx.globalAlpha = 0.58;
-    panel(x - 14, top + 1, 28, y - top, '#91eaff', '#ecffff', '#e1fffa'); ctx.restore();
+    const r = Math.max(13, wpx(d.w)*.55), h = y - top + 6;
+    ctx.save(); ctx.translate(x,y); ctx.globalAlpha = Math.min(1, m.ice * 5);
+    ctx.beginPath(); ctx.moveTo(-r*.68,0); ctx.lineTo(-r,-h*.65); ctx.lineTo(-3,-h);
+    ctx.lineTo(r*.85,-h*.8); ctx.lineTo(r,-h*.26); ctx.lineTo(r*.66,0); ctx.closePath();
+    ctx.fillStyle = '#5ac9ff73'; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = '#d0ffff'; ctx.stroke();
+    ctx.fillStyle = '#d9ffff94'; ctx.beginPath(); ctx.moveTo(-r,-h*.65); ctx.lineTo(-3,-h);
+    ctx.lineTo(r*.85,-h*.8); ctx.lineTo(-r*.6,-h*.7); ctx.lineTo(-r*.68,0); ctx.fill();
+    flashPoint(r*.8,-h*.8,3,'#e7ffff'); ctx.restore();
   }
   if (m.plan?.warn > 0 || m.cast > 0) {
     const tx = X(m.plan?.x ?? m.aimX), ty = Y(m.plan?.y ?? m.aimY);
@@ -588,6 +594,7 @@ const heroOf = (p, st, f, upper = false) => hero(p.cls, st, f, p.eq.weapon?.t ||
 function drawPose(p) {
   const show = s => blit(s, 0, 0, p.face < 0);
   if (p.rope) return show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1));
+  if (p.evadeT > 0) return show(heroOf(p, 'evade', Math.min(3, Math.floor((1 - p.evadeT/EVADE.time)*4))));
   if (p.dash > 0 && p.path === 'lord') {
     show(actors.spiritDeer(1 + anim(18, 8)));
     return blit(heroOf(p, 'ride', 0), -3 * p.face, -21 + Math.round(Math.sin(G.t * 28)), p.face < 0);
@@ -597,9 +604,10 @@ function drawPose(p) {
   const frame = move === 'jump' ? (p.vy < -320 ? 0 : p.vy < -65 ? 1 : p.vy < 190 ? 2 : 3)
     : move === 'run' ? Math.floor(p.stride / 11) % RUN_F : 0;
   if (p.swing > 0) {
-    show(actors.footwork(p.cls, move, frame, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p)));
-    const swing = Math.min(SWING_F - 1, Math.floor((1 - p.swing / SWING) * SWING_F));
-    return show(heroOf(p, p.big ? 'cast' : 'atk', swing, true));
+    const swing = Math.min(SWING_F - 1, Math.floor((1 - p.swing / p.swingDuration) * SWING_F));
+    const planted = move === 'stance';
+    show(actors.footwork(p.cls, planted ? 'strike' : move, planted ? swing : frame, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p)));
+    return show(heroOf(p, p.motion, swing, true));
   }
   if (p.hurtT > 0.75) return show(heroOf(p, 'hurt', 0));
   if (move !== 'stance') return show(heroOf(p, move, frame));
@@ -665,9 +673,126 @@ function zap(pts, seed, c1, c2) { // jagged lightning through the points
   for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay) / 16)); for (let j = 1; j <= n; j++) { const k = j < n ? 1 : 0; path.push([ax + (bx - ax) * j / n + (hash(seed + i * 13 + j) - 0.5) * 18 * k, ay + (by - ay) * j / n + (hash(seed + i * 7 + j * 3) - 0.5) * 18 * k]); } }
   for (const [col, w] of [[c1, 5], [c2, 3], ['#ffffff', 1]]) for (let i = 1; i < path.length; i++) pline(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], col, w);
 }
+// The attack trails follow a rotating tip. Two nested ribbons taper to a point.
+function lightArc(rx, ry, tip, arc, width, color) {
+  for (const core of [false, true]) {
+    ctx.beginPath();
+    for (const side of [1,-1]) for (let i = 0; i <= 22; i++) {
+      const u = side > 0 ? i/22 : 1-i/22, a = tip - u * arc;
+      const w = side * width * (core ? .4 : 1) * Math.sin(Math.PI * Math.sqrt(u));
+      const x = Math.cos(a)*(rx+w), y = Math.sin(a)*(ry+w);
+      if (!i && side > 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.closePath(); ctx.fillStyle = core ? '#ffffec' : color; ctx.fill();
+  }
+}
+function flashPoint(x, y, r, color = '#fff9ca') {
+  ctx.beginPath();
+  for(let i=0;i<8;i++) {
+    const a = i*Math.PI/4, d = i%2 ? r*.24 : r;
+    ctx.lineTo(x+Math.cos(a)*d, y+Math.sin(a)*d);
+  }
+  ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+}
+function drawTechnique(o, x, y, f) {
+  const fade = 1 - f*f, expand = ease(f), tau = 2*Math.PI;
+  ctx.save(); ctx.translate(x,y); ctx.scale(o.face || 1,1); ctx.globalAlpha = fade;
+  if (o.k === 'slip') {
+    const hue = { knight:'#ffd168', ranger:'#77ffe3', mage:'#d2acff' }[o.cls];
+    const length = clamp((X(G.p.x) - x) * o.face, 0, wpx(EVADE.distance));
+    const rise = Y(G.p.y) - y;
+    for(let i=0;i<8;i++) {
+      const h = -22 - i * 4.7, end = length - 6 - hash(i+2)*13;
+      const start = Math.max(0, end - (22 + hash(i)*45) * Math.sin(Math.PI*f));
+      if (end <= start) continue;
+      const tail = h + rise * start/length;
+      ctx.beginPath(); ctx.moveTo(start,tail+4); ctx.lineTo(end,h+rise-1.6); ctx.lineTo(end-3,h+rise+1.9);
+      ctx.fillStyle=i%2 ? hue : '#f1ffff'; ctx.fill();
+      if (!(i%3)) flashPoint(start,tail+3,3.8,hue);
+    }
+    ctx.translate(0,-21); lightArc(8+expand*5,17+expand*12,Math.PI*1.55,Math.PI,2.2,hue);
+  } else if (o.k === 'link') {
+    for(let i=0;i<10;i++) {
+      const a=i*tau/10, r=16+expand*35;
+      flashPoint(r*Math.cos(a),r*Math.sin(a),i%2?3:5,'#ffe889');
+    }
+  } else if (o.k === 'sunwheel') {
+    const r=wpx(o.radius)*(.82+expand*.18);
+    ctx.rotate(-.19);
+    for(let i=0;i<2;i++) {
+      const a = f*tau*1.35+i*Math.PI;
+      lightArc(r,r*.35,a,Math.PI*1.17,9*fade+1,'#ff8644');
+      lightArc(r*.79,r*.28,a-.2,2.6,3,'#ffc240');
+      flashPoint(r*Math.cos(a),r*.35*Math.sin(a),8);
+      glow(()=>halo(r*Math.cos(a),r*.35*Math.sin(a),19,'255,167,35',.8));
+    }
+    for(let i=0;i<15;i++) {
+      const a=i*tau/15+.4*f;
+      flashPoint((r+8)*Math.cos(a),(r*.42+3)*Math.sin(a),2+hash(i)*3,'#ffe49a');
+    }
+  } else if (o.k === 'frostseal') {
+    const r = wpx(o.radius);
+    ctx.save(); ctx.translate(0,18); ctx.scale(1,.31); ctx.rotate(f);
+    for(const k of [.79,1]) {
+      ctx.beginPath(); ctx.arc(0,0,r*k,0,tau);
+      ctx.lineWidth=3; ctx.strokeStyle='#aaffff'; ctx.stroke();
+    }
+    for(let i=0;i<12;i++) {
+      ctx.rotate(tau/12);
+      flashPoint(r*.9,0,i%2?4:8,'#ffffff');
+    }
+    ctx.restore();
+    for(let i=-3;i<=3;i++) {
+      const h=(1-Math.abs(i)*.17)*96*ease(clamp(f*5-Math.abs(i)*.28,0,1));
+      const w=12-Math.abs(i)*1.3;
+      ctx.save(); ctx.translate(i*r*.26,20+Math.sin(i*3.4)*6); ctx.rotate(i*.081);
+      ctx.beginPath(); ctx.moveTo(-w,0); ctx.lineTo(-w,-h*.62); ctx.lineTo(0,-h);
+      ctx.lineTo(w,-h*.58); ctx.lineTo(w*.63,0); ctx.closePath();
+      ctx.fillStyle='#4487ede0'; ctx.fill(); ctx.lineWidth=1.4; ctx.strokeStyle='#e8ffff'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,-h); ctx.lineTo(-w,-h*.62); ctx.lineTo(1,-2);
+      ctx.lineTo(w*.85,-h*.57); ctx.closePath(); ctx.fillStyle='#8ef8ff'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0,-h); ctx.lineTo(-w,-h*.62); ctx.lineTo(0,-h*.45);
+      ctx.fillStyle='#f8ffff'; ctx.fill();
+      flashPoint(0,-h,3+hash(i)*3,'#e3ffff');
+      ctx.restore();
+    }
+  } else if (o.k === 'crosswind' || o.k === 'loose') {
+    for (const side of o.k==='crosswind' ? [-1,1] : [1]) {
+      ctx.save(); ctx.scale(side,1);
+      for(const s of [-1,1]) {
+        ctx.save(); ctx.scale(1,s);
+        lightArc(16+24*expand,9+23*expand,.2+expand*2,1.8,2.8,'#53ebb8');
+        ctx.restore();
+      }
+      flashPoint(18+24*f,0,6);
+      ctx.restore();
+    }
+  } else if (o.k === 'sigil') {
+    ctx.rotate((o.reverse?-1:1)*f*1.5);
+    const r=12+12*expand;
+    for(let i=0;i<6;i++) {
+      ctx.rotate(tau/6); lightArc(r,r,.68,.95,1.9,'#a372ff');
+      flashPoint(0,-r,3,'#eaadff');
+    }
+  } else if (o.k === 'talons' || o.k === 'thrust') {
+    const claw=o.k==='talons', reach=wpx(o.reach);
+    ctx.translate(reach*.67,0); ctx.scale(1,o.reverse?-1:1); ctx.rotate(claw?-.48:-.1);
+    for(let i=-1;i<=1;i++) {
+      ctx.save(); ctx.translate(0,i*7);
+      lightArc(reach*.56,claw?24:8,1.8*expand,2.6,claw?3:2,claw?'#ff68e6':'#ffae37');
+      ctx.restore();
+    }
+    flashPoint(reach*.36,0,6);
+  }
+  ctx.restore();
+}
 function drawFx(o) {
   const f = 1 - o.t / o.t0, p = G.p, x = X(o.x), y = Y(o.y), fr = n => Math.min(n - 1, Math.floor(f * n));
-  if (o.k === 'die') { // a white squashed flash, then a burst of smoke and stars
+  if (o.k === 'afterimage' && p) {
+    ctx.save(); ctx.globalAlpha = .38 * (1-f);
+    blit(heroOf(p,'evade',1), x,y,o.face<0); ctx.restore();
+  }
+  else if (o.k === 'die') { // a white squashed flash, then a burst of smoke and stars
     const m = o.m, d = m.d, mx = X(m.x), cy = Y(m.y) - (wpx(d.h) >> 1), wide = wpx(d.w) >> 2;
     if (f < 0.22) blit(flashOf(mon(m.type, 0, '', d.elite, d.boss ? 0 : 1)), mx, Y(m.y), m.face < 0);
     else { const s = poofArt(Math.min(4, Math.floor((f - 0.22) / 0.78 * 5))); blit(s, mx, cy); if (wide > 10) { blit(s, mx - wide, cy + 5, true); blit(s, mx + wide, cy - 4); } }
@@ -724,7 +849,22 @@ function drawFx(o) {
       if (!(i % 3)) glow(() => halo(ex, y - 7, 21, '255,80,20', 0.4));
     }
   }
-  else if (o.k === 'hit') blit(hitArt(fr(4), o.crit ? 1 : 0), x, y);
+  else if (o.k === 'hit') {
+    // Taper the rays away from the point of contact as the impact ring expands.
+    const fade = 1-f, r = (o.crit ? 34 : 27)*ease(f);
+    ctx.save(); ctx.translate(x,y); ctx.globalAlpha = fade;
+    ctx.fillStyle = o.crit ? '#ffdf78' : '#8adfff';
+    ctx.rotate(o.crit ? .32 : -.24);
+    for (let i=0;i<8;i++) {
+      ctx.rotate(Math.PI/4);
+      const length = i%2 ? r : r*.73;
+      ctx.beginPath(); ctx.moveTo(length*f,-2*fade); ctx.lineTo(length+5,0);
+      ctx.lineTo(length*f,2*fade); ctx.lineTo(length*f*.5,0); ctx.fill();
+      if(i%2) flashPoint(length,0,3*fade,'#fff');
+    }
+    ctx.restore();
+    blit(hitArt(fr(4), o.crit ? 1 : 0), x, y);
+  }
   else if (o.k === 'ghost' && p) { ctx.globalAlpha = 0.45 * (1 - f); blit(flashOf(heroOf(p, 'cast', SWING_F >> 1)), x, y, o.face < 0); ctx.globalAlpha = 1; }
   else if (o.k === 'meteor') {
     const k = Math.min(1, f / 0.75), ph = anim(12, 2);
@@ -734,7 +874,10 @@ function drawFx(o) {
       glow(() => halo(mx, my, 34, '255,150,60', 0.5)); blit(meteorArt(ph), mx, my, o.face < 0);
     }
   } else if (o.k === 'boom') { glow(() => halo(x, y - 20, 80 + f * 50, '255,170,80', 0.55 * (1 - f))); blit(boomArt(fr(6)), x, y + 1); }
-  else if (o.k === 'slash') blit(slashArt(fr(5), o.big ? 1 : 0), x, y, o.face < 0);
+  else if (o.k === 'slash') {
+    ctx.save(); ctx.translate(x,y); ctx.scale(o.face,o.reverse ? -1 : 1);
+    blit(slashArt(fr(5), o.big ? 1 : 0),0,0); ctx.restore();
+  }
   else if (o.k === 'nova') { glow(() => halo(x, y, 50 + f * 70, '170,120,255', 0.4 * (1 - f))); blit(novaArt(fr(8)), x, y); }
   else if (o.k === 'slam') { glow(() => halo(x, y - 4, 60 + f * 40, '255,220,150', 0.4 * (1 - f))); blit(slamArt(fr(6)), x, y + 1); }
   else if (o.k === 'rain') for (let i = 0; i < 14; i++) {
@@ -751,11 +894,22 @@ function drawFx(o) {
     glow(() => { rect(px - 12, py - 220, 24, 220, `rgba(255,235,150,${0.1 * a})`); rect(px - 6, py - 220, 12, 220, `rgba(255,245,200,${0.12 * a})`); halo(px, py - 20, 50, '255,235,150', 0.3 * a); });
     for (const k of [0, 0.33, 0.66]) { const q = (f * 1.6 + k) % 1; if (a > 0.4) for (let i = 0; i < 12; i += 1 + (q > 0.6 ? 1 : 0)) rect(px + Math.round(Math.cos(i * 0.524 + q * 3) * (22 - q * 5)), py - Math.round(q * 60) + Math.round(Math.sin(i * 0.524 + q * 3) * 5), 2, 1, '#fff1a8'); }
     if (a > 0.3) ptxt(o.s || 'LEVEL UP!', px, py - 62 - Math.round(e * 8), '#ffd23f', 0.5, INK, 2, true);
-  }
+  } else drawTechnique(o,x,y,f);
 }
 function drawShot(s) {
   const dir = Math.sign(s.vx), x = X(s.x), y = Y(s.y);
-  if (s.k === 'star') {
+  if (s.k === 'wind') {
+    ctx.save(); ctx.translate(x,y); ctx.scale(dir,1);
+    glow(()=>halo(0,0,22,'82,255,195',.55));
+    for (const side of [-1,1]) {
+      ctx.save(); ctx.scale(1,side);
+      lightArc(24,24,1.92,2.13,4,'#40dcab');
+      lightArc(16,16,2.72,2.5,2,'#8ffcee');
+      ctx.restore();
+    }
+    flashPoint(22,0,5);
+    ctx.restore();
+  } else if (s.k === 'star') {
     glow(() => halo(x, y, 24, '236,113,255', 0.7));
     ctx.save(); ctx.translate(x,y); ctx.rotate(G.t * 20); blit(iconArt('shuriken'),0,0); ctx.restore();
     for (let i = 1; i < 5; i++) rect(x - i*s.vx/90, y + Math.sin(G.t*23+i)*3, 3, 1.5, '#f5baff');
@@ -816,9 +970,20 @@ function drawTexts() {
   for (const o of G.texts) {
     const pop = o.t0 - o.t < 0.07, size = pop ? 21 : 18, x = X(o.x), y = Y(o.y) - (pop ? 2 : 0); // the first frames flash white and a little larger
     const fill = ctx.createLinearGradient(0, y - size * 0.72, 0, y); // top to bottom of a digit
-    fill.addColorStop(0, pop ? '#ffffff' : lt(o.c, 0.4)); fill.addColorStop(0.35, pop ? '#ffffff' : o.c); fill.addColorStop(1, pop ? '#fff3c4' : o.to || dk(o.c, 0.25));
+    const damage = /^\d/.test(o.s);
+    if (damage) {
+      fill.addColorStop(0, o.to); fill.addColorStop(.64, o.c);
+      fill.addColorStop(1, lt(o.c, pop ? .82 : .39));
+    } else {
+      fill.addColorStop(0, pop ? '#ffffff' : lt(o.c, 0.4)); fill.addColorStop(0.35, pop ? '#ffffff' : o.c); fill.addColorStop(1, pop ? '#fff3c4' : o.to || dk(o.c, 0.25));
+    }
     ctx.globalAlpha = o.t < 0.12 ? 0.4 : o.t < 0.25 ? 0.7 : 1; ctx.font = size + 'px ' + ROUND;
-    ctx.strokeText(o.s, x, y); ctx.fillStyle = fill; ctx.fillText(o.s, x, y);
+    if (damage) {
+      ctx.lineWidth = 4.5; ctx.strokeText(o.s, x, y+.6);
+      ctx.strokeStyle = '#fff9e7'; ctx.lineWidth = 1.45; ctx.strokeText(o.s, x, y);
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+    } else ctx.strokeText(o.s, x, y);
+    ctx.fillStyle = fill; ctx.fillText(o.s, x, y);
   }
   ctx.restore();
 }
@@ -843,6 +1008,53 @@ function bar(x, y, w, f, col, label) {
   }
   ptxt(label,x+w/2,y+9,'#fffdf0',.5,'#241831');
 }
+function drawMinimap(map, p) {
+  const th = TH(map.theme), mw = 120, mx = LW-mw-4, span = map.top ? 64 : 26;
+  const sx = (mw-10)/map.w, high = 110 + (map.top || 0);
+  const px = v => mx+5 + Math.round(v*sx);
+  const py = v => 13 + Math.round((v-high)/(GROUND-high)*span);
+  const grass = lt(th.grass,.35), wall = mix(th.dirt,th.stone,.5);
+  enamel(mx,5,mw,span+16,5,'#1a203dee','#dbb581');
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(mx+2,7,mw-4,span+12,3); ctx.clip();
+  // Reuse the landscape layers. The solid ledges and the camera window show the playable route.
+  const sky = ctx.createLinearGradient(0,7,0,span+16);
+  sky.addColorStop(0,mix(th.sky?.[0] || th.stone, INK,.56));
+  sky.addColorStop(1,mix(th.sky?.[1] || th.grass, INK,.73));
+  rect(mx+2,7,mw-4,span+12,sky);
+  if (!th.stage) {
+    ctx.globalAlpha=.26;
+    ctx.drawImage(stripArt(map.theme,1).cv,mx+2,7,mw-4,span+9);
+    ctx.globalAlpha=1;
+  }
+  const top = map.top ? py(G.camY) : 7, bottom = map.top ? py(G.camY+H) : span+19;
+  const left = px(G.cam), right = px(G.cam+W);
+  rect(left,top,right-left,bottom-top,'#e0fbff1c');
+  ctx.strokeStyle='#d8faff73'; ctx.lineWidth=.6; ctx.strokeRect(left,top,right-left,bottom-top);
+  const ledge = (x,y,w) => {
+    rect(x,y,w,map.top ? 2 : 3,INK);
+    rect(x+.5,y+.5,w-1,map.top ? 1 : 2,wall);
+    rect(x,y,w,1,grass);
+  };
+  ledge(mx+4,py(GROUND),mw-8);
+  for(const [x,y,w] of map.plats) ledge(px(x),py(y),Math.max(2,Math.round(w*sx)));
+  for(const [x,a,b] of map.ropes) rect(px(x),py(a),1,py(b)-py(a),'#f4c285');
+  for(const q of map.portals) if(shown(q)) {
+    const x=px(q.x),y=py(q.y || GROUND);
+    rect(x-1.5,y-5,3,5,'#dda8ff'); rect(x-.5,y-4,1,4,'#794ebe');
+  }
+  for(const n of map.npcs || []) if(shown(n)) rect(px(n.x)-1,py(n.y || GROUND)-3,2,2,'#70ffd2');
+  for(const ch of map.chests || []) if(!p.chests.includes(ch.id)) rect(px(ch.x)-1,py(ch.y)-3,3,3,'#ffcd43');
+  for(const m of G.mons) if(!m.dead && !m.d.prop && !m.lurk) {
+    const b = m.d.boss ? 3 : 1.5;
+    rect(px(m.x)-b/2,py(m.y)-b-1,b,b,'#ff7880');
+  }
+  const x = px(p.x), y = py(p.y)-3;
+  enamel(x-3.5,y-3.5,7,7,3,'#e89330','#fff9ad');
+  flashPoint(x,y,2.5,'#fff');
+  ctx.restore();
+  return span;
+}
 function drawHud() {
   const p = G.p, c = CLASSES[p.cls], map = G.map, y = LH - 42;
   enamel(4,y,LW-8,39,7,'#232542','#f2b56d');
@@ -860,28 +1072,41 @@ function drawHud() {
   const need = xpNeed(p.lvl), max = p.lvl >= MAX_LVL;
   bar(222, y + 5, 94, max ? 1 : p.xp / need, '#c98a12', max ? 'EXP MAX' : `EXP ${p.xp}/${need}`);
   blit(coinArt(0), 229, y + 33); ptxt(`${p.coins}`, 238, y + 31, '#ffd23f');
-  const slots = [['X'], ...c.skills.filter(s => s.key).map(s => [s.key, s]), ['1', null, 'hp'], ['2', null, 'mp'], ['Z']];
+  const slots = [['X'], ...c.skills.filter(s => s.key).map(s => [s.key, s]), ['Shift'], ['1', null, 'hp'], ['2', null, 'mp'], ['Z']];
   slots.forEach(([key, sk, pot], i) => {
-    const x = 322 + i * 45, off2 = sk && !p.skills[sk.id], cx = x + 24, cy = y + 19;
-    enamel(x, y+4, 40, 31, 4, off2 ? '#1a1a34' : pot ? '#263d58' : '#3b436a', off2 ? '#47456a' : '#8187b7');
-    rect(x+4,y+6,32,1,off2?'#292743':'#606894');
-    if (sk) { if (off2) ptxt(`Lv ${sk.lvl}`, cx - 5, cy + 11, '#aaaacf', 0.5, null); else blit(iconArt(skillIcon(p, sk)), cx, cy); }
-    else if (pot) { blit(itemArt(pot), cx - 7, cy + 7); ptxt(`×${p.inv[pot]}`, cx, cy + 5, '#ffffff'); }
-    else if (key === 'X') blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx, cy + (weaponIcon(p) === 'knight' ? 7 : 0));
-    else { blit(coinArt(0), cx, cy + 3); ptxt('LOOT', cx, cy + 12, '#cccff6', 0.5, null); }
-    const left = pot ? p.cdT[pot] : sk && !off2 ? p.cdT[sk.id] : 0;
-    if (left>0) {
-      const duration = pot ? TONIC_CD : skillCooldown(p, sk);
-      const remaining = clamp(left/duration,0,1);
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(x+1,y+5,38,29,3); ctx.clip();
-      rect(x+1,y+5,38,29,'#0d1025bd');
-      rect(x+1,y+31,38*(1-remaining),2,'#7ef4d5');
-      ptxt(left.toFixed(1)+'s',x+23,y+24,'#fff2b0',.5);
+    const x = 320 + i * 35, cx = x + 16, cy = y + 19, dash = key === 'Shift';
+    const locked = sk && !p.skills[sk.id];
+    const left = dash ? p.cdT.evade : pot ? p.cdT[pot] : sk && !locked ? p.cdT[sk.id] : 0;
+    const ready = key === 'D' && p.linkT > 0 && !locked && left <= 0 && p.mp >= skillCost(p, sk);
+    const base = locked ? '#1a1a34' : ready ? '#9d5638' : dash ? '#196273' : pot ? '#263d58' : '#3b436a';
+    enamel(x, y+4, 32, 31, 4, base, locked ? '#47456a' : ready ? '#ffe47d' : dash ? '#5adde2' : '#8187b7');
+    if (ready) {
+      glow(() => halo(cx,cy,23,'255,164,43',.48));
+      rect(x+2,y+32,28*clamp(p.linkT/EVADE.window,0,1),1.5,'#ffea7d');
+    }
+    if (dash) {
+      blit(iconArt('evade'),cx,cy-3);
+      if (left <= 0 && !p.airDash) ptxt('Shift',cx,cy+12,'#c1ffff',.5,null);
+    } else if (sk) {
+      if (locked) ptxt('Lv '+sk.lvl,cx,cy+10,'#aaaacf',.5,null);
+      else blit(iconArt(skillIcon(p,sk)),cx+3,cy+2);
+    } else if (pot) {
+      blit(itemArt(pot),cx+3,cy+3);
+      ptxt('×'+p.inv[pot],cx,cy+13,'#ffffff',.5);
+    } else if (key === 'X') blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx+3, cy + (weaponIcon(p) === 'knight' ? 9 : 2));
+    else { blit(coinArt(0), cx+2, cy+3); ptxt('LOOT', cx, cy+12, '#cccff6', .5, null); }
+    if (left > 0 || (dash && p.airDash)) {
+      const duration = dash ? EVADE.cd : pot ? TONIC_CD : skillCooldown(p,sk);
+      ctx.save(); ctx.beginPath(); ctx.roundRect(x+1,y+5,30,29,3); ctx.clip();
+      rect(x+1,y+5,30,29,'#0d1025e0');
+      rect(x+1,y+31,30*(1-clamp(left/duration,0,1)),2,'#7ef4d5');
+      ptxt(left>0 ? left.toFixed(1)+'s' : 'Land',cx,y+25,'#fff2b0',.5);
       ctx.restore();
     }
-    enamel(x+1,y+5,11,11,3,off2?'#918faa':'#ffe18b','#412849');
-    ptxt(key,x+6.5,y+14,INK,.5,null);
+    if (!dash) {
+      enamel(x+1,y+5,11,11,3,locked?'#918faa':'#ffe18b','#412849');
+      ptxt(key,x+6.5,y+14,INK,.5,null);
+    }
   });
   if (p.path === 'lord') {
     bar(368, y - 10, 86, p.momentum, '#c34632', p.momentum >= 1 ? 'C  Double sweep' : 'Momentum');
@@ -889,29 +1114,13 @@ function drawHud() {
   // map name
   const destination = G.returnTrip?.id || (!map.hub && p.home);
   const guide = (map.hub && p.lvl >= ADV_LVL ? 'N Map / Hunts' : 'N Map') +
-    (destination ? '   T ' + MAPS[destination].name : '') + (map.top ? '   ▼ Look below' : '');
+    (destination ? '   T ' + MAPS[destination].name : '') + (map.top ? '   Hold ▼ to look' : '');
   const nw = Math.max(tw(map.name)+29,tw(guide)+14);
   enamel(5,5,nw,29,5,'#1c213dea','#f8cf8b');
   ptxt('◆',11,17,'#77ebc2',0,null);
   ptxt(map.name,21,17,'#fff6dd',0,null);
   ptxt(guide,11,29,'#f4ce8a',0,null);
-  // minimap
-  const mw = 120, mx = LW - mw - 4, s = (mw - 10) / map.w, hi = 110 + (map.top || 0), span = map.top ? 64 : 20; // a tall map gets a tall panel
-  const my = v => 13 + Math.round((v - hi) / (GROUND - hi) * span), mxx = v => mx + 5 + Math.round(v * s);
-  enamel(mx, 5, mw, span+16, 5, '#1a203dee', '#dbb581');
-  if (map.top) {
-    const top = my(G.camY), bot = my(G.camY+H);
-    rect(mxx(G.cam),top,Math.round(W*s),bot-top,'#8bb2fe33');
-    rect(mxx(G.cam),top,Math.round(W*s),.68,'#bdd2fc88');
-  }
-  rect(mx + 5, my(GROUND), mw - 10, 1, '#7a77a8');
-  for (const [qx, qy, qw] of map.plats) rect(mxx(qx), my(qy), Math.max(1, Math.round(qw * s)), 1, '#7a77a8');
-  for (const [rx, top, bot] of map.ropes) rect(mxx(rx), my(top), 1, my(bot) - my(top), '#c79a5c');
-  for (const q of map.portals) if (shown(q)) rect(mxx(q.x) - 1, my(q.y || GROUND) - 5, 3, 5, '#b79bff');
-  for (const n of map.npcs || []) if (shown(n)) rect(mxx(n.x) - 1, my(n.y || GROUND) - 3, 2, 2, '#7ee081');
-  for (const ch of map.chests || []) if (!p.chests.includes(ch.id)) rect(mxx(ch.x) - 1, my(ch.y) - 3, 3, 3, '#f2c94c');
-  for (const m of G.mons) if (!m.d.prop && !m.lurk) { const b = m.d.boss ? 3 : 1; rect(mxx(m.x) - (b >> 1), my(m.y) - b - 1, b, b, '#ff6b7a'); }
-  enamel(mxx(p.x)-3.5,my(p.y)-6.5,7,7,3,'#378391','#ffde83'); rect(mxx(p.x), my(p.y) - 3, 1, 1, '#ffffff'); rect(mxx(p.x) - 1, my(p.y) - 3, 3, 1, '#ffffff'); rect(mxx(p.x), my(p.y) - 4, 1, 3, '#ffffff');
+  const span = drawMinimap(map, p);
   // quest tracker
   const q = QUESTS[p.q.i], adv = canAdvance(p) || (p.adv && p.lvl >= traitLevel(p) && !p.trait), ty = span + (adv ? 43 : 32);
   if (adv) ptxt(p.adv ? '★ K   Choose a trait' : '★ K   Choose a path', LW - 5, span + 32, '#8dff9a', 1);
@@ -941,7 +1150,6 @@ function draw() {
   if (id === 'town') drawTown();
   if (id === 'bell') drawBellhaven();
   strip(groundArt(id), 1, GY - 8);
-  for (const [x, top, bot] of G.map.ropes) blit(ropeArt(wpx(bot) - wpx(top)), X(x), Y(top) + 2);
   for (const [x, y, w] of G.map.plats) blit(platArt(id, wpx(w)), X(x), Y(y));
   if (th.flowers) for (let i = Math.floor(G.cam / 74) - 1, n = i + 15; i < n; i++) { const k = hash(i + 8); if (k > 0.2) blit(flowerArt(k > 0.55 ? i & 3 : 4, Math.round(Math.sin(G.t * 2 + i))), X(i * 74 + hash(i + 21) * 50), GY); }
   const sway = i => th.tile === 'earth' ? Math.round(Math.sin(G.t * 2 + i)) : 0, kind = k => [0, 0, 1, 0, 2, 3, 0, 1][Math.floor(k * 8)];
@@ -951,6 +1159,7 @@ function draw() {
     const x = X(i * 240 + hash(i + 3) * 180 + Math.sin(G.t * 0.6 + i * 2) * 40), y = GY - 16 - Math.round(hash(i + 9) * 50 + Math.sin(G.t * 1.7 + i) * 8), c = ['#ffe27a', '#ff9fbd', '#9fdcff', '#ffffff'][i & 3], open = anim(7, 2, i) ? 2 : 1;
     blit(critterArt('fly', open - 1, c), x, y);
   }
+  for (const [x, top, bot] of G.map.ropes) blit(ropeArt(wpx(bot) - wpx(top)), X(x), Y(top));
   for (const q of G.map.portals) if (shown(q) && visible(q.x, 146)) drawPortal(q);
   if (G.returnTrip) drawPortal({ x: G.map.start, returning: true, to: G.returnTrip.id });
   for (const n of G.map.npcs || []) if (shown(n) && (visible(n.x, 110) || n.id === 'cinder')) drawNpc(n);
@@ -958,12 +1167,13 @@ function draw() {
   for (const d of G.drops) if (visible(d.x, 28)) drawDrop(d);
   for (const m of G.mons) if (m.seal) drawSeal(m);
   for (const m of G.mons) if (visible(m.x, 114)) drawMon(m);
-  for (const o of G.fx) if (o.k === 'die') drawFx(o);
+  const behindHero = o => o.k === 'die' || o.k === 'afterimage' || o.k === 'slip' || o.k === 'frostseal';
+  for (const o of G.fx) if (behindHero(o)) drawFx(o);
   if (p) drawHero(p);
   if (flooded()) drawFlood();
   for (const s of G.shots) drawShot(s);
   for (const h of G.haz) drawHaz(h);
-  for (const o of G.fx) if (o.k !== 'die') drawFx(o);
+  for (const o of G.fx) if (!behindHero(o)) drawFx(o);
   drawParts(); drawTexts();
   ctx.restore();
   drawAmbient(th);

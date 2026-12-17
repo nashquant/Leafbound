@@ -61,12 +61,12 @@ function patrol(cls, n, build) {
     if (high) {
       const dx = gate.x - p.x;
       dir = Math.abs(dx) < 12 ? 0 : Math.sign(dx);
-      if (p.ground && p.y > gate.y && Math.abs(dx) < 90) pressed.Space = true;
+      if (p.ground && p.y > gate.y && Math.abs(dx) < 90) pressed.ArrowUp = true;
     }
-    keys.Space = !!high;
+    keys.ArrowUp = !!high;
     if (gate && p.ground && p.y === (gate.y || game.GROUND) && Math.abs(p.x - gate.x) < 38) {
       if (!high && dir > 0 && p.lvl < levels[gate.to]) dir = -1;
-      else pressed.ArrowUp = true;
+      else pressed.KeyE = true;
     }
     keys.ArrowRight = dir > 0; keys.ArrowLeft = dir < 0;
     const reach = cls === 'ranger' && p.path !== 'assassin' ? 330 : 120;
@@ -111,9 +111,9 @@ function duel(cls, n, diff, mode = 'original') {
         keys.KeyX = keys.KeyC = false;
         keys.ArrowRight = q.x > p.x + 15; keys.ArrowLeft = q.x < p.x - 15;
         const jumpNow = q.phase === 'charge' || (q.phase === 'aim' && q.left < 0.08);
-        if (jumpNow && !keys.Space) pressed.Space = true;
-        keys.Space = jumpNow;
-      } else keys.Space = false;
+        if (jumpNow && !keys.ArrowUp) pressed.ArrowUp = true;
+        keys.ArrowUp = jumpNow;
+      } else keys.ArrowUp = false;
     }
     const hp = p.hp, phase = ram.bs;
     advanceFrame(1/hz);
