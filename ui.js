@@ -317,23 +317,36 @@ function hunts() {
 }
 
 // Navigation uses the playable portals as its source of truth.
+// A node of the world map stands for a place: a region is entered through its first room.
+const atlasPlace = id => MAPS[id] ? id : Object.keys(MAPS).find(k => MAPS[k].zone === id);
 function world() {
-  const p = G.p, other = G.mapId === 'bell' ? 'town' : 'bell';
-  const trip = G.returnTrip;
+  const p = G.p, trip = G.returnTrip;
   const hint = !G.map.hub ? 'Press T to visit ' + MAPS[p.home].name + ' and T again to return.'
-    : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.'
-    : p.bellVisited ? 'Travel freely between towns.' : 'Visit Bellhaven to unlock travel between towns.';
-  const go = G.map.hub && p.bellVisited ? btn('Travel to ' + MAPS[other].name, `if (travel('${other}')) closeUI()`, true, 'go') : '';
+    : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.' : 'Click a place you have entered to travel there.';
   const hunt = G.hunt;
-  const board = G.map.hub ? btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
+  const board = G.map.hub ? btn('Travel list', 'places()', p.seen.length > 1, p.seen.length > 1 ? 'go' : '') + btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
     : hunt && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '';
   show(`<h2>World map</h2><p>${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
     <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
     <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : storyGoal(p) ? '◆ ' + storyGoal(p) : 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
-    <p>${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + go + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
-  const main = ctx;
-  ctx = document.getElementById('atlas').getContext('2d');
-  try { ctx.scale(2, 2); paintAtlas(); } finally { ctx = main; }
+    <p>${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
+  const atlas = document.getElementById('atlas'), main = ctx;
+  let points = {};
+  ctx = atlas.getContext('2d');
+  try { ctx.scale(2, 2); points = paintAtlas(); } finally { ctx = main; }
+  if (!G.map.hub) return;
+  atlas.classList.add('go'); // in a town the map is a travel list too
+  atlas.onclick = e => {
+    const r = atlas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 210;
+    const hit = Object.keys(points).find(id => Math.abs(points[id][0] - x) < points[id][4] / 2 && y > points[id][1] - 36 && y < points[id][1] + 16);
+    if (hit && travel(atlasPlace(hit))) closeUI();
+  };
+}
+// Every place the hero has entered, rooms of a region too. Towns first, then the order of the map table. The band tells where a hero of this level belongs.
+function places() {
+  const band = m => { const l = m.spawns.map(([type]) => MON[type]).filter(d => !d.prop).map(d => d.lvl), a = Math.min(...l), b = Math.max(...l); return m.wild ? ' · Lv ' + m.wild + '+' : l.length ? ' · Lv ' + a + (b > a ? '-' + b : '') : ''; };
+  const list = Object.keys(MAPS).filter(id => id !== G.mapId && G.p.seen.includes(id)).sort((a, b) => !!MAPS[b].hub - !!MAPS[a].hub);
+  show(`<h2>Travel</h2><p>Every place you have entered.</p><div class="btns places">${list.map(id => btn(MAPS[id].name + band(MAPS[id]), `if (travel('${id}')) closeUI()`, true, MAPS[id].hub ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));
 }
 function paintAtlas() {
   const points = {
@@ -341,7 +354,7 @@ function paintAtlas() {
     amber: [140, 179, mon('fox'), 0.83], town: [222, 179, houseArt(0), 0.22],
     meadow: [310, 179, mon('puff'), 0.95], wood: [416, 179, mon('owl'), 0.78],
     cave: [422, 123, mon('spore'), 0.8], depths: [425, 68, mon('golem'), 0.36],
-    ridge: [298, 123, mon('wisp'), 0.84], peak: [298, 68, mon('ram'), 0.38],
+    ridge: [298, 123, mon('wisp'), 0.84], peak: [298, 68, mon('ram'), 0.38], watch: [362, 112, mon('moth'), 0.8],
   };
   // Beyond Bellhaven: the rooms of one place share a node, and a place appears once the hero has been there.
   const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [140, 24] }, node = id => MAPS[id].zone || id;
@@ -351,9 +364,9 @@ function paintAtlas() {
   for (let i = 0; i < 150; i++) rect(hash(i) * 480, hash(i + 83) * 210, 1, 1, i % 6 ? '#6e70a1' : '#aeaeda');
   const drawn = new Set();
   for (const [id, m] of Object.entries(MAPS)) for (const q of m.portals) {
-    const a = node(id), b = node(q.to);
-    if (a >= b || !points[a] || !points[b] || drawn.has(a + b)) continue;
-    drawn.add(a + b);
+    const a = node(id), b = node(q.to), road = a < b ? a + b : b + a; // a road with no way back is still one road
+    if (a === b || !points[a] || !points[b] || drawn.has(road)) continue;
+    drawn.add(road);
     const [x,y] = points[a], [tx,ty] = points[b];
     const gate = q.level || MAPS[q.to].portals.find(r => node(r.to) === a)?.level, locked = G.p.lvl < gate;
     const n = Math.ceil(Math.hypot(x-tx, y-ty) / 5);
@@ -366,20 +379,21 @@ function paintAtlas() {
   }
   for (const [id, [x,y,art,k]] of Object.entries(points)) {
     const here = id === node(G.mapId), hub = MAPS[id]?.hub, name = ZONES[id]?.[0] || MAPS[id].name;
-    const color = here ? '#ffdf66' : hub ? '#83efbe' : '#ffffff';
+    const color = here ? '#ffdf66' : !G.p.seen.includes(atlasPlace(id)) ? '#8d90b5' : hub ? '#83efbe' : '#ffffff'; // grey: not entered yet
     ctx.save(); ctx.translate(x,y); ctx.scale(k,k); blit(art, 0, 0); ctx.restore();
-    const w = tw(name) + 10;
+    const w = points[id][4] = tw(name) + 10; // the label's width is the width of the click target
     panel(x - w/2, y + 2, w, 14, here ? '#ffc951' : '#232440', here ? '#fff1ac' : '#171934');
     ptxt(name, x, y + 12, here ? '#33233f' : color, 0.5, null);
     if (here) ptxt('▲', x, y + 25, color, 0.5);
   }
+  return points;
 }
 function shop() {
   const p = G.p, t = shopTier(p), v = matValue(p);
   let h = `<h2>${G.map.name} Shop</h2><p class="sub">You have <b class="gold">${p.coins}</b> coins</p><h3>Buy</h3>`;
   for (const id of ['hp', 'mp']) {
     const c = ITEMS[id].buy;
-    h += row(`${ITEMS[id].name} <em>×${p.inv[id]}</em>`, `Restores 40% ${id.toUpperCase()}`, btn(price(c), `act(buy,'${id}')`, p.coins >= c) + btn(`×5 ${price(c * 5)}`, `act(buy,'${id}',5)`, p.coins >= c * 5), pic('item:' + id));
+    h += row(`${ITEMS[id].name} <em>×${p.inv[id]}</em>`, `Restores 40% ${id.toUpperCase()} · Ready again after ${TONIC_CD}s`, btn(price(c), `act(buy,'${id}')`, p.coins >= c) + btn(`×5 ${price(c * 5)}`, `act(buy,'${id}',5)`, p.coins >= c * 5), pic('item:' + id));
   }
   for (const s of SLOTS) h += gearRow({ s, t, r: 0 }, btn(price(gearPrice(s, t)), `act(buyGear,'${s}')`, p.coins >= gearPrice(s, t) && p.bag.length < BAG_MAX));
   h += `<h3>Sell</h3>` + row('All monster materials', 'Keeps what your quest still needs', btn(`+${price(v)}`, 'act(sellMats)', v > 0), pic('item:fuzz'));
@@ -402,7 +416,7 @@ function finishQuest() {
     <p class="sub">You can keep exploring. The bosses return, and better gear still drops.</p>`, 'talk', 'Keep playing');
   else talk();
 }
-const SCREENS = { bag, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, hunts, shop, talk };
+const SCREENS = { bag, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk };
 function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } // run a game action, then redraw the open menu
 
 // ---------- boot ----------
@@ -434,7 +448,7 @@ function boot() {
     if (e.code === 'Escape') closeUI();
     if (e.code === 'KeyI') { if (['armory', 'market', 'album'].includes(G.ui)) bag(); else toggle('bag', bag); }
     if (e.code === 'KeyK') { if (['paths', 'talents', 'armory', 'skillTree', 'attributes'].includes(G.ui)) skills(); else toggle('skills', skills); }
-    if (e.code === 'KeyN') { if (G.ui === 'hunts') world(); else toggle('world', world); }
+    if (e.code === 'KeyN') { if (G.ui === 'hunts' || G.ui === 'places') world(); else toggle('world', world); }
     if (e.code === 'KeyM' && !e.repeat) { const st = ((G.muted ? 2 : G.noMusic ? 1 : 0) + 1) % 3; G.noMusic = st === 1; G.muted = st === 2; say(['Sound on', 'Music off', 'Sound off'][st]); }
   });
   addEventListener('pointerdown', audioOn);

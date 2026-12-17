@@ -3,6 +3,87 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Handoff to Astra (local, not committed)**
+- The owner asked for a handoff of the remaining work to Astra, the designer. `ASTRA_BRIEF.md` holds it: the owner's words, the state of the repository, the open list with file pointers and a capture command for each item, the rules the checks enforce, and what stays with this agent.
+- The brief is now the open list for art and UI. It replaces the two art lists further down this entry. New in it: the menus and the HUD (owner: "what is missing is more talent in the UI"), and a look of its own for Dusk Watch.
+- Reading of the request: "remaining work" means art and UI. Taking the Dusk Watch rules to the old maps still waits for the owner's verdict on the pilot. The brief says so.
+- Correction of entry 4 of the older list. It named the signs, the recoloured monsters and the world-map places. This agent also painted Wick, Chimeling and the Hanging Flame (`dungeons/art.js`), three item icons, the rite warnings, the flood and the bell ripples, and split the three concept scenes into layers. Cause: the list was written from the last block of work, not from the history of the files. The brief lists all of it for review.
+- Correction of entry 7. The flat fill under the hills is hardly ever in sight: on the first tiers it sits behind the HUD. What reads wrong is the one-screen backdrop sliding down, which leaves plain noon sky at the summit of a map named for dusk.
+- `tools/shot.sh`: `fn talk` opens the menu of the Elder, a shop or the market, like the game does. Next to them it did nothing before.
+- Verified: every command of the brief was run. Captures viewed: both towns, Elder Mira's menu, a cast speech box, the world map with every place, the travel list, three heights of Dusk Watch, the cast sheet, the bag and the skills menu. `node test.js`, `node dungeons/test.js`, `node tools/bench.js --menus` and `--story`, `git diff --check`.
+- Not verified: the other captures were made but not looked at (title, new hero, skill tree, talents, attributes, armory, album, market, hunts, paths, shop, the recoloured monsters, the damage numbers, the foot of Dusk Watch). `node tools/bench.js` was not repeated: this block changes no game file.
+
+**After the push: field difficulty, travel and one tall map (local, not committed)**
+
+Owner feedback on the pushed build: movement is fluid and nothing regressed; the UI still lacks polish; characters play more differently now. The game is still too easy. Maps have little depth, repeat themselves and do not branch. Reaching a far map means walking through several that are far too easy. The owner remembers much larger maps where passing through was itself a challenge (jumping well), and does not want something mechanical and repetitive.
+Correction from the owner during the work: "tall" must be functional. Treasure has to be hard to reach, and portals have to stand up there.
+
+*What the measurements said*
+- Armor is subtracted from a hit and a hero can be hit once per second. With shop gear of the hero's level, one hit of an at-level field monster took 4.5 to 6.5% of a Knight's health, 7 to 10% of a Ranger's and 8 to 12% of a Mage's (common gear; 1.7 to 7% with rare gear).
+- A bot that never dodges, 30 seeds per class, level 1 to 30, tonics refilled to 5 per level: no knockout in 90 runs, lowest health 47.5 / 59.5 / 43.5% (Knight / Ranger / Mage), 1 / 0 / 2 tonics drunk. The field could not kill.
+- Tonics healed 40% at once with no cooldown, so health was a button. The boss duels of `tools/balance.js` use no tonics, so a cooldown does not move them.
+- A save never stored the map. Every session starts in the home town: one more cause of the walk through easy maps.
+- Every old map is a corridor: the way out is at ground level at the far end, every chest stands on a ledge with a rope, and one horizontal skill covers every threat.
+
+*Field difficulty (`DIFF` in `data.js`)*
+- New factor `mob`: a field monster's hit is its attack times 1 (Easy), 2 (Normal) or 3 (Hard). Bosses keep their own factor (`atk`). Easy is the old Normal field.
+- One hit on Normal now takes 12 to 16% (Knight), 19 to 25% (Ranger), 22 to 29% (Mage) with common shop gear, and 8 to 21% with rare gear. A Giant takes 14 to 23%, 21 to 37% and 23 to 43%; on Hard 23 to 36%, 35 to 57% and 38 to 66%.
+- A tonic of one kind is ready again after 6 seconds (`TONIC_CD`). The HUD slot shows the wait.
+- Same bot, factor 2 and the cooldown: runs without a knockout 29 / 30 / 16 of 30, lowest health 28.5 / 30.5 / 11%, tonics 19 / 6 / 21. No knockout before level 10 in any variant. Tried: 1.6 (still 30 / 30 / 30 safe), 2 without cooldown (28 / 30 / 30), 3 (14 / 21 / 5), cooldown 4 s (30 / 30 / 20) and 9 s (26 / 28 / 7).
+- The bot is hit about 220 times as a Knight, 47 as a Ranger and 80 as a Mage. Ranged heroes are rarely touched on flat ground, so their danger has to come from the shape of a map. That is one reason for the tall map.
+
+*Travel*
+- `p.seen` lists the places a hero has entered. In a town, N opens the world map: a click on a place travels there (`travel`, `arrival`), and **Travel list** names every place, rooms of a region too, with its level band. The hero arrives where the road enters the place.
+- A place never entered is grey on the world map. A road with no way back is drawn too. Dusk Watch is on the map from the start, with its level on the road.
+- A save from before the list gets the places its progress proves (`seenBefore` in `story.js`): towns reached, regions entered, rooms by their story flags, old fields by a defeated first species.
+- The first version put the list under the map. It was below the fold of the menu, and `tools/bench.js --menus` rejects a menu that scrolls. The map became the list, and the full list got its own screen.
+
+*Tall and wild maps (engine)*
+- `top` on a map: the view scrolls up to that world height (`viewY`, `G.camY`). It follows the hero's footing, so a jump does not move it; a long fall or a bounce never leaves the screen. Holding Down on a ledge shows 150 units more below (hint in the HUD). On a map of one screen every term is 0.
+- The world layer moves as one piece; the backdrop layers sink at 0.1 to 0.3 of the view, and a flat fill stands in for the land under the hills.
+- The minimap grows with the map. Loot that would fall more than two tiers flies to the hero.
+- A spawn may name its surface or flying height, and may ask for the Giant.
+- `wild` on a map: every monster there stands at the map's level, or at the hero's when that is higher (`wildStats` in `encounters.js`, a line through the monster table), and chests pay at the hero's shop tier. First version only raised monsters; a level 10 visitor met level 17 wisps.
+
+*Dusk Watch (`watch` in `data.js`), the pilot*
+- Entrance: the rope ledge of Sunny Meadow, level 10. Twelve tiers to the summit, 22 surfaces, monsters at the hero's level, a Giant at the top on every visit. A knockout wakes the hero at the foot and costs nothing.
+- The main way up branches at tier 4: a long rope under wisp fire, or small platforms to a wide one. The branches meet at tier 7 and 8. A second choice follows: a wide floor, or a leap above it.
+- Portals stand high and have no way back: Whisperwood from a ledge at tier 10, Glowcave (the ledge of the Crystal Depths) from the summit.
+- No rope leads to a chest. The lower one is reached from above only: from the summit to a ledge under its right end, then one leap. A miss lands on the shelf under the chest, and the way back is the upper half of the climb. The top one needs two jumps above the summit, where the Giant flies.
+- Measured with the real physics (`advanceFrame` at 120 Hz, a running jump, the way held): the time in which the jump key may be pressed.
+  Main way: 817, 475, 617 ms for the first steps; 592 then 608 or 558 ms at the branch; 300 ms over the gap in thorn fire; 283 ms for the tightest jump every route needs.
+  Optional: 183 ms and 258 ms. Chests: 158 ms for the lower one; 333 then 192 ms for the top one.
+- Falls, same method, tiers lost at worst. Main way: 4 after a knockback (with no answer, or steering back), 5 for a jump into the void. Ledge of the lower chest: up to 6. Before the nets were added: 8 from the summit and 7 from tier 7, down to the ground.
+- A sign at the summit has three lines; the last one changes with the story.
+
+*Tools*
+- `tools/bench.js`: its level 1 hero was knocked out on the first frame of The Pack Run at factor 2, so that map was never drawn. The hero of the benchmark now cannot be hurt.
+- `tools/shot.sh`: flag `seenall` puts every place on the travel list.
+- `tools/menus.js`: travel by the list, by a click on the map, a closed place, and the longest list against the no-scroll rule.
+
+**Verified**
+- `node test.js`: travel, the saved list, seeding of an old save, wild scaling both ways, the Giant and every monster on its surface, the climb of every tall map (each chest, sign, portal and platform reachable with full jumps, steps off an edge and ropes), the view (summit in sight, a jump, a look below, a long fall), loot over a drop, a wild chest, the tonic cooldown, and a data rule for spawns that name a surface.
+- `node dungeons/test.js`, `node tools/bench.js --menus`, `--story`, `git diff --check`.
+- `node tools/balance.js --duels`: identical to the pushed build (Thunder Ram: 30 / 30 / 24 wins careless, 30 / 30 / 30 following the seal).
+- `node tools/bench.js`, two runs each: 23 maps drawn, frame median 16.7 ms, p95 16.7, max 16.8; draw median 1.0 ms, p95 1.5. The pushed build with the same tool: draw median 1.0 to 1.1 ms, p95 1.5 to 1.6.
+- Screenshots viewed: the foot, the branch, the right shelf with the chest above it, the ledge under the summit looking below, the summit with both portals in view, the world map and the travel list with every place.
+
+**Not verified**
+- Hand play. Nobody has climbed the map: how the view, the jump timing, the knockbacks and the fights at height feel is unknown. The reach test proves the climb is possible, not that it is fun.
+- Whether factor 2 feels right. The bot never dodges, so it overstates the danger for a careful player and says nothing about fun.
+- Hard with the cooldown, the hunts and the rooms beyond Bellhaven at the new factors: measured by hit share only, not by a run.
+- The Knight against flying monsters on narrow ledges. Safari.
+
+**Open decisions for the owner**
+- Dusk Watch is a pilot. If it plays well, the same rules can go to the old maps: ways out moved up, chests moved to hard spots, more height. That touches every map and needs backdrops for tall views, so it waits for the owner's verdict.
+- Smaller options if this is too much: undo the tonic cooldown (one constant), or set Normal back to factor 1.6.
+
+**Open art list for Astra, additions**
+7. Backdrops for tall maps: the strips are one screen high, so the land under the hills is a flat fill, and stage themes (grove, belfry, pass) and roofed themes (cave) have no tall version.
+8. The world map: the Dusk Watch label crowds Glowcave and Stormridge. The travel list is plain buttons.
+9. The summit sign reuses the art of the tally post.
+
+**Earlier the same day (pushed as `c2a8ff1`)**
 Owner feedback on the local build (2026-12-16): Elder Mira and the shopkeeper look unlike Neri, and Bellhaven is far more polished than Hearthvale. The owner asked for a back-attack damage bonus like the one in a brawler they played (no grabs), and for damage numbers that are less plain: blended colours, red for a critical hit, more yellow for a normal hit.
 Owner decision: art is a task for Astra (Codex), not for this agent. The owner will brief Astra later. This agent works on lore, builds and details with the art that exists. Nothing below adds or redraws art.
 

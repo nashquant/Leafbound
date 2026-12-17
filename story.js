@@ -21,6 +21,17 @@ function restoreStory(p, s) { // saved data is untrusted: only known flags, only
   for (const id of FLAGS) p.story[id] = s?.[id] === true;
   p.story.branch = BRANCHES.includes(s?.branch) ? s.branch : null;
 }
+// A save from before the travel list: where has this hero certainly been? The first pack of an old field proves a visit; story flags tell the rest.
+function seenBefore(p, id) {
+  const m = MAPS[id], s = p.story;
+  if (m.hub) return id === 'town' || p.bellVisited;
+  if (m.wild) return false; // wild places are newer than any such save
+  const proof = { perch: s.handbell, stair: s.branch === 'stair' || s.vesper, nave: s.branch === 'nave' || s.vesper, sounding: s.ladder, chamber: s.chamber, packrun: s.wickLit, glass: s.wickLit, hall: s.hallSeen }[id];
+  if (proof !== undefined) return !!proof;
+  if (m.zone) return !!s[seenFlag(m.zone)];
+  const first = m.spawns[0]?.[0]; // a place with no monsters and no flag proves nothing, and must not break the load
+  return !!first && p.defeats[MON[first].art || first] > 0;
+}
 // Why a portal will not open, or null when it does.
 function portalLock(q, p = G.p) {
   const s = p.story;
@@ -54,7 +65,7 @@ const FOLK = {
   neri: { name: 'Neri', k: 1.05 }, odo: { name: 'Odo', k: 1.12 }, wick: { name: 'Wick', k: 1.08 }, cinder: { name: 'Cinder' },
   tally: { name: 'Scratched post', sign: true }, tally2: { name: 'Scratched stone', sign: true }, gauge: { name: 'Tide gauge', sign: true },
   wall: { name: "Keepers' wall", sign: true }, shelf: { name: 'Dry shelf', sign: true }, pot: { name: 'Cracked bell', sign: true },
-  vent: { name: 'Warm vent', sign: true }, icewall: { name: 'Clear ice', sign: true }, rope: { name: 'Bell rope', sign: true },
+  vent: { name: 'Warm vent', sign: true }, icewall: { name: 'Clear ice', sign: true }, rope: { name: 'Bell rope', sign: true }, count: { name: 'Counting post', sign: true },
 };
 const N = ''; // narrator
 // Each scene is { lines: [[speaker, text]], then, mark }. mark shows "!" over a resident who moves the story.
@@ -137,6 +148,8 @@ const SCENES = {
   vent: () => ({ lines: [[N, 'Warm air rises from the vent. Foxes sleep in a ring around it.'], [N, 'Old prints in the ice lead north. The foxes used to carry embers up this road.']] }),
   icewall: s => ({ lines: [[N, s.hoarfang ? 'The wall is clear and still. Far off, the hall is empty and the wind sings through it.' : 'Through the clear ice a vast shape folds its wings, far off. Its horns flash once.'], [N, s.hoarfang ? '' : 'It folds before it moves. Remember that.']].filter(l => l[1]) }),
   rope: s => ({ lines: [[N, 'A red scarf is tied to the idle bell rope. Nobody has taken it down.'], [N, 'A note is pinned under it: Gone to see ' + MAPS[walkStop(s)].name + '. Do not ring. W']] }),
+  count: s => ({ lines: [[N, 'A post stands at the top of the hill, worn smooth at shoulder height.'], [N, 'Tally marks cover it, always in pairs. One for the town and one for the deep.'],
+    [N, s.ending ? 'The newest row has three marks. Whoever keeps this count has started over.' : s.bellSeen ? 'The newest row has one mark. Whoever keeps this count was here tonight.' : 'The lowest pairs sit at the height of a child.']] }),
 };
 const sceneFor = (id, map = G.mapId) => SCENES[id] ? SCENES[id](G.p.story, map) : null;
 function talkTo(n) { const sc = sceneFor(n.id); if (sc) speak(sc); } // speak() lives in ui.js

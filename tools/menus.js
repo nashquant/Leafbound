@@ -76,9 +76,14 @@ module.exports = async function () {
     press('KeyT'); await frame(); check(G.mapId === 'bell' && G.returnTrip?.id === 'moon','T recall');
     press('KeyN'); checkMenu('world'); press('KeyN');
     press('KeyT'); await frame(); check(G.mapId === 'moon', 'T return');
-    press('KeyT'); await frame(); press('KeyN'); click('[onclick*="travel("]'); await frame();
+    press('KeyT'); await frame(); press('KeyN'); click('[onclick="places()"]'); checkMenu('places'); click('[onclick*="travel("]'); await frame();
     check(G.mapId === 'town' && !G.returnTrip, 'Travel to Hearthvale');
-    press('KeyN'); click('[onclick*="travel("]'); await frame(); check(G.mapId === 'bell','Travel to Bellhaven');
+    press('KeyN'); click('[onclick="places()"]'); click('[onclick*="travel("]'); await frame(); check(G.mapId === 'bell','Travel to Bellhaven');
+    const atlasClick = (x, y) => { const a = document.getElementById('atlas'), r = a.getBoundingClientRect(); a.dispatchEvent(new MouseEvent('click', { clientX: r.left + x / 480 * r.width, clientY: r.top + y / 210 * r.height })); };
+    press('KeyN'); atlasClick(416, 170); await frame(); check(G.mapId === 'bell' && G.ui === 'world', 'A place never entered stays closed');
+    atlasClick(222, 170); await frame(); check(G.mapId === 'town' && !G.ui, 'Click the map to travel');
+    press('KeyN'); atlasClick(88, 138); await frame(); check(G.mapId === 'bell', 'Click a label to travel back');
+    p.seen = Object.keys(MAPS); press('KeyN'); click('[onclick="places()"]'); checkMenu('places'); press('KeyN'); checkMenu('world'); press('KeyN'); // the longest list still fits
     press('KeyN'); checkMenu('world'); click('[onclick="hunts()"]'); checkMenu('hunts');
     click('[onclick*="startHunt(1)"]');
     check(G.hunt && G.mapId === 'moon', 'Hunt field');

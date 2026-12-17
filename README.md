@@ -9,6 +9,7 @@ Created in [T3 Code](https://t3.codes).
 ## Play
 
 Open `index.html` in a browser (`open index.html`). There is no build step, server or dependency. Progress saves in the browser's local storage: the title screen keeps up to 3 heroes, each with its own difficulty (Easy, Normal or Hard).
+The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) and how tough monsters and bosses are.
 
 | Key | Action |
 | --- | --- |
@@ -16,10 +17,11 @@ Open `index.html` in a browser (`open index.html`). There is no build step, serv
 | Space | Tap for a short hop or hold to jump higher. Press ↓ + Space to drop through a platform. |
 | ↑ | Enter a portal, talk, open a chest, grab a rope |
 | ↑ ↓ | Climb a rope (Space jumps off) |
+| ↓ | On a ledge of a tall map: hold to look below |
 | X | Tap to attack or hold to repeat |
 | C, V, B | Class skills (V unlocks at level 8, B with the class advancement at level 30) |
 | Z | Pick up loot from a little farther (walking over loot picks it up) |
-| 1, 2 | Red Tonic (HP), Blue Tonic (MP) |
+| 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
 | I | Bag, weapon forms, monster cards and wardrobe |
 | K | Skills, passive tree, attributes, class paths and free resets in town |
 | N | World map, travel, hunts and the Night Market in Bellhaven |
@@ -104,11 +106,27 @@ Each Rare outfit stays with its hero and leaves combat stats unchanged.
 At level 15, take the left portal out of Hearthvale or the raised portal in Stormridge.
 Amberwood leads to Bellhaven. The upper portal in Amberwood connects directly to Moonfall.
 Bellhaven offers the shop, quests, class changes and fast recovery.
-Visit it once to unlock town travel through **N**. The last town you visited becomes your home.
+The last town you visited becomes your home.
+
+A town leads to every place you have entered. Press **N** in a town and click the place on the world map.
+**Travel list** shows every place by name, rooms of a region too, with its level band. You arrive where the road enters the place.
+A session starts in your home town, so this is the way back to where you stopped. A place you have not entered is grey on the map.
 
 Use **T** in the field to take a break. Your return portal keeps your position, monsters, drops and respawn timers.
 It closes when you use it, leave town by another route, switch heroes or reload the page.
 Projectiles and delayed skills end on map changes.
+
+## Dusk Watch
+
+At level 10, the portal on the rope ledge of Sunny Meadow leads to a hill twelve jumps high.
+The view follows you up, and its monsters take your level, so the climb stays a fight at level 10 and at level 60.
+
+- The main way up has two branches and asks for no hard jump. A fall or a knockback costs height: a few platforms, not the whole climb.
+- Two portals stand high and lead onward, one near the top and one on it. Neither has a way back.
+- No rope leads to a chest. Each chest needs a jump with a short moment to press, and a miss at the lower one costs the upper half of the climb.
+  Hold **↓** on a ledge to see where a jump lands. The chests pay at your level.
+- A Giant waits at the top on every visit.
+- A knockout costs nothing here. You wake at the foot of the hill.
 
 ## Beyond Bellhaven
 
@@ -131,7 +149,7 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 
 - 3 classes (Knight, Ranger, Mage), each with 2 active and 2 passive skills, 8 levels per skill.
 - Six paths and 13 traits. Each path has its own appearance.
-- 22 maps, 20 regular monster types, 6 bosses, level cap 60.
+- 23 maps, 20 regular monster types, 6 bosses, level cap 60. One map is tall and keeps its monsters at the hero's level.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
@@ -169,9 +187,10 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 ## Checks
 
 - `node test.js` checks gameplay, both western gates, return portals, trait effects, saves and jump behavior at 30, 60, 90, 120 and 144 simulated frames per second.
+  It climbs every tall map with the real jump physics: each chest, sign, portal and platform must be reachable. It checks travel, level-synced monsters and the view of a tall map.
   It also plays the second story from the first dusk to the scenes after the ending, and checks back attacks and cards.
   It fails when `tools/trial.html` or `tools/balance.js` stop loading a game file that `index.html` loads.
-- `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, hunts and saved heroes in disposable Chrome profiles.
+- `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, travel by the map and by the list, hunts and saved heroes in disposable Chrome profiles.
 - `node tools/bench.js --story` reads story lines in Chrome and checks that every line and the world map fit their boxes.
 - `node dungeons/test.js` checks that each cast sprite has eight distinct, uncropped frames.
 - `node tools/balance.js --duels` compares seeded combat scripts. `--explore` follows a Ranger to level 30.
@@ -188,6 +207,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh paths mage,bell,850,,40,,45,paths,archmage,3,fire` to inspect the trait menu.
   Use `tools/shot.sh nums knight,meadow,700,,20,,30,nums` for a normal hit, a back attack and a critical hit side by side.
   Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
+  Use `tools/shot.sh travel ranger,town,680,,30,,30,places,,5,,,seenall` for the travel list with every place, and `tools/shot.sh watch ranger,watch,620,-590,30,,60,,,5` for the top of the tall map.
   The thirteenth field sets story flags, for example `dusk+handbell`. `tools/cast.sh` draws a sheet of cast poses.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 

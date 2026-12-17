@@ -1,7 +1,7 @@
 #!/bin/sh
 # Screenshot of a game scene in headless Chrome, for checking art changes. Output: tools/out/<name>.png (default SIZE=1280,754 DPR=1).
 # usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look,flags(+)>
-#   flags: story flags set before the map loads, e.g. dusk+handbell+stair. fn talk: speak to the nearest resident. fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
+#   flags: story flags set before the map loads, e.g. dusk+handbell+stair. seenall: every place is on the travel list. fn talk: speak to the nearest resident (the Elder, a shop and the market open their menus). fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
 #   fn: recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | hues (recoloured monsters beside their originals) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
@@ -20,7 +20,7 @@ inject = r'''<script>
   if (trait) chooseTrait(trait);
   if (look && MARKET.some(it => it.id === look && it.lvl <= p.lvl)) { p.wardrobe.push(look); wearLook(look); }
   if (ks.includes('KeyV')) learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
-  for (const f of flags.split('+').filter(Boolean)) { if (BRANCHES.includes(f)) p.story.branch = f; else p.story[f] = true; }
+  for (const f of flags.split('+').filter(Boolean)) { if (f === 'seenall') p.seen = Object.keys(MAPS); else if (BRANCHES.includes(f)) p.story.branch = f; else p.story[f] = true; }
   G.log = []; loadMap(map, +x, y ? +y : GROUND); G.ui = 'game'; closeUI();
   for (const k of ks.split('+').filter(Boolean)) keys[k] = pressed[k] = true;
   for (let i = 0; i < +n; i++) advanceFrame(1 / 60);
@@ -63,7 +63,7 @@ inject = r'''<script>
     boss() { sheet([mon('golem', 0), mon('golem', 1, 'tele'), mon('ram', 0), mon('ram', 1, 'tele'), mon('ram', 0, 'charge')], 3, 104, 88, 86); },
     mons() { sheet(Object.keys(MON).filter(t => !MON[t].boss && !MON[t].cast).flatMap(t => [mon(t, 0), mon(t, 2)])); },
     hues() { sheet(Object.keys(MON).filter(t => MON[t].hue).flatMap(t => [mon(MON[t].art, 0), mon(t, 0), mon(t, 2)]), 6, 104, 88, 86, 1); },
-    talk(skip = 0) { const n = (G.map.npcs || []).filter(shown).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (n) talkTo(n); for (let i = 1; i <= skip && SPEECH; i++) speak(SPEECH, Math.min(i, SPEECH.lines.length - 1)); },
+    talk(skip = 0) { const n = (G.map.npcs || []).filter(shown).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (n) (n.id === 'market' ? market : n.id === 'shop' ? shop : n.id === 'elder' ? talk : () => talkTo(n))(); for (let i = 1; i <= skip && SPEECH; i++) speak(SPEECH, Math.min(i, SPEECH.lines.length - 1)); },
     talk2() { F.talk(1); }, talk3() { F.talk(2); },
   };
   if (fn.startsWith('until:')) { // until:<phase>:<extra frames>:<boss health 0..1> runs a rite to one of its phases

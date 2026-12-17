@@ -2,7 +2,7 @@
 // Leafbound game logic: state, player, monsters, loot, quests, save. No DOM or canvas in this file.
 
 const G = { slot: 0, p: null, map: MAPS.town, mapId: 'town', mons: [], drops: [], shots: [], haz: [], fx: [], parts: [], texts: [], log: [], respawns: [],
-  cam: 0, t: 0, shake: 0, freeze: 0, paused: true, ui: null, muted: false, noMusic: false, nextShot: 0, nextRush: 0, pending: [], returnTrip: null, hunt: null, dusk: 45, guide: null };
+  cam: 0, camY: 0, aimY: GROUND, t: 0, shake: 0, freeze: 0, paused: true, ui: null, muted: false, noMusic: false, nextShot: 0, nextRush: 0, pending: [], returnTrip: null, hunt: null, dusk: 45, guide: null };
 const keys = {}, pressed = {};
 function clearInput() {
   for (const k in pressed) delete pressed[k];
@@ -73,7 +73,7 @@ const canAdvance = p => !p.adv && p.lvl >= ADV_LVL;
 const safe = p => p.hurtT > 0 || p.dash > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, wardrobe: [], look: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, wardrobe: [], look: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, cdT: {},
     grace: 0, jumpBuffer: 0, jumping: false, ropeLock: false, stride: 0, landing: 0, action: null, actionT: 0 };
@@ -83,6 +83,7 @@ function newPlayer(cls) {
   for (const id in ITEMS) p.inv[id] = 0;
   p.inv.hp = 5; p.inv.mp = 3;
   for (const s of CLASSES[cls].skills) { p.skills[s.id] = 0; p.cdT[s.id] = 0; }
+  p.cdT.hp = p.cdT.mp = 0; // tonics share the skills' cooldown clock
   p.skills[CLASSES[cls].skills[0].id] = 1;
   calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
   return p;
@@ -144,9 +145,9 @@ function equip(i) {
 function usePotion(id) {
   const p = G.p, stat = id === 'hp' ? 'hp' : 'mp', max = id === 'hp' ? p.maxHp : p.maxMp;
   if (!p.inv[id]) return say(`No ${ITEMS[id].name} left`, '#ff9a9a');
-  if (p[stat] >= max) return;
+  if (p[stat] >= max || p.cdT[id] > 0) return;
   const gain = max * (p.cards.hat === 'pip' ? 0.6 : 0.4);
-  p.inv[id]--; p[stat] = Math.min(max, p[stat] + gain); sfx('pick');
+  p.inv[id]--; p.cdT[id] = TONIC_CD; p[stat] = Math.min(max, p[stat] + gain); sfx('pick');
   floatText(p.x, p.y - 70, `+${Math.round(gain)}`, id === 'hp' ? '#8dff9a' : '#8fd0ff');
   burst(p.x, p.y - 20, 12, { c: id === 'hp' ? '255,120,130' : '120,180,255', dir: -1.57, spread: 0.5, v0: 40, v1: 120, g: -80, l0: 0.5, l1: 0.9, rx: 12, ry: 16 });
 }
@@ -346,7 +347,8 @@ function updPlayer(dt) {
   }
 }
 function openChest(c) {
-  const p = G.p, coins = Math.round(TIER_COST[c.t] * 0.5), it = { s: SLOTS[ri(0, 3)], t: c.t, r: Math.random() < 0.3 ? 2 : 1 };
+  const p = G.p, t = G.map.wild ? shopTier(p) : c.t; // a wild place pays at the hero's level
+  const coins = Math.round(TIER_COST[t] * 0.5), it = { s: SLOTS[ri(0, 3)], t, r: Math.random() < 0.3 ? 2 : 1 };
   p.chests.push(c.id); p.coins += coins; p.bag.push(it); // like quest rewards, a chest may overflow the bag
   say(`Treasure! ${coins} coins and ${gearName(it, p)}.`, '#ffd23f'); sfx('quest'); save();
   burst(c.x, c.y - 20, 24, { k: 1, c: '255,220,110', dir: -1.57, spread: 0.9, v0: 120, v1: 320, g: 500, l0: 0.5, l1: 1, r0: 2, r1: 4.5 });
@@ -402,18 +404,19 @@ const BACK = 0.25;
 const behind = m => (G.p.x - m.x) * m.face < 0; // the hero stands at its back
 const backBonus = p => BACK + (p.cards.weapon === 'rime' ? 0.25 : 0);
 const turnTime = d => clamp(26 / d.spd, 0.25, 0.65); // slow monsters turn slowly
-function spawnMon(type, x0, x1) {
+function spawnMon(type, x0, x1, at, giant) { // at: the surface a walker stands on, or the height a flyer keeps. giant: always the big one
   let d = MON[type]; const x = rnd(x0, x1), el = ELITE;
   if (G.hunt) d = huntStats(d, G.hunt);
-  if (!d.boss && !d.prop && ((G.hunt?.spec.elite && G.hunt.stage < 0) || Math.random() < el.chance) && !G.mons.some(q => q.d.elite))
+  else if (G.map.wild) d = wildStats(d, Math.max(G.map.wild, G.p?.lvl || 0));
+  if (!d.boss && !d.prop && (giant || (G.hunt?.spec.elite && G.hunt.stage < 0) || Math.random() < el.chance) && !G.mons.some(q => q.d.elite))
     d = { ...d, elite: true, name: `${el.name} ${d.name}`, hp: d.hp * el.hp, atk: Math.round(d.atk * el.atk), xp: d.xp * el.xp, coin: d.coin.map(c => c * el.coin), w: Math.round(d.w * el.size), h: Math.round(d.h * el.size) };
   const k = DIFF[G.p ? G.p.diff : 1];
-  if (k !== DIFF[1]) d = { ...d, hp: Math.round(d.hp * k.hp), atk: Math.round(d.atk * k.atk), xp: Math.round(d.xp * k.xp) };
+  d = { ...d, hp: Math.round(d.hp * k.hp), atk: Math.round(d.atk * (d.boss ? k.atk : k.mob)), xp: Math.round(d.xp * k.xp) };
   const surf = d.boss ? [GROUND] : [GROUND, ...G.map.plats.filter(q => x > q[0] + 30 && x < q[0] + q[2] - 30).map(q => q[1])];
-  const y = d.fly ? rnd(300, 420) : surf[ri(0, surf.length - 1)];
+  const y = at ?? (d.fly ? rnd(300, 420) : surf[ri(0, surf.length - 1)]);
   let lo = x0, hi = x1;
   if (!d.fly && y !== GROUND) { const q = G.map.plats.find(q => q[1] === y && x > q[0] && x < q[0] + q[2]); lo = q[0] + d.w / 2; hi = q[0] + q[2] - d.w / 2; }
-  const m = { type, d, x, y, baseY: y, hov: y, lo, hi, zone: [x0, x1], face: Math.random() < 0.5 ? -1 : 1, hp: d.hp, hitT: 0, aggro: 0, kbv: 0, stun: 0,
+  const m = { type, d, x, y, baseY: y, hov: y, lo, hi, zone: [x0, x1, at], face: Math.random() < 0.5 ? -1 : 1, hp: d.hp, hitT: 0, aggro: 0, kbv: 0, stun: 0,
     thinkT: rnd(0, 2), dir: 0, turn: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3, cast: 0, shotT: rnd(1, 3), rushT: rnd(0.4, 1.6), recover: 0, lift: 0, ice: 0, listen: 0, lurk: !!d.lurk };
   if (RITES[d.ai]) beginRite(m);
   else if (d.boss) { beginSeal(m, true); m.behavior = updateSeal; }
@@ -559,8 +562,8 @@ function killMon(m) {
   const d = m.d, p = G.p; m.dead = !d.spare;
   if (d.prop) return burst(m.x, m.y - d.h / 2, 12, { k: 1, c: '170,235,255', v0: 60, v1: 220, g: 0, l0: 0.2, l1: 0.45 });
   recordCard(p, d.art || m.type);
-  const fy = floorAt(m.x, m.y);
-  const drop = o => G.drops.push({ ...o, x: m.x, y: m.y - 10, vx: rnd(-70, 70), vy: rnd(-380, -260), fy, t: 30 });
+  const fy = floorAt(m.x, m.y), lost = G.map.top && fy - m.y > 170; // on a tall map this loot would fall out of reach, so it flies to the hero
+  const drop = o => { const d = { ...o, x: m.x, y: m.y - 10, vx: rnd(-70, 70), vy: rnd(-380, -260), fy, t: 30 }; G.drops.push(d); if (lost) collect(d); };
   if (d.boss || Math.random() < 0.7) drop({ k: 'coin', n: Math.round(ri(d.coin[0], d.coin[1]) * (p.cards.charm === 'shade' ? 1.25 : 1)) });
   if (d.mat && Math.random() < 0.45) drop({ k: 'item', id: d.mat });
   if (Math.random() < 0.08) drop({ k: 'item', id: 'hp' });
@@ -598,9 +601,21 @@ function townPortal() {
   }
   sfx('portal');
 }
+// Travel leaves from a town and reaches any place the hero has entered before. The hero arrives where a road enters it.
+function arrival(id) {
+  if (MAPS[id].hub) return [MAPS[id].start];
+  for (const m of Object.values(MAPS)) for (const q of m.portals) if (q.to === id) return [q.tx, q.ty];
+}
 function travel(id) {
-  if (!G.map.hub || id === G.mapId || !G.p.bellVisited || !MAPS[id]?.hub) return false;
-  loadMap(id, MAPS[id].start); sfx('portal'); return true;
+  if (!G.map.hub || id === G.mapId || !G.p.seen.includes(id)) return false;
+  loadMap(id, ...arrival(id)); sfx('portal'); return true;
+}
+// Tall maps (top: the highest world y the view reaches) scroll up and down too. The view follows the hero's footing, so a jump does not shake it.
+// Holding Down on a ledge shows what lies below it: no jump has to be made blind.
+function viewY(p) {
+  if (!G.map.top) return 0;
+  if (p.ground || p.rope || p.y > G.aimY) G.aimY = p.y; // the last footing, or a fall below it
+  return clamp(G.aimY - (p.ground && keys.ArrowDown ? 200 : 350), G.map.top, 0);
 }
 function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.hunt = hunt;
@@ -609,13 +624,14 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.returnTrip = null; G.pending = [];
   G.mons = trip?.mons || []; G.drops = trip?.drops || []; G.respawns = trip?.respawns || [];
   G.shots = []; G.haz = []; G.fx = []; G.parts = []; G.texts = [];
-  if (!trip) for (const [type, n, x0, x1, retired] of G.map.spawns) if (!flag(retired)) for (let i = 0; i < n; i++) spawnMon(type, x0, x1);
+  if (!trip) for (const [type, n, x0, x1, retired, at, giant] of G.map.spawns) if (!flag(retired)) for (let i = 0; i < n; i++) spawnMon(type, x0, x1, at, giant);
   const p = G.p; p.x = x; p.y = y; p.vx = p.vy = 0; p.rope = null;
   if (G.map.hub) { p.home = id; if (id === 'bell') p.bellVisited = true; }
+  if (!p.seen.includes(id)) p.seen.push(id);
   p.guardT = p.landPulse = p.swing = p.hurtT = p.momentum = 0; p.radiant = false;
   p.ground = trip ? trip.ground : true; p.ropeLock = p.jumping = p.hop = false; p.action = null;
   p.jumpBuffer = p.grace = p.landing = p.stride = p.dropT = p.dash = 0;
-  G.cam = clamp(p.x - W / 2, 0, G.map.w - W); G.irisT = G.t;
+  G.cam = clamp(p.x - W / 2, 0, G.map.w - W); G.aimY = p.y; G.camY = viewY(p); G.irisT = G.t;
   questEvent('visit', id); storyEnter(id); save();
 }
 function update(dt) {
@@ -673,7 +689,7 @@ function update(dt) {
       if (d.y >= d.fy && d.vy > 0) { d.y = d.fy; d.vy = 0; }
     }
   }
-  for (const r of G.respawns) if ((r.t -= dt) <= 0) spawnMon(r.type, r.zone[0], r.zone[1]);
+  for (const r of G.respawns) if ((r.t -= dt) <= 0) spawnMon(r.type, r.zone[0], r.zone[1], r.zone[2]);
   for (const o of G.fx) if (o.k === 'meteor' && !o.hit && o.t < 0.15) meteorHit(o);
   for (const list of [G.fx, G.texts, G.log]) for (const o of list) o.t -= dt;
   for (const o of G.texts) { o.y -= (o.t > o.t0 - 0.25 ? 110 : 22) * dt; o.x += (o.vx || 0) * dt; }
@@ -683,6 +699,8 @@ function update(dt) {
   G.fx = G.fx.filter(o => o.t > 0); G.texts = G.texts.filter(o => o.t > 0); G.log = G.log.filter(o => o.t > 0); G.parts = G.parts.filter(q => q.life > 0);
   const lead = p.hurtT > 0.75 ? 0 : clamp(p.vx * 0.18, -44, 44);
   G.cam += (clamp(p.x - W / 2 + lead, 0, G.map.w - W) - G.cam) * (1 - Math.exp(-9 * dt));
+  // The hero never leaves the view in a long fall or a high bounce. On a map of one screen every term is 0.
+  G.camY = clamp(G.camY + (viewY(p) - G.camY) * (1 - Math.exp(-7 * dt)), Math.min(0, p.y - 420), Math.max(G.map.top || 0, p.y - 110));
 }
 
 // ---------- shop ----------
@@ -723,7 +741,7 @@ function save() {
       adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form,
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
       defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns,
-      wardrobe: p.wardrobe, look: p.look, home: p.home, bellVisited: p.bellVisited,
+      wardrobe: p.wardrobe, look: p.look, home: p.home, bellVisited: p.bellVisited, seen: p.seen,
       inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, q: p.q, story: p.story, muted: G.muted, noMusic: G.noMusic,
     }));
   }
@@ -780,6 +798,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     const qi = int(s.q && s.q.i, 0, QUESTS.length);
     p.q = { i: qi, st: s.q && s.q.st === 'active' && qi < QUESTS.length ? 'active' : 'new', n: int(s.q && s.q.n, 0, 999) };
     restoreStory(p, s.story);
+    p.seen = Object.keys(MAPS).filter(id => Array.isArray(s.seen) ? id === 'town' || s.seen.includes(id) : seenBefore(p, id));
     G.muted = s.muted === true; G.noMusic = s.noMusic === true;
     calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
     return p;

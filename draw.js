@@ -1,7 +1,7 @@
 'use strict';
 // Leafbound rendering. Coordinates are art pixels on the 1280x720 canvas.
 
-let CAM = 0; // camera, in art pixels
+let CAM = 0, CAMY = 0; // camera, in art pixels. CAMY is 0 on a map of one screen and negative high up a tall map
 const X = v => hpx((v - G.cam) * PXS), Y = v => hpx(v * PXS);
 const visible = (x, margin) => x >= G.cam - margin && x <= G.cam + W + margin;
 const anim = (fps, n, o = 0) => Math.floor(G.t * fps + o) % n;
@@ -46,9 +46,11 @@ function drawBack(id, th) {
   const t = G.t, cam = G.cam * PXS;
   if (th.stage) return drawStage(th);
   ctx.drawImage(skyArt(id).cv, 0, 0, LW, LH);
+  // On a tall map the sky stays and every layer sinks as the camera climbs: clouds least, far hills a little, the trees with the ground.
+  let sunk = 0; const sink = f => { const y = Math.round(-CAMY * f); if (y !== sunk) { ctx.translate(0, y - sunk); sunk = y; } };
   if (th.moon) { for (let i = 0; i < 12; i++) if (Math.sin(t * 2 + i * 1.7) > 0.6) rect(Math.floor(hash(i * 5) * LW), Math.floor(hash(i * 5 + 50) * 190), 1, 1, '#ffffff'); if (id === 'peak' && (t * 0.23) % 1 < 0.02) rect(0, 0, LW, LH, 'rgba(220,230,255,.25)'); }
-  if (th.far === 'hills') strip(stripArt(id, 2), 0.05, 0);
-  if (th.cloud && !th.moon) for (let i = 0; i < 3; i++) { // far birds
+  sink(0.2); if (th.far === 'hills') strip(stripArt(id, 2), 0.05, 0);
+  sink(0.1); if (th.cloud && !th.moon) for (let i = 0; i < 3; i++) { // far birds
     const span = LW + 60, x = Math.round((((i * 250 + t * (9 + i * 2) - cam * 0.06) % span) + span) % span) - 30, y = 52 + i * 21 + Math.round(Math.sin(t * 0.8 + i) * 4), w = anim(3, 2, i) ? -1 : 1;
     ctx.globalAlpha = 0.55; blit(critterArt('bird', w < 0 ? 1 : 0), x, y); ctx.globalAlpha = 1;
   }
@@ -56,6 +58,7 @@ function drawBack(id, th) {
     const far = i & 1, span = LW + 200, x = (((i * 163 + t * (far ? 2.5 : 6) - cam * (far ? 0.04 : 0.1)) % span) + span) % span - 100;
     blit(cloudArt(id, far ? 2 : i % 4 ? 1 : 0), Math.round(x), (far ? 108 : 46) + Math.round(hash(i) * 50));
   }
+  sink(0.3);
   if (th.far === 'hills') {
     ctx.save();
     ctx.globalAlpha = 0.79;
@@ -84,9 +87,10 @@ function drawBack(id, th) {
     });
   }
   strip(stripArt(id, 0), 0.12, 0); strip(stripArt(id, 1), 0.3, 0);
+  if (CAMY) rect(0, GY + 13, LW, -CAMY, dk(th.midCol, 0.1)); // the land under the hills, where the ground used to hide their feet
   if (th.far === 'forest') glow(() => { ctx.fillStyle = 'rgba(255,255,200,.07)'; for (let i = 0; i < 5; i++) { const x = 80 + i * 140 - Math.round(cam * 0.2) % 140; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 46, 0); ctx.lineTo(x - 60, GY); ctx.lineTo(x - 126, GY); ctx.fill(); } });
   const fog = a => { const g = ctx.createLinearGradient(0, 120, 0, GY); g.addColorStop(0, `rgba(${th.fog},0)`); g.addColorStop(1, `rgba(${th.fog},${a})`); rect(0, 120, LW, GY - 120, g); };
-  fog(0.5);
+  sink(1); fog(0.5);
   if (th.roof) strip(roofArt(id), 0.5, 0);
   const giant = th.tree === 'giant';
   for (const far of [1, 0]) {
@@ -101,6 +105,7 @@ function drawBack(id, th) {
   if (th.leaf) { const o = hpx(cam * 0.9); for (let i = Math.floor(o / 105) - 1, n = i + 9; i < n; i++) blit(bushArt(id, Math.abs(i) % 3), Math.round(i * 105 + hash(i + 31) * 60) - o, GY + 3); }
   if (th.far === 'hills') fog(0.18);
   if (giant) { strip(canopyArt(id, 0), 0.5, 0); strip(canopyArt(id, 1), 0.85, -6); }
+  sink(0);
 }
 function drawAmbient(th) { // drifting pixels in screen space, stateless
   const t = G.t, cam = CAM, wrap = (v, m) => ((v % m) + m) % m;
@@ -172,6 +177,7 @@ const SIGNS = {
   },
   vent(x, y) { ctx.fillStyle = '#2b2c66'; ctx.beginPath(); ctx.ellipse(x, y - 1, 26, 5, 0, 0, 6.2832); ctx.fill(); glow(() => halo(x, y - 6, 44, '255,150,60', 0.4 + 0.08 * Math.sin(G.t * 3))); for (let i = 0; i < 6; i++) { const k = (G.t * 0.5 + i / 6) % 1; rect(x - 14 + i * 5 + Math.sin(G.t * 2 + i) * 3, y - 6 - k * 40, 2, 2, `rgba(255,${190 - k * 60},110,${1 - k})`); } for (const dx of [-44, 42]) blit(mon('fox', 0), x + dx, y, dx > 0); },
   icewall(x, y) { ctx.save(); ctx.globalAlpha = 0.5; panel(x - 44, y - 150, 88, 150, '#bfe9ff', '#f4feff', '#ffffff'); ctx.restore(); if (!flag('hoarfang')) { ctx.save(); ctx.globalAlpha = 0.26 + 0.05 * Math.sin(G.t * 1.5); ctx.translate(x, y - 22); ctx.scale(0.62, 0.62); blit(flashOf(bellroot.frame('hoarfang', 0)), 0, 0, true); ctx.restore(); } for (const dx of [-30, 5, 26]) rect(x + dx, y - 140, 1, 120, 'rgba(255,255,255,.55)'); },
+  count(x, y) { SIGNS.tally(x, y); }, // the same kind of post, on a hill instead of a dock
   rope(x, y) { rect(x, y - 96, 1, 70, '#c9a06a'); pline(x, y - 40, x + 9, y - 30, '#e23b4a', 3); pline(x + 9, y - 30, x + 5 + Math.sin(G.t * 2) * 2, y - 17, '#e23b4a', 2); },
 };
 function drawFolk(n, x, y, near) {
@@ -179,7 +185,7 @@ function drawFolk(n, x, y, near) {
   if (who.sign) {
     SIGNS[n.id](x, y);
     if (sc?.mark) ptxt('!', x, y - 66 + Math.round(Math.sin(G.t * 5) * 2), '#ffd23f', 0.5, INK, 2, true);
-    return near && hint('↑ Look', x, Math.max(16, y - (sc?.mark ? 86 : 70)));
+    return near && hint('↑ Look', x, Math.max(16 + CAMY, y - (sc?.mark ? 86 : 70)));
   }
   if (n.id === 'cinder') { // the fox with a bell on its collar leads, then waits
     const g = G.mapId === 'rise' && G.guide, gx = g ? X(g.x) : x, flip = g ? (g.run ? g.face < 0 : true) : true;
@@ -243,7 +249,7 @@ function drawPortal(q) {
   blit(portalArt(anim(9, 6)), x, y + 1);
   ctx.globalAlpha = 1;
   // Put the label beside a high portal so it clears the top edge and the minimap.
-  const high = y < 120, half = w >> 1;
+  const high = y - CAMY < 120, half = w >> 1;
   const lx = high ? x + (x < LW / 2 ? 1 : -1) * (half + 34) : clamp(x, half + 3 - CAM, wpx(G.map.w) - CAM - half - 3);
   const ly = high ? (lx + half >= LW - 126 || lx - half < 112 ? y - 19 : y - 60) : y - 96;
   panel(lx - half, ly, w, 13, '#9a6638', INK, '#b98252'); ptxt(name, lx, ly + 9, '#ffe9a8', 0.5, '#5a3d28');
@@ -531,7 +537,7 @@ function drawFx(o) {
   }
   else if (o.k === 'ripple') { // a bell made visible: gold from the west, teal from below, white from above
     const [rgb, cx, cy] = o.tone === 'gold' ? ['255,214,110', G.mapId === 'bell' ? X(MAPS.bell.start) : -30, G.mapId === 'bell' ? GY - 120 : 120] : o.tone === 'teal' ? ['114,255,244', LW / 2 + (o.lean ? 150 : 0), LH + 60] : ['236,248,255', LW / 2 + 120, -70];
-    ctx.save(); ctx.lineWidth = 2;
+    ctx.save(); ctx.translate(0, CAMY); ctx.lineWidth = 2; // the ripple belongs to the screen, not to the map
     for (let i = 0; i < 4; i++) {
       const q = f * 1.25 - i * 0.14;
       if (q <= 0 || q >= 1) continue;
@@ -687,6 +693,7 @@ function drawHud() {
     else if (key === 'X') blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx, cy + (weaponIcon(p) === 'knight' ? 7 : 0));
     else { blit(coinArt(0), cx, cy + 3); ptxt('LOOT', cx, cy + 12, '#9a97c0', 0.5, null); }
     if (sk && !off2 && p.cdT[sk.id] > 0) rect(x + 1, y + 5, 40, Math.round(28 * Math.min(1, p.cdT[sk.id] / skillCooldown(p, sk))), 'rgba(15,12,30,.72)');
+    if (pot && p.cdT[pot] > 0) rect(x + 1, y + 5, 40, Math.round(28 * Math.min(1, p.cdT[pot] / TONIC_CD)), 'rgba(15,12,30,.72)');
     panel(x + 2, y + 6, 11, 11, off2 ? '#9995bc' : '#ffd23f'); ptxt(key, x + 7.5, y + 15, INK, 0.5, null);
   });
   if (p.path === 'lord') {
@@ -696,10 +703,11 @@ function drawHud() {
   const nw = tw(map.name) + 20;
   panel(4, 4, nw, 14, '#26233f', INK, '#3d3a66'); rect(9, 10, 5, 1, '#7ee081'); rect(10, 9, 3, 3, '#7ee081'); rect(11, 8, 1, 5, '#7ee081'); ptxt(map.name, 18, 14, '#ffffff', 0, null);
   const destination = G.returnTrip?.id || (!map.hub && p.home);
-  ptxt((map.hub && p.lvl >= ADV_LVL ? 'N Map / Hunts' : 'N Map') + (destination ? '   T ' + MAPS[destination].name : ''), 6, 30, '#fff2c9');
+  ptxt((map.hub && p.lvl >= ADV_LVL ? 'N Map / Hunts' : 'N Map') + (destination ? '   T ' + MAPS[destination].name : '') + (map.top ? '   ▼ Look below' : ''), 6, 30, '#fff2c9');
   // minimap
-  const mw = 120, mx = LW - mw - 4, s = (mw - 10) / map.w, my = v => 13 + Math.round((v - 110) / (GROUND - 110) * 20), mxx = v => mx + 5 + Math.round(v * s);
-  panel(mx, 4, mw, 36, '#26233f', INK, '#3d3a66'); rect(mx + 5, my(GROUND), mw - 10, 1, '#7a77a8');
+  const mw = 120, mx = LW - mw - 4, s = (mw - 10) / map.w, hi = 110 + (map.top || 0), span = map.top ? 64 : 20; // a tall map gets a tall panel
+  const my = v => 13 + Math.round((v - hi) / (GROUND - hi) * span), mxx = v => mx + 5 + Math.round(v * s);
+  panel(mx, 4, mw, span + 16, '#26233f', INK, '#3d3a66'); rect(mx + 5, my(GROUND), mw - 10, 1, '#7a77a8');
   for (const [qx, qy, qw] of map.plats) rect(mxx(qx), my(qy), Math.max(1, Math.round(qw * s)), 1, '#7a77a8');
   for (const [rx, top, bot] of map.ropes) rect(mxx(rx), my(top), 1, my(bot) - my(top), '#c79a5c');
   for (const q of map.portals) if (shown(q)) rect(mxx(q.x) - 1, my(q.y || GROUND) - 5, 3, 5, '#b79bff');
@@ -708,8 +716,8 @@ function drawHud() {
   for (const m of G.mons) if (!m.d.prop && !m.lurk) { const b = m.d.boss ? 3 : 1; rect(mxx(m.x) - (b >> 1), my(m.y) - b - 1, b, b, '#ff6b7a'); }
   rect(mxx(p.x) - 1, my(p.y) - 4, 3, 3, INK); rect(mxx(p.x), my(p.y) - 3, 1, 1, '#ffffff'); rect(mxx(p.x) - 1, my(p.y) - 3, 3, 1, '#ffffff'); rect(mxx(p.x), my(p.y) - 4, 1, 3, '#ffffff');
   // quest tracker
-  const q = QUESTS[p.q.i], adv = canAdvance(p) || (p.adv && p.lvl >= traitLevel(p) && !p.trait), ty = adv ? 63 : 52;
-  if (adv) ptxt(p.adv ? '★ K   Choose a trait' : '★ K   Choose a path', LW - 5, 52, '#8dff9a', 1);
+  const q = QUESTS[p.q.i], adv = canAdvance(p) || (p.adv && p.lvl >= traitLevel(p) && !p.trait), ty = span + (adv ? 43 : 32);
+  if (adv) ptxt(p.adv ? '★ K   Choose a trait' : '★ K   Choose a path', LW - 5, span + 32, '#8dff9a', 1);
   if (G.hunt) {
     ptxt('★ ' + G.hunt.spec.name, 6, 45, '#ffd579');
     ptxt(huntGoal(G.hunt), 6, 57, '#ffffff');
@@ -729,9 +737,10 @@ function drawHud() {
 
 function draw() {
   const p = G.p, id = G.map.theme, th = TH(id), sh = G.shake > 0 ? Math.ceil(G.shake * 14) : 0;
-  CAM = hpx(G.cam * PXS);
+  CAM = hpx(G.cam * PXS); CAMY = hpx(G.camY * PXS);
   drawBack(id, th);
-  ctx.save(); if (sh) ctx.translate(Math.round((hash(G.t * 60) - 0.5) * sh), Math.round((hash(G.t * 60 + 5) - 0.5) * sh));
+  ctx.save(); if (CAMY) ctx.translate(0, -CAMY); // the world layer of a tall map moves as one piece: Y() and GY stay world heights
+  if (sh) ctx.translate(Math.round((hash(G.t * 60) - 0.5) * sh), Math.round((hash(G.t * 60 + 5) - 0.5) * sh));
   if (id === 'town') drawTown();
   if (id === 'bell') drawBellhaven();
   strip(groundArt(id), 1, GY - 8);
@@ -764,7 +773,7 @@ function draw() {
   if (p) drawHud();
   const k = (G.t - G.irisT) / 0.36;
   if (p && k < 1) {
-    const x = X(p.x), y = Y(p.y) - 20, radius = Math.hypot(Math.max(x, LW - x), Math.max(y, LH - y));
+    const x = X(p.x), y = Y(p.y) - CAMY - 20, radius = Math.hypot(Math.max(x, LW - x), Math.max(y, LH - y));
     ctx.fillStyle = '#14101e'; ctx.beginPath(); ctx.rect(0, 0, LW, LH);
     ctx.arc(x, y, 32 + ease(k) * radius, 0, Math.PI * 2); ctx.fill('evenodd');
   }

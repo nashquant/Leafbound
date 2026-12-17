@@ -9,7 +9,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { G, keys, pressed, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
-    FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
+    FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
@@ -98,7 +98,10 @@ for (const [id, m] of Object.entries(g.MAPS)) {
   const surfaces = x => [GROUND, ...m.plats.filter(q => x > q[0] && x < q[0] + q[2]).map(q => q[1])];
   for (const q of m.portals) { assert(g.MAPS[q.to], `${id}: portal target`); assert(surfaces(q.x).includes(q.y || GROUND), `${id}: portal stands on a surface`); }
   for (const [x, top, bot] of m.ropes) assert(surfaces(x).includes(top) && surfaces(x).includes(bot), `${id}: rope joins two surfaces`);
-  for (const [type] of m.spawns) assert(g.MON[type], `${id}: spawn type`);
+  for (const [type, , x0, x1, , at] of m.spawns) {
+    assert(g.MON[type], `${id}: spawn type`);
+    assert(at === undefined ? !m.top : g.MON[type].fly || at === GROUND || m.plats.some(q => q[1] === at && x0 > q[0] && x1 < q[0] + q[2]), `${id}: ${type} stands on a surface`);
+  }
   for (const c of m.chests || []) assert(surfaces(c.x).includes(c.y) && m.ropes.every(r => Math.abs(r[0] - c.x) > 40), `${id}: chest on a surface, clear of ropes`);
 }
 for (const q of g.QUESTS) assert(q.type === 'kill' ? g.MON[q.mon] : q.type === 'visit' ? g.MAPS[q.map] : q.item, `quest ${q.name}`);
@@ -268,7 +271,7 @@ G.slot = 2; p = G.p = g.newPlayer('mage'); p.diff = 2; p.lvl = 7; g.save();
 assert.deepStrictEqual([g.loadSave(0).cls, g.loadSave(0).diff, g.loadSave(1), g.loadSave(2).cls, g.loadSave(2).diff, g.loadSave().lvl], ['knight', 1, null, 'mage', 2, 7]);
 store[g.SAVE_KEY + '-2'] = JSON.stringify({ cls: 'mage', diff: 9 }); assert.strictEqual(g.loadSave(2).diff, 1, 'unknown difficulty falls back to Normal');
 // difficulty scales monsters when they spawn; the base table stays untouched
-for (const [diff, hp, atk, xp] of [[0, 14, 2, 6], [1, 18, 4, 6], [2, 27, 6, 8]]) {
+for (const [diff, hp, atk, xp] of [[0, 14, 4, 6], [1, 18, 8, 6], [2, 27, 12, 8]]) { // a field monster hits by the mob factor: 1, 2 and 3
   G.p = g.newPlayer('knight'); G.p.diff = diff; g.loadMap('meadow', 300);
   const m = G.mons.find(m => m.type === 'puff' && !m.d.elite);
   assert.deepStrictEqual([m.hp, m.d.atk, m.d.xp], [hp, atk, xp], `${g.DIFF[diff].name} monster stats`);
@@ -508,8 +511,10 @@ function exercise(path, trait, key, dx = 65) {
     assert(g.MON[id] && Object.values(g.MAPS).some(map => map.spawns.some(([type]) => type === id)), id + ': a card belongs to a monster that lives somewhere');
     for (const ch of g.CARDS[id][1]) assert(ch === ' ' || g.FONT[ch], id + ': the card text fits the font');
   }
-  const tonic = () => { h.hp = 1; h.inv.hp = 1; g.usePotion('hp'); return h.hp - 1; };
+  const tonic = () => { h.hp = 1; h.inv.hp = 1; h.cdT.hp = 0; g.usePotion('hp'); return h.hp - 1; };
   near(tonic(), h.maxHp * 0.4, 'a tonic'); h.cards = { hat: 'pip' }; near(tonic(), h.maxHp * 0.6, 'the Pip card');
+  h.hp = 1; h.inv.hp = 2; g.usePotion('hp'); assert(h.hp === 1 && h.inv.hp === 2 && h.cdT.hp > 0 && !(h.cdT.mp > 0), 'a tonic of the same kind must wait; the other kind is free');
+  h.cdT.hp = 0; g.usePotion('hp'); assert(h.hp > 1 && h.inv.hp === 1 && h.cdT.hp === g.TONIC_CD, 'and then it is ready again');
   const sk = g.CLASSES.knight.skills[0], power = g.skillPower(h, sk, 1), cd = g.skillCooldown(h, sk);
   h.cards = { hat: 'chime' };
   assert(Math.abs(g.skillPower(h, sk, 1) / power - 1.1) < 1e-9 && g.skillCooldown(h, sk) === cd, 'the Chimeling card');
@@ -778,6 +783,88 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   }
   assert.deepStrictEqual(wickOn(), ['meadow'], 'and in the meadow she stays');
   assert(g.FLAGS.every(f => p.story[f]), 'a full playthrough sets every flag');
+}
+
+// Travel: a town leads to every place the hero has entered. A save from before the list gets the places its progress proves.
+{
+  const h = runner(); assert.deepStrictEqual(h.seen, ['town']);
+  assert(!g.travel('meadow'), 'an unseen place is not offered');
+  g.loadMap('meadow', 400); assert(h.seen.includes('meadow') && !g.travel('town'), 'travel leaves from a town only');
+  g.loadMap('wood', 400); g.loadMap('town', 680); assert(g.travel('wood') && G.mapId === 'wood');
+  assert.deepStrictEqual([h.x, h.y], g.MAPS.meadow.portals.filter(q => q.to === 'wood').map(q => [q.tx, q.ty || GROUND])[0], 'the hero arrives where the road enters');
+  for (const id in g.MAPS) assert(g.arrival(id).length, `${id}: a road leads there`);
+  assert.deepStrictEqual(g.loadSave().seen, ['town', 'meadow', 'wood'], 'the list is saved');
+  const old = JSON.parse(store[g.SAVE_KEY]); delete old.seen; old.lvl = 20; old.defeats = { puff: 3, moth: 1 }; old.bellVisited = true; old.story.seenBelfry = true;
+  store[g.SAVE_KEY] = JSON.stringify(old); // proof: the first species of a field was beaten, a town was reached, a region was entered
+  assert.deepStrictEqual(g.loadSave().seen, ['town', 'meadow', 'cave', 'bell', 'landing'], 'an old save keeps what it proves');
+  store[g.SAVE_KEY] = JSON.stringify({ ...old, seen: ['watch', 'nowhere', 7] });
+  assert.deepStrictEqual(g.loadSave().seen, ['town', 'watch'], 'a saved list keeps real places only');
+}
+
+// Wild places take the hero's level. Tall maps: the climb is possible, and the view and the loot follow the hero.
+{
+  const owl = g.MON.owl, wisp = g.MON.wisp, boss = Object.values(g.MON).find(d => d.boss), up = g.wildStats(owl, 30), down = g.wildStats(wisp, 10);
+  assert(g.wildStats(owl, owl.lvl) === owl && g.wildStats(boss, 30) === boss, 'its own level, and a boss, stay as they are');
+  assert(up.lvl === 30 && up.gear === 5 && up.hp > owl.hp * 3 && up.atk > owl.atk * 3 && up.xp > owl.xp * 5, 'a low monster grows');
+  assert(down.lvl === 10 && down.hp < wisp.hp && down.atk < wisp.atk && down.xp < wisp.xp && down.shot === wisp.shot, 'a high monster shrinks and keeps its shape');
+  assert(g.wildStats(owl, g.MAX_LVL).atk > g.wildStats(owl, 50).atk, 'the curve reaches the last level');
+  // Surfaces the hero can stand on, starting at x: full jumps and steps off an end with one way held, and ropes.
+  const reach = (id, x, y = GROUND) => {
+    const p = G.p, m = g.MAPS[id], surf = [[20, GROUND, m.w - 40], ...m.plats];
+    const on = (x, y) => surf.findIndex(([qx, qy, qw], i) => y === qy && (!i || x > qx - 6 && x < qx + qw + 6));
+    const seen = new Set([on(x, y)]);
+    for (const i of seen) {
+      const [sx, sy, sw] = surf[i], moves = [[sx - 4, -1, false], [sx + sw + 4, 1, false]];
+      for (let x = sx; x <= sx + sw; x += 10) moves.push([x, -1, true], [x, 1, true]);
+      for (const r of m.ropes) for (const [a, b] of [[r[1], r[2]], [r[2], r[1]]]) if (on(r[0], a) === i) seen.add(on(r[0], b));
+      for (const [x, d, jump] of i ? moves : moves.slice(2)) {
+        g.loadMap(id, Math.max(21, Math.min(m.w - 21, x)), sy); G.mons.length = 0; release();
+        p.vx = d * p.spd; keys[d < 0 ? 'ArrowLeft' : 'ArrowRight'] = true; keys.Space = pressed.Space = jump;
+        for (let n = 0, air = false; n < 240 && !(air && p.ground); n++) { frame(1 / 60); air ||= !p.ground; }
+        seen.add(on(p.x, p.y));
+      }
+    }
+    release();
+    return (x, y = GROUND) => seen.has(on(x, y));
+  };
+  for (const [id, m] of Object.entries(g.MAPS)) if (m.top) {
+    const p = runner(); p.lvl = 30; g.calcStats(p);
+    g.loadMap(id, ...g.arrival(id));
+    const giant = m.spawns.find(q => q[6]);
+    assert.deepStrictEqual(G.mons.filter(q => q.d.elite).map(q => q.type), [giant[0]], `${id}: the Giant waits, and only one`);
+    assert(G.mons.every(q => q.d.lvl === 30 && (q.d.fly || q.y === q.zone[2])), `${id}: every monster at the hero's level, on its own surface`);
+    p.lvl = 1; g.loadMap(id, ...g.arrival(id)); assert(G.mons.every(q => q.d.lvl === m.wild), `${id}: never below its own level`);
+    const ok = reach(id, ...g.arrival(id));
+    for (const q of m.portals) assert(ok(q.x, q.y), `${id}: the way to ${q.to} can be reached`);
+    for (const c of m.chests) assert(ok(c.x, c.y), `${id}: chest ${c.id} can be reached`);
+    for (const n of m.npcs || []) assert(ok(n.x, n.y), `${id}: ${n.id} can be reached`);
+    for (const q of m.plats) assert(ok(q[0] + q[2] / 2, q[1]), `${id}: platform ${q} can be reached`);
+    // The view: the summit in sight, a jump that does not move it, and a long fall that never loses the hero.
+    const top = m.plats.reduce((a, q) => q[1] < a[1] ? q : a);
+    g.loadMap(id, top[0] + top[2] / 2, top[1]); G.mons.length = 0; step(1.5);
+    const view = G.camY, screen = () => p.y - G.camY;
+    assert(p.ground && view === m.top && screen() >= 220 && screen() <= 420, `${id}: the highest ledge is in view, with sky above it for a full jump`);
+    keys.Space = pressed.Space = true; step(0.3); assert(!p.ground && G.camY === view, `${id}: a jump does not move the view`); release();
+    const lower = m.plats.find(q => q[1] - m.top > 500 && q[1] < 0); g.loadMap(id, lower[0] + lower[2] / 2, lower[1]); G.mons.length = 0; step(1.5);
+    const rest = G.camY; keys.ArrowDown = true; step(1.5); assert(Math.abs(G.camY - rest - 150) < 1 && p.ground && p.y === lower[1], `${id}: holding Down looks below`);
+    release(); step(1.5); assert(Math.abs(G.camY - rest) < 1, `${id}: and the view comes back`);
+    g.loadMap(id, top[0] + top[2] / 2, top[1]); G.mons.length = 0; step(1.5); keys.Space = pressed.Space = true; step(0.3); release();
+    p.dropT = 9; let seenAll = true; for (let n = 0; n < 240 && p.y < GROUND; n++) { frame(1 / 60); seenAll &&= screen() >= 109.9 && screen() <= GROUND; } // never lower on the screen than the ground of a plain map
+    step(1); assert(seenAll && p.y === GROUND && G.camY === 0, `${id}: a long fall stays in view and ends on the plain ground view`);
+    // Loot over a drop comes to the hero. Loot with a floor near it falls as usual.
+    const coins = p.coins, kill = (x, y) => { const q = g.spawnMon('moth', x, x, y); g.hitMon(q, 1e6); return G.drops.at(-1); };
+    const depth = (x, y) => Math.min(GROUND, ...m.plats.filter(q => x > q[0] && x < q[0] + q[2] && q[1] >= y).map(q => q[1])) - y;
+    let spot; for (let x = 40; x < m.w && !spot; x += 20) for (let y = m.top + 200; y < 0 && !spot; y += 40) if (depth(x, y) > 300) spot = [x, y];
+    assert(spot && kill(...spot).got > 0 && p.coins > coins, `${id}: loot over a drop flies to the hero`);
+    assert(!kill(top[0] + top[2] / 2, top[1] - 40).got, `${id}: loot above a ledge lands on it`);
+    // A wild chest pays at the hero's level.
+    p.lvl = 30; p.chests = []; p.bag = []; g.loadMap(id, m.chests[0].x, m.chests[0].y); G.mons.length = 0; tap('ArrowUp');
+    assert(p.chests.includes(m.chests[0].id) && p.bag[0].t === 5, `${id}: its chests pay at the hero's level`);
+    g.draw();
+  }
+  const p = runner(); p.lvl = 30; g.loadMap('meadow', 400);
+  assert(G.camY === 0 && G.mons.every(q => q.d.lvl === g.MON[q.type].lvl), 'an old field keeps its levels and its fixed view');
+  keys.Space = pressed.Space = true; step(0.3); assert(G.camY === 0); release();
 }
 
 // The paint worker gets only its own source: it must paint every map without a global from the page.

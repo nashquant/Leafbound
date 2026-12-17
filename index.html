@@ -44,7 +44,7 @@
   .row { display: flex; align-items: center; gap: calc(var(--u) * 4); text-align: left; padding: calc(var(--u) * 2) 0; border-bottom: calc(var(--u) * 1) solid #e6d6ac; }
   .row > span { flex: 1; }
   .row small { display: block; }
-  .btns { display: flex; gap: calc(var(--u) * 3); }
+  .btns { display: flex; gap: calc(var(--u) * 3); } .places { flex-wrap: wrap; justify-content: center; }
   .pic { flex: none; background: #3d3a66; border: calc(var(--u) * 1) solid #2b2136; box-shadow: 0 0 0 calc(var(--u) * 1) #2b2136; margin: calc(var(--u) * 1); }
   .coin { margin-right: calc(var(--u) * 1); }
   .who { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); text-align: left; }
@@ -103,7 +103,7 @@
   .panel button:not(.card):not(.play) { border-radius: calc(var(--u) * 2); }
   .panel canvas:not(.t) { image-rendering: auto; }
   #wrap { flex: none; background: linear-gradient(#51aae1, #d2f0ee 64%, #93c878); }
-  #ui:is([data-screen="paths"],[data-screen="world"]) .panel { width: calc(var(--u) * 502); }
+  #ui:is([data-screen="paths"],[data-screen="world"],[data-screen="places"]) .panel { width: calc(var(--u) * 502); }
   #ui:is([data-screen="talents"],[data-screen="hunts"]) .panel { width: calc(var(--u) * 520); }
   #ui:is([data-screen="armory"],[data-screen="skills"]) .panel { width: calc(var(--u) * 508); }
   .foot { display: flex; justify-content: center; gap: calc(var(--u) * 5); }
@@ -131,7 +131,7 @@
   .contract { flex: 1; text-align: left; }
   .contract b { color: #933727; }
 
-  #atlas { width: 100%; image-rendering: auto; }
+  #atlas { width: 100%; image-rendering: auto; } #atlas.go { cursor: pointer; }
   /* Story lines sit at the top, so the speakers stay in view. */
   #ui[data-screen="speak"] { align-items: flex-start; background: linear-gradient(rgba(10, 12, 24, .5), transparent 58%); }
   #ui[data-screen="speak"] .panel { width: calc(var(--u) * 430); margin-top: calc(var(--u) * 8); }

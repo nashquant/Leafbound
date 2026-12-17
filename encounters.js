@@ -107,6 +107,18 @@ function huntStats(d, h) {
   return { ...d, lvl: s.level, gear: 5, hp: Math.round(hp),
     atk: Math.round(s.atk * (boss ? 1.75 : 1)), xp: boss ? s.reward : s.xp };
 }
+// Wild places take the hero's level: a monster there keeps its own shape and stands at the level the place asks for, up or down.
+// The anchors follow the monster table: [level, health, attack, experience, coins].
+const WILD = [[1, 18, 4, 6, 4], [10, 110, 24, 42, 20], [20, 360, 50, 140, 62], [30, 400, 73, 320, 82], [40, 500, 93, 490, 100], [50, 600, 113, 680, 130], [60, 700, 133, 870, 160]];
+function wildCurve(lvl) { // a straight line between two anchors
+  const i = Math.max(1, WILD.findIndex(a => a[0] >= lvl)), a = WILD[i - 1], b = WILD[i], k = (lvl - a[0]) / (b[0] - a[0]);
+  return a.map((v, j) => v + (b[j] - v) * k);
+}
+function wildStats(d, lvl) {
+  if (d.boss || d.prop || lvl === d.lvl) return d;
+  const from = wildCurve(d.lvl), to = wildCurve(lvl), k = i => to[i] / from[i];
+  return { ...d, lvl, gear: TIER_LVL.findLastIndex(l => l <= lvl), hp: Math.round(d.hp * k(1)), atk: Math.round(d.atk * k(2)), xp: Math.round(d.xp * k(3)), coin: d.coin.map(c => Math.round(c * k(4))) };
+}
 function huntKill(m) {
   const h = G.hunt;
   if (!h || h.done || h.n === h.spec.goal) return;

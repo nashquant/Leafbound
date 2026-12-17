@@ -3,15 +3,17 @@
 
 const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
 const SAVE_KEY = 'leafbound-save-v2', HEROES = 3; // hero slots; slot 0 keeps the key of the older single save
-// Difficulty is chosen per hero and scales monsters when they spawn.
+// Difficulty is chosen per hero and scales monsters when they spawn. atk scales a boss's hits, mob a field monster's.
+// Armor is subtracted from a hit, so at mob 1 a geared hero lost 2 to 4% of health per hit and the field could not hurt.
 const DIFF = [
-  { name: 'Easy', note: 'Monsters are weaker and hit softer.', hp: 0.75, atk: 0.6, xp: 1 },
-  { name: 'Normal', note: 'The intended balance.', hp: 1, atk: 1, xp: 1 },
-  { name: 'Hard', note: 'Monsters are tougher and hit harder. +25% EXP.', hp: 1.5, atk: 1.5, xp: 1.25 },
+  { name: 'Easy', note: 'Monsters are weaker and hit softer.', hp: 0.75, atk: 0.6, mob: 1, xp: 1 },
+  { name: 'Normal', note: 'The intended balance.', hp: 1, atk: 1, mob: 2, xp: 1 },
+  { name: 'Hard', note: 'Monsters are tougher and hit harder. +25% EXP.', hp: 1.5, atk: 1.5, mob: 3, xp: 1.25 },
 ];
 const WEST_LVL = 15, TRAIT_LVL = 40;
 const SWING = 0.26; // seconds an attack pose lasts
 const ADV_LVL = 30; // Choose a path from Skills or Elder Mira. The first choice unlocks B.
+const TONIC_CD = 6; // seconds before the same tonic can be drunk again: health is a resource, not a button
 const ELITE = { chance: 0.06, name: 'Giant', size: 1.4, hp: 6, atk: 1.4, xp: 6, coin: 5 }; // rare big version of a normal monster, at most one per map
 
 // Skills: `key` marks an active skill (damage = base + per * (level - 1)); `passive` is a bonus per level; `adv` needs the class advancement.
@@ -103,7 +105,7 @@ const MON = {
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
 
-// plats: [left x, top y, width] one-way platforms. ropes: [x, top y, bottom y]. spawns: [type, count, x0, x1].
+// plats: [left x, top y, width] one-way platforms. ropes: [x, top y, bottom y]. spawns: [type, count, x0, x1]. portals lead one way: most maps hold the way back.
 // chests: { id, x, y, t: gear tier }, opened once per hero.
 // Tiers 430 / 345 / 260 are one jump apart; ledges at 130 need a rope.
 const MAPS = {
@@ -112,7 +114,7 @@ const MAPS = {
   meadow: { name: 'Sunny Meadow', w: 2600, theme: 'meadow',
     plats: [[260, 345, 240], [620, 260, 260], [1000, 345, 260], [1500, 345, 300], [1750, 260, 260], [1780, 130, 220], [2150, 345, 260]], ropes: [[1860, 130, 260]], chests: [{ id: 'meadow1', x: 1950, y: 130, t: 1 }],
     npcs: [{ id: 'wick', x: 380, y: 345, if: 'walk3' }],
-    portals: [{ x: 60, to: 'town', tx: 1540 }, { x: 2540, to: 'wood', tx: 130 }], spawns: [['puff', 9, 180, 1350], ['beetle', 7, 1350, 2450]] },
+    portals: [{ x: 60, to: 'town', tx: 1540 }, { x: 2540, to: 'wood', tx: 130 }, { x: 1810, y: 130, to: 'watch', tx: 150, level: 10 }], spawns: [['puff', 9, 180, 1350], ['beetle', 7, 1350, 2450]] },
   wood: { name: 'Whisperwood', w: 2800, theme: 'wood',
     plats: [[220, 345, 260], [560, 260, 240], [620, 130, 200], [900, 345, 220], [1200, 260, 280], [1560, 345, 260], [1900, 260, 240], [2000, 130, 220], [2260, 345, 280]],
     ropes: [[700, 130, 260], [2080, 130, 260]], chests: [{ id: 'wood1', x: 770, y: 130, t: 2 }, { id: 'wood2', x: 2170, y: 130, t: 2 }],
@@ -195,6 +197,20 @@ const MAPS = {
   hall: { name: 'Horn Hall', w: 960, theme: 'pass', zone: 'pass', tune: 'boss', retry: ['foxdoor', 300],
     plats: [[250,345,180],[530,345,180],[390,260,180]], ropes: [],
     portals: [{ x: 60, to: 'glass', tx: 2150 }], spawns: [['hoarfang', 1, 840, 840]] },
+  // A tall map. top: the highest world y the view reaches. Keep it 240 above the highest ledge, so a full jump there stays in view.
+  // wild: every monster there stands at this level, or at the hero's when that is higher, and its chests pay at the hero's level.
+  // A spawn names its surface or flying height (sixth entry) and may ask for the Giant (seventh): a random surface could be the summit.
+  // Height has to matter. The ways onward stand high and have no way back. No rope leads to a chest: each one needs a jump with a short moment to press,
+  // and a miss at the lower chest costs the upper half of the climb. The main way up asks for no such jump, and a fall from it costs a few tiers, never the whole climb.
+  watch: { name: 'Dusk Watch', w: 1500, top: -1000, wild: 10, theme: 'meadow', tune: 'meadow', retry: ['watch', 150],
+    plats: [[300,345,220],[440,260,420],[900,175,220],[1130,90,350], [1010,5,110],[1140,-80,120],[580,-80,420], [1240,-165,240],[1040,-165,90],[800,-165,150],[1435,-295,45],
+      [20,-250,680],[930,-250,200],[640,-335,210],[330,-335,160], [130,-420,140],[300,-505,200],[1150,-505,85],[520,-590,620],[410,-675,60],[570,-760,100]],
+    ropes: [[1390,-165,90],[410,-505,-335]],
+    chests: [{ id: 'watch1', x: 1458, y: -295, t: 3 }, { id: 'watch2', x: 625, y: -760, t: 4 }], npcs: [{ id: 'count', x: 820, y: -590 }],
+    portals: [{ x: 70, to: 'meadow', tx: 1810, ty: 130 }, { x: 200, y: -420, to: 'wood', tx: 2030, ty: 130 }, { x: 1010, y: -590, to: 'cave', tx: 1440, ty: 130 }],
+    spawns: [['owl', 1, 700, 1000, null, -640, true], ['beetle', 2, 520, 1400, null, 430], ['beetle', 1, 640, 780, null, 260], ['thorn', 1, 960, 1080, null, 175], ['beetle', 1, 1200, 1340, null, 90],
+      ['moth', 2, 620, 1100, null, 160], ['wisp', 2, 1150, 1440, null, -60], ['moth', 1, 1340, 1460, null, -340], ['thorn', 1, 830, 920, null, -165], ['beetle', 1, 960, 1100, null, -250], ['beetle', 2, 60, 620, null, -250],
+      ['beetle', 1, 670, 820, null, -335], ['wisp', 2, 380, 800, null, -470], ['moth', 2, 60, 300, null, -480]] },
 };
 // Scenery per map. sky: gradient top to horizon. sun/fog: "r,g,b". far: backdrop style. tree: prop style. tile: ground style.
 const THEMES = {

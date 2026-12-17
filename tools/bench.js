@@ -39,7 +39,7 @@ async function measure(hero) {
       if (i === 8 || i === 32) key('Space', i === 8);
       if (i === 40) key('KeyX', true);
       if (i === 60 || i === 72) key('KeyC', i === 60);
-      G.p.hp = G.p.maxHp;
+      G.p.hp = G.p.maxHp; G.p.def = 1e6; // a level 1 hero walks every map: no hit may send it home before the map is drawn
       if (G.ui === 'speak') closeUI(); // story rooms open with a few lines
       const now = await nextFrame();
       if (now - prev > 25) missed.push({ id, i, ms: round(now - prev) });
