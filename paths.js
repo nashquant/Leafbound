@@ -111,6 +111,7 @@ function block(p) {
     p.radiant = true;
     p.cdT.slam = 0;
     floatText(x, y - 64, 'Radiance!', '#ffef95');
+    fx('sunburst', x, y, .38);
   }
   wave(x, y, 142, mult, '#ffda64');
   floatText(x, y - 45, 'Block!', '#ffe788');
@@ -126,8 +127,10 @@ function forkShot(s, m) {
   s.split = false;
 }
 function blink(p, x, y) {
-  fx('ghost', p.x, p.y, 0.3, { face: p.face });
+  const from = p.x, fromY = p.y;
+  fx('ghost', from, fromY, 0.3, { face: p.face });
   p.x = clamp(x, 20, G.map.w - 20); p.y = y; p.vx = p.vy = 0; p.rope = null;
+  fx('shadowstep', p.x, y, .34, { from, fromY });
   p.hurtT = Math.max(p.hurtT, 0.24); p.ground = floorAt(p.x, y) === y;
   pulse(p.x, y - 30, 52, '#eb99ff'); sfx('dash');
 }
@@ -140,9 +143,12 @@ function shadowStrike(p, mult, step) {
   }
   const cx = p.x + p.face * (step ? 0 : 46), cy = p.y - 28;
   const strike = factor => {
-    const hit = () => wave(cx, cy, step ? 106 : 64, mult * factor, '#ed8cff');
-    hit();
-    if (!step) later(0.095, hit);
+    const hit = reverse => {
+      fx('fang', cx, cy, .27, {face, reverse, step});
+      for (const m of targets(cx, cy, step ? 106 : 64)) hitMon(m, mult * factor);
+    };
+    hit(false);
+    if (!step) later(0.095, () => hit(true));
   };
   strike(1);
   if (!step) for (const m of targets(cx, cy, 64)) if (m.markUntil > G.t) {
@@ -173,7 +179,7 @@ function infuse(x, y, big, mult) {
 function curse(p, big, mult) {
   const group = targets(p.x, p.y - 26, big ? 390 : 170), trait = p.trait;
   if (big) group.splice(mastery(p) ? 3 : 1);
-  pulse(p.x, p.y - 26, big ? 65 : 170, '#ae7cff');
+  fx('pact', p.x, p.y - 26, big ? 1.96 : .94, { big, group });
   const count = big ? 4 : 2;
   for (let i = 0; i < count; i++) {
     const tick = () => {
@@ -194,7 +200,7 @@ function curse(p, big, mult) {
         }
       }
       for (const m of live) {
-        pulse(m.x, m.y - 24, 42, '#dc8bff');
+        fx('hex', m.x, m.y - m.d.h/2, .38, {big});
         hitMon(m, mult * PATHS.warlock.power[big ? 'B' : 'C']);
       }
     };
@@ -207,7 +213,7 @@ function castSkill(p, sk, mult) {
   if (key === 'D') return SKILLFX[sk.id](p, mult);
   if (key === 'B' && mastery(p)) {
     if (path === 'assassin') later(0.22, () => wave(x, y - 28, 134, mult * 0.8, '#ed8cff'));
-    if (path === 'archmage') later(0.28, () => fx('meteor', x, floorAt(x, y - 2), 0.6, { face, mult: mult * 0.72 }));
+    if (path === 'archmage') later(0.28, () => fx('meteor', x, floorAt(x, y - 2), 0.6, { face, mult: mult * 0.72, element:trait }));
     if (path === 'marksman') later(0.28, () => {
       SKILLFX.comet({ x, y, face }, mult * 0.7);
       if (trait === 'split') G.shots.at(-1).split = true;
@@ -227,10 +233,13 @@ function castSkill(p, sk, mult) {
   if (path === 'warlock' && key !== 'V') return curse(p, key === 'B', mult);
   if (path === 'lord' && key === 'C') {
     const reach = trait === 'gallop' ? 240 : 180;
-    melee(p, reach, 6, mult); pulse(x + face * reach / 2, y - 32, reach / 2, '#ffba64');
+    melee(p, reach, 6, mult); fx('sweep', x, y-32, .32, { face, reach });
     if (p.momentum >= 1) {
       p.momentum = 0;
-      later(0.19, () => wave(p.x + face * reach * 0.55, p.y - 33, reach * 0.72, mult * 0.8, '#ff7347'));
+      later(0.19, () => {
+        fx('sweep', p.x, p.y-33, .32, { face, reach:reach*1.27, reverse:true });
+        wave(p.x + face * reach * 0.55, p.y - 33, reach * 0.72, mult * 0.8, '#ff7347');
+      });
     }
     return;
   }

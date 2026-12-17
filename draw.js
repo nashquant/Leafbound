@@ -596,10 +596,11 @@ function drawPose(p) {
   if (p.rope) return show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1));
   if (p.evadeT > 0) return show(heroOf(p, 'evade', Math.min(3, Math.floor((1 - p.evadeT/EVADE.time)*4))));
   if (p.dash > 0 && p.path === 'lord') {
-    show(actors.spiritDeer(1 + anim(18, 8)));
-    return blit(heroOf(p, 'ride', 0), -3 * p.face, -21 + Math.round(Math.sin(G.t * 28)), p.face < 0);
+    const frame = anim(18, 8);
+    show(actors.spiritDeer(1 + frame));
+    return blit(heroOf(p, 'ride', frame), -3 * p.face, -21 + Math.round(Math.sin(G.t * 28)), p.face < 0);
   }
-  if (p.dash > 0) return show(heroOf(p, 'cast', SWING_F >> 1));
+  if (p.dash > 0) return show(heroOf(p, 'signature', Math.min(SWING_F-1, Math.floor((1-p.dash/CHARGE_TIME)*SWING_F))));
   const move = !p.ground ? 'jump' : Math.abs(p.vx) > 10 ? 'run' : 'stance';
   const frame = move === 'jump' ? (p.vy < -320 ? 0 : p.vy < -65 ? 1 : p.vy < 190 ? 2 : 3)
     : move === 'run' ? Math.floor(p.stride / 11) % RUN_F : 0;
@@ -656,6 +657,7 @@ function drawHero(p) {
       rect(Math.sin(G.t * 2 + i * 4) * 23, -t * 54, 1.5, 2, '#fff4a2');
     }
   }
+  if (p.guardT > 0 || p.dash > 0) drawPathAura(p);
   drawPose(p);
   if (p.look && !p.rope) drawLookLight(p);
   if (p.guardT > 0) {
@@ -783,9 +785,11 @@ function drawTechnique(o, x, y, f) {
       ctx.restore();
     }
     flashPoint(reach*.36,0,6);
-  }
+  } else drawClassEffect(o,f);
   ctx.restore();
 }
+const backEffects = new Set(['die','afterimage','slip','frostseal','pact','shadowstep','sunburst','slam']);
+const behindHero = o => backEffects.has(o.k) || (o.k === 'fang' && o.step);
 function drawFx(o) {
   const f = 1 - o.t / o.t0, p = G.p, x = X(o.x), y = Y(o.y), fr = n => Math.min(n - 1, Math.floor(f * n));
   if (o.k === 'afterimage' && p) {
@@ -865,29 +869,39 @@ function drawFx(o) {
     ctx.restore();
     blit(hitArt(fr(4), o.crit ? 1 : 0), x, y);
   }
-  else if (o.k === 'ghost' && p) { ctx.globalAlpha = 0.45 * (1 - f); blit(flashOf(heroOf(p, 'cast', SWING_F >> 1)), x, y, o.face < 0); ctx.globalAlpha = 1; }
+  else if (o.k === 'ghost' && p) { ctx.globalAlpha = 0.45 * (1 - f); blit(flashOf(heroOf(p, p.path === 'paladin' ? 'signature' : 'cast', SWING_F >> 1)), x, y, o.face < 0); ctx.globalAlpha = 1; }
   else if (o.k === 'meteor') {
-    const k = Math.min(1, f / 0.75), ph = anim(12, 2);
-    if (k < 1) { // a marked spot, then the rock comes down at an angle
-      for (let i = 0; i < 16; i++) if ((i + ph) & 1) rect(x + Math.round(Math.cos(i * 0.393) * 40), y - 1 + Math.round(Math.sin(i * 0.393) * 5), 2, 1, '#ff8a1f');
+    const k = Math.min(1, f / 0.75);
+    drawMeteorSeal(x,y,f,o.element);
+    if (k < 1) {
       const mx = x - Math.round(110 * (1 - k)) * o.face, my = y - 8 - Math.round(230 * (1 - k));
-      glow(() => halo(mx, my, 34, '255,150,60', 0.5)); blit(meteorArt(ph), mx, my, o.face < 0);
+      drawFallingStar(mx,my,k,o);
     }
   } else if (o.k === 'boom') { glow(() => halo(x, y - 20, 80 + f * 50, '255,170,80', 0.55 * (1 - f))); blit(boomArt(fr(6)), x, y + 1); }
   else if (o.k === 'slash') {
     ctx.save(); ctx.translate(x,y); ctx.scale(o.face,o.reverse ? -1 : 1);
-    blit(slashArt(fr(5), o.big ? 1 : 0),0,0); ctx.restore();
+    blit(slashArt(fr(5), o.big ? 1 : 0),0,0);
+    if (o.big) drawCleave(f);
+    ctx.restore();
   }
-  else if (o.k === 'nova') { glow(() => halo(x, y, 50 + f * 70, '170,120,255', 0.4 * (1 - f))); blit(novaArt(fr(8)), x, y); }
-  else if (o.k === 'slam') { glow(() => halo(x, y - 4, 60 + f * 40, '255,220,150', 0.4 * (1 - f))); blit(slamArt(fr(6)), x, y + 1); }
-  else if (o.k === 'rain') for (let i = 0; i < 14; i++) {
-    const tg = o.hits[i % Math.max(1, o.hits.length)], gx = tg ? X(tg[0]) + Math.round((hash(i) - 0.5) * 32) : x - 110 + i * 16, gy = tg ? Y(tg[1]) : y, k = f * 1.5 + hash(i + 4) * 0.35, q = Math.min(1, k) ** 2;
-    if (k < 1) { const ax = gx - Math.round(46 * (1 - q)) * o.face, ay = gy - Math.round(200 * (1 - q)); pline(ax - 6 * o.face, ay - 26, ax - 2 * o.face, ay - 6, 'rgba(190,255,200,.55)'); blit(arrowArt(1), ax, ay, o.face < 0); }
-    else if (k < 1.4) blit(hitArt(Math.floor((k - 1) / 0.4 * 4), 0), gx, gy - 4);
+  else if (o.k === 'nova') { glow(() => halo(x, y, 50 + f * 70, '170,120,255', 0.4 * (1 - f))); if (!o.element) blit(novaArt(fr(8)), x, y); drawNova(x,y,f,o.element); }
+  else if (o.k === 'slam') { glow(() => halo(x, y - 4, 60 + f * 40, '255,220,150', 0.4 * (1 - f))); blit(slamArt(fr(6)), x, y + 1); drawSlam(x,y,f); }
+  else if (o.k === 'rain') {
+    launchRain(X(o.from),y-14,o.face,f);
+    for (let i = 0; i < 14; i++) {
+      const tg = o.hits[i % Math.max(1, o.hits.length)];
+      const gx = tg ? X(tg[0]) + Math.round((hash(i) - 0.5) * 32) : x - 110 + i * 16;
+      const gy = tg ? Y(tg[1]) : y, k = f * 1.5 + hash(i + 4) * 0.35;
+      if (k < 1) {
+        const ax = gx - Math.round(46 * (1 - k*k)) * o.face, ay = gy - Math.round(200 * (1 - k*k));
+        drawArrowTrail(ax,ay,o.face,true); blit(arrowArt(1), ax, ay, o.face < 0);
+      } else if (k < 1.4) blit(hitArt(Math.floor((k - 1) / 0.4 * 4), 0), gx, gy - 4);
+    }
   }
   else if (o.k === 'spark') {
     const seed = Math.floor(G.t * 24), pts = o.pts.map(([a, b]) => [X(a), Y(b)]);
     glow(() => { for (let i = 1; i < pts.length; i++) halo(pts[i][0], pts[i][1], 24, '170,200,255', 0.6 * (1 - f)); });
+    if (o.source) drawSpark(pts[0][0],pts[0][1],f);
     zap(pts, seed, '#5a6fe0', '#a9c4ff'); for (let i = 1; i < pts.length; i++) blit(hitArt(1 + (seed & 1), 0), pts[i][0], pts[i][1]);
   } else if (o.k === 'lvl' && p) {
     const px = X(p.x), py = Y(p.y), a = Math.min(1, o.t * 1.6), e = ease(Math.min(1, f * 3));
@@ -911,10 +925,16 @@ function drawShot(s) {
     ctx.restore();
   } else if (s.k === 'star') {
     glow(() => halo(x, y, 24, '236,113,255', 0.7));
-    ctx.save(); ctx.translate(x,y); ctx.rotate(G.t * 20); blit(iconArt('shuriken'),0,0); ctx.restore();
+    ctx.save(); ctx.translate(x,y); ctx.rotate(G.t * 20);
+    for (let i=0;i<2;i++) { ctx.rotate(Math.PI); lightArc(13,13,0,2.7,2.3,'#da57ff'); }
+    blit(iconArt('shuriken'),0,0); ctx.restore();
     for (let i = 1; i < 5; i++) rect(x - i*s.vx/90, y + Math.sin(G.t*23+i)*3, 3, 1.5, '#f5baff');
   }
-  else if (s.k === 'comet') { glow(() => { halo(x, y, 26, '150,255,170', 0.6); rect(dir > 0 ? x - 70 : x, y - 1, 70, 3, 'rgba(150,255,170,.25)'); }); blit(cometArt(anim(16, 2)), x, y, dir < 0); }
+  else if (s.k === 'comet') drawComet(x,y,dir,s);
+  else if (s.k === 'arrow' && s.volley) {
+    drawArrowTrail(x,y,dir,false);
+    blit(arrowArt(0), x, y, dir < 0);
+  }
   else if (s.k === 'arrow') { for (let k = 1; k < 5; k++) rect(x - dir * (10 + k * 5) - 2, y, 4, 1, `rgba(${s.mult > 1 ? '170,255,170' : '255,255,255'},${0.6 - k * 0.12})`); blit(arrowArt(0), x, y, dir < 0); }
   else { glow(() => halo(x, y, 16, '190,150,255', 0.6)); for (let k = 1; k < 5; k++) rect(x - dir * k * 6 - 1, y - 1 + Math.round(Math.sin(G.t * 30 + k) * 2), 3 - (k >> 1), 3 - (k >> 1), k < 3 ? '#d9c2ff' : '#8a63c9'); blit(orbArt(anim(14, 2)), x, y); }
 }
@@ -946,7 +966,6 @@ function drawHaz(h) {
   else if (h.t > 0) { // telegraph: a marked spot that fills up
     const k = 1 - Math.min(1, h.t / 0.8), ph = anim(12, 2);
     glow(() => { halo(x, GY - 2, 34, '255,210,63', 0.2 + 0.3 * k); rect(x, 0, 1, GY, `rgba(255,230,120,${0.15 + 0.3 * k})`); });
-    for (let i = 0; i < 16; i++) if ((i + ph) & 1) rect(x + Math.round(Math.cos(i * 0.393) * 24), GY - 1 + Math.round(Math.sin(i * 0.393) * 4), 2, 1, '#ffd23f');
   } else {
     const seed = Math.floor(G.t * 30);
     rect(0, 0, LW, LH, 'rgba(255,250,220,.1)'); glow(() => halo(x, GY - 4, 50, '255,235,150', 0.7));
@@ -1167,7 +1186,6 @@ function draw() {
   for (const d of G.drops) if (visible(d.x, 28)) drawDrop(d);
   for (const m of G.mons) if (m.seal) drawSeal(m);
   for (const m of G.mons) if (visible(m.x, 114)) drawMon(m);
-  const behindHero = o => o.k === 'die' || o.k === 'afterimage' || o.k === 'slip' || o.k === 'frostseal';
   for (const o of G.fx) if (behindHero(o)) drawFx(o);
   if (p) drawHero(p);
   if (flooded()) drawFlood();

@@ -139,7 +139,7 @@ function advance(path = pathsFor(G.p.cls)[0]) {
   calcStats(p);
   if (first) { p.hp = p.maxHp; p.mp = p.maxMp; }
   p.guardT = p.dash = p.landPulse = p.momentum = 0; p.radiant = false;
-  G.fx = G.fx.filter(o => o.k !== 'meteor');
+  G.fx = G.fx.filter(o => o.k !== 'meteor' && o.k !== 'pact');
   G.pending = []; G.shots = [];
   fx('lvl', p.x, p.y, 2.2, { s: `${className(p).toUpperCase()}!` }); sfx('level');
   burst(p.x, p.y - 20, 40, { k: 1, c: '255,225,120', v0: 60, v1: 260, g: -60, l0: 0.7, l1: 1.5, r0: 2, r1: 4.5, rx: 16 });
@@ -189,7 +189,7 @@ function melee(p, reach, max, mult) {
   }
 }
 function shoot(p, k, n, mult, pierce) {
-  for (let i = 0; i < n; i++) G.shots.push({ k, x: p.x + p.face * 20, y: p.y - 26 + (i - (n - 1) / 2) * 11, vx: p.face * (k === 'arrow' ? 720 : 520), life: 0.62, mult, pierce, hit: new Set() });
+  for (let i = 0; i < n; i++) G.shots.push({ k, volley: k === 'arrow' && n > 1, x: p.x + p.face * 20, y: p.y - 26 + (i - (n - 1) / 2) * 11, vx: p.face * (k === 'arrow' ? 720 : 520), life: 0.62, mult, pierce, hit: new Set() });
 }
 function attack() {
   const p = G.p;
@@ -206,20 +206,23 @@ const SKILLFX = {
     burst(p.x, p.y - 2, 14, { k: 3, c: '150,120,90', dir: -1.57, spread: 1.1, v0: 160, v1: 380, g: 900, l0: 0.5, l1: 0.9, r0: 2.5, r1: 5, rx: 60 });
     burst(p.x, p.y - 4, 12, { k: 2, c: '255,240,210', dir: -1.57, spread: 1.5, v0: 40, v1: 150, g: 40, r0: 4, r1: 8, rx: 90 });
   },
-  volley(p, mult) { shoot(p, 'arrow', 3, mult, 3); },
+  volley(p, mult) {
+    shoot(p, 'arrow', 3, mult, 3);
+    fx('fan', p.x, p.y-26, .32, {face:p.face});
+  },
   rain(p, mult) {
     const hits = [];
     for (const m of G.mons) { const dx = (m.x - p.x) * p.face; if (!m.dead && dx > 10 && dx < 390 && Math.abs(m.y - p.y) < 230) { hits.push([m.x, m.y]); hitMon(m, mult); } }
-    fx('rain', p.x + p.face * 200, p.y, 0.5, { face: p.face, hits });
+    fx('rain', p.x + p.face * 200, p.y, 0.5, { face: p.face, hits, from:p.x });
   },
   nova(p, mult) {
     for (const m of G.mons) if (!m.dead && Math.hypot(m.x - p.x, m.y - m.d.h / 2 - (p.y - 24)) < 170 + m.d.w / 2) hitMon(m, mult);
-    fx('nova', p.x, p.y - 30, 0.45); burst(p.x, p.y - 30, 22, { k: 1, c: '205,170,255', v0: 180, v1: 380, g: 0, l0: 0.3, l1: 0.6, r0: 2, r1: 4.5 });
+    fx('nova', p.x, p.y - 30, 0.45, { element:p.trait }); burst(p.x, p.y - 30, 22, { k: 1, c: '205,170,255', v0: 180, v1: 380, g: 0, l0: 0.3, l1: 0.6, r0: 2, r1: 4.5 });
   },
   spark(p, mult) {
     const d = m => Math.hypot(m.x - p.x, m.y - p.y);
     const near = G.mons.filter(m => !m.dead && d(m) < 400).sort((a, b) => d(a) - d(b)).slice(0, 5);
-    fx('spark', 0, 0, 0.35, { pts: [[p.x + p.face * 22, p.y - 78], ...near.map(m => [m.x, m.y - m.d.h / 2])] });
+    fx('spark', 0, 0, 0.35, { source:true, pts: [[p.x + p.face * 22, p.y - 78], ...near.map(m => [m.x, m.y - m.d.h / 2])] });
     for (const m of near) { burst(m.x, m.y - m.d.h / 2, 8, { c: '190,220,255', v0: 100, v1: 300, g: 0, l0: 0.15, l1: 0.35 }); hitMon(m, mult); }
   },
   sunwheel(p, mult) {
@@ -242,12 +245,12 @@ const SKILLFX = {
     }
     fx('frostseal', x, y, 0.5, { radius });
   },
-  charge(p, mult) { p.evadeT = 0; p.dash = 0.3; p.dashHit = new Set(); p.dashMult = mult; sfx('dash'); if (p.path !== 'lord') fx('slash', p.x + p.face * 52, p.y - 34, 0.3, { face: p.face, big: true }); },
+  charge(p, mult) { p.evadeT = 0; p.dash = CHARGE_TIME; p.dashHit = new Set(); p.dashMult = mult; sfx('dash'); if (p.path !== 'lord') fx('slash', p.x + p.face * 52, p.y - 34, 0.3, { face: p.face, big: true }); },
   comet(p, mult) {
     G.shots.push({ k: 'comet', x: p.x + p.face * 24, y: p.y - 28, vx: p.face * 900, life: 0.9, mult, pierce: 99, hit: new Set() }); G.shake = 0.12;
     burst(p.x + p.face * 22, p.y - 28, 10, { k: 1, c: '170,255,190', dir: p.face > 0 ? 0 : 3.14, spread: 0.6, v0: 100, v1: 320, g: 0, l0: 0.2, l1: 0.45 });
   },
-  meteor(p, mult) { const x = clamp(p.x + p.face * 190, 40, G.map.w - 40); fx('meteor', x, floorAt(x, p.y - 2), 0.6, { face: p.face, mult }); },
+  meteor(p, mult) { const x = clamp(p.x + p.face * 190, 40, G.map.w - 40); fx('meteor', x, floorAt(x, p.y - 2), 0.6, { face: p.face, mult, element:p.trait }); },
 };
 function meteorHit(o) { // the meteor lands a moment after the cast
   o.hit = true; G.shake = 0.35; sfx('boom'); fx('boom', o.x, o.y, 0.45);
@@ -256,13 +259,16 @@ function meteorHit(o) { // the meteor lands a moment after the cast
   burst(o.x, o.y - 4, 16, { k: 3, c: '120,80,60', dir: -1.57, spread: 1.2, v0: 180, v1: 420, g: 900, l0: 0.5, l1: 0.9, r0: 2.5, r1: 5, rx: 40 });
   burst(o.x, o.y - 20, 18, { k: 1, c: '255,170,80', v0: 120, v1: 340, g: 100, l0: 0.3, l1: 0.7, r0: 2, r1: 4.5 });
 }
+// Pose duration never delays the next hit. The attack timer still belongs to the class.
+const SKILL_MOTION = { C:['cast', SWING], V:['lift', .36], B:['signature', .36], D:['finisher', .34] };
 function cast(sk, queuedLink = false) {
   const p = G.p, lv = p.skills[sk.id];
   if (!lv || p.cdT[sk.id] > 0) return;
   if (p.mp < skillCost(p,sk)) { p.cdT[sk.id] = 0.8; return say('Not enough MP', '#9ac7ff'); }
   p.mp -= skillCost(p,sk); p.cdT[sk.id] = skillCooldown(p,sk); p.atkT = CLASSES[p.cls].cd;
-  p.motion = sk.key === 'D' ? 'finisher' : 'cast';
-  p.swing = p.swingDuration = sk.key === 'D' ? 0.34 : SWING;
+  const [motion, duration] = SKILL_MOTION[sk.key];
+  p.motion = motion;
+  p.swing = p.swingDuration = sk.id === 'charge' ? CHARGE_TIME : duration;
   const linked = sk.key === 'D' && (p.linkT > 0 || queuedLink);
   const mult = skillPower(p, sk, lv) * (linked ? 1 + EVADE.bonus : 1);
   if (linked) {

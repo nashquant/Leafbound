@@ -80,17 +80,22 @@ function paintWorker() {
       frames(actors.SWING_F, i => {
         actors.footwork(cls, 'strike', i, tier, adv, armor);
         actors.hero(cls, 'follow', i, tier, adv, armor, true);
+        actors.hero(cls, 'lift', i, tier, adv, armor, true);
+        if (adv && adv !== 'lord') actors.hero(cls, 'signature', i, tier, adv, armor, cls !== 'knight');
         actors.hero(cls, 'finisher', i, tier, adv, armor, true);
       });
+      if (adv === 'assassin') actors.hero(cls, 'cast', actors.SWING_F >> 1, tier, adv, armor);
       if (adv === 'lord') {
-        actors.hero(cls, 'ride', 0, tier, adv, armor);
-        frames(8, i => actors.spiritDeer(i + 1));
+        frames(8, i => {
+          actors.hero(cls, 'ride', i, tier, adv, armor);
+          actors.spiritDeer(i + 1);
+        });
       }
-      if (adv && cls === 'knight') actors.hero(cls, 'cast', actors.SWING_F >> 1, tier, adv, armor);
       sendFrames(); // movement can play while the larger effects are still being painted
       if (!prepared.has(cls)) {
         prepared.add(cls);
         if (cls === 'mage') frames(8, scene.novaArt);
+        if (cls === 'ranger') { frames(2, scene.arrowArt); frames(2, scene.cometArt); }
         if (cls === 'knight') {
           frames(5, i => { scene.slashArt(i, 0); scene.slashArt(i, 1); });
           frames(6, scene.slamArt);
@@ -99,6 +104,7 @@ function paintWorker() {
       if (adv && cls === 'mage' && !prepared.has('meteor')) {
         prepared.add('meteor');
         sendFrames();
+        frames(2, scene.meteorArt);
         frames(6, scene.boomArt);
       }
     }

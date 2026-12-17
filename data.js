@@ -14,6 +14,7 @@ const WEST_LVL = 15, TRAIT_LVL = 40;
 // Shift is a movement skill. Lion Charge still owns p.dash and all contact damage.
 const EVADE = { time: 0.16, distance: 112, cd: 1.25, window: 0.55, bonus: 0.5 };
 const FINISHER_LVL = 15;
+const CHARGE_TIME = 0.3; // duration of Dawn Guard's forward rush
 const SWING = 0.26; // seconds an attack pose lasts
 const ADV_LVL = 30; // Choose a path from Skills or Elder Mira. The first choice unlocks B.
 const TONIC_CD = 6; // seconds before the same tonic can be drunk again: health is a resource, not a button

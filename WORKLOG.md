@@ -3,6 +3,16 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Class skill animation**
+
+- Published the approved movement, dash and fourth skill as `a422afe` on `main`. Verified the remote hash before starting this second animation pass.
+- Added separate C, V and B poses and original Canvas effects. Dawn Guard unfolds wings and flashes on a block. Stag Rush uses eight synchronized rider and mount frames. Comet Arrow opens into a falcon. Shadow Step leaves crossing cuts and petals. Meteor has an elemental landing seal. Night Pact links a blinking eye to each cursed target.
+- Added upward volleys, rolling ground spikes, elemental crescents, a lightning source, spinning shuriken and a turning book page. Kept damage, range, hit timing, MP costs, cooldowns and saves unchanged. Preloaded new poses and projectile sprites in the existing worker.
+- Checked 730 combinations of pose, path and outfit. Four Eclipse frames initially clipped. Reduced the recoil and checked all 730 again. Added coverage for pose changes, worker output, block flashes, Volley and curse cleanup. Added `cast:<key>:<frames>` to `tools/shot.sh`.
+- Passed `node test.js`, `node dungeons/test.js`, both Chrome menu and story checks, and `git diff --check`. Inspected C and V for the three starting classes and B for all six paths. Chrome captures and temporary benchmark scripts stay in ignored `tools/out/`.
+- A Chrome test cast 36 skills across all six level 60 paths in Whisperwood, with replenished MP and reset cooldowns. All casts fired. One Archmage V waited for the remaining 14 ms of attack recovery. Across 1,620 combat frames the median and p95 interval were 16.7 ms. Median draw time was 1.2 ms and p95 was 1.7 ms, including outfit changes.
+- The first Whisperwood draw took 232.5 ms after a direct jump to an unprepared map. It took 26.3 ms when entering through Sunny Meadow. These are separate from combat intervals. No Safari or manual playtest.
+
 **Dash, a fourth power and attack animation**
 
 - The owner approved the movement and combat changes on top of `d2248fa` and requested a push.

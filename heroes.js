@@ -451,9 +451,14 @@ function hood() {
  });
  jewel(-11,-32,1.85,'#fd59e4');
 }
-function tome(){
+function tome(page = 0){
  at(0,-6,-0.15,()=>{
    outline(Q(-8,-5,[-5,-6,0,-3],[4,-6,8,-5],[8,4],[4,3,0,6],[-5,3,-8,4]),'#472375',()=>{
+     if (page) {
+       const tip = 7*Math.cos(page), rise = 7*Math.sin(page);
+       paint(Q(0,-3,[tip*.4,-5-rise,tip,-5-rise],[tip,1-rise],[0,3]),cream);
+       C(0,-3,tip*.4,-5-rise,tip,-5-rise,'#b56aff',1);
+     }
      C(-7,-4,0,-2,7,-4,cream,1.15);
      C(-7,3,-1,4,0,5,gold,1.3); C(0,5,1,4,7,3,gold,1.3);
      L(0,-3,0,6,gold,1); star(4,0,3,'#e5a7ff'); L(-7,-1,-3,0,'#de8cff',1);
@@ -644,7 +649,8 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
     }
     if (st === 'hurt') { eye = 2; ba = 2.2; fa = 1.6; dx = -1; wav = 2; }
     const follow = st === 'follow', finisher = st === 'finisher';
-    const striking = st === 'atk' || st === 'cast' || follow || finisher;
+    const lift = st === 'lift', signature = st === 'signature';
+    const striking = st === 'atk' || st === 'cast' || follow || finisher || lift || signature;
     if (striking) {
       const t = f / (SWING_F - 1), q = t * 3, TH = [-1.25, 0.63, 1.72, 1.96]; // q runs along four key poses
       eye = 3; dx = Math.sin(t * Math.PI) * 2.2; lean = lerpA([-0.11,0.04,0.16,0.07], q); wav = 3 * Math.sin(t * Math.PI);
@@ -692,13 +698,60 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
     }
     if (path === 'lord') {
       const thrust = striking ? Math.sin(f / (SWING_F - 1) * Math.PI) : 0;
-      th = st === 'ride' ? 0.42 : 0.59 + thrust * (follow ? 1.06 : 0.8); fa = 0.68 + thrust * 0.48; trail = null;
+      th = 0.59 + thrust * (follow ? 1.06 : 0.8); fa = 0.68 + thrust * 0.48; trail = null;
     }
     if (path === 'assassin') {
       const punch = striking ? Math.sin(f / (SWING_F - 1) * Math.PI) : 0;
       fa = 1.04 + punch * (follow ? 1.2 : 0.64); ba = -0.36 + punch * (follow ? 1.68 : -0.52); lean += 0.04;
     }
     if (path === 'warlock') { fa = 1.3; th = 0.25; }
+    if (lift || signature || st === 'cast') {
+      const q = f * 3 / (SWING_F - 1), accent = Math.sin(q * Math.PI / 3);
+      const arc = (...angles) => lerpA(angles, q);
+      if (lift || signature) {
+        trail = null;
+        wav = arc(1,6,3,.5); dx = arc(-1,2,3,0);
+        bob = arc(1,-1.9,-.8,0); lean = arc(-.12,.04,.12,0);
+      }
+      if (cls === 'knight' && lift) { // Drive the hilt down, then rise out of the crouch.
+        fa = arc(2.45,1.65,.81,1.06);
+        th = arc(.5,1.98,2.18,1.05);
+        if (path==='lord') th = arc(.37,1.68,1.71,.66);
+        bob = arc(-2,3.3,2,0); lean = arc(-.12,.24,.19,0);
+        ba = arc(-.5,-1.3,-.53,-.36);
+      } else if (cls === 'knight' && signature) {
+        fa = arc(1.8,1.34,1.18,.78); th = arc(1.3,1.1,.85,.65);
+        lean = arc(.14,.27,.22,.03); wav = arc(2,5,6,1);
+        ba = -1.4; bob = 1.4*accent;
+      } else if (path === 'assassin') {
+        // Separate claw beats, an overhand throw and a low crossing cut.
+        fa = lift ? arc(3.28,2.5,1.45,.84) : arc(2.52,1.41,.4,1.09);
+        ba = signature ? arc(-1.5,1.9,2.04,-.55) : arc(-.8,-1.2,1.7,-.24);
+        lean = lift ? arc(-.11,.15,.29,0) : arc(-.12,.24,.36,.05);
+        bob = signature ? 3.6*accent : -1.4*accent;
+      } else if (cls === 'ranger') {
+        // Aim Rain upwards. Comet Arrow throws the archer's weight onto the back foot.
+        const up = lift ? .91 : 0;
+        fa = 1.6+up-.23*accent; th = -up+arc(.05,-.09,0,.23);
+        ba = arc(1.6,-1.21,-.68,.31)+up;
+        arrow = f===0; pull = arrow ? 8 : 0;
+        dx = (signature ? -2 : -1)*accent; lean = (signature ? -.12 : -.09)*accent;
+      } else if (cls === 'mage') {
+        const high = lift || signature;
+        fa = high ? arc(1.6,2.32,2,1.18) : arc(1.8,1.49,.86,1.05);
+        ba = arc(-.7,-2.65,-1.65,-.37);
+        th = high ? arc(.55,.31,.37,.68) : arc(.15,1.34,1.07,.4);
+        lean = high ? -.11*accent : .14*accent;
+        flare = arc(1,3,1.8,.15);
+        bob = -(signature ? 4 : 1.8)*accent;
+      }
+    }
+    if (st === 'ride') {
+      const stride = f*Math.PI/4;
+      th = 1.26 + .095*Math.sin(stride); fa = 1.16 + .11*Math.cos(stride);
+      lean = .17+.042*Math.sin(stride); bob = -1.65*Math.sin(stride)**2;
+      wav = 4.5+Math.cos(stride); eye = 3; ba = .79;
+    }
     if (st === 'evade') {
       const push = [0.56,1,0.83,0.33][f];
       lean = 0.38*push; dx = 1.8*push; bob = 2*push;
@@ -707,7 +760,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
     }
     const pose = fn => at(dx,bob,lean,fn);
     pose(() => {
-      if (cls === 'knight') cape(K,wav,st === 'run' || st === 'jump' || st === 'evade');
+      if (cls === 'knight') cape(K,wav,st === 'run' || st === 'jump' || st === 'evade' || st === 'ride' || signature);
       if(path==='assassin'){
         outline(Q(-3,-18,[-27,-26,-34,-15],[-26,-17,-26,-14],[-18,-21,-5,-14]),'#c62d76',()=>C(-30,-17,-19,-21,-9,-16,'#ff6f92',1.6));
         outline(Q(-7,-16,[-24,-17,-28,-7],[-20,-12,-6,-13]),'#8e1e60');
@@ -730,7 +783,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
     pose(() => {
       const held = () => {
         if (path === 'lord') lance(th);
-        else if (path === 'warlock') tome();
+        else if (path === 'warlock') at(0,0,striking ? (th-.55)*.35 : 0,() => tome(striking ? Math.PI*f/(SWING_F-1) : 0));
         else if (cls === 'knight') sword(tint,th,adv);
         else if (cls === 'mage') staff(tint,th,flare);
         else if (path !== 'assassin') bow(tint,th,pull,arrow);
@@ -749,7 +802,9 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         paint(DZ(ARC(6,-16,r-4,r-1,mid,a1),lvl),white);
       }
       if (!windup) arm(K,6.5,fa,held);
-      if(path==='paladin')guard();
+      if(path==='paladin') {
+        if (signature) at(-2,-4,-.24,guard); else guard();
+      }
       if(path==='lord')coronet();
       if (armor >= 6) headdress(K);
       if (path === 'assassin') {

@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { G, keys, pressed, EVADE, safe, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
@@ -482,6 +482,7 @@ function exercise(path, trait, key, dx = 65) {
   const sk = g.CLASSES[cls].skills.find(s => s.key === key);
   h.skills[sk.id] = 1; h.hp -= 70;
   g.cast(sk); g.draw();
+  assert.strictEqual(h.motion, { C:'cast', V:'lift', B:'signature' }[key]);
   return { h, first, other };
 }
 {
@@ -491,6 +492,7 @@ function exercise(path, trait, key, dx = 65) {
   const hp = shield.hp;
   step(0.46); // Landing on the second target automatically consumes the first block.
   assert(shield.hp >= hp && shield.guardHits === 1 && shield.hurtT > 0);
+  assert(G.fx.some(o => o.k === 'sunburst'), 'a successful block flashes once the rush has ended');
   G.mons = []; step(0.7); const before = shield.hp;
   g.hurtPlayer(50,1); assert(shield.hp === before && shield.guardHits === 0);
   exercise('paladin','reprisal','B'); step(0.46); assert(G.pending.length);
@@ -502,7 +504,8 @@ function exercise(path, trait, key, dx = 65) {
   step(0.08); keys.ArrowUp = true; tap('ArrowUp'); assert(jumper.vy < 0 && jumper.landPulse);
   step(0.95); assert(jumper.ground && !jumper.landPulse);
   assert(exercise('lord','skybound','V').first.stun > 0);
-  exercise('marksman','pierce','C'); assert(G.shots.every(s => s.pierce > 3));
+  exercise('marksman','pierce','C');
+  assert(G.shots.length === 3 && G.shots.every(s => s.volley && s.pierce > 3));
   const damage = trait => { const { other } = exercise('marksman',trait,'B'); step(0.5); return 3000 - other.hp; };
   assert(damage('pierce') > damage(null));
   for (const key of ['C','B']) {
@@ -523,6 +526,11 @@ function exercise(path, trait, key, dx = 65) {
     const drain = testSpell('warlock','siphon').h; assert(drain.hp > drain.maxHp - 69);
     assert(testSpell('warlock','contagion').other.hp < 3000);
   }
+  const bound = exercise('warlock','contagion','B');
+  const mark = G.fx.find(o => o.k === 'pact');
+  assert(mark.group.includes(bound.first) && mark.group.includes(bound.other));
+  step(.15); g.draw();
+  tap('KeyT'); assert(!G.fx.includes(mark) && !G.pending.length, 'recall clears both tethers and pending damage');
   exercise('archmage','fire','C'); assert(G.pending.length);
   tap('KeyT'); assert(!G.pending.length && !G.shots.length);
 }
@@ -748,11 +756,11 @@ for (const cls of Object.keys(g.CLASSES)) {
   }
   assert.strictEqual(looks.size, outfits.length);
   assert(g.advance());
-  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
+  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
     for (let f = 0; f < n; f++) {
       withinBounds(g.hero(cls,state,f,5,true,5));
       if (state === 'run' || state === 'jump') withinBounds(g.actors.footwork(cls,state,f,5,true,5));
-      if (['atk','follow','cast','finisher'].includes(state)) {
+      if (['atk','follow','cast','lift','finisher'].includes(state)) {
         withinBounds(g.hero(cls,state,f,5,true,5,true));
         withinBounds(g.actors.footwork(cls,'strike',f,5,true,5));
       }
@@ -764,9 +772,21 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   for (const it of g.MARKET) for (const [state,frame] of [['idle',0],['run',5],['cast',4],['jump',1]]) {
     withinBounds(g.hero(spec.cls,state,frame,5,id,it.look));
   }
+  // Exercise the same layered sprites as drawPose, including wide cosmetic wings.
+  const special = id === 'lord' ? 'ride' : 'signature';
+  for (const state of ['cast','lift',special]) {
+    const poses = new Set(), n = state === 'ride' ? 8 : 6;
+    for (let f=0; f<n; f++) {
+      const upper = state !== special || spec.cls !== 'knight';
+      const body = g.hero(spec.cls,state,f,5,id,8,upper);
+      withinBounds(body);
+      poses.add(fingerprint(body));
+    }
+    assert(poses.size >= 4, id + ' needs a moving ' + state + ' pose');
+  }
   const sprite = g.hero(spec.cls, 'idle', 0, 3, id, 3);
   assert.notStrictEqual(fingerprint(sprite), fingerprint(g.hero(spec.cls, 'idle', 0, 3, false, 3)));
-  for (const [state,n] of Object.entries({ idle: 8, run: 8, jump: 4, atk: 6, cast: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
+  for (const [state,n] of Object.entries({ idle: 8, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
     for (let f = 0; f < n; f++) withinBounds(g.hero(spec.cls, state, f, 5, id, 5));
   }
 }
@@ -993,6 +1013,12 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   new Function('self', 'postMessage', g.workerSource + '\npaintWorker();')(inbox, m => { if (m.key) made.push(m.key); });
   inbox.onmessage({ data: { maps: g.MAPS, map: 'town', THEMES: g.THEMES, GROUND, MON: g.MON, ELITE: g.ELITE, ITEMS: g.ITEMS } });
   for (const map in g.MAPS) inbox.onmessage({ data: { map } });
+  for (const [adv,{cls}] of Object.entries(g.PATHS)) {
+    inbox.onmessage({data:{player:{cls, tier:4, adv, armor:4}}});
+    const prefix = g.actors.outfit(cls,4,adv,4);
+    const special = adv === 'lord' ? 'ride/7' : adv === 'paladin' ? 'signature/5' : 'signature/5/upper';
+    assert(made.includes(prefix + 'lift/5/upper') && made.includes(prefix + special), 'preload both skills for ' + adv);
+  }
   for (const [type, d] of Object.entries(g.MON)) if (!d.prop) assert(made.includes('m' + type + '0'), `the worker paints ${d.name}`);
   assert(made.includes('mflame0') && made.includes('mwick0daze') && made.includes('mvesper7'), 'story bosses arrive with their poses');
   assert.doesNotThrow(() => structuredClone(g.MAPS), 'map data can be sent to the worker');
