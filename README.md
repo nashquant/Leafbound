@@ -2,7 +2,7 @@
 
 # Leafbound
 
-A small side-scrolling action RPG that runs in the browser. It is an original game in the classic 2D platformer-MMO style: pick a class, fight monsters, pick up the loot they drop, level up, buy gear, follow a quest line and beat two bosses.
+A small side-scrolling action RPG that runs in the browser. It is an original game in the classic 2D platformer-MMO style: pick a class, fight monsters, pick up the loot they drop, level up, buy gear, follow two stories and face six bosses.
 
 Created in [T3 Code](https://t3.codes).
 
@@ -31,6 +31,10 @@ In a menu, the arrow keys move between buttons, Enter presses one and Esc closes
 You can start a jump just after leaving a ledge or press Space just before landing.
 Tap a skill near the end of an attack to queue it, even if you keep holding X.
 
+A hit on a monster's back deals 25% more and shows **Back!**. A monster that chases you stops for a moment to turn around.
+Slow monsters turn slowly. Dodge a rush, jump over the monster, dash through it or stun it to reach its back.
+Damage numbers are round and blend two colours: yellow for a normal hit, orange for a back attack and red for a critical hit.
+
 ## Building a hero
 
 Each level after the first grants one skill point and one attribute point. Previous heroes receive all earned attribute points.
@@ -44,8 +48,9 @@ Each level after the first grants one skill point and one attribute point. Previ
   Resetting skills also refunds passives and choices. It keeps C, any free B rank, the path and the trait.
 - **I → Weapon forms** switches the basic attack between balanced, quick single-target and heavy multi-target forms.
   Change forms freely in town. The weapon keeps its tier and rarity.
-- **I → Monster cards** tracks 13 species. Defeat eight of one species or a boss twice to unlock its card.
-  Each occupied equipment slot accepts one compatible card. Upgrade gear without losing the card.
+- **I → Monster cards** tracks 18 species. Defeat eight of one species or a boss twice to unlock its card.
+  A recoloured cousin counts toward the card of the monster it resembles. Five cards come from beyond Bellhaven.
+  Two of them reward back attacks. Each occupied equipment slot accepts one compatible card. Upgrade gear without losing the card.
   Swapping or removing cards costs nothing. The collection starts when the new version first runs.
 
 ## Paths and traits
@@ -105,18 +110,35 @@ Use **T** in the field to take a break. Your return portal keeps your position, 
 It closes when you use it, leave town by another route, switch heroes or reload the page.
 Projectiles and delayed skills end on map changes.
 
+## Beyond Bellhaven
+
+A second story starts the first time you enter Bellhaven. Talk to residents and read signs with **↑**.
+The HUD shows the next step under the minimap. Residents hand over each reward where the job ends.
+
+The road opens in stages: a stair under the bell tower, a ferry at level 26 and a north gate on Stormridge at level 36.
+New places appear on the world map after your first visit.
+
+The four bosses of this story are rites. Full damage lands only while the boss is open, and a clean dodge opens it.
+Read the line under the boss bar. A rite can be repeated, except one.
+A knockout in these rooms costs no coins. You wake at the last rest stop.
+
+A bell rings across the valley every 80 seconds, and every monster stops to listen for a moment.
+Each half of the story ends with a lasting reward. The valley keeps a few scenes for heroes who return after the ending.
+
+`LORE.md`, `story.js` and `dungeons/index.html` contain spoilers.
+
 ## What is in the game
 
 - 3 classes (Knight, Ranger, Mage), each with 2 active and 2 passive skills, 8 levels per skill.
 - Six paths and 13 traits. Each path has its own appearance.
-- 10 maps, 11 regular monster types, 2 bosses, level cap 60.
+- 22 maps, 20 regular monster types, 6 bosses, level cap 60.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
 - Gear in 4 slots, 6 tiers and 4 rarities; monsters, chests and quests give it, the shop sells the common version.
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
-- A 12-quest story given by Elder Mira in town.
+- A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 
@@ -129,8 +151,10 @@ Projectiles and delayed skills end on map changes.
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings and hunts. |
 | `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
+| `story.js` | Beyond Bellhaven: story flags, residents and their lines, the dusk bell and the boss rites. |
 | `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
 | `px.js` | Paint kit: a software rasterizer (shapes, shading, outlines, see-through fills), the sprite cache and the bitmap font. |
+| `dungeons/art.js`, `dungeons/scenes.js` | Painters for the story cast and its three backdrops. `dungeons/index.html` is their gallery. |
 | `heroes.js` | Animated heroes, clothing, armor icons and equipment palettes. |
 | `sprites.js` | Townsfolk, monsters and bosses. |
 | `scene.js` | Scenery and objects: sky, parallax layers, ground, platforms, trees, town, portals, loot, skill-effect frames, HUD icons. |
@@ -145,10 +169,14 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 ## Checks
 
 - `node test.js` checks gameplay, both western gates, return portals, trait effects, saves and jump behavior at 30, 60, 90, 120 and 144 simulated frames per second.
+  It also plays the second story from the first dusk to the scenes after the ending, and checks back attacks and cards.
+  It fails when `tools/trial.html` or `tools/balance.js` stop loading a game file that `index.html` loads.
 - `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, hunts and saved heroes in disposable Chrome profiles.
+- `node tools/bench.js --story` reads story lines in Chrome and checks that every line and the world map fit their boxes.
+- `node dungeons/test.js` checks that each cast sprite has eight distinct, uncropped frames.
 - `node tools/balance.js --duels` compares seeded combat scripts. `--explore` follows a Ranger to level 30.
 - Open `tools/trial.html` to try both versions of the Ram encounter without loading or writing a campaign save.
-- `node tools/bench.js` runs a seeded route through all ten maps in headless Chrome with a disposable profile.
+- `node tools/bench.js` runs a seeded route through every map in headless Chrome with a disposable profile.
   It creates a Knight, runs, jumps, attacks, uses a skill and checks the bag and skills menus.
   Set `HERO=mage` or `HERO=ranger` for the other classes. Set `CHROME` to override the macOS executable path.
   The optional directory argument selects a different copy of the game for comparison.
@@ -158,11 +186,14 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh gear knight,town,600,,30,,0,wardrobe,a` for the six Paladin outfits.
   Use `tools/shot.sh poses ranger,town,600,,26,,0,gal,,5` for the Ranger in Stormguard.
   Use `tools/shot.sh paths mage,bell,850,,40,,45,paths,archmage,3,fire` to inspect the trait menu.
+  Use `tools/shot.sh nums knight,meadow,700,,20,,30,nums` for a normal hit, a back attack and a critical hit side by side.
+  Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
+  The thirteenth field sets story flags, for example `dusk+handbell`. `tools/cast.sh` draws a sheet of cast poses.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 
 ## Art
 
-The game draws its sprites in code and synthesizes audio. The title and browser tab share a small SVG leaf. Art code works in a 640x360 grid of art pixels. Every sprite (scenery, characters, items, effects) is painted four times finer and averaged down to a 1280x720 canvas, which gives smooth edges. Only the bitmap font of the HUD and menus keeps hard pixels. The game caches each sprite in `SPR`. For example, `hero/knight/0/0/3/run/3` identifies the class, weapon tier, path or zero, armor tier, action and frame.
+The game draws its sprites in code and synthesizes audio. The title and browser tab share a small SVG leaf. Art code works in a 640x360 grid of art pixels. Every sprite (scenery, characters, items, effects) is painted four times finer and averaged down to a 1280x720 canvas, which gives smooth edges. Only the bitmap font of the HUD and menus keeps hard pixels. Floating combat numbers use the system's rounded font (Arial Rounded on macOS). The game caches each sprite in `SPR`. For example, `hero/knight/0/0/3/run/3` identifies the class, weapon tier, path or zero, armor tier, action and frame.
 Switching equipment clears the previous outfit's animations. Attacks draw the upper body over a separate stride or jump pose.
 The same armor tier selects the outfit and its icon. Hat and charm stats still work independently of the art.
 

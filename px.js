@@ -192,6 +192,7 @@ function hfield(h, fn) {
   const b = B, s = b.s;
   for (let x = 0; x < b.w; x++) { const ax = (x + 0.5) / s, t = h(ax); for (let y = Math.max(0, Math.round(t * s)); y < b.h; y++) { const c = fn(ax, (y + 0.5) / s, t); if (c) b.d[y * b.w + x] = c; } }
 }
+function recolor(fn) { const d = B.d; for (let i = 0; i < d.length; i++) if (d[i] >>> 24) d[i] = fn(d[i]); } // remap every painted pixel, for palette cousins of a monster
 function rows(fn) { const b = B; for (let y = 0; y < b.h; y++) { const c = fn((y + 0.5) / b.s); if (c) b.d.fill(u32(c), y * b.w, (y + 1) * b.w); } } // one colour per row, for vertical gradients
 
 // ---------- sprites ----------
@@ -222,7 +223,14 @@ function sprite(w, h, ax, ay, fn, fine = true) {
 }
 const SPR = new Map();
 const spr = (key, make) => SPR.get(key) || (SPR.set(key, make()), SPR.get(key));
-const flashOf = s => s.fl || (s.fl = bake(s.d.map(v => v >>> 24 ? (v | 0xffffff) >>> 0 : 0), s.w, s.h, s.ax, s.ay, s.k)); // white silhouette for hit flashes
+function flashOf(s) { // white silhouette for hit flashes
+  if (s.fl) return s.fl;
+  if (s.d) return s.fl = bake(s.d.map(v => v >>> 24 ? (v | 0xffffff) >>> 0 : 0), s.w, s.h, s.ax, s.ay, s.k);
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); // large sprites keep only their canvas
+  cv.width = s.cv.width; cv.height = s.cv.height; g.drawImage(s.cv, 0, 0);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  return s.fl = { ...s, cv };
+}
 // ---------- bitmap font, 5x7 with descenders ----------
 const FONT = {};
 (`A .###./#...#/#...#/#####/#...#/#...#/#...#|B ####./#...#/#...#/####./#...#/#...#/####.|C .###./#...#/#..../#..../#..../#...#/.###.|D ####./#...#/#...#/#...#/#...#/#...#/####.
@@ -258,7 +266,7 @@ function btxt(s, x, y, col) { // text painted into the current sprite; y is the 
   for (const ch of s) { const g = FONT[ch]; if (g) g.rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') D(x + i, y - 7 + j, col); }); x += (g ? g.w : 3) + 1; }
 }
 return { LW, LH, HR, PXS, wpx, hpx, INK, hash, hash2, ease, dith, rgbHex, mix, toHex, lt, dk, u32, tr, sc, at,
-    scan, E, R, P, Q, BL, ARC, U, SUB, AND, DZ, fill, D, L, C, spk, PT, hfield, rows, sprite, SPR, spr, bake, flashOf, FONT, tw, glyph, btxt };
+    scan, E, R, P, Q, BL, ARC, U, SUB, AND, DZ, fill, D, L, C, spk, PT, hfield, rows, recolor, sprite, SPR, spr, bake, flashOf, FONT, tw, glyph, btxt };
 }
 
 const kit = makePaintKit();
@@ -280,7 +288,7 @@ function pline(x0, y0, x1, y1, col, w = 1) { // pixel line drawn straight on the
   for (;;) { ctx.fillRect(x0 - o, y0 - o, w, w); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
 }
 
-// ptxt: y is the baseline. al: 0 left, 0.5 centre, 1 right. k: integer scale. grad: two-tone digits for damage numbers.
+// ptxt: y is the baseline. al: 0 left, 0.5 centre, 1 right. k: integer scale. grad: two-tone letters for marks and banners.
 function ptxt(s, x, y, col = '#ffffff', al = 0, ol = INK, k = 1, grad = false) {
   s = String(s); x = Math.round(x - tw(s) * k * al); y = Math.round(y);
   for (const ch of s) {

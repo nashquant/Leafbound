@@ -36,6 +36,9 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       w = 44; h = 46; cv.width = w * 2; cv.height = h * 2;
       g.translate(w, h * 2 - 4); g.scale(-0.47, 0.47);
       g.drawImage(s.cv, -s.ax*s.k, -s.ay*s.k);
+    } else if (kind === 'cast') { // a story resident: feet on the bottom edge
+      const s = bellroot.frame(id, 0, tier ? variant + ':' + tier : variant || ''); // the pose is "act:light"
+      w = 64; h = 72; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - s.ax) * s.k, (70 - s.ay) * s.k);
     } else if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
       const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0) : heroOf(G.p, 'idle', 0);
       w = +armor >= 6 || (!id && G.p && visibleArmor(G.p) >= 6) ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
@@ -61,8 +64,23 @@ function show(html, kind, close = 'Close', extra = '') { // close: label of the 
 function closeUI() {
   if (!G.ui || G.ui === 'title') return;
   if (G.ui === 'create') return title();
-  document.getElementById('ui').hidden = true; G.ui = null; G.paused = false; save();
+  document.getElementById('ui').hidden = true; G.ui = null; G.paused = false;
+  const scene = SPEECH; SPEECH = null;
+  scene?.then?.(); save();
 }
+// ---------- story lines ----------
+// One line at a time, low on the screen so the scene stays in view. Closing early still runs scene.then: skipping loses nothing.
+const VOICE = { neri: ['Neri', 'cast:neri', '#9c5a12'], wick: ['Wick', 'cast:wick', '#b83a2e'], odo: ['Odo', 'cast:odo', '#23727c'], mira: ['Elder Mira', 'folk:elder', '#3f8344'] };
+let SPEECH = null;
+function speak(scene, i = 0) {
+  if (typeof document === 'undefined') return scene.then?.(); // headless: only the outcome
+  SPEECH = scene;
+  const [who, text] = scene.lines[i], [name, pic, color] = VOICE[who] || [], last = i === scene.lines.length - 1;
+  const art = who === 'wick' && flag('wickLit') ? pic + '::amber' : pic; // her flame burns amber once it is relit
+  show(who ? `<div class="who"><canvas class="por" data-pic="${art}"></canvas><div class="say"><b style="color:${color}">${name}</b><p>${text}</p></div></div>` : `<p class="tale">${text}</p>`,
+    'speak', last ? 'Close' : 'Skip', last ? '' : btn('Next (Enter)', `speak(SPEECH, ${i + 1})`, true, 'go'));
+}
+
 
 const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')}</i></button>`).join('')}</div>`;
 function title() {
@@ -94,6 +112,7 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
   if (cls) p.diff = diff;
   G.p = p; G.log = []; loadMap(p.home, MAPS[p.home].start); G.ui = 'game'; closeUI();
   say(cls ? 'Welcome to Hearthvale! Talk to Elder Mira (↑), then head east.' : 'Welcome back to ' + G.map.name + '.', '#ffd23f');
+  storyHint();
 }
 
 // ---------- gear rows shared by bag and shop ----------
@@ -111,7 +130,7 @@ function bag() {
   const items = Object.keys(ITEMS).filter(id => p.inv[id]).map(id => `<span class="chip">${pic('item:' + id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('');
   show(`<h2>${className(p)}, level ${p.lvl} · ${DIFF[p.diff].name}</h2>
     <div class="who"><canvas class="por" data-pic="hero:"></canvas><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
-    <span>Critical</span><b>${p.crit}%</b><span>Coins</span><b class="gold">${p.coins}</b></div></div>
+    <span>Critical</span><b>${p.crit}%</b><span>Back attack</span><b>+${Math.round(backBonus(p) * 100)}%</b><span>Coins</span><b class="gold">${p.coins}</b></div></div>
     <div class="btns mid">${btn('Weapon forms · ' + formsFor(p)[p.form], 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}</div>
     <h3>Equipped</h3>${SLOTS.map(s => p.eq[s] ? gearRow(p.eq[s]) : row(`<em>No ${s}</em>`, 'Empty slot', '', pic('gear:' + s, '#b9a57a'))).join('')}
     <h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${p.bag.map((it, i) => gearRow(it, btn('Equip', `act(equip,${i})`, p.lvl >= itemLevel(it)))).join('') || '<p class="sub">No spare gear. Monsters drop it now and then.</p>'}
@@ -309,8 +328,8 @@ function world() {
   const board = G.map.hub ? btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
     : hunt && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '';
   show(`<h2>World map</h2><p>${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
-    <canvas id="atlas" width="960" height="372" aria-label="World map"></canvas>
-    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
+    <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
+    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : storyGoal(p) ? '◆ ' + storyGoal(p) : 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
     <p>${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + go + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
   const main = ctx;
   ctx = document.getElementById('atlas').getContext('2d');
@@ -318,20 +337,25 @@ function world() {
 }
 function paintAtlas() {
   const points = {
-    bell: [45, 97, bellTowerArt(), 0.14], moon: [121, 42, mon('shade'), 0.76],
-    amber: [134, 147, mon('fox'), 0.83], town: [218, 147, houseArt(0), 0.22],
-    meadow: [310, 147, mon('puff'), 0.95], wood: [416, 147, mon('owl'), 0.78],
-    cave: [422, 91, mon('spore'), 0.8], depths: [425, 36, mon('golem'), 0.36],
-    ridge: [298, 91, mon('wisp'), 0.84], peak: [298, 36, mon('ram'), 0.38],
+    bell: [88, 130, bellTowerArt(), 0.14], moon: [128, 74, mon('shade'), 0.76],
+    amber: [140, 179, mon('fox'), 0.83], town: [222, 179, houseArt(0), 0.22],
+    meadow: [310, 179, mon('puff'), 0.95], wood: [416, 179, mon('owl'), 0.78],
+    cave: [422, 123, mon('spore'), 0.8], depths: [425, 68, mon('golem'), 0.36],
+    ridge: [298, 123, mon('wisp'), 0.84], peak: [298, 68, mon('ram'), 0.38],
   };
-  const sky = ctx.createLinearGradient(0, 0, 0, 186);
-  sky.addColorStop(0, '#212342'); sky.addColorStop(1, '#41517b'); rect(0, 0, 480, 186, sky);
-  for (let i = 0; i < 140; i++) rect(hash(i) * 480, hash(i + 83) * 186, 1, 1, i % 6 ? '#6e70a1' : '#aeaeda');
-  const locked = G.p.lvl < WEST_LVL;
-  for (const [id, [x,y]] of Object.entries(points)) for (const q of MAPS[id].portals) {
-    const [tx,ty] = points[q.to];
-    if (id > q.to) continue;
-    const gate = q.level || MAPS[q.to].portals.find(r => r.to === id)?.level;
+  // Beyond Bellhaven: the rooms of one place share a node, and a place appears once the hero has been there.
+  const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [140, 24] }, node = id => MAPS[id].zone || id;
+  for (const z in far) if (flag(seenFlag(z))) points[z] = [...far[z], mon(ZONES[z][1]), 0.62];
+  const sky = ctx.createLinearGradient(0, 0, 0, 210);
+  sky.addColorStop(0, '#212342'); sky.addColorStop(1, '#41517b'); rect(0, 0, 480, 210, sky);
+  for (let i = 0; i < 150; i++) rect(hash(i) * 480, hash(i + 83) * 210, 1, 1, i % 6 ? '#6e70a1' : '#aeaeda');
+  const drawn = new Set();
+  for (const [id, m] of Object.entries(MAPS)) for (const q of m.portals) {
+    const a = node(id), b = node(q.to);
+    if (a >= b || !points[a] || !points[b] || drawn.has(a + b)) continue;
+    drawn.add(a + b);
+    const [x,y] = points[a], [tx,ty] = points[b];
+    const gate = q.level || MAPS[q.to].portals.find(r => node(r.to) === a)?.level, locked = G.p.lvl < gate;
     const n = Math.ceil(Math.hypot(x-tx, y-ty) / 5);
     for (let i = 1; i < n; i++) rect(x + (tx-x)*i/n, y + (ty-y)*i/n, 2, 2, gate && locked ? '#ff9989' : '#bfb6e9');
     if (gate && locked) {
@@ -341,7 +365,7 @@ function paintAtlas() {
     }
   }
   for (const [id, [x,y,art,k]] of Object.entries(points)) {
-    const here = id === G.mapId, hub = MAPS[id].hub, name = MAPS[id].name;
+    const here = id === node(G.mapId), hub = MAPS[id]?.hub, name = ZONES[id]?.[0] || MAPS[id].name;
     const color = here ? '#ffdf66' : hub ? '#83efbe' : '#ffffff';
     ctx.save(); ctx.translate(x,y); ctx.scale(k,k); blit(art, 0, 0); ctx.restore();
     const w = tw(name) + 10;
@@ -426,7 +450,7 @@ function boot() {
     else if (!G.p) G.t += dt;
     if (G.map !== prevMap || G.p?.eq.weapon !== prevGear || G.p?.eq.armor !== prevArmor || G.p?.path !== prevAdv || G.p?.look !== prevLook) {
       if (G.p) selectOutfit(G.p);
-      painter?.prepare(G.map, G.p);
+      painter?.prepare(G.mapId, G.p);
       prevMap = G.map; prevGear = G.p?.eq.weapon; prevArmor = G.p?.eq.armor; prevAdv = G.p?.path; prevLook = G.p?.look;
     }
     // In menus the world stands still. The animated title only needs 24 frames per second.

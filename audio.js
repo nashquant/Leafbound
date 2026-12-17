@@ -23,6 +23,7 @@ const MAP_TUNE = { bell: 'town', amber: 'wood', moon: 'cave', town: 'town', mead
 const AMBIENT = {
   bell: { air: [450, 0.018], ev: ['cricket', 4] }, amber: { air: [520, 0.04], ev: ['bird', 4] }, moon: { air: [350, 0.03], ev: ['drip', 2.5] },
   town: { air: [500, 0.02], ev: ['bird', 5] }, meadow: { air: [600, 0.025], ev: ['bird', 3.5] }, wood: { air: [400, 0.02], ev: ['cricket', 2.5] },
+  grove: { air: [420, 0.02], ev: ['bird', 3] }, belfry: { air: [180, 0.035], ev: ['drip', 1.8] }, glass: { air: [900, 0.07], ev: ['gust', 7] }, pass: { air: [700, 0.06], ev: ['gust', 9] },
   cave: { air: [160, 0.03], ev: ['drip', 3] }, depths: { air: [140, 0.04], ev: ['drip', 2] }, ridge: { air: [520, 0.09], ev: ['gust', 6] }, peak: { air: [2400, 0.07], ev: ['thunder', 11] },
 };
 const MU = { id: null, step: 0, next: 0, evAt: 0, bus: null };
@@ -77,7 +78,7 @@ const AMB_SOUND = {
 function music() {
   if (!AC || AC.state !== 'running') return;
   audioBus();
-  const now = AC.currentTime, id = MAP_TUNE[G.mapId], T = TUNES[id], amb = AMBIENT[G.map.theme], off = G.muted || G.noMusic;
+  const now = AC.currentTime, id = MAP_TUNE[G.mapId] || G.map.tune, T = TUNES[id], amb = AMBIENT[G.map.theme], off = G.muted || G.noMusic;
   MU.bus.gain.setTargetAtTime(G.muted ? 0 : 0.6, now, 0.05);
   if (MU.id !== id) { MU.id = id; MU.step = 0; MU.next = now + 0.15; MU.mel = T.mel.split(/[ |]+/); MU.wet.gain.setTargetAtTime(T.echo || 0, now, 0.3); }
   if (MU.next < now) MU.next = now + 0.05; // the page was in the background

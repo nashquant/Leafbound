@@ -1,0 +1,51 @@
+'use strict';
+// Injected into a clean Chrome profile by node tools/bench.js --story. It reads the story lines the way a player does.
+module.exports = async function () {
+  const check = (condition, msg) => { if (!condition) throw Error(msg); };
+  const press = code => { for (const event of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(event, { code })); };
+  const frame = () => new Promise(requestAnimationFrame);
+  const frames = async n => { for (let i = 0; i < n; i++) await frame(); };
+  const words = () => [...document.querySelectorAll('#ui .body canvas.t')].map(c => c.getAttribute('aria-label')).join(' ');
+  const fits = () => { const b = document.querySelector('#ui .body'); return b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1; };
+  const meet = async (id, x) => { G.p.x = x; G.p.y = GROUND; G.p.ground = true; press('ArrowUp'); await frames(3); check(G.ui === 'speak' && G.paused, id + ' must speak'); };
+  await frames(4);
+  await new Promise(resolve => setTimeout(resolve, 1300));
+  startGame(0, 'ranger');
+  const p = G.p; p.lvl = 20; calcStats(p);
+  loadMap('bell', 850);
+  await frames(110);
+  check(p.story.bellSeen && G.fx.some(o => o.k === 'ripple'), 'The first dusk must ring');
+  // Wick: a narrator line, then her portrait. Next keeps the focus, Esc skips, and skipping still counts.
+  await meet('Wick', 898);
+  check(document.querySelector('#ui .tale') && !document.querySelector('#ui .por'), 'The narrator has no portrait');
+  const first = words(); check(first.length > 20 && fits(), 'A line must fit its box');
+  check(document.activeElement.classList.contains('go'), 'Next must hold the focus');
+  document.activeElement.click();
+  check(words() !== first && document.querySelector('#ui .por'), 'Next must show the next line and the speaker');
+  check(document.activeElement.classList.contains('go'), 'Next must keep the focus');
+  for (const code of ['KeyI', 'KeyK', 'KeyN']) { press(code); check(G.ui === 'speak', code + ' must not replace a story line'); }
+  press('Escape'); check(!G.ui && !G.paused && p.story.wick1, 'Esc must close the scene and keep its outcome');
+  // Neri: read to the end with the focused button.
+  await meet('Neri', 735);
+  let lines = 0, seen = new Set();
+  while (G.ui === 'speak' && lines++ < 12) { check(fits(), 'A line must fit its box'); seen.add(words()); document.activeElement.click(); }
+  check(seen.size === 4 && !G.ui && p.story.dusk, 'Reading every line must open the stair');
+  await frames(3);
+  check(G.map.portals.some(q => q.to === 'grove' && shown(q)), 'The stair must appear');
+  // Every other scene must fit its box too.
+  let longest = 0;
+  for (const st of [{}, { dusk: 1, handbell: 1 }, { dusk: 1, handbell: 1, neriDock: 1, vesper: 1 }, { dusk: 1, handbell: 1, neriDock: 1, vesper: 1, wickLit: 1, hoarfang: 1 }]) {
+    for (const f of FLAGS) p.story[f] = !!st[f];
+    for (const [map, m] of Object.entries(MAPS)) for (const n of m.npcs || []) if (FOLK[n.id]) {
+      const scene = sceneFor(n.id, map);
+      for (let i = 0; i < scene.lines.length; i++) { speak({ lines: scene.lines }, i); longest = Math.max(longest, scene.lines[i][1].length); check(fits(), 'Overflow: ' + scene.lines[i][1]); }
+      closeUI();
+    }
+  }
+  // The world map hides places the hero has not seen, and shows them afterwards.
+  for (const f of FLAGS) p.story[f] = false;
+  press('KeyN'); check(G.ui === 'world' && fits(), 'The world map must fit'); press('Escape');
+  for (const f of FLAGS) p.story[f] = true;
+  press('KeyN'); check(G.ui === 'world' && fits(), 'The full world map must fit'); press('Escape');
+  console.log('LEAFBENCH ' + JSON.stringify({ story: 'ok', linesRead: seen.size, longestLine: longest }));
+};

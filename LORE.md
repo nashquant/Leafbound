@@ -1,0 +1,297 @@
+# Leafbound · Beyond Bellhaven · Lore and design pitch
+
+Status. Everything here is a proposal until the owner approves it. Section 9 separates what is playable today from what is new.
+
+## 1. The idea in one breath
+
+Two elder dragons are siblings. One keeps winter in the Glass Pass. The other receives the thaw in the low river.
+They used to call to each other every dusk. Ninety winters ago the pass froze shut and the calls stopped arriving.
+Bellhaven has rung a bell into that silence ever since and mistaken one dragon's lonely call for its own echo.
+
+Tonight the "echo" arrives before the bell. The hero follows it down and then up.
+A rival follows it too, and she wants the bell silenced for good, for a reason the player will find hard to dismiss.
+
+## 2. History, belief and truth
+
+### What happened
+
+- **The Dusk Count.** Hoarfang holds the snow in the Glass Pass. Vesper carries the melt out through the low river.
+  Each dusk they called to one another, and that call paced the thaw.
+- **The first belfry.** Settlers built a town on the low road. A founder named Maren cast a gold bell tuned to the dragons' call and joined in. Nobody remembers why she did.
+- **The Glassing.** One winter sealed the pass in clear ice. Sound stopped crossing it. Hoarfang heard nothing, assumed the valley was empty and let the whole thaw go in one night.
+- **The flood.** The low road drowned. Vesper caught the falling gold bell and has rung it every dusk since, calling a sibling who cannot hear.
+- **The split.** Half the survivors walked east, stopped ringing and founded Hearthvale. Half stayed close, cast a new bell and founded Bellhaven.
+
+### What each town believes
+
+| | Bellhaven | Hearthvale |
+| --- | --- | --- |
+| The second ring is | The drowned answering "all is well" | Proof the dragon below is still asleep |
+| So the rule is | A keeper rings every dusk and never sleeps outside town | Nobody goes west until they can outrun a flood |
+| You can see it in | The lantern festival, the keeper's rope, Night Market masks worn "so the drowned don't follow you home" | The west gate that opens at level 15, Elder Mira's rhyme |
+
+Elder Mira's rhyme, for a signpost or idle line. *"One for the town and one for the deep. Count them both or lose your sleep."*
+
+### The truth
+
+Nobody is dead and nobody is asleep. The second ring was never an echo.
+It is Vesper, calling earlier each year because hope is running out. The bell keepers were a relay in a broken line and never knew it.
+Open the pass and the dragons hear each other again. Then no keeper has to ring.
+
+### Where the player reads it without being told
+
+- **Sound made visible.** Every ring draws a ripple on screen. Gold spreads from the tower. Teal rises from the bottom edge. On the first night teal arrives first.
+- **The whole valley listens.** At each dusk ring, every monster on every map pauses and faces west for half a second.
+- **Mira's flowerpot.** A cracked bell sits by Elder Mira's door with flowers in it. It hums teal at dusk. *"My grandmother carried it uphill. She never said from where."*
+- **Foxes facing north.** Ember Foxes in Amberwood sit and stare north at dusk. They used to carry warmth up to Hoarfang and the ice locked them out.
+- **Jellies at the falls.** Moon Jellies drift toward the Moonfall waterfall at dusk. Something behind it is ringing.
+
+**The prediction.** In Bellroot Grove, Knothops bloom and Pips leap one beat before the second ring, and they face downriver, away from the tower.
+A watchful player concludes the second ring has its own source before Odo confirms it. *"Echoes don't get louder when you row toward them."*
+
+## 3. The rival · Wick
+
+**Who.** Wick is a lamplighter from Bellhaven, a few years older than her brother Neri, the bell apprentice.
+Their mother Hale kept the bell for thirty years and never once saw Sunny Meadow. Wick left at fourteen to see everything on her behalf.
+She came home this week because Neri takes the rope at the festival.
+
+**Goal.** End the ringing before her brother is tied to it for life.
+
+**Why she disagrees with the hero.** The hero wants the bell mended and the count restored. To Wick that is a stranger repairing her brother's cage and walking on.
+She is wrong about the dragons and right about the cost. The story should let both stay true until the last room.
+
+**Voice.** Dry, quick, never asks for anything. She calls the hero "Meadow" because she watched them flatten Bumblepuffs.
+She keeps score out loud and scratches it on walls as `W | M` with tally marks.
+
+**Visual motif at game scale.** A hooked lamplighter's pole taller than she is. The only cold blue flame in a town of warm lanterns.
+A long red scarf that trails when she runs. Indigo coat. Pole, flame and scarf should read in silhouette at sprite size.
+
+**Combat signature · Hang and Swap.** Wick hangs her flame in the air on any tier. It brightens in three visible steps, bursts, and she swaps places with it.
+- Melee waits at the flame and strikes her on arrival. She lands dazed for one beat.
+- Ranged heroes snuff the flame by shooting it, which cancels the swap.
+- Mages burst the flame early with an area skill and she is pulled to it off balance.
+
+### Her arc in six beats
+
+| # | Where | Beat | What the player sees |
+| --- | --- | --- | --- |
+| 1 | Bellhaven, first dusk | First impression | The teal ripple arrives. The gold one never comes. Wick stands at the rope with her red scarf knotted around the clapper. She looks like the villain. |
+| 2 | Bellroot Grove | The race | She reaches the dock first and takes the branch the hero does not. Her tally reads `W 1`. |
+| 3 | Drowned Belfry, stair | The duel | She blocks the way to the gold bell. Vesper's wave ends the fight early and both of them jump it. |
+| 4 | Stormridge | Independent victory | While the hero faced Vesper, Wick broke the Rimewolf pack at the north gate alone. Residents thank her, not the hero. |
+| 5 | Glass Pass, room 3 | Setback | She went for Hoarfang's horn alone. The hero finds her under a drift with her lantern glass shattered and her flame out. |
+| 6 | Horn Hall | The choice | Hoarfang kneels with a cracked horn. One pull of her hook silences the valley forever. She hears Vesper's call come through the open pass and lowers the pole. |
+
+### Lines to recognise her by
+
+- Beat 1. **Wick** "It rang without us, Meadow. So tell me why he has to pull the rope."
+- Beat 2. **Wick** "First to the ferry. That's one to me."
+- Beat 3. **Wick** "Tune that bell and my brother rings it until he's old."
+- Beat 3, after the wave. **Wick** "…That doesn't count. Nobody won that."
+- Beat 4, scratched at the gate. `W 2 | M 1` and under it, *you were busy*.
+- Beat 5. **Wick** "Don't. Don't say a number."
+- Beat 6. **Wick** "Ninety winters calling and nobody answered. I'd have gone down there too."
+- Last line. **Wick** "Call it even. Don't tell Neri I was counting."
+
+In beat 5 the hero relights her lantern with Cinder, the lead fox. Her flame burns amber from then on.
+In the Hoarfang fight her amber flame hangs on the safe tier one beat early. The rival becomes the warning.
+
+**Arena seed, optional.** After the ending Wick offers a rematch "with no waves this time". Her lantern shows the hero's own reflection. This can open the parked Mirror Arena or stay a line of dialogue.
+
+## 4. The map
+
+```
+Hearthvale ── Amberwood ── Bellhaven ── Moonfall ── Stormridge ── Thunder Peak
+                              │            ┊             │
+                        (tower stair)  (waterfall     (high ledge,
+                              │          door)         north gate)
+                        Bellroot Grove     ┊             │
+                              │            ┊        Foxstep Rise
+                         (Odo's ferry)     ┊             │
+                              │            ┊         Glass Pass
+                        Drowned Belfry ┄┄┄┄┘         R1 → R2 → R3 → Horn Hall
+                 Landing → Stair | Nave → Sounding Room → Bell Chamber
+```
+
+Dotted lines open after Vesper. Level bands are suggestions for the balance pass.
+
+| Place | Type | Band | Residents | Creatures |
+| --- | --- | --- | --- | --- |
+| Bellroot Grove | Outdoor route | 18 to 24 | Neri at the entrance, Odo at the dock | Pip, Knothop, Peal as mini-boss |
+| The Drowned Belfry | Dungeon, 5 rooms | 28 to 36 | Odo at the Landing | Moon Jelly, Chimeling (new), Vesper |
+| Foxstep Rise | Outdoor route | 38 to 44 | Cinder, a fox with a bell collar | Rimewolf, Floe, stray Ironhide Boar |
+| The Glass Pass | Dungeon, 4 rooms | 44 to 52 | Foxes at the warm vent, Wick in room 3 | Rimewolf, Floe, Gale Wisp, Hoarfang |
+
+### Entry for every kind of hero
+
+- **New hero at 15.** Mira's rhyme plays when the west gate opens. The dusk scene triggers on the first visit to Bellhaven. The Grove is a fair fight.
+- **Returning hero at 30 or more.** The same dusk scene triggers on the next visit to Bellhaven. The Grove falls to Volley in minutes and that is intended. The Belfry is where the road bites back.
+- **Soft gates.** Odo refuses the ferry below level 28. **Odo** "Tide would have you. Come back heavier." Cinder will not lead below 38.
+- Mira's quest chain, the Thunder Ram ending and old saves stay untouched. Every new flag defaults to false.
+
+### Quest handoffs
+
+Neri (Bellhaven) → Neri again (Grove dock, reward) → Odo (ferry, tuning fork) → Vesper (Bell Chamber, reward) → Odo (waterfall door) → Wick's tally (Stormridge gate) → Cinder (Rise) → Wick (Pass room 3) → Hoarfang (Horn Hall, reward) → Neri (Hearthvale).
+Each reward is handed over in the room where the action ended. Nobody sends the hero back to town to collect.
+
+## 5. Bellroot Grove · the low road
+
+A stair under the bell tower leads down to roots as thick as houses and the old road beneath them.
+
+- **Pip.** Bounces in a fixed arc and leaves a nectar drop where it lands. Strike a Pip at the top of its bounce and it launches the hero one tier up. One chest needs this.
+- **Knothop.** Poses as a scenery flower. Nectar makes it bloom and reveals it. It also blooms one beat before the second ring, so patient players can spot every mimic by ear or by ripple.
+- **Peal.** The monkey grabs walk-over loot before the hero reaches it and flees up the ropes. Catch him and he returns all of it with interest.
+
+**Mini-boss · Peal and the practice bell.** Peal stole Neri's handbell. When he raises it overhead, a gold ring rolls along the floor.
+Jump it. Three rings in a row at the end. This is Vesper's wave at toy scale.
+Melee heroes reach him when he drops to the floor to gloat after each set. Losing costs nothing. Peal laughs and the hero restarts at the Grove entrance.
+
+**Neri** "He only takes it when I practise badly. He takes it a lot."
+**Neri**, at the dock, handing over the reward. "Wick thinks I can't hear what's wrong with the bell. I heard it before she did."
+
+## 6. The Drowned Belfry
+
+**Odo** is a bell tuner who became a ferryman when there was nothing left to tune. He carries an oar and a tuning fork.
+**Odo** "Strike it near water. Watch which way the rings lean."
+
+| Room | Action | Discovery |
+| --- | --- | --- |
+| 1. The Landing | Safe dock and retry point. A tide gauge on the wall shows the water level. | Wick's boat is already tied up. |
+| 2a. Ringers' Stair | Dry climb on ropes. Chimelings ring small floor ripples to hop. | The keepers' wall. Ninety years of names and tallies. Hale's column is the longest and it has no gaps. |
+| 2b. Flooded Nave | Strike fork posts to raise sunken platforms for a few seconds. Moon Jellies drift through. | Vesper's shelf. Lanterns, toys and a child's shoe, each carried out of the flood and set down dry. |
+| 3. Sounding Room | The floor tide crosses the room on a rhythm. Hanging bells swing first, then the waterline pulls back, then the wave comes. | Wick's duel. Her lines change with the branch she took. |
+| 4. Bell Chamber | Vesper. | The gold bell hangs at the dragon's throat. |
+
+**The branch is real.** The hero picks 2a or 2b and Wick takes the other. Both rooms stay open for a later visit.
+A hero who climbed the Stair knows what the duty cost. A hero who swam the Nave knows the dragon is gentle. Wick knows the opposite half, and the duel is two people each holding half of the truth.
+
+- If Wick took the Nave. **Wick** "It keeps their shoes, Meadow. What kind of monster keeps the shoes?"
+- If Wick took the Stair. **Wick** "Thirty years. Not one gap. She had a fever for two of them."
+
+### Vesper, the first elder dragon
+
+Vesper is not slain. The fight is the old rite called the Tuning. It ends when Vesper bows and lets the hero strike the gold bell.
+
+| Attack | Warning, readable with sound off | Counterplay |
+| --- | --- | --- |
+| Tide Wave | The throat bell glows gold. The waterline visibly pulls back toward Vesper. | Jump the crest or stand on a platform. |
+| Tall Wave | Same pull, and the water drains past the tide gauge mark. | Only a platform is safe. |
+| Ringfall | Vesper lifts its head. Teal rings widen at platform height. | Drop through to the floor. |
+| Echo First, second half | A faint outline of the next attack crosses the room one beat early. | Read the ghost, then move. The fight gets faster and clearer together. |
+
+After each wave Vesper rests its coral fins on the floor for a long beat. That is the melee window. Ranged heroes work the head throughout.
+
+- **Retry.** The hero wakes on Odo's ferry at the Landing. A rope ladder from the Landing to the Sounding Room unrolls after the first attempt.
+- **Lasting reward, in the chamber.** The **Echo Charm**. On a cooldown, the hero's next skill rings twice at reduced strength. It is strongest against weak packs, which is the point.
+- **Shortcut.** The tide drops. The Moonfall waterfall thins and shows the Belfry's upper door. Odo's ferry joins the travel list.
+- **Visible consequence.** In Bellhaven the flood-mark stones stand dry and the lowest row of lanterns is lit for the first time.
+
+Struck by the hero, the gold bell does not ring toward the town. Its teal ripple leans north. **Odo** "Well. It was never talking to us."
+
+## 7. Foxstep Rise and the Glass Pass
+
+The north gate sits on Stormridge's high ledge. Wick's tally is scratched beside it and frost marks where the pack fell.
+Cinder waits there. Cinder has no dialogue. The fox runs ahead, stops, looks back and sits on safe ground.
+Fox prints frozen into the Rise show the old ember route. Warm vents along it are rest points where foxes sleep.
+
+| Room | Action | Teaches |
+| --- | --- | --- |
+| 1. The Fox Door | Warm vent camp and retry point. Through the clear ice wall a vast shape folds its wings, far off. | The boss silhouette and its tell. |
+| 2. The Pack Run | Rimewolves line up on one tier. The leader flattens its ears, a frost line draws under the pack, and they rush that tier. | Change tier when the line appears. |
+| 3. The Hanging Glass | Floe drift across gaps. Strike one and it drops as an ice block that holds for a few seconds. Lure them to build a bridge. | Making footing in a fight. |
+| 4. Horn Hall | Hoarfang. | |
+
+**Room 3, the setback.** Wick is half buried, lantern dark. Cinder pads over and breathes on the wick. The flame comes back amber.
+**Wick** "I had it. I had the hook on the horn." A pause. "It looked at me like I was late."
+
+### Hoarfang, the second elder dragon
+
+Hoarfang is not slain either. It has been deaf to the valley for ninety winters and believes it was abandoned.
+
+| Attack | Warning, readable with sound off | Counterplay |
+| --- | --- | --- |
+| Fold and Rush | Wings fold flat. Horns flash. A frost line draws across one of three tiers. | Leave that tier by rope, jump or drop. |
+| Glass Breath | The head sweeps low and the floor turns mirror-bright. | Get off the floor before the glaze shatters. |
+| Whiteout, second half | Floe fill the hall and hide the frost line. | Wick's amber flame hangs on the safe tier one beat early. Floe can still be struck for footing. |
+
+Each rush ends with Hoarfang skidding into the far wall, stunned at floor level. That is the melee window.
+Each rush also cracks the ice curtain behind that tier. When all three panels fall, sound crosses the pass again.
+
+- **Retry.** The hero wakes at the Fox Door. The Floe bridge in room 3 freezes solid after the first visit to Horn Hall.
+- **Lasting reward, in the hall.** **Glass Step**, one short hop in mid-air on a pane of frost. It reaches the rope-only ledges on old maps. A cosmetic frost trail is the fallback if a movement skill is too costly.
+- **Wick's Lantern** joins the Night Market in both colours.
+
+### The ending
+
+Dusk in Bellhaven. Neri stands at the rope and does not pull. Teal rises from below. White answers from the north. The bell hums between them, untouched.
+**Neri** "Nobody pulled it." Then he lets go.
+
+Visible afterwards, in familiar places.
+- **Hearthvale.** Neri stands in the square, looking at Sunny Meadow for the first time. Hale is beside him on some visits. Mira's flowerpot bell now hums in two colours.
+- **Bellhaven.** Wick's red scarf is tied to the idle bell rope.
+- **Stormridge.** A line of foxes crosses the background, heading north with embers.
+- **Anywhere.** Wick turns up on old maps now and then, watching the hero clear a pack. **Wick** "Still the meadow. I respect it."
+
+## 8. Keeping the old roads fun
+
+- **The listening beat.** Monsters pausing at dusk is also a free opening for one big skill on a full pack.
+- **Echo Charm.** Built to make Volley, Cleave and Nova feel better on weak packs and to matter little against bosses.
+- **Glass Step.** Gives returning heroes a reason to recheck every high ledge they already cleared.
+- **Peal's cousins**, optional. After the Grove, a bell monkey may steal loot on any old map and run. Catching it pays double.
+
+## 9. Building it
+
+### What exists today and what is new
+
+| Playable today | In the art study | Proposed here |
+| --- | --- | --- |
+| Ten maps, Mira's chain, Crystal Golem, Thunder Ram, both towns, Night Market, paths and traits | Nine sprites for Neri, Pip, Knothop, Peal, Odo, Vesper, Rimewolf, Floe, Hoarfang. Gallery scenery in progress | All lore, Wick, Hale, Cinder, Chimeling, four new maps, every mechanic, both rewards |
+
+### Smallest sequence worth building first
+
+1. **The first dusk.** Bellhaven scene with the two ripples in the wrong order, Wick at the rope and Neri's request.
+2. **Bellroot Grove.** One map with Pip, Knothop and Peal's ring-jump fight. Neri's reward at the dock. Wick's first tally.
+3. **Stop there and play it.** This slice proves the ripple language, the prediction and whether Wick lands. It needs one new sprite.
+
+Next slices in order. Belfry with one branch room and Vesper. The second branch room and the duel. The Rise and the Pass.
+
+### Essential flags
+
+| Flag | Meaning |
+| --- | --- |
+| `bbDusk` | First dusk scene seen. Starts the chain. |
+| `bbHandbell` | Peal beaten, handbell returned. Opens the ferry. |
+| `bbBranch` | `stair` or `nave`. Sets Wick's duel lines. |
+| `bbDuel` | Stair duel finished. |
+| `bbVesper` | Tuning complete. Grants the charm, the waterfall door and the Bellhaven change. |
+| `bbWickLit` | Lantern relit in room 3. Enables her flame in the boss fight. |
+| `bbHoarfang` | Pass open. Grants Glass Step and the ending changes. |
+| `bbTally` | Wick's and the hero's score, for wall marks and her lines. |
+
+### Art, by priority
+
+1. Wick. Idle, run, hang flame, swap, hurt, sit. Blue flame and amber flame.
+2. Ripple effects in gold, teal and white. Floor ring for Peal and Chimeling.
+3. Bellroot Grove scenery and Bellhaven dusk tint with the scarf on the clapper.
+4. Belfry rooms, tide gauge, fork posts, Vesper's wave and its ghost outline.
+5. Chimeling. Cinder as an Ember Fox recolour with a bell collar.
+6. Glass Pass rooms, frost line, ice curtain panels, glaze and shatter.
+7. Ending dressing. Mira's flowerpot bell, Neri and Hale in Hearthvale, fox line on Stormridge.
+
+### Sound, by priority
+
+1. Two bell notes a fifth apart. High and warm for the town, low and long for the deep.
+2. A third, glassy note for Hoarfang's answer. The three should form a chord at the ending.
+3. Wick's flame. Three rising ticks and a soft pop.
+4. Peal's handbell, thin and slightly out of tune.
+5. Wave pull-back, a long indrawn hiss. Ice curtain crack.
+
+Every sound above has a visible twin listed in the warning tables. Nothing depends on audio.
+
+### Decisions left for the owner
+
+- Whether both dragons survive, as written, or one fight ends in a real loss.
+- Whether Wick's choice stays hers alone or the hero's earlier actions can tip it.
+- Whether Glass Step ships as movement or as a cosmetic.
+- Level bands, Echo Charm numbers and whether Peal's cousins roam old maps.
+- Whether Wick's rematch opens the Mirror Arena.

@@ -40,6 +40,7 @@ async function measure(hero) {
       if (i === 40) key('KeyX', true);
       if (i === 60 || i === 72) key('KeyC', i === 60);
       G.p.hp = G.p.maxHp;
+      if (G.ui === 'speak') closeUI(); // story rooms open with a few lines
       const now = await nextFrame();
       if (now - prev > 25) missed.push({ id, i, ms: round(now - prev) });
       frames.push(now - prev);
@@ -62,8 +63,9 @@ async function measure(hero) {
 
 // Run the interaction checks instead of the timing benchmark with --menus.
 const menus = process.argv.includes('--menus');
-const run = menus ? require('./menus') : measure;
-const base = path.resolve(!menus && process.argv[2] || path.join(__dirname, '..'));
+const story = process.argv.includes('--story'); // reads story lines and the world map like a player
+const run = menus ? require('./menus') : story ? require('./storyflow') : measure;
+const base = path.resolve(!menus && !story && process.argv[2] || path.join(__dirname, '..'));
 const out = path.join(__dirname, 'out');
 fs.mkdirSync(out, { recursive: true });
 const dir = fs.mkdtempSync(path.join(out, 'bench-'));
@@ -73,7 +75,7 @@ fs.writeFileSync(page, html.replace('<script src="ui.js"></script>', '<script>('
 const child = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--enable-logging=stderr', '--window-size=1280,754',
    '--user-data-dir=' + path.join(dir, 'profile'), pathToFileURL(page).href]);
-const timeout = setTimeout(() => child.kill(), 35000);
+const timeout = setTimeout(() => child.kill(), 90000);
 let result;
 require('node:readline').createInterface({ input: child.stderr }).on('line', line => {
   const match = line.match(/LEAFBENCH (\{.*\})/);

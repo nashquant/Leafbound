@@ -2,7 +2,8 @@
 // Leafbound sprites, painted with the pixel kit in px.js. Each one faces right and stands on y = 0; the renderer mirrors it.
 
 function makeActors(kit, { MON, ELITE }) {
-const { wpx, mix, lt, dk, tr, sc, at, E, R, P, Q, BL, ARC, U, SUB, AND, DZ, fill, D, L, C, sprite, spr } = kit;
+const { wpx, mix, lt, dk, tr, sc, at, E, R, P, Q, BL, ARC, U, SUB, AND, DZ, fill, D, L, C, sprite, spr, recolor } = kit;
+const cast = makeBellroot(kit); // the Beyond Bellhaven cast, painted by dungeons/art.js
 const EYE = '#33252b', BLUSH = '#ff9a8f', WOOD = '#8a5a30', GOLD = '#f2c94c';
 const off = { ol: false, sh: 0 }; // flat paint: no outline, no shadow
 function eye(x, y, h = 4) { // a round shiny eye; (x, y) is the top-left corner of the 2 x h block it fills
@@ -243,16 +244,35 @@ const MONART = {
     });
   },
 };
-// mon(type, f, pose, big): f 0..3; pose is '' | 'tele' | 'charge' (bosses); big paints the elite size
+// Palette cousins reuse a painter with the hue turned: [degrees, saturation factor, lightness shift].
+function tint([turn, sat = 1, light = 0]) {
+  const memo = new Map();
+  return v => {
+    let o = memo.get(v);
+    if (o !== undefined) return o;
+    const r = (v & 255) / 255, g = (v >> 8 & 255) / 255, b = (v >> 16 & 255) / 255, max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+    let h = !d ? 0 : max === r ? (g - b) / d % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = ((h * 60 + turn) % 360 + 360) % 360;
+    const l2 = Math.min(1, Math.max(0, l + light)), c = (1 - Math.abs(2 * l2 - 1)) * Math.min(1, (d ? d / (1 - Math.abs(2 * l - 1) || 1) : 0) * sat);
+    const x = c * (1 - Math.abs(h / 60 % 2 - 1)), m = l2 - c / 2, q = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    o = ((v >>> 24 << 24) | (Math.round((q[2] + m) * 255) << 16) | (Math.round((q[1] + m) * 255) << 8) | Math.round((q[0] + m) * 255)) >>> 0;
+    memo.set(v, o);
+    return o;
+  };
+}
+// mon(type, f, pose, big): f 0..3, or 0..7 for the cast; pose is '' | 'tele' | 'charge' (bosses) or a cast pose; big paints the elite size
 function mon(type, f = 0, pose = '', big = false, sq = 0) { // sq: 1 squashed, 2 stretched (the reaction to a hit)
   return spr(`m${type}${f}${pose}${big ? 'e' : ''}${sq || ''}`, () => {
-    const d = MON[type], k = big ? ELITE.size : 1, w = Math.round((wpx(d.w) + 34) * k), h = Math.round((wpx(d.h) + 44) * k);
-    return sprite(w, h, w >> 1, h - Math.round(6 * k), () => { sc(k * [1, 1.14, 0.92][sq], k * [1, 0.84, 1.1][sq]); MONART[type](f, pose); });
+    const d = MON[type], art = d.art || type, e = big ? ELITE.size : 1, k = e * (d.cast || d.size || 1);
+    const paint = fn => () => { sc(k * [1, 1.14, 0.92][sq], k * [1, 0.84, 1.1][sq]); fn(); if (d.hue) recolor(tint(d.hue)); };
+    if (d.cast) { const [w, h, ax, ay] = cast.box(art).map(v => Math.ceil(v * k * 1.14)); return sprite(w, h, ax, ay, paint(() => cast.paint(art, f, pose))); }
+    const w = Math.round((wpx(d.w) + 34) * e), h = Math.round((wpx(d.h) + 44) * e);
+    return sprite(w, h, w >> 1, h - Math.round(6 * e), paint(() => MONART[art](f, pose)));
   });
 }
 
-return { ...makeHeroes(kit), folk, mon, EYE, WOOD, GOLD, off };
+return { ...makeHeroes(kit), folk, mon, cast, EYE, WOOD, GOLD, off };
 }
 
 const actors = makeActors(kit, { MON, ELITE });
-const { hero, folk, mon, SWING_F, RUN_F, IDLE_F } = actors;
+const { hero, folk, mon, cast: bellroot, SWING_F, RUN_F, IDLE_F } = actors; // bellroot: story figures and creatures with eight-frame cycles

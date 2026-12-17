@@ -17,7 +17,7 @@ function openShield(m) {
   m.bs = 'walk';
   phaseTime(m.seal, 'open', 4);
   burst(m.x, m.y - 40, 26, { k: 1, c: '255,219,99' });
-  floatText(m.x, m.y - m.d.h, 'Break!', '#92ffbe', true);
+  floatText(m.x, m.y - m.d.h, 'Break!', '#92ffbe');
   sfx('quest');
 }
 function impact(m) {

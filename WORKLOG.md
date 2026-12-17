@@ -2,6 +2,60 @@
 
 Newest first, one entry per day.
 
+## 2026-12-17
+Owner feedback on the local build (2026-12-16): Elder Mira and the shopkeeper look unlike Neri, and Bellhaven is far more polished than Hearthvale. The owner asked for a back-attack damage bonus like the one in a brawler they played (no grabs), and for damage numbers that are less plain: blended colours, red for a critical hit, more yellow for a normal hit.
+Owner decision: art is a task for Astra (Codex), not for this agent. The owner will brief Astra later. This agent works on lore, builds and details with the art that exists. Nothing below adds or redraws art.
+
+**Back attacks, damage numbers and five cards (started 2026-12-16)**
+- A hit counts as a back attack when the hero stands behind the way the monster faces. It deals 25% more (`BACK` in `game.js`), shows **Back!** once per burst and explains the rule once per session. Props have no back. Bosses have one.
+- A chasing monster stops to turn around: `turnTime = clamp(26 / speed, 0.25, 0.65)` seconds. Stepping back in front of it cancels the turn. Monsters notice the hero exactly as before.
+- So the back is earned by play that already exists: dodge a rush (the recovery exposes the back), stun, freeze or lift, dash through, Shadow Step, jump over and strike backward, or a boss opening.
+- Damage numbers are round and blend two colours from top to bottom: yellow to orange for a normal hit, orange to red for a back attack, red to dark red for a critical hit.
+  No glyph was drawn for this. Floating texts use a rounded system font (Arial Rounded MT Bold, part of macOS) with a dark outline and a gradient: `drawTexts` in `draw.js`. `floatText` takes the second colour. The HUD and menus keep the pixel font.
+  The first version blended the colours inside the pixel font. The digits stayed square, so it was replaced.
+- Five monster cards, one per new creature with its own art: Rimewolf (weapon, +25% back attack damage), Knothop (armor, no knockback), Pip (hat, tonics restore 60%), Chimeling (hat, +10% skill damage), Floe (charm, +25% critical chance on back attacks). 18 cards in total, at most five per album tab, so the layout did not change.
+- A recoloured cousin counts toward the card of the monster it is painted from (`recordCard(p, d.art || m.type)`): Snowpuff feeds Bumblepuff, Brine Jelly feeds Moon Jelly, Sleet Wisp feeds Gale Wisp, Glass Crag feeds Cragling.
+- The bag shows the back attack bonus in the stats list.
+
+**Decisions and what the measurements said**
+- Tried and removed: monsters that do not see a hero behind them. A ground bot that never dodges reached level 30 up to 16% faster (Knight 1102 to 927 s, Mage 630 to 537 s). Sneaking up for free made the field easier, which is the opposite of the request.
+- Final rule, same bot, 30 seeds per class, median seconds to level 30: Knight 1102 to 1074, Ranger 752 to 735, Mage 630 to 624. That is 1% to 2.5% faster, inside the spread between seeds. No rebalance of monsters was needed.
+- Thunder Ram, level 25, common gear, a script that follows the seal (`tools/balance.js --duels`, mode `react`): Knight 11.8 to 10.7 s, Ranger 10.0 to 9.2 s, Mage 9.2 s unchanged. Stepping behind the Ram on purpose in its opening: 9.8, 8.1 and 8.0 s.
+- The first Floe card made every back attack critical. On paper that beat the older best boss set (Ram and Boar cards) by 43% to 58% in an opening, depending on talents, because standing behind a stunned boss costs nothing. It now adds 25 points of critical chance instead.
+  Check with a scratch copy of the duel, both sets, hero behind the Ram: 8.2, 2.9 and 3.3 s for each set. Without stepping behind, the back attack set is slower (10.2, 9.2, 8.6 s against 9.4, 8.7, 8.1 s). A level 25 hero cannot own these cards; the run only compares the sets.
+
+**Fixes found on the way**
+- The Bell Chamber had a safe spot behind the boss where the hero took no hits and the boss still opened. The hero can no longer pass her (`story.js`). Horn Hall has no such spot. Peal's branch is reachable only with the reward of the last boss; left as it is.
+- `tools/balance.js` and `tools/trial.html` did not load `story.js` and the two `dungeons/` painters, so both were broken since the story build. Fixed, and `node test.js` now fails when either falls behind `index.html`.
+
+**Lore with existing art (owner delegated the lore: "I want to discover it by playing")**
+- The ending promised that old friends turn up on old roads, and only one did. One resident now waits on four old maps, one at a time, after the ending (`WALK` in `story.js`, three new flags). A note in Bellhaven says where. This is the "Visible afterwards" list of `LORE.md` section 7, as far as the existing sprites allow.
+- Wick's portrait shows the amber flame once it is relit, like her sprite in the world.
+
+**Verified**
+- `node test.js` (back attacks, turn delay, cards, cousins, the walk after the ending, tool guard), `node dungeons/test.js`, `node tools/bench.js`, `--menus` and `--story`, `node tools/balance.js --duels`.
+- Screenshots viewed: the three number colours side by side and in two fights, the four album tabs with every card unlocked, the bag stats, the resident on two old maps, both portrait flames, the note in Bellhaven.
+- `node tools/bench.js` often reports one 33 to 50 ms frame on the first draw of The Fox Door or Horn Hall, with the old and the new number painter. This block does not touch those rooms. Not investigated.
+- Cost of the system font, Ranger, three bench runs each: median draw 0.9 ms before and 1.0 ms after, p95 1.5 ms both. One run of sixteen with the new painter had two long frames in the meadow (133 and 100 ms) with no slow draw; it did not happen again, and a probe of the font's first use in four fresh Chrome profiles showed no slow frame. Treated as noise, not proven.
+
+**Not verified**
+- Hand play. Whether +25% feels right, whether the turn delay reads on screen, and how the numbers look in motion and in Safari.
+- Back attacks against the hunt bosses and the four rites were not measured. A hero who steps behind an open boss deals up to 25% more than the rites were tuned for.
+- The leveling runs were made before the card set was trimmed from nine to five and before the Floe change. The bot equips no cards, so they should not move; they were not repeated.
+- Safari.
+
+**Open art list for Astra** (the owner will brief Astra; none of this is started)
+1. Elder Mira and the shopkeeper in the style of the new cast. Old painter: `folk()` in `sprites.js`. New painters: `dungeons/art.js`. Used by `drawNpc` in `draw.js`, `preload.js` and the portrait `folk:elder` in `ui.js` (`VOICE.mira`).
+2. Hearthvale at Bellhaven's level of polish: `drawTown` against `drawBellhaven` in `draw.js`; `houseArt`, `stallArt`, `lampArt` and a centrepiece like `bellTowerArt` in `scene.js`.
+3. Optional: hand-drawn digits for the floating numbers. They now use a system font (`drawTexts` in `draw.js`); a machine without Arial Rounded falls back to the browser's sans-serif.
+4. A review of the art this agent made for the story build: the signs (`SIGNS` in `draw.js`), the four recoloured monsters (`tools/shot.sh hues ...`), the world-map places.
+5. Field residents for Elder Mira's 12 quests, so she is not the only hand-in. The logic can follow once sprites exist.
+6. Ending dressing from `LORE.md` that needs new art: Hale in Hearthvale, the fox line on Stormridge, Wick's lantern for the Night Market, Wick's portrait with the flame out.
+
+**Release**
+- The owner asked for a push of the current code. One commit on `main` after `f803862` carries everything that was local: the lore pitch and art study, Beyond Bellhaven in the game, and the work of this entry.
+- Next: the owner tests by hand and briefs Astra on the art list above.
+
 ## 2026-12-16
 User feedback after delivery 5: the look still needs much more care (the look is the main appeal), wants difficulty levels, several heroes with saved progress. Music is fine. More classes come later.
 
@@ -112,6 +166,23 @@ User feedback after delivery 5: the look still needs much more care (the look is
 **Release of deliveries 11 and 12**
 - The owner requested a push of all pending changes to main. The release includes the game, test tools, practice arena and narrative brief. Rechecked gameplay and the three-slot Chrome menu flow before release.
 - Next direction from the owner: introduce dungeons, expand the map and monster roster and let several local NPCs share quest handoffs. Keep the artwork original and consistent with the existing heroes.
+
+**Beyond Bellhaven: lore pitch and art study (local, not committed)**
+- Owner direction: dungeons, more NPCs with quest handoffs, more maps and monsters, a written lore and a recurring rival. Art references named by the owner are used only for kind (bouncing blob, living twig, monkey, wolves, ice creatures, dragons); every creature is original.
+- `dungeons/`: a standalone gallery (`dungeons/index.html`, five views) with nine animated sprites: Pip, Knothop, Peal, Neri, Odo, Rimewolf, Floe and the two elder dragons Vesper and Hoarfang, plus three concept scenes (Bellroot Grove, the Drowned Belfry, the Glass Pass). It does not touch the game or the saves.
+- `LORE.md` (written from `FABLE_BRIEF.md`): history of the two dragons and the bell, what each town believes, the rival Wick (six beats, combat signature, visual motif), route graph with two outdoor routes and two dungeons, room plans, boss warnings and counterplay, rewards, flags, art and sound lists, and the smallest first slice (first dusk in Bellhaven plus Bellroot Grove). All of it is a proposal until the owner approves.
+- Parked in the brief: Mirror Arena, bank and paid bag expansion.
+- Verified: `node test.js`; `node dungeons/test.js` (nine sprites, eight distinct uncropped frames each); screenshots of the five gallery views in headless Chrome.
+- Not verified: the gallery's pause and reduced-motion check (`tools/out/study-check.sh` printed no result); nothing from the pitch is in the game yet.
+
+**Beyond Bellhaven in the game (local until the release of 2026-12-17)**
+- The owner delegated every open decision of the pitch: "I want to discover it by playing". The decisions `LORE.md` left for the owner are settled in `story.js`. They are not listed here, to keep this log free of spoilers. `LORE.md`, `story.js` and `dungeons/index.html` contain the plot.
+- New `story.js`: story flags saved with the hero (unknown or non-boolean values in a save are dropped), residents and signs with their lines, one HUD line for the next step, the dusk bell every 80 seconds, four boss rites and two lasting rewards.
+- `data.js`: 12 maps in four places that appear on the world map after the first visit, 9 regular monsters (four are recolours of older ones), 4 rite bosses. 22 maps, 20 regular monsters and 6 bosses in total. Gates: the first visit to Bellhaven starts the story, the ferry leaves at level 26, the north gate opens at level 36.
+- A rite boss takes full damage only while open, and a clean dodge opens it. It keeps the shield contract of `encounters.js`. Rites can be repeated, except one. A knockout in these rooms wakes the hero at the last rest stop with no coins lost.
+- The cast and the three backdrops come from the art study (`dungeons/art.js`, `dungeons/scenes.js`), loaded by `index.html`. Residents speak through a portrait box (`speak` in `ui.js`).
+- Tools: `node tools/bench.js --story` reads the lines in Chrome and checks that each fits its box; `tools/shot.sh` takes story flags and can run a rite to a phase; `tools/cast.sh` draws cast poses.
+- Verified: `node test.js` plays the story from the first dusk to the ending with scripted dodges, and `node tools/bench.js --story` passes. Screenshots were reviewed during the build; the list was not kept. Not verified: hand play and the difficulty of the rites for a person. The rooms reuse old tunes.
 
 ## 2026-12-14
 - Project created in T3 Code. Folder moved from `~/.t3/projects/maple-story` to `~/projects/maple-story`; the T3 project points at the new folder.

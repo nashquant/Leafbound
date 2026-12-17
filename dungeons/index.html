@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leafbound · Beyond Bellhaven</title>
+<style>
+  body { margin:0; font: 15px/1.5 var(--font-sans,system-ui,sans-serif); color: var(--foreground,#f4f3e3); background:var(--background,#111427); }
+  main { max-width:1280px; margin:0 auto; }
+  canvas { width:100%; height:auto; display:block; aspect-ratio:16/9; background:#142041; }
+  nav { display:flex; gap:5px; flex-wrap:wrap; margin-block:10px; }
+  button { font:inherit; font-size:13px; font-weight:600; border-radius:7px; padding:7px 12px; border:1px solid var(--border,#414563); background:var(--secondary,#242640); color:inherit; cursor:pointer; }
+  button:hover { border-color:currentColor; }
+  button[aria-pressed=true] { background:#ffdc87; color:#382038; border-color:#ffdc87; }
+  #motion { margin-left:auto; min-width:76px; }
+  p { font-size:14px; margin:8px 0 0; }
+  @media(max-width:600px) { button { font-size:12px; padding:6px; } #motion {min-width:50px} }
+  @media(prefers-reduced-motion:reduce) { * { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+  <canvas width="1280" height="720" aria-label="Leafbound concept art"></canvas>
+  <nav aria-label="Art studies">
+    <button data-view="grove">Grove</button>
+    <button data-view="belfry">Belfry</button>
+    <button data-view="glacier">Glacier</button>
+    <button data-view="cast">Field notes</button>
+    <button data-view="dragons">Dragons</button>
+    <button id="motion">Pause</button>
+  </nav>
+  <p aria-live="polite"><strong></strong> <span></span></p>
+</main>
+<script src="../px.js"></script>
+<script src="../heroes.js"></script>
+<script src="art.js"></script>
+<script src="scenes.js"></script>
+<script src="gallery.js"></script>
+</body>
+</html>

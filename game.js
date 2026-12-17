@@ -2,7 +2,7 @@
 // Leafbound game logic: state, player, monsters, loot, quests, save. No DOM or canvas in this file.
 
 const G = { slot: 0, p: null, map: MAPS.town, mapId: 'town', mons: [], drops: [], shots: [], haz: [], fx: [], parts: [], texts: [], log: [], respawns: [],
-  cam: 0, t: 0, shake: 0, freeze: 0, paused: true, ui: null, muted: false, noMusic: false, nextShot: 0, nextRush: 0, pending: [], returnTrip: null, hunt: null };
+  cam: 0, t: 0, shake: 0, freeze: 0, paused: true, ui: null, muted: false, noMusic: false, nextShot: 0, nextRush: 0, pending: [], returnTrip: null, hunt: null, dusk: 45, guide: null };
 const keys = {}, pressed = {};
 function clearInput() {
   for (const k in pressed) delete pressed[k];
@@ -25,7 +25,7 @@ const ri = (a, b) => Math.min(b, a + Math.floor(Math.random() * (b - a + 1)));
 const xpNeed = l => Math.round(10 + 8 * l ** 1.7);
 function say(s, c = '#fff') { G.log.push({ s, c, t: 4.5 }); if (G.log.length > 6) G.log.shift(); }
 function fx(k, x, y, t, o) { G.fx.push({ k, x, y, t, t0: t, ...o }); }
-const floatText = (x, y, s, c, big) => G.texts.push({ x, y, s, c, t: 0.9, t0: 0.9, vx: rnd(-18, 18), big });
+const floatText = (x, y, s, c, to) => G.texts.push({ x, y, s, c, to, t: 0.9, t0: 0.9, vx: rnd(-18, 18) }); // to: the colour the text blends into, top to bottom
 // burst: spawn n particles. c is "r,g,b"; k: 0 glow dot, 1 star, 2 dust puff, 3 debris
 function burst(x, y, n, o = {}) {
   if (G.parts.length > 500) return;
@@ -41,7 +41,8 @@ const SFX = { hit: ['square', 220, 90, 0.08, 0.07], swing: ['triangle', 320, 130
   pick: ['triangle', 520, 780, 0.08, 0.06], jump: ['triangle', 260, 420, 0.1, 0.035], level: ['square', 440, 1320, 0.5, 0.06],
   buy: ['square', 660, 990, 0.1, 0.045], portal: ['sine', 300, 900, 0.3, 0.07], down: ['sawtooth', 300, 40, 0.6, 0.08],
   quest: ['triangle', 520, 1040, 0.4, 0.08], slam: ['sawtooth', 110, 35, 0.35, 0.1], spit: ['triangle', 520, 190, 0.12, 0.05],
-  dash: ['sawtooth', 260, 880, 0.2, 0.05], boom: ['sawtooth', 170, 28, 0.55, 0.11] };
+  dash: ['sawtooth', 260, 880, 0.2, 0.05], boom: ['sawtooth', 170, 28, 0.55, 0.11],
+  bellGold: ['sine', 784, 778, 1.7, 0.07], bellTeal: ['sine', 523, 519, 2.3, 0.08], bellWhite: ['triangle', 1175, 1168, 1.9, 0.04] }; // three bells, each a fifth apart
 let AC = null;
 function sfx(name) {
   if (G.muted || typeof AudioContext === 'undefined') return;
@@ -72,11 +73,12 @@ const canAdvance = p => !p.adv && p.lvl >= ADV_LVL;
 const safe = p => p.hurtT > 0 || p.dash > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, wardrobe: [], look: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, wardrobe: [], look: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, cdT: {},
     grace: 0, jumpBuffer: 0, jumping: false, ropeLock: false, stride: 0, landing: 0, action: null, actionT: 0 };
   for (const id in ATTRS) p.attrs[id] = 0;
+  for (const id of FLAGS) p.story[id] = false;
   for (const branch of TALENTS) for (const [id] of branch.nodes) p.talents[id] = 0;
   for (const id in ITEMS) p.inv[id] = 0;
   p.inv.hp = 5; p.inv.mp = 3;
@@ -143,20 +145,23 @@ function usePotion(id) {
   const p = G.p, stat = id === 'hp' ? 'hp' : 'mp', max = id === 'hp' ? p.maxHp : p.maxMp;
   if (!p.inv[id]) return say(`No ${ITEMS[id].name} left`, '#ff9a9a');
   if (p[stat] >= max) return;
-  p.inv[id]--; p[stat] = Math.min(max, p[stat] + max * 0.4); sfx('pick');
-  floatText(p.x, p.y - 70, `+${Math.round(max * 0.4)}`, id === 'hp' ? '#8dff9a' : '#8fd0ff');
+  const gain = max * (p.cards.hat === 'pip' ? 0.6 : 0.4);
+  p.inv[id]--; p[stat] = Math.min(max, p[stat] + gain); sfx('pick');
+  floatText(p.x, p.y - 70, `+${Math.round(gain)}`, id === 'hp' ? '#8dff9a' : '#8fd0ff');
   burst(p.x, p.y - 20, 12, { c: id === 'hp' ? '255,120,130' : '120,180,255', dir: -1.57, spread: 0.5, v0: 40, v1: 120, g: -80, l0: 0.5, l1: 0.9, rx: 12, ry: 16 });
 }
 function hurtPlayer(atk, dir, boss = false) {
   const p = G.p, reduction = boss && p.cards.armor === 'golem' ? 0.8 : 1;
   const dmg = Math.max(1, Math.round((atk - p.def) * reduction * rnd(0.85, 1.15)));
   if (p.guardT > 0) return block(p);
-  p.landPulse = 0; p.jumping = false; p.grace = p.jumpBuffer = 0;
-  p.hp -= dmg; p.hurtT = 1; p.dash = 0; p.vx = dir * 220; p.vy = -260; p.ground = false; p.rope = null; G.shake = 0.15; sfx('hurt');
+  p.landPulse = 0; p.jumping = false; p.grace = p.jumpBuffer = 0; p.hurtN++; // rites read hurtN to tell a clean dodge
+  p.hp -= dmg; p.hurtT = 1; p.dash = 0; p.rope = null; G.shake = 0.15; sfx('hurt');
+  if (p.cards.armor !== 'knothop') { p.vx = dir * 220; p.vy = -260; p.ground = false; }
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
   if (p.hp <= 0) {
-    const lost = Math.floor(p.coins * 0.1);
+    const retry = G.hunt ? null : G.map.retry, lost = retry ? 0 : Math.floor(p.coins * 0.1);
     p.coins -= lost; p.hp = p.maxHp; p.mp = p.maxMp; sfx('down');
+    if (retry) { loadMap(...retry); return say('Knocked out! You wake up at ' + G.map.name + '. Nothing was lost.', '#ff9a9a'); }
     loadMap(p.home, MAPS[p.home].start);
     say(`Knocked out! You wake up in town${lost ? ` and lost ${lost} coins` : ''}.`, '#ff9a9a');
   }
@@ -221,7 +226,7 @@ function cast(sk) {
   if (p.mp < skillCost(p,sk)) { p.cdT[sk.id] = 0.8; return say('Not enough MP', '#9ac7ff'); }
   p.mp -= skillCost(p,sk); p.cdT[sk.id] = skillCooldown(p,sk); p.atkT = CLASSES[p.cls].cd; p.swing = SWING; p.big = true;
   const mult = skillPower(p, sk, lv);
-  castSkill(p, sk, mult); triggerFork(p, sk.key, mult); sfx('skill');
+  castSkill(p, sk, mult); triggerFork(p, sk.key, mult); echoCast(p, sk, mult); sfx('skill');
 }
 
 // ---------- player update ----------
@@ -241,7 +246,8 @@ function movePlayer(p, ax, dt) {
       if (p.trait === 'gallop' && p.dashHit.size <= 4) p.dash += 0.09;
     }
   } else if (p.hurtT < 0.75) {
-    const target = ax * p.spd;
+    const wade = flooded() && grounded && p.y === GROUND ? 0.72 : 1; // knee-deep water
+    const target = ax * p.spd * wade;
     const rate = p.spd / (!ax ? 0.04 : ax * p.vx < 0 ? 0.032 : 0.055);
     p.vx = clamp(p.vx, -p.spd, p.spd);
     p.vx += clamp(target - p.vx, -rate * dt, rate * dt);
@@ -264,7 +270,7 @@ function movePlayer(p, ax, dt) {
         wave(p.x, land - 25, 166, p.landPulse, '#ffcb70'); p.landPulse = 0;
         fx('slam', p.x, land, 0.5); sfx('slam'); G.shake = 0.22;
       }
-      p.y = land; p.vy = 0; p.ground = true; p.jumping = false;
+      p.y = land; p.vy = 0; p.ground = true; p.jumping = p.hop = false;
       if (p.jumpBuffer > 0 && p.dash <= 0 && p.hurtT < 0.75) jump(p);
     }
   }
@@ -288,12 +294,12 @@ function updPlayer(dt) {
   const p = G.p, map = G.map, c = CLASSES[p.cls];
   if (pressed.KeyT) { townPortal(); return; }
   const rushing = p.dash > 0;
-  for (const k of ['guardT', 'atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT']) p[k] -= dt;
+  for (const k of ['guardT', 'atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT', 'echoT']) p[k] -= dt;
   if (rushing && p.dash <= 0 && p.path === 'paladin')
     raiseGuard(p, p.trait === 'bastion' ? 3 : 1.6, p.trait === 'bastion' ? 2 : 1, p.dashMult * 0.65);
   for (const id in p.cdT) p.cdT[id] -= dt;
   const ax = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
-  const portal = map.portals.find(q => Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
+  const portal = map.portals.find(q => shown(q) && Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
   if (p.ropeLock && !keys[p.ropeLock]) p.ropeLock = false;
   if (p.rope) {
     const [rx, top, bot] = p.rope, dy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
@@ -306,12 +312,12 @@ function updPlayer(dt) {
     } else if (pressed.Space && p.dash <= 0) {
       if (keys.ArrowDown && p.ground && p.y < GROUND) {
         p.dropT = 0.2; p.ground = false; p.ropeLock = 'ArrowDown'; p.grace = p.jumpBuffer = 0;
-      } else p.jumpBuffer = 0.115;
+      } else if (!glassStep(p)) p.jumpBuffer = 0.115;
     }
     const rope = !portal && !p.ropeLock && p.dropT <= 0 && p.jumpBuffer <= 0 && p.dash <= 0 && (keys.ArrowUp || keys.ArrowDown) && map.ropes.find(r => Math.abs(r[0] - p.x) < 16 &&
       (keys.ArrowUp ? p.y > r[1] + 4 && p.y <= r[2] + 2 : p.ground && Math.abs(p.y - r[1]) < 2));
     if (rope) {
-      p.landPulse = 0; p.rope = rope; p.ground = p.jumping = false; p.grace = p.vx = p.vy = 0; p.x = rope[0];
+      p.landPulse = 0; p.rope = rope; p.ground = p.jumping = p.hop = false; p.grace = p.vx = p.vy = 0; p.x = rope[0];
       if (!keys.ArrowUp) p.y += 6;
       return;
     }
@@ -325,17 +331,18 @@ function updPlayer(dt) {
     const d = G.drops.find(d => d.t > 0 && !d.got && Math.abs(d.x - p.x) < (z ? 44 : 24) && Math.abs(d.y - p.y) < 56 && (z || (d.vy === 0 && d.y >= d.fy && !(d.k === 'gear' && full))));
     if (d) { collect(d); p.pickT = 0.1; }
   }
-  const town = map.hub;
+  const town = map.hub || map.safe;
   p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (town ? 0.08 : 0.004) * dt);
   p.mp = Math.min(p.maxMp, p.mp + p.maxMp * (town ? 0.08 : 0.015) * dt);
   if (pressed.ArrowUp && p.ground) {
-    const npc = (map.npcs || []).find(n => Math.abs(n.x - p.x) < 60 && p.y === GROUND);
+    const npc = (map.npcs || []).find(n => shown(n) && Math.abs(n.x - p.x) < (FOLK[n.id]?.sign ? 42 : 60) && p.y === (n.y || GROUND));
     const chest = (map.chests || []).find(c => !p.chests.includes(c.id) && Math.abs(c.x - p.x) < 34 && c.y === p.y);
-    if (portal && p.lvl < portal.level) say('This road opens at level ' + portal.level + '.', '#ffd583');
+    const lock = portal && portalLock(portal);
+    if (lock) say(lock, '#ffd583');
     else if (portal) { sfx('portal'); loadMap(portal.to, portal.tx, portal.ty); }
     else if (G.returnTrip && Math.abs(p.x - map.start) < 42 && p.y === GROUND) townPortal();
-    else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : talk)(); // menus live in ui.js
     else if (chest) openChest(chest);
+    else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : npc.id === 'elder' ? talk : () => talkTo(npc))(); // menus live in ui.js
   }
 }
 function openChest(c) {
@@ -389,10 +396,16 @@ function questComplete() {
 }
 
 // ---------- monsters ----------
+// A hit on a monster's back deals more, and a chasing monster takes a moment to turn around.
+// So the back is earned: dodge a rush, stun it, dash through it or jump over it. Monsters notice the hero as early as ever.
+const BACK = 0.25;
+const behind = m => (G.p.x - m.x) * m.face < 0; // the hero stands at its back
+const backBonus = p => BACK + (p.cards.weapon === 'rime' ? 0.25 : 0);
+const turnTime = d => clamp(26 / d.spd, 0.25, 0.65); // slow monsters turn slowly
 function spawnMon(type, x0, x1) {
   let d = MON[type]; const x = rnd(x0, x1), el = ELITE;
   if (G.hunt) d = huntStats(d, G.hunt);
-  if (!d.boss && ((G.hunt?.spec.elite && G.hunt.stage < 0) || Math.random() < el.chance) && !G.mons.some(q => q.d.elite))
+  if (!d.boss && !d.prop && ((G.hunt?.spec.elite && G.hunt.stage < 0) || Math.random() < el.chance) && !G.mons.some(q => q.d.elite))
     d = { ...d, elite: true, name: `${el.name} ${d.name}`, hp: d.hp * el.hp, atk: Math.round(d.atk * el.atk), xp: d.xp * el.xp, coin: d.coin.map(c => c * el.coin), w: Math.round(d.w * el.size), h: Math.round(d.h * el.size) };
   const k = DIFF[G.p ? G.p.diff : 1];
   if (k !== DIFF[1]) d = { ...d, hp: Math.round(d.hp * k.hp), atk: Math.round(d.atk * k.atk), xp: Math.round(d.xp * k.xp) };
@@ -401,8 +414,9 @@ function spawnMon(type, x0, x1) {
   let lo = x0, hi = x1;
   if (!d.fly && y !== GROUND) { const q = G.map.plats.find(q => q[1] === y && x > q[0] && x < q[0] + q[2]); lo = q[0] + d.w / 2; hi = q[0] + q[2] - d.w / 2; }
   const m = { type, d, x, y, baseY: y, hov: y, lo, hi, zone: [x0, x1], face: Math.random() < 0.5 ? -1 : 1, hp: d.hp, hitT: 0, aggro: 0, kbv: 0, stun: 0,
-    thinkT: rnd(0, 2), dir: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3, cast: 0, shotT: rnd(1, 3), rushT: rnd(0.4, 1.6), recover: 0, lift: 0, ice: 0 };
-  if (d.boss) { beginSeal(m, true); m.behavior = updateSeal; }
+    thinkT: rnd(0, 2), dir: 0, turn: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3, cast: 0, shotT: rnd(1, 3), rushT: rnd(0.4, 1.6), recover: 0, lift: 0, ice: 0, listen: 0, lurk: !!d.lurk };
+  if (RITES[d.ai]) beginRite(m);
+  else if (d.boss) { beginSeal(m, true); m.behavior = updateSeal; }
   G.mons.push(m);
   return m;
 }
@@ -428,7 +442,7 @@ function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire.
   return false;
 }
 // A rush commits to the marked spot. Recovery leaves time for a counter.
-const RUSH = { beetle: 170, boar: 275, fox: 235, owl: 215, moth: 185 };
+const RUSH = { beetle: 170, boar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190 };
 function rush(m, dt) {
   const p = G.p, range = RUSH[m.type], fly = m.d.fly;
   if (!range) return false;
@@ -441,7 +455,7 @@ function rush(m, dt) {
     const free = fly || m.baseY === GROUND;
     const x = clamp(p.x + Math.sign(dx) * 32, free ? 30 : m.lo, free ? G.map.w - 30 : m.hi);
     if (Math.abs(x - m.x) < 55) return false;
-    m.plan = { x, y: fly ? p.y - 6 : m.y, fromX: m.x, fromY: m.y, warn: m.type === 'fox' ? 0.43 : 0.62, progress: 0 };
+    m.plan = { x, y: fly ? p.y - 6 : m.y, fromX: m.x, fromY: m.y, warn: m.type === 'fox' || m.type === 'rime' ? 0.43 : 0.62, progress: 0 };
     m.face = Math.sign(dx); m.moving = false; m.kbv = 0;
     G.nextRush = G.t + 1.12;
   }
@@ -451,7 +465,7 @@ function rush(m, dt) {
   m.x = q.fromX + (q.x - q.fromX) * q.progress;
   m.y = q.fromY + (q.y - q.fromY) * q.progress;
   if (fly) m.hov = m.y;
-  if (m.type === 'fox') m.y -= Math.sin(q.progress * Math.PI) * 31;
+  if (m.type === 'fox' || m.type === 'pip' || m.type === 'chime') m.y -= Math.sin(q.progress * Math.PI) * 31;
   m.moving = true;
   if (q.progress === 1) {
     m.plan = null; m.recover = rnd(0.5, 0.9); m.rushT = rnd(2.4, 4.6);
@@ -462,6 +476,12 @@ function rush(m, dt) {
 function updMon(m, dt) {
   const d = m.d, p = G.p, dx = p.x - m.x, dist = Math.abs(dx);
   m.hitT -= dt; m.aggro -= dt; m.ice -= dt; m.ph += dt;
+  if (d.prop) return;
+  if (m.listen > 0) { m.listen -= dt; m.moving = false; m.cast = 0; m.plan = null; return; } // the dusk ring: the whole valley listens
+  if (m.lurk) { // a Knothop poses as a flower until someone comes close or hurts it
+    if (dist > 150 && m.hp === d.hp) return;
+    m.lurk = false; m.aggro = 3; dust(m.x, m.y, 6); sfx('spit');
+  }
   if (m.stun > 0 || m.lift > 0) {
     m.cast = 0; m.plan = null; m.moving = false;
     if (m.lift > 0) {
@@ -488,10 +508,13 @@ function updMon(m, dt) {
     }
     else if (m.x < m.lo || m.x > m.hi) dir = m.x < m.lo ? 1 : -1; // walk home after a chase
     else { m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = rnd(1, 3.5); m.dir = ri(-1, 1); } dir = m.dir; }
+    const look = hot && d.shot ? Math.sign(dx) : dir; // the way it wants to face
+    if (!look || look === m.face) m.turn = 0;
+    else if (hot && (m.turn = (m.turn || turnTime(d)) - dt) > 0) dir = 0; // it stops to turn around: the moment to strike its back
+    else { m.face = look; m.turn = 0; }
     const x0 = m.x, free = hot && (d.fly || m.baseY === GROUND);
     m.x += (dir * d.spd * (hot ? 1.5 : 1) + m.kbv) * dt; m.kbv -= m.kbv * Math.min(1, 8 * dt);
     m.x = clamp(m.x, free ? 30 : Math.min(m.lo, x0), free ? G.map.w - 30 : Math.max(m.hi, x0));
-    if (hot && d.shot) m.face = Math.sign(dx) || m.face; else if (dir) m.face = dir;
     m.moving = !!dir;
     if (!hot && (m.x <= m.lo && dir < 0 || m.x >= m.hi && dir > 0)) m.dir = -dir;
     if (d.fly) { m.hov += clamp((hot ? p.y - (d.shot ? 100 : 4) : m.baseY) - m.hov, -80 * dt, 80 * dt); m.y = m.hov + Math.sin(m.ph * 2.2) * 8; }
@@ -501,7 +524,8 @@ function updMon(m, dt) {
 }
 function hitMon(m, mult) {
   if (m.dead) return;
-  const p = G.p, crit = Math.random() * 100 < p.crit;
+  const p = G.p, back = !m.d.prop && behind(m), crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0);
+  m.lurk = false;
   const shield = m.seal && m.seal.phase !== 'open';
   if (shield && m.hp <= m.seal.floor) return;
   if (m.seal) mult *= shield ? 0.18 : 1.35;
@@ -510,13 +534,19 @@ function hitMon(m, mult) {
   if (Math.abs(p.vx) >= p.spd * 0.8) mult *= 1 + a.running * 0.06;
   if (!p.ground && !p.rope) mult *= 1 + a.air * 0.09 + (p.cards.hat === 'owl' ? 0.15 : 0);
   if (m.seal && !shield) mult *= 1 + a.break * 0.1 + (p.cards.weapon === 'ram' ? 0.25 : 0);
+  if (back) mult *= 1 + backBonus(p);
   let dmg = Math.max(1, Math.round(p.atk * mult * rnd(0.85, 1.15) * (crit ? 1.5 + a.power * 0.1 : 1)));
   if (shield) dmg = Math.min(dmg, m.hp - m.seal.floor);
   m.hp -= dmg; m.hitT = 0.15; m.aggro = 6; sfx('hit'); G.freeze = crit ? 0.07 : 0.04;
   fx('hit', m.x + rnd(-6, 6), m.y - m.d.h * 0.5 + rnd(-6, 6), 0.18, { crit });
   burst(m.x, m.y - m.d.h * 0.5, crit ? 10 : 5, { k: crit ? 1 : 0, c: crit ? '255,215,90' : '255,255,255', v0: 90, v1: 260, l0: 0.15, l1: 0.35, r0: 1.5, r1: crit ? 4 : 2.8 });
-  if (!m.d.boss) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160);
-  floatText(m.x + rnd(-8, 8), m.y - m.d.h - 6, crit ? `${dmg}!` : String(dmg), crit ? '#ffd23f' : '#fff', crit);
+  if (!m.d.boss && !m.d.prop) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160);
+  // The hotter the number, the harder the hit: yellow, orange from behind, red for a critical.
+  floatText(m.x + rnd(-8, 8), m.y - m.d.h - 6, crit ? `${dmg}!` : String(dmg), ...(crit ? ['#ff6a4d', '#d01c36'] : back ? ['#ffb347', '#f2552c'] : ['#ffe95e', '#ff9a2e']));
+  if (back && G.t >= (G.backT || 0)) { // one label for a burst of hits
+    G.backT = G.t + 0.6; floatText(m.x, m.y - m.d.h - 36, 'Back!', '#ffffff', '#9fe8ff');
+    if (!G.backTold) { G.backTold = true; say(`Back attack! Hits from behind deal ${Math.round(backBonus(p) * 100)}% more.`, '#9fe8ff'); }
+  }
   if (m.hp <= 0) killMon(m);
 }
 function floorAt(x, y) { // nearest surface at or below y
@@ -526,8 +556,9 @@ function floorAt(x, y) { // nearest surface at or below y
 }
 function rollRarity(boss) { const r = Math.random(); return boss ? (r < 0.25 ? 3 : 2) : r < 0.03 ? 3 : r < 0.13 ? 2 : r < 0.4 ? 1 : 0; }
 function killMon(m) {
-  const d = m.d, p = G.p; m.dead = true;
-  recordCard(p, m.type);
+  const d = m.d, p = G.p; m.dead = !d.spare;
+  if (d.prop) return burst(m.x, m.y - d.h / 2, 12, { k: 1, c: '170,235,255', v0: 60, v1: 220, g: 0, l0: 0.2, l1: 0.45 });
+  recordCard(p, d.art || m.type);
   const fy = floorAt(m.x, m.y);
   const drop = o => G.drops.push({ ...o, x: m.x, y: m.y - 10, vx: rnd(-70, 70), vy: rnd(-380, -260), fy, t: 30 });
   if (d.boss || Math.random() < 0.7) drop({ k: 'coin', n: Math.round(ri(d.coin[0], d.coin[1]) * (p.cards.charm === 'shade' ? 1.25 : 1)) });
@@ -535,7 +566,8 @@ function killMon(m) {
   if (Math.random() < 0.08) drop({ k: 'item', id: 'hp' });
   if (Math.random() < 0.05) drop({ k: 'item', id: 'mp' });
   if (d.boss || d.elite || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, ...(G.hunt && d.boss && {stars: G.hunt.stars}), r: d.elite ? Math.max(1, rollRarity(false)) : rollRarity(d.boss) } });
-  fx('die', m.x, m.y, 0.4, { m }); burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: 2, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
+  if (!d.spare) fx('die', m.x, m.y, 0.4, { m });
+  burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: 2, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
   if (p.talents.rhythm) {
     const id = CLASSES[p.cls].skills.find(sk => sk.key === 'V').id;
     p.cdT[id] = Math.max(0, p.cdT[id] - 0.2 * p.talents.rhythm);
@@ -543,11 +575,12 @@ function killMon(m) {
   p.mp = Math.min(p.maxMp, p.mp + p.talents.mana + (p.cards.charm === 'spore' ? 4 : 0));
   const leech = pas(p, 'leech') + p.talents.heart + (p.cards.hat === 'puff' ? 2 : 0);
   if (leech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * leech / 100);
-  if (d.boss || d.elite) { say(`${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
+  if (d.boss || d.elite) { say(d.spare ? `${d.name} yields!` : `${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
   huntKill(m);
-  if (!G.hunt || !d.boss) G.respawns.push({ type: m.type, zone: m.zone, t: d.boss ? 60 : rnd(5, 9) });
+  if ((!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, t: d.boss ? 60 : rnd(5, 9) });
   questEvent('kill', m.type); gainXp(p, d.xp);
   if (d.boss) save();
+  if (d.spare) spare(m);
 }
 
 // ---------- world ----------
@@ -576,14 +609,14 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.returnTrip = null; G.pending = [];
   G.mons = trip?.mons || []; G.drops = trip?.drops || []; G.respawns = trip?.respawns || [];
   G.shots = []; G.haz = []; G.fx = []; G.parts = []; G.texts = [];
-  if (!trip) for (const [type, n, x0, x1] of G.map.spawns) for (let i = 0; i < n; i++) spawnMon(type, x0, x1);
+  if (!trip) for (const [type, n, x0, x1, retired] of G.map.spawns) if (!flag(retired)) for (let i = 0; i < n; i++) spawnMon(type, x0, x1);
   const p = G.p; p.x = x; p.y = y; p.vx = p.vy = 0; p.rope = null;
   if (G.map.hub) { p.home = id; if (id === 'bell') p.bellVisited = true; }
   p.guardT = p.landPulse = p.swing = p.hurtT = p.momentum = 0; p.radiant = false;
-  p.ground = trip ? trip.ground : true; p.ropeLock = p.jumping = false; p.action = null;
+  p.ground = trip ? trip.ground : true; p.ropeLock = p.jumping = p.hop = false; p.action = null;
   p.jumpBuffer = p.grace = p.landing = p.stride = p.dropT = p.dash = 0;
   G.cam = clamp(p.x - W / 2, 0, G.map.w - W); G.irisT = G.t;
-  questEvent('visit', id); save();
+  questEvent('visit', id); storyEnter(id); save();
 }
 function update(dt) {
   const p = G.p;
@@ -594,9 +627,11 @@ function update(dt) {
   if (G.paused) return; // a menu opened this frame
   for (let i = G.pending.length - 1; i >= 0; i--)
     if ((G.pending[i].t -= dt) <= 0) G.pending.splice(i, 1)[0].run();
-  for (const m of G.mons) {
+  storyTick(dt);
+  const here = G.mons; // a knockout loads another map in the middle of these loops
+  for (const m of here) {
     if (!m.dead) updMon(m, dt);
-    if (G.map.hub) break; // Knockout can change maps during this loop.
+    if (G.mons !== here) break;
   }
   for (const s of G.shots) {
     if (s.k === 'star') { steerStar(s, p, dt); if (s.life <= 0) continue; }
@@ -613,15 +648,18 @@ function update(dt) {
     }
   }
   for (const h of G.haz) { // monster shots, and boss attacks: ground waves and telegraphed lightning
-    if (G.map.hub) break;
+    if (G.mons !== here) break;
     if (h.k === 'shot') {
       h.vy += h.g * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt;
       if (h.y >= GROUND) h.life = 0;
       if (!safe(p) && Math.abs(p.x - h.x) < 16 && h.y > p.y - 50 && h.y < p.y + 4) { hurtPlayer(h.atk, Math.sign(h.vx) || 1); h.life = 0; }
       if (h.life <= 0) burst(h.x, h.y, 5, { k: 2, c: '255,255,255', v0: 20, v1: 70, g: 0, l0: 0.2, l1: 0.4, r0: 2, r1: 5 });
     } else if (h.k === 'wave') {
-      h.x += h.vx * dt; h.life -= dt;
-      if (!safe(p) && Math.abs(p.x - h.x) < 26 && p.y > h.y - 30 && p.y <= h.y + 2) hurtPlayer(h.atk, Math.sign(h.vx), true);
+      h.x += h.vx * dt; h.life -= dt; // len and h widen a wave into a ring, a tide or a swell too long to jump
+      if (!safe(p) && Math.abs(p.x - h.x) < (h.len || 26) && p.y > h.y - (h.h || 30) && p.y <= h.y + 2) hurtPlayer(h.atk, Math.sign(h.vx), true);
+    } else if (h.k === 'zone') { // a marked area that strikes once: hit(p) says whether the hero stands in it
+      const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;
+      if (armed && h.t <= 0) { G.shake = 0.2; if (!safe(p) && h.hit(p)) hurtPlayer(h.atk, -p.face, true); }
     } else {
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.25;
       if (armed && h.t <= 0) { G.shake = 0.2; sfx('slam'); if (!safe(p) && Math.abs(p.x - h.x) < 36) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1, true); }
@@ -686,7 +724,7 @@ function save() {
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
       defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns,
       wardrobe: p.wardrobe, look: p.look, home: p.home, bellVisited: p.bellVisited,
-      inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, q: p.q, muted: G.muted, noMusic: G.noMusic,
+      inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, q: p.q, story: p.story, muted: G.muted, noMusic: G.noMusic,
     }));
   }
   catch { if (!G.saveWarned) { G.saveWarned = true; say('Could not save progress in this browser.', '#ff9a9a'); } }
@@ -741,6 +779,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     p.chests = known.filter(id => Array.isArray(s.chests) && s.chests.includes(id));
     const qi = int(s.q && s.q.i, 0, QUESTS.length);
     p.q = { i: qi, st: s.q && s.q.st === 'active' && qi < QUESTS.length ? 'active' : 'new', n: int(s.q && s.q.n, 0, 999) };
+    restoreStory(p, s.story);
     G.muted = s.muted === true; G.noMusic = s.noMusic === true;
     calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
     return p;

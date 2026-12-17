@@ -154,7 +154,7 @@ function chooseFork(key, tier, id) {
 }
 const skillCost = (p, sk) => p.forks[sk.key].includes('flow') ? sk.mp / 2 : sk.mp;
 const skillCooldown = (p, sk) => sk.cd * (p.forks[sk.key].includes('swift') ? 0.8 : 1);
-const skillPower = (p, sk, rank) => skillMult(sk, rank) * (1 + p.attrs.insight / 100) * (p.forks[sk.key].includes('force') ? 1.2 : 1);
+const skillPower = (p, sk, rank) => skillMult(sk, rank) * (1 + p.attrs.insight / 100) * (p.forks[sk.key].includes('force') ? 1.2 : 1) * (p.cards.hat === 'chime' ? 1.1 : 1);
 function triggerFork(p, key, mult) {
   const effect = p.forks[key][1];
   if (!effect) return;
@@ -186,9 +186,16 @@ const CARDS = {
   wisp:   ['charm','+8% move speed'],
   boar:   ['charm','+8% critical chance'],
   shade:  ['charm','+25% monster coins'],
+  // Beyond Bellhaven. A palette cousin counts toward the card of the monster it is painted from.
+  rime:    ['weapon','+25% back attack damage'],
+  knothop: ['armor','Hits do not knock you back'],
+  pip:     ['hat','Tonics restore 60%'],
+  chime:   ['hat','+10% skill damage'],
+  floe:    ['charm','Back attack: +25% critical'],
 };
 const cardGoal = id => MON[id].boss ? 2 : 8;
 function recordCard(p,id) {
+  if (!Object.hasOwn(CARDS,id)) return; // the rite bosses yield; they leave no card
   const n = p.defeats[id] || 0;
   if (n >= cardGoal(id)) return;
   p.defeats[id] = n + 1;

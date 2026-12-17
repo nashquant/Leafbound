@@ -1,0 +1,438 @@
+'use strict';
+// Beyond Bellhaven: story flags, residents and their lines, the dusk count, and the boss rites.
+// Like game.js, nothing here touches the DOM or the canvas. ui.js shows the lines; draw.js paints the scenes.
+
+const FLAGS = ['bellSeen', 'wick1', 'dusk', 'handbell', 'neriDock', 'race', 'fork', 'ladder', 'duel', 'chamber', 'vesper', 'tally2', 'wickLit', 'hallSeen', 'hoarfang', 'ending', 'walk1', 'walk2', 'walk3',
+  'seenGrove', 'seenBelfry', 'seenRise', 'seenPass'];
+const BRANCHES = ['stair', 'nave'];
+const FERRY_LVL = 26, NORTH_LVL = 36;
+const WALK = ['ridge', 'cave', 'wood', 'meadow']; // after the ending Wick walks home the long way, one old road at a time
+const walkStop = s => WALK[[s.walk1, s.walk2, s.walk3].filter(Boolean).length]; // where she waits now
+const flag = id => !!G.p?.story[id];
+const flooded = () => !!G.map.flood && !flag('vesper'); // the tide falls once Vesper is in tune
+const shown = o => (!o.if || flag(o.if)) && (!o.not || !flag(o.not)); // residents, portals and packs that depend on the story
+function setFlag(id, note) {
+  if (flag(id)) return;
+  G.p.story[id] = true;
+  if (note) { say(note, '#ffd23f'); sfx('quest'); }
+  save();
+}
+function restoreStory(p, s) { // saved data is untrusted: only known flags, only booleans
+  for (const id of FLAGS) p.story[id] = s?.[id] === true;
+  p.story.branch = BRANCHES.includes(s?.branch) ? s.branch : null;
+}
+// Why a portal will not open, or null when it does.
+function portalLock(q, p = G.p) {
+  const s = p.story;
+  if (q.need && !s[q.need]) return q.to === 'landing' ? 'Odo will not row without the handbell.' : q.to === 'chamber' ? 'Wick bars the way.' : q.to === 'hall' ? 'Someone is buried in the drift. Help her first.' : 'This way is not open yet.';
+  if (q.branch && s.branch && s.branch !== q.branch && !s.duel) return "Wick's lamp is already down there. Take your own way.";
+  if (p.lvl < q.level) return q.to === 'landing' ? 'Odo: Tide would have you. Come back heavier. (Level ' + q.level + ')' : 'This road opens at level ' + q.level + '.';
+  return null;
+}
+// One line for the HUD: what the story asks for next.
+function storyGoal(p) {
+  const s = p.story;
+  if (!s.bellSeen || s.ending) return null;
+  if (!s.dusk) return 'Ask Neri about the bell';
+  if (!s.handbell) return 'Find Peal high in Bellroot Grove';
+  if (!s.neriDock) return 'Bring the handbell to the Grove dock';
+  if (!s.branch) return p.lvl < FERRY_LVL ? 'Reach level ' + FERRY_LVL + ' for the ferry' : s.seenBelfry ? 'Pick a way down: the Stair or the Nave' : 'Take the ferry at the Grove dock';
+  if (!s.duel) return 'Go down to the Sounding Room';
+  if (!s.vesper) return 'Enter the Bell Chamber';
+  if (!s.seenRise) return p.lvl < NORTH_LVL ? 'Reach level ' + NORTH_LVL + ' for the north gate' : 'Climb to the north gate on Stormridge';
+  if (!s.wickLit) return 'Follow Cinder up the Glass Pass';
+  if (!s.hoarfang) return 'Enter Horn Hall';
+  return 'Return to Bellhaven at dusk';
+}
+
+// ---------- residents ----------
+// sign: a thing to read, not a person. k: sprite scale.
+// Places on the world map: [name, the creature drawn there]. A place appears once the hero has been there.
+const ZONES = { grove: ['Bellroot Grove', 'pip'], belfry: ['Sunken Belfry', 'chime'], rise: ['Foxstep Rise', 'rime'], pass: ['Glass Pass', 'floe'] };
+const seenFlag = zone => 'seen' + zone[0].toUpperCase() + zone.slice(1);
+const FOLK = {
+  neri: { name: 'Neri', k: 1.05 }, odo: { name: 'Odo', k: 1.12 }, wick: { name: 'Wick', k: 1.08 }, cinder: { name: 'Cinder' },
+  tally: { name: 'Scratched post', sign: true }, tally2: { name: 'Scratched stone', sign: true }, gauge: { name: 'Tide gauge', sign: true },
+  wall: { name: "Keepers' wall", sign: true }, shelf: { name: 'Dry shelf', sign: true }, pot: { name: 'Cracked bell', sign: true },
+  vent: { name: 'Warm vent', sign: true }, icewall: { name: 'Clear ice', sign: true }, rope: { name: 'Bell rope', sign: true },
+};
+const N = ''; // narrator
+// Each scene is { lines: [[speaker, text]], then, mark }. mark shows "!" over a resident who moves the story.
+const SCENES = {
+  neri(s, map) {
+    if (map === 'town') return { lines: [['neri', 'So that is Sunny Meadow. Mother kept the bell thirty years and never saw it.'], ['neri', 'I think I will just look at it for a while.']] };
+    if (map === 'grove') {
+      if (!s.neriDock) return { mark: true, then: neriReward, lines: [
+        ['neri', 'You got it back! I ran down when I heard him drop it.'],
+        ['neri', "Wick thinks I can't hear what's wrong with the bell. I heard it before she did."],
+        ['neri', 'The second ring comes from the low river. Odo can take you. Take this for the road.']] };
+      return { lines: [['neri', 'Odo is slow but honest. So is his ferry.']] };
+    }
+    if (s.hoarfang) return { mark: true, then: ending, lines: [
+      [N, 'Dusk in Bellhaven. Neri stands at the rope and does not pull.'],
+      [N, 'Teal rises from below. White answers from the north. The bell hums between them, untouched.'],
+      ['neri', 'Nobody pulled it.'],
+      [N, 'Then he lets go of the rope.']] };
+    if (s.vesper) return { lines: [['neri', 'The flood stones are dry. The low lanterns are lit for the first time.'], ['neri', 'It still calls at dusk. But it leans north now. Something up there is not answering.']] };
+    if (!s.dusk) return { mark: true, then: () => setFlag('dusk', 'The stair under the bell tower is open.'), lines: [
+      ['neri', 'You heard it too? The answer came before the bell. It never comes first.'],
+      ['neri', "I can't even ring tonight. My sister tied the clapper. And Peal took my practice bell again."],
+      ['neri', 'He only takes it when I practise badly. He takes it a lot.'],
+      ['neri', 'The stair under the tower goes down to Bellroot Grove. Could you get my handbell back?']] };
+    return { lines: [['neri', 'Peal nests high in the Grove. Look for a rope to the old branch.']] };
+  },
+  wick(s, map) {
+    const stop = WALK.indexOf(map);
+    if (stop >= 0) return { mark: stop < 3, then: () => stop < 3 && walkOn(stop), lines: [
+      [['wick', 'Foxes on the north road, each one carrying an ember. First time in ninety winters.'],
+        ['wick', 'I am going home the long way round. The east road, all of it.'], ['wick', 'Keep up or do not, Meadow.']],
+      [['wick', 'A cave full of moths that light themselves. Nobody climbs a pole. Nobody is thanked.'], ['wick', 'I have decided not to take it personally.']],
+      [['wick', 'Hootlings steal lanterns at dusk here. Mira calls it a problem. I call it initiative.'],
+        ['wick', 'We never finished, you and I. Rematch some day. No waves this time.']],
+      [['wick', 'He is down in the square, just looking at it. Thirty years late and right on time.'], ['wick', 'Still the meadow. I respect it.']],
+    ][stop] };
+    if (map === 'bell') return { mark: !s.wick1, then: () => setFlag('wick1'), lines: s.wick1 ? [['wick', 'Go on, Meadow. Ask the boy. He will send you after a monkey.']] : [
+      [N, 'A red scarf is knotted around the clapper of the great bell.'],
+      ['wick', 'It rang without us, Meadow. So tell me why he has to pull the rope.'],
+      ['wick', 'Meadow. That is you. I watched you flatten Bumblepuffs for a week.'],
+      ['wick', 'My brother takes the rope at the festival. Thirty years of dusks, like our mother. Not if I can help it.']] };
+    if (map === 'grove') return { mark: true, then: () => setFlag('race'), lines: [
+      ['wick', "First to the ferry. That's one to me."],
+      ['wick', 'The ringing comes from under the tower. I mean to end it. You mean to mend it.'],
+      ['wick', 'Row fast, Meadow.']] };
+    if (!s.wickLit) return { mark: true, then: () => { setFlag('wickLit', 'Her flame burns amber now. The way to Horn Hall is open.'); fx('pulse', 2050, GROUND - 40, 0.6, { radius: 120, color: '#ffb347' }); }, lines: [
+      [N, 'Wick is half buried in the drift. Her lantern glass is broken and the flame is out.'],
+      ['wick', 'I had it. I had the hook on the horn.'],
+      ['wick', 'It looked at me like I was late.'],
+      ['wick', "Don't. Don't say a number."],
+      [N, 'Cinder pads over and breathes on the wick. The flame comes back. It burns amber.'],
+      ['wick', 'Fine. Together. I will mark the safe ground. You keep the big one busy.']] };
+    return { lines: [['wick', 'When the hall goes white, stand by my flame.']] };
+  },
+  odo(s, map) {
+    if (map === 'grove') {
+      if (!s.handbell) return { lines: [['odo', 'Ferry is for folk with business below. You have a monkey to see first.'], ['odo', "Echoes don't get louder when you row toward them. This one does."]] };
+      if (G.p.lvl < FERRY_LVL) return { lines: [['odo', 'Tide would have you. Come back heavier.'], [N, 'The ferry leaves at level ' + FERRY_LVL + '.']] };
+      return { mark: !s.fork, then: () => setFlag('fork'), lines: [
+        ['odo', 'I tuned bells once. Then there was nothing left to tune, so I row.'],
+        ['odo', 'Take my fork. Strike it near water. Watch which way the rings lean.'],
+        ['odo', 'Step aboard when you are ready.']] };
+    }
+    if (s.vesper) return { lines: [['odo', 'The tide dropped. A door opened behind the Moonfall. Use it when you like.'], ['odo', 'Vesper drifts out of tune by dusk. Sing the Tuning again whenever you want.']] };
+    if (!s.branch) return { mark: true, lines: [
+      ['odo', 'Two ways down. The Stair is dry and tall. The Nave is wet and wide.'],
+      ['odo', 'The lamplighter landed before you. Whichever door you pick, she takes the other.'],
+      ['odo', 'If the water takes you, I will fish you out here. No charge.']] };
+    return { lines: [['odo', s.duel ? 'She came up soaked and would not say who won.' : 'Both ways meet in the Sounding Room. Mind the floor.']] };
+  },
+  cinder(s, map) {
+    return { lines: [[N, map === 'glass' ? 'Cinder sits by the lantern and watches the hall door.' : 'The fox wears a bell on its collar. It looks at you, then north, and trots ahead.']] };
+  },
+  tally: () => ({ lines: [[N, 'Scratched into the dock post: W 1 · M 0'], [N, 'The second number has been left room to grow.']] }),
+  tally2: s => ({ then: () => setFlag('tally2'), mark: !s.tally2, lines: [[N, 'Frost marks the ledge where a wolf pack fell. Scratched beside the gate: W 2 · M 1'], [N, 'And under it, smaller: you were busy']] }),
+  gauge: s => ({ lines: [[N, s.vesper ? 'The water sits well below the lowest mark. The stone there has never been dry before.' : 'Ninety marks, one for each winter. The water stands above every one of them.']] }),
+  wall: () => ({ lines: [[N, 'Ninety years of names and tallies. Every dusk, a keeper made a mark.'], [N, "Hale's column is the longest. Thirty years. It has no gaps."]] }),
+  shelf: () => ({ lines: [[N, 'Lanterns. Wooden toys. One small shoe. Each carried out of the flood and set down dry.'], [N, 'Something large and careful has been keeping them.']] }),
+  pot: s => ({ lines: [[N, 'A cracked bell with flowers growing in it. ' + (s.hoarfang ? 'It hums in two colours now.' : 'At dusk it hums, very quietly.')], ['mira', 'My grandmother carried it uphill. She never said from where.'], ['mira', 'One for the town and one for the deep. Count them both or lose your sleep.']] }),
+  vent: () => ({ lines: [[N, 'Warm air rises from the vent. Foxes sleep in a ring around it.'], [N, 'Old prints in the ice lead north. The foxes used to carry embers up this road.']] }),
+  icewall: s => ({ lines: [[N, s.hoarfang ? 'The wall is clear and still. Far off, the hall is empty and the wind sings through it.' : 'Through the clear ice a vast shape folds its wings, far off. Its horns flash once.'], [N, s.hoarfang ? '' : 'It folds before it moves. Remember that.']].filter(l => l[1]) }),
+  rope: s => ({ lines: [[N, 'A red scarf is tied to the idle bell rope. Nobody has taken it down.'], [N, 'A note is pinned under it: Gone to see ' + MAPS[walkStop(s)].name + '. Do not ring. W']] }),
+};
+const sceneFor = (id, map = G.mapId) => SCENES[id] ? SCENES[id](G.p.story, map) : null;
+function talkTo(n) { const sc = sceneFor(n.id); if (sc) speak(sc); } // speak() lives in ui.js
+function neriReward() {
+  const p = G.p;
+  setFlag('neriDock');
+  p.coins += 1500; p.inv.hp += 5; p.bag.push({ s: 'charm', t: 4, r: 2 }); // like quest rewards, this may overflow the bag
+  gainXp(p, 3000); say("Neri's thanks: 1500 coins, 5 Red Tonic and a rare charm.", '#ffd23f'); save();
+}
+function ending() {
+  setFlag('ending');
+  for (const [i, tone] of ['teal', 'white', 'gold'].entries()) later(0.3 + i * 0.5, () => ripple(tone));
+  later(2.2, () => speak({ lines: [[N, 'The Dusk Count is whole again. Nobody has to ring it.'], [N, 'You finished Beyond Bellhaven. The valley is still yours to roam, and old friends turn up on old roads.']] }));
+}
+
+// ---------- the dusk count ----------
+// Every ring draws a ripple, and the whole valley listens for a moment.
+const DUSK_EVERY = 80;
+function ripple(tone) {
+  fx('ripple', 0, 0, 2.8, { tone, lean: tone === 'teal' && flag('vesper') && !flag('hoarfang') });
+  sfx(tone === 'gold' ? 'bellGold' : tone === 'teal' ? 'bellTeal' : 'bellWhite');
+}
+function ringDusk() {
+  const s = G.p.story;
+  // The town bell stops on the first dusk. The deep answers alone until the pass opens.
+  const tones = s.hoarfang ? ['teal', 'white', 'gold'] : s.bellSeen ? ['teal'] : ['gold', 'teal'];
+  tones.forEach((tone, i) => later(i * (s.hoarfang ? 0.45 : 1.1), () => ripple(tone)));
+  if (!G.duskTold) { // once per session, say what the ripple is
+    G.duskTold = true;
+    say(s.hoarfang ? 'Dusk. Three bells ring in turn across the valley.' : s.vesper ? 'Dusk. The deep bell rings, and its echo leans north.' : s.bellSeen ? 'Dusk. A bell rings from far below. The tower stays silent.' : 'Dusk. Far to the west a bell rings, and an echo answers it.', '#8ff5e6');
+  }
+  for (const m of G.mons) if (!m.d.boss && !m.d.prop) { m.listen = 0.6; m.face = -1; m.lurk = false; }
+}
+function storyTick(dt) {
+  const guide = (G.map.npcs || []).find(n => n.id === 'cinder' && G.mapId === 'rise');
+  if (guide) { // the fox keeps one stop ahead and waits
+    const stop = Math.min(G.map.w - 190, Math.max(guide.x, Math.ceil((G.p.x + 70) / 430) * 430));
+    G.guide = G.guide || { x: guide.x };
+    const step = clamp(stop - G.guide.x, -330 * dt, 330 * dt);
+    G.guide.x += step; G.guide.run = Math.abs(stop - G.guide.x) > 1; G.guide.face = Math.sign(step) || -1;
+  }
+  if (G.map.hub && G.mapId !== 'bell') return;
+  if (G.mons.some(m => m.d.boss && m.seal?.phase !== 'calm')) return;
+  if ((G.dusk -= dt) <= 0) { G.dusk = DUSK_EVERY; ringDusk(); }
+}
+// Called at the end of loadMap.
+function storyEnter(id) {
+  const p = G.p, s = p.story, zone = MAPS[id].zone;
+  G.guide = null;
+  if (zone) setFlag(seenFlag(zone));
+  if (id === 'bell' && !s.bellSeen) { // the first dusk: the deep rings, and the tower does not
+    G.dusk = DUSK_EVERY;
+    later(1.3, () => { ripple('teal'); setFlag('bellSeen'); say('A bell rings from far below. The tower bell stays silent.', '#8ff5e6'); });
+  }
+  if ((id === 'stair' || id === 'nave') && !s.branch) { s.branch = id; save(); }
+  if (id === 'landing' && s.handbell) setFlag('race');
+  if (id === 'sounding') {
+    if (s.ladder && !s.duel) say('Wick: Back for more, Meadow?', '#ffb9a8');
+    if (!s.ladder) later(0.8, () => speak({ lines: [
+      ['wick', s.branch === 'stair' ? 'It keeps their shoes, Meadow. What kind of monster keeps the shoes?' : 'Thirty years. Not one gap. She had a fever for two of them.'],
+      ['wick', 'Tune that bell and my brother rings it until he is old.'],
+      ['wick', 'So no. You do not get past me.']] }));
+    setFlag('ladder');
+  }
+  if (id === 'chamber' && !s.chamber) later(0.8, () => { setFlag('chamber'); speak({ lines: [
+    [N, 'The gold bell of the first belfry hangs at the throat of a dragon.'],
+    [N, 'Vesper does not bare her teeth. She lifts her head, and the water begins to keep time.']] }); });
+  if (id === 'hall' && !s.hallSeen) later(0.8, () => { setFlag('hallSeen'); speak({ lines: [
+    [N, 'Hoarfang fills the hall. Behind him, three curtains of clear ice seal the pass.'],
+    ['wick', 'He cannot hear a thing through that glass. Ninety winters of nothing.'],
+    ['wick', 'Break the curtains. I will hang my flame where it is safe.']] }); });
+  if (id === 'ridge' && s.vesper && !s.tally2) say('Frost marks the high ledge. Something is scratched by a new gate.', '#bfe9ff');
+}
+function storyHint() { // a returning hero learns where the new road starts
+  const p = G.p;
+  if (p.bellVisited && !p.story.bellSeen) say('Travelers say the Bellhaven bell rang out of turn last night.', '#8ff5e6');
+}
+
+// ---------- lasting rewards ----------
+const ECHO_CD = 9;
+// Echo Charm: now and then a skill rings twice, at half strength.
+function echoCast(p, sk, mult) {
+  if (!p.story.vesper || p.echoT > 0) return;
+  p.echoT = ECHO_CD;
+  later(0.32, () => { if (G.p !== p) return; fx('pulse', p.x, p.y - 30, 0.4, { radius: 70, color: '#74ffe9' }); castSkill(p, sk, mult * 0.5); sfx('bellTeal'); });
+}
+// Glass Step: one short hop in mid-air on a pane of frost.
+function glassStep(p) {
+  if (!p.story.hoarfang || p.hop || p.ground || p.rope || p.grace > 0 || p.hurtT >= 0.75) return false;
+  p.hop = true; p.vy = -540; p.jumping = true; p.jumpBuffer = 0;
+  fx('pane', p.x, p.y, 0.4); sfx('jump');
+  return true;
+}
+
+// ---------- rites: bosses that are answered, not slain ----------
+// A rite keeps the seal contract of encounters.js: full damage lands only while m.seal.phase is 'open',
+// and a clean dodge is what opens it. m.seal.cue is the line under the boss bar.
+function ritePhase(m, phase, seconds, cue) { const q = m.seal; q.phase = phase; q.left = q.duration = seconds; if (cue !== undefined) q.cue = cue; }
+function riteShut(m) { m.seal.floor = Math.ceil(m.hp / 2); } // a new verse renews the shield
+function riteOpen(m, seconds, cue) {
+  ritePhase(m, 'open', seconds + Math.min(2, Math.abs(G.p.x - m.x) / 320), cue); // the walk to the boss is not part of the window
+  burst(m.x, m.y - m.d.h / 2, 26, { k: 1, c: '255,219,99' });
+  floatText(m.x, m.y - m.d.h, 'Break!', '#92ffbe'); sfx('quest');
+}
+const surface = p => p.ground || p.rope ? Math.min(GROUND, p.y) : floorAt(p.x, p.y); // the tier under the hero
+function tide(m, tall) { // Vesper's waves cross the whole floor
+  G.haz.push(tall ? { k: 'wave', art: 'tall', x: m.x - 20, y: GROUND, vx: -400, life: 3, atk: m.d.atk * 1.2, h: 80, len: 150 }
+    : { k: 'wave', art: 'tide', x: m.x - 90, y: GROUND, vx: -430, life: 2.4, atk: m.d.atk, h: 34, len: 30 });
+  sfx('dash'); G.shake = tall ? 0.25 : 0.12;
+}
+function zone(t, atk, art, hit, o) { G.haz.push({ k: 'zone', t, t0: t, life: t + 0.3, atk, art, hit, ...o }); }
+const VERSES = [['tide', 'tide', 'tall'], ['tide', 'ring', 'tall'], ['tall', 'ring', 'tide'], ['ring', 'tide', 'tall']];
+const VERSES2 = [['tall', 'ring', 'tide', 'tide'], ['ring', 'tall', 'ring', 'tide'], ['tide', 'tall', 'ring', 'tall']];
+const VERSE_CUE = { tide: 'Tide wave! Jump it or climb', tall: 'Tall wave! Only a platform is safe', ring: 'Ringfall! Drop to the floor' };
+const TIERS = [GROUND, 345, 260];
+const RITES = {
+  // Peal: jump every ring of a set and he laughs himself off the branch.
+  peal: {
+    start(m) { m.y = m.baseY = 260; m.face = -1; m.seal = { rite: 'peal' }; riteShut(m); ritePhase(m, 'taunt', 2.6, 'Peal rings the handbell. Jump the golden rings!'); },
+    update(m, dt) {
+      const q = m.seal, p = G.p, k = m.hp / m.d.hp;
+      q.left -= dt;
+      if (q.phase === 'taunt') {
+        m.y += clamp(260 - m.y, -700 * dt, 700 * dt); m.x += clamp(m.zone[0] - m.x, -700 * dt, 700 * dt);
+        if (q.left > 0 || m.y !== 260) return;
+        q.n = k > 0.66 ? 3 : k > 0.33 ? 4 : 5; q.gap = 0; q.mark = p.hurtN;
+        ritePhase(m, 'rings', q.n * 0.85 + 3.4, 'Jump the rings!');
+      } else if (q.phase === 'rings') {
+        q.gap -= dt;
+        if (q.n > 0 && q.gap <= 0) {
+          const pair = k <= 0.33 && q.n === 2; // the last two of a late set come as a pair: one long jump
+          G.haz.push({ k: 'wave', art: 'ring', x: G.map.w - 20, y: GROUND, vx: -(k > 0.5 ? 330 : 370), life: 3.6, atk: m.d.atk, h: 30, len: 20 });
+          q.n--; q.gap = pair ? 0.2 : k > 0.5 ? 0.85 : 0.72; sfx('coin');
+        }
+        if (q.n > 0 || G.haz.some(h => h.art === 'ring' && h.x > -20)) return;
+        if (p.hurtN !== q.mark) return ritePhase(m, 'taunt', 1.5, 'Peal cackles. Again!');
+        q.fall = 0; ritePhase(m, 'fall', 0.4, 'He laughs so hard he slips!');
+      } else if (q.phase === 'fall') {
+        m.y = Math.min(GROUND, 260 + (1 - Math.max(0, q.left) / q.duration) ** 2 * (GROUND - 260)); m.x = m.zone[0] - (1 - Math.max(0, q.left) / q.duration) * 210;
+        if (q.left > 0) return;
+        m.y = GROUND; dust(m.x, m.y, 6); G.shake = 0.15;
+        riteOpen(m, 4.6, 'Peal slipped! Attack now');
+      } else if (q.left <= 0) { riteShut(m); ritePhase(m, 'taunt', 1.6, 'Back up the branch. Jump the rings!'); }
+    },
+    yield(m) {
+      const again = flag('handbell');
+      setFlag('handbell', 'You have the handbell. Neri is waiting at the dock, east of the Grove.');
+      speak({ then: () => leave(m), lines: [
+        [N, 'Peal holds the handbell out with both paws, very politely, as if he had only been minding it.'],
+        [N, again ? 'Then he bows and is gone into the leaves. He will want a rematch.' : 'You take it. He bows and is gone into the leaves.']] });
+    },
+  },
+  // Wick: Hang and Swap. Snuff her flame and she stumbles. Let it burst and she trades places with it.
+  wick: {
+    start(m) { m.face = -1; m.seal = { rite: 'wick', n: 0, flames: [] }; riteShut(m); ritePhase(m, 'stalk', 2.4, 'Wick hangs her flame. Strike it out before it bursts!'); },
+    update(m, dt) {
+      const q = m.seal, p = G.p, half = m.hp <= m.d.hp / 2, dx = p.x - m.x;
+      q.left -= dt;
+      m.y = Math.min(floorAt(m.x, m.y - 2), m.y + 700 * dt); // she drops off a ledge like anyone else
+      if (q.phase === 'stalk') { // keeps a lamp's length away
+        const want = Math.abs(dx) < 170 ? -Math.sign(dx) : Math.abs(dx) > 320 ? Math.sign(dx) : 0;
+        m.x = clamp(m.x + want * m.d.spd * dt, 60, G.map.w - 60); m.moving = !!want; m.face = Math.sign(dx) || m.face; m.bs = 'walk';
+        if (q.left <= 0) { m.moving = false; m.bs = 'raise'; ritePhase(m, 'hang', 0.5, 'Blue flame! Strike it out, or get clear'); sfx('spit'); }
+      } else if (q.phase === 'hang') {
+        if (q.left > 0) return;
+        const tier = surface(p), spots = [[p.x + p.face * 46, q.n++ % 2 ? otherTier(p.x, tier) : tier]]; // in front of the hero, in plain sight
+        if (half) spots.push([clamp(p.x + (p.x < G.map.w / 2 ? 230 : -230), 80, G.map.w - 80), GROUND]);
+        q.flames = spots.map(([x, y]) => { const f = spawnMon('flame', x, x); f.x = clamp(x, 60, G.map.w - 60); f.y = f.hov = f.baseY = y; f.face = 1; return f; });
+        q.mark = p.hurtN; m.bs = 'walk';
+        ritePhase(m, 'burn', half ? 1.8 : 2.15);
+      } else if (q.phase === 'burn') {
+        if (q.flames.every(f => f.dead)) { m.bs = 'daze'; return riteOpen(m, 3.2, 'Snuffed! She stumbles. Attack now'); }
+        if (Math.floor(q.left / 0.6) !== Math.floor((q.left + dt) / 0.6)) sfx('pick'); // three rising ticks
+        if (q.left > 0) return;
+        const alive = q.flames.filter(f => !f.dead), to = alive[0];
+        for (const f of alive) {
+          f.dead = true; G.shake = 0.2; sfx('boom');
+          fx('pulse', f.x, f.y - 30, 0.4, { radius: 105, color: '#7fe9ff' }); burst(f.x, f.y - 30, 18, { k: 1, c: '127,233,255', v0: 120, v1: 320, g: 0, l0: 0.25, l1: 0.5 });
+          if (!safe(p) && Math.hypot(p.x - f.x, p.y - f.y) < 105) hurtPlayer(m.d.atk, Math.sign(p.x - f.x) || 1, true);
+        }
+        fx('pulse', m.x, m.y - 30, 0.3, { radius: 50, color: '#7fe9ff' });
+        m.x = to.x; m.y = to.y; m.face = Math.sign(p.x - m.x) || m.face; // the swap
+        if (p.hurtN === q.mark) { m.bs = 'daze'; riteOpen(m, 1.5, 'She landed off balance. Strike!'); }
+        else ritePhase(m, 'stalk', 1.5, 'She swapped places with it. Watch the next flame');
+      } else if (q.left <= 0) { riteShut(m); m.bs = 'walk'; ritePhase(m, 'stalk', half ? 1.1 : 1.6, half ? 'Two flames now. Snuff both!' : 'Strike the flame out before it bursts!'); }
+    },
+    yield(m) {
+      for (const f of m.seal.flames || []) f.dead = true;
+      G.shake = 0.6; sfx('boom'); fx('swell', 0, GROUND, 1.6);
+      setFlag('duel', 'The way to the Bell Chamber is open.');
+      later(1.1, () => speak({ then: () => leave(m), lines: [
+        [N, 'The floor heaves. A wave as tall as the room rolls through, and both of you jump it.'],
+        ['wick', "That doesn't count. Nobody won that."],
+        ['wick', 'It heard us. Fine. Go and look at it, Meadow. Then tell me I am wrong.']] }));
+    },
+  },
+  // Vesper: the Tuning. Each verse is a few waves. Every one answered well lengthens the rest that follows.
+  vesper: {
+    start(m) { m.y = m.baseY = GROUND - 26; m.face = -1; m.seal = { rite: 'vesper', n: 0, set: [], good: 0 }; riteShut(m); ritePhase(m, 'sing', 2.6, 'The Tuning begins. Watch the water.'); },
+    update(m, dt) {
+      const q = m.seal, p = G.p, half = m.hp <= m.d.hp / 2;
+      q.left -= dt;
+      p.x = Math.min(p.x, m.x - 120); // her coils fill the far end of the room: no waiting out the song behind her
+      const rest = q.phase === 'open' ? GROUND - 2 : GROUND - 26 + Math.sin(G.t * 1.7) * 6;
+      m.y += (rest - m.y) * Math.min(1, 5 * dt);
+      if (q.left > 0) return;
+      if (q.phase === 'sing') {
+        if (!q.set.length) { q.set = [...(half ? VERSES2 : VERSES)[q.n++ % (half ? VERSES2 : VERSES).length]]; q.good = 0; riteShut(m); }
+        q.now = q.set.shift(); q.next = q.set[0]; q.mark = p.hurtN;
+        ritePhase(m, 'draw', half ? 1.15 : 1.5, VERSE_CUE[q.now]); sfx('spit');
+      } else if (q.phase === 'draw') {
+        if (q.now === 'ring') { zone(0.05, m.d.atk * 1.1, 'ring', hero => hero.y < GROUND - 30); sfx('bellTeal'); }
+        else tide(m, q.now === 'tall');
+        ritePhase(m, 'release', q.now === 'ring' ? 0.6 : q.now === 'tall' ? 2.9 : 2.2);
+      } else if (q.phase === 'release') {
+        if (p.hurtN === q.mark) q.good++;
+        if (q.set.length) ritePhase(m, 'sing', half ? 0.3 : 0.7, half ? 'Echo first: ' + VERSE_CUE[q.next].split('!')[0] + ' comes next' : undefined);
+        else if (q.good) riteOpen(m, 1.2 + q.good * 1.4, 'In tune! Vesper rests her fins. Attack now');
+        else ritePhase(m, 'sing', 1.6, 'Out of tune. Listen again.');
+      } else ritePhase(m, 'sing', 1.2, 'The song turns. Watch the water.');
+    },
+    yield(m) {
+      const again = flag('vesper');
+      setFlag('vesper', 'Echo Charm: now and then, your skill rings twice.');
+      later(0.9, () => speak({ then: () => { ripple('teal'); if (!again) say('The tide is falling. A door opens behind the Moonfall, and frost creeps along Stormridge.', '#8ff5e6'); }, lines: [
+        [N, 'Vesper bows her head. The gold bell hangs within reach.'],
+        [N, 'You strike it. The ring does not climb toward the town. It leans north.'],
+        ['odo', 'Well. It was never talking to us.'],
+        [N, again ? 'Vesper hums, in tune again until the next dusk.' : 'Vesper presses something small and bright into your hand: the Echo Charm.']] }));
+    },
+  },
+  // Hoarfang: Fold and Rush. He marks a tier with frost, then crosses it. A clean dodge leaves him stunned at the wall.
+  hoarfang: {
+    start(m) { m.y = m.baseY = GROUND; m.face = -1; m.seal = { rite: 'hoarfang', n: 0, side: -1 }; riteShut(m); ritePhase(m, 'brace', 2.6, 'Hoarfang folds his wings. Watch for the frost line.'); },
+    update(m, dt) {
+      const q = m.seal, p = G.p, half = m.hp <= m.d.hp / 2;
+      q.left -= dt;
+      if (q.phase === 'rush') {
+        m.x = q.from + (q.to - q.from) * (1 - Math.max(0, q.left) / q.duration); m.moving = true;
+        if (!q.struck && !safe(p) && Math.abs(p.x - m.x) < 110 && p.y <= q.tier + 4 && p.y > q.tier - 70) { q.struck = true; hurtPlayer(m.d.atk, q.side, true); }
+        if (q.left > 0) return;
+        m.moving = false; q.side = -q.side; m.face = q.side; G.shake = 0.3; sfx('slam');
+        if (q.second != null) { q.tier = q.second; q.second = null; m.y = q.tier; return ritePhase(m, 'line', 0.55); }
+        m.y = GROUND; q.safe = null;
+        if (p.hurtN === q.mark) riteOpen(m, 3.6, 'He hit the wall! Attack now');
+        else ritePhase(m, 'brace', 1.3, 'He shakes it off. Watch the frost line.');
+      } else if (q.left > 0) return;
+      else if (q.phase === 'brace') {
+        q.mark = p.hurtN; riteShut(m);
+        if (q.n++ % 3 === 2) return ritePhase(m, 'glaze', half ? 1.25 : 1.6, 'Glass breath! Get off the floor');
+        q.tier = surface(p) > 345 ? GROUND : surface(p) > 260 ? 345 : 260; q.second = q.safe = null;
+        if (half) { // whiteout: two rushes, and Wick hangs her flame over the one tier he leaves alone
+          const rest = TIERS.filter(t => t !== q.tier); q.safe = rest[q.n % 2]; q.second = rest[1 - q.n % 2];
+          const near = G.map.plats.filter(s => s[1] === q.safe).map(s => s[0] + s[2] / 2).sort((a, b) => Math.abs(a - p.x) - Math.abs(b - p.x))[0];
+          q.flameX = near ?? clamp(p.x + 70, 80, G.map.w - 80);
+        }
+        m.y = q.tier;
+        ritePhase(m, 'line', half ? 1.7 : 1.5, half ? "Whiteout! Stand by Wick's amber flame" : 'Frost line! Leave that tier');
+        sfx('spit');
+      } else if (q.phase === 'line') {
+        q.from = m.x; q.to = q.side < 0 ? 120 : G.map.w - 120; q.struck = false;
+        ritePhase(m, 'rush', 0.75); sfx('dash');
+      } else if (q.phase === 'glaze') {
+        zone(0.05, m.d.atk * 0.9, 'glaze', hero => hero.y > GROUND - 8); sfx('boom');
+        ritePhase(m, 'brace', 0.9, 'The glaze shatters. Watch for the frost line.');
+      } else ritePhase(m, 'brace', 1.1, 'He folds his wings again.');
+    },
+    yield(m) {
+      const again = flag('hoarfang');
+      setFlag('hoarfang', 'Glass Step: press SPACE in mid-air for one more hop.');
+      later(0.9, () => speak({ then: () => { ripple('white'); later(0.6, () => ripple('teal')); }, lines: [
+        [N, 'The last curtain falls. Hoarfang kneels with a cracked horn, and Wick sets her hook on it.'],
+        [N, 'One pull would silence the valley for good. Then a low note comes up through the open pass, from far below.'],
+        ['wick', "Ninety winters calling and nobody answered. I'd have gone down there too."],
+        [N, 'She lowers the pole. Hoarfang lifts his head and answers, and the whole pass rings.'],
+        ['wick', "Call it even. Don't tell Neri I was counting."],
+        [N, again ? 'Hoarfang settles. He likes a race, now and then.' : 'Frost gathers under your feet and holds: the Glass Step.']] }));
+    },
+  },
+};
+function otherTier(x, tier) { // a surface near x that is not the one the hero stands on
+  const here = [GROUND, ...G.map.plats.filter(q => x > q[0] + 20 && x < q[0] + q[2] - 20).map(q => q[1])].filter(y => y !== tier && y > 200);
+  return here.length ? here[0] : tier;
+}
+function beginRite(m) { m.behavior = (b, dt) => { if (b.seal.phase !== 'calm') RITES[b.d.ai].update(b, dt); }; RITES[m.d.ai].start(m); }
+// The boss is beaten but stays in the room, calm. The dragons rest there until the hero leaves.
+function spare(m) {
+  m.hp = 0; m.bs = 'walk'; m.moving = false;
+  m.seal = { rite: m.seal.rite, phase: 'calm', floor: Infinity, left: 1, duration: 1, cue: '' };
+  G.haz = [];
+  RITES[m.d.ai].yield(m);
+}
+const puff = (x, y, rx, ry) => burst(x, y, 16, { k: 2, c: '255,255,255', v0: 30, v1: 140, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: 9, rx, ry });
+function leave(m) { m.dead = true; puff(m.x, m.y - m.d.h / 2, m.d.w / 3, m.d.h / 3); } // Peal and Wick slip away when their scene ends
+function walkOn(stop) { // she is gone from this road, and the note says which one comes next
+  const n = G.map.npcs.find(n => n.id === 'wick');
+  puff(n.x, (n.y || GROUND) - 30, 12, 22);
+  setFlag('walk' + (stop + 1), 'Wick takes the road to ' + MAPS[WALK[stop + 1]].name + '.');
+}

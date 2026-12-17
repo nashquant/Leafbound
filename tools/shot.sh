@@ -1,7 +1,8 @@
 #!/bin/sh
 # Screenshot of a game scene in headless Chrome, for checking art changes. Output: tools/out/<name>.png (default SIZE=1280,754 DPR=1).
-# usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look>
-#   fn: recall | kill | hit | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | boss (sheet of both bosses)
+# usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look,flags(+)>
+#   flags: story flags set before the map loads, e.g. dusk+handbell+stair. fn talk: speak to the nearest resident. fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
+#   fn: recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | hues (recoloured monsters beside their originals) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
 python3 - "$T/.." "$O" <<'PY'
@@ -10,7 +11,7 @@ root, out = sys.argv[1], sys.argv[2]
 h = open(root + '/index.html').read().replace('<head>', '<head><script>window.Worker = undefined</script><base href="file://' + root + '/">', 1)
 inject = r'''<script>
 (() => {
-  const [cls = 'knight', map = 'meadow', x = 600, y = '', lvl = 1, ks = '', n = 90, fn = '', adv = '', armor = 0, trait = '', look = ''] = decodeURIComponent(location.hash.slice(1)).split(',');
+  const [cls = 'knight', map = 'meadow', x = 600, y = '', lvl = 1, ks = '', n = 90, fn = '', adv = '', armor = 0, trait = '', look = '', flags = ''] = decodeURIComponent(location.hash.slice(1)).split(',');
   if (!location.hash) return;
   let seed = 71; Math.random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
   const p = G.p = newPlayer(cls); p.lvl = +lvl; p.eq.armor.t = +armor; p.sp = +lvl - 1; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; p.coins = 500;
@@ -19,6 +20,7 @@ inject = r'''<script>
   if (trait) chooseTrait(trait);
   if (look && MARKET.some(it => it.id === look && it.lvl <= p.lvl)) { p.wardrobe.push(look); wearLook(look); }
   if (ks.includes('KeyV')) learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
+  for (const f of flags.split('+').filter(Boolean)) { if (BRANCHES.includes(f)) p.story.branch = f; else p.story[f] = true; }
   G.log = []; loadMap(map, +x, y ? +y : GROUND); G.ui = 'game'; closeUI();
   for (const k of ks.split('+').filter(Boolean)) keys[k] = pressed[k] = true;
   for (let i = 0; i < +n; i++) advanceFrame(1 / 60);
@@ -29,6 +31,7 @@ inject = r'''<script>
     empty() { for (let i = 0; i < HEROES; i++) localStorage.removeItem(slotKey(i)); G.p = null; title(); },
     kill() { const m = near(); if (m) { m.x = p.x + 70; m.y = GROUND; hitMon(m, 9999); for (let i = 0; i < 9; i++) advanceFrame(1 / 60); } },
     hit() { const m = near(); if (m) { m.x = p.x + 70; hitMon(m, 0.01); advanceFrame(1 / 60); advanceFrame(1 / 60); } },
+    nums() { const [a, b, c] = G.mons.filter(m => !m.d.fly); if (!c) return; G.backTold = true; [a, b, c].forEach((m, i) => { m.x = p.x + 80 + i * 90; m.y = m.baseY = GROUND; m.hp = 1e6; m.face = i === 1 ? 1 : -1; p.crit = i === 2 ? 100 : 0; hitMon(m, 1 + i * 3.7); G.freeze = 0; }); for (let i = 0; i < 9; i++) advanceFrame(1 / 60); }, // a front hit, a back attack and a critical side by side
     slots() { G.slot = 0; save(); G.slot = 2; G.p = newPlayer('mage'); G.p.lvl = ADV_LVL; G.p.diff = 2; advance(); save(); G.p = null; G.ui = null; title(); },
     newhero() { G.p = null; G.ui = null; create(1, 2); },
     bagshot() { bag(); },
@@ -58,9 +61,17 @@ inject = r'''<script>
       };
     },
     boss() { sheet([mon('golem', 0), mon('golem', 1, 'tele'), mon('ram', 0), mon('ram', 1, 'tele'), mon('ram', 0, 'charge')], 3, 104, 88, 86); },
-    mons() { sheet(Object.keys(MON).filter(t => !MON[t].boss).flatMap(t => [mon(t, 0), mon(t, 2)])); },
+    mons() { sheet(Object.keys(MON).filter(t => !MON[t].boss && !MON[t].cast).flatMap(t => [mon(t, 0), mon(t, 2)])); },
+    hues() { sheet(Object.keys(MON).filter(t => MON[t].hue).flatMap(t => [mon(MON[t].art, 0), mon(t, 0), mon(t, 2)]), 6, 104, 88, 86, 1); },
+    talk(skip = 0) { const n = (G.map.npcs || []).filter(shown).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (n) talkTo(n); for (let i = 1; i <= skip && SPEECH; i++) speak(SPEECH, Math.min(i, SPEECH.lines.length - 1)); },
+    talk2() { F.talk(1); }, talk3() { F.talk(2); },
   };
-  if (F[fn]) F[fn](); else if (SCREENS[fn]) SCREENS[fn]();
+  if (fn.startsWith('until:')) { // until:<phase>:<extra frames>:<boss health 0..1> runs a rite to one of its phases
+    const [, phase, extra = 0, hp = 1] = fn.split(':'), m = G.mons.find(m => m.seal);
+    if (m) { m.hp = Math.floor(m.d.hp * +hp); for (let i = 0; i < 1800 && m.seal.phase !== phase; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } for (let i = 0; i < +extra; i++) advanceFrame(1 / 60); }
+  }
+  if (fn.startsWith('album:')) { for (const id in CARDS) p.defeats[id] = cardGoal(id); album(fn.slice(6)); } // album:<slot> shows that tab with every card earned
+  else if (F[fn]) F[fn](); else if (SCREENS[fn]) SCREENS[fn]();
   G.paused = true; draw();
   const bounds = document.getElementById('wrap').getBoundingClientRect();
   if (bounds.top < -0.1 || bounds.left < -0.1 || bounds.right > innerWidth + 0.1 || bounds.bottom > innerHeight + 0.1) throw Error('Clipped game viewport');

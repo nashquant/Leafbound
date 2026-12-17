@@ -6,9 +6,11 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'audio.js', 'px.js', 'heroes.js', 'sprites.js', 'scene.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { G, keys, pressed, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+    FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
+    itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
@@ -106,7 +108,7 @@ for (const [id, T] of Object.entries(g.TUNES)) {
   const mel = T.mel.split(/[ |]+/);
   assert.strictEqual(mel.length, T.chords.length * 8, `${id}: 8 steps per bar`); assert(mel.every(k => k === '-' || k === '.' || /^\d+$/.test(k)) && /^\d+$/.test(mel[0]), `${id}: melody tokens`);
 }
-for (const [id, m] of Object.entries(g.MAPS)) assert(g.TUNES[g.MAP_TUNE[id]] && g.AMBIENT[m.theme], `${id}: tune and ambience`);
+for (const [id, m] of Object.entries(g.MAPS)) assert(g.TUNES[g.MAP_TUNE[id] || m.tune] && g.AMBIENT[m.theme], `${id}: tune and ambience`);
 let clock = 0, notes = 0;
 g.setAC(new Proxy({}, { get: (t, k) => k === 'state' ? 'running' : k === 'currentTime' ? clock : k === 'sampleRate' ? 100 : k === 'createOscillator' ? () => (notes++, stub) : stub }));
 G.p = g.newPlayer('knight');
@@ -335,7 +337,7 @@ function portal(to) {
   const shooter = g.spawnMon('shade', 510, 510); shooter.shotT = 0;
   step(0.1); assert(shooter.cast > 0);
   h.x = 370; step(0.5); assert(G.haz[0].vx > 0, 'moving behind the shooter dodges the shot');
-  const thorn = g.spawnMon('thorn', 442, 442); thorn.baseY = thorn.y = GROUND;
+  const thorn = g.spawnMon('thorn', 442, 442); thorn.baseY = thorn.y = GROUND; thorn.face = -1; // it already faces the hero: no turn to wait for
   step(0.1); assert(thorn.x > 442 && thorn.face < 0);
 }
 
@@ -478,6 +480,51 @@ function exercise(path, trait, key, dx = 65) {
   assert(!bad.cards.weapon && !bad.adv && bad.defeats.fox === 8);
 }
 
+// Back attacks: a hit on a monster's back deals more, and a chasing monster takes a moment to turn around.
+{
+  const h = runner('meadow', 400); h.lvl = 45; g.calcStats(h); h.hp = h.maxHp;
+  const near = (a, b, note) => assert(Math.abs(a - b) <= 1, `${note}: ${a} vs ${b}`);
+  const hit = face => { const m = g.spawnMon('beetle', 500, 500); m.hp = 1e6; m.face = face; g.hitMon(m, 1); G.mons.length = 0; return 1e6 - m.hp; }; // the hero stands at its left
+  G.backTold = false; G.backT = 0; G.log = []; G.texts = [];
+  near(hit(-1), h.atk, 'a hit on the front'); assert(!G.texts.some(o => o.s === 'Back!'));
+  near(hit(1), h.atk * 1.25, 'a back attack deals 25% more'); hit(1);
+  assert.strictEqual(G.texts.filter(o => o.s === 'Back!').length, 1, 'one label for a burst of hits');
+  assert.strictEqual(G.log.filter(o => o.s.startsWith('Back attack!')).length, 1, 'the rule is explained once');
+  const flame = g.spawnMon('flame', 500, 500); flame.face = 1; flame.hp = 1e6; g.hitMon(flame, 1); near(1e6 - flame.hp, h.atk, 'a prop has no back'); G.mons.length = 0;
+  h.cards = { weapon: 'rime' }; near(hit(1), h.atk * 1.5, 'the Rimewolf card');
+  h.cards = { charm: 'floe' }; h.crit = 30; // the test roll is 50: only the card's 25 points make it a critical
+  near(hit(1), h.atk * 1.25 * 1.5, 'the Floe card adds critical chance to back attacks'); near(hit(-1), h.atk, 'and only to those'); g.calcStats(h);
+  h.cards = {};
+  const away = g.spawnMon('beetle', 600, 600); away.y = away.baseY = GROUND; away.face = 1; away.rushT = 9; step(0.1);
+  assert(away.aggro > 0, 'a monster notices the hero as early from behind as from ahead'); G.mons.length = 0;
+  const crag = g.spawnMon('crag', 520, 520); crag.y = crag.baseY = GROUND; crag.face = -1; step(0.2); assert(crag.aggro > 0 && crag.face === -1);
+  h.x = 640; step(0.2); assert(crag.face === -1 && !crag.moving, 'it stops to turn around');
+  step(0.6); assert.strictEqual(crag.face, 1, 'then it faces the hero again');
+  h.x = 380; step(0.1); h.x = 640; step(0.1); assert.strictEqual(crag.face, 1, 'stepping back in front cancels the turn'); G.mons.length = 0;
+  assert(g.turnTime(g.MON.puff) === 0.65 && g.turnTime(g.MON.rime) < 0.3, 'slow monsters turn slowly');
+  // the other Beyond Bellhaven cards. A palette cousin counts toward the card of the monster it is painted from.
+  for (let i = 0; i < 3; i++) g.hitMon(g.spawnMon('snowpuff', 500, 500), 1e6); assert.strictEqual(h.defeats.puff, 3); G.mons.length = 0; G.drops.length = 0; G.respawns.length = 0;
+  for (const id in g.CARDS) {
+    assert(g.MON[id] && Object.values(g.MAPS).some(map => map.spawns.some(([type]) => type === id)), id + ': a card belongs to a monster that lives somewhere');
+    for (const ch of g.CARDS[id][1]) assert(ch === ' ' || g.FONT[ch], id + ': the card text fits the font');
+  }
+  const tonic = () => { h.hp = 1; h.inv.hp = 1; g.usePotion('hp'); return h.hp - 1; };
+  near(tonic(), h.maxHp * 0.4, 'a tonic'); h.cards = { hat: 'pip' }; near(tonic(), h.maxHp * 0.6, 'the Pip card');
+  const sk = g.CLASSES.knight.skills[0], power = g.skillPower(h, sk, 1), cd = g.skillCooldown(h, sk);
+  h.cards = { hat: 'chime' };
+  assert(Math.abs(g.skillPower(h, sk, 1) / power - 1.1) < 1e-9 && g.skillCooldown(h, sk) === cd, 'the Chimeling card');
+  h.cards = { armor: 'knothop' }; h.hurtT = 0; h.vx = 0; g.hurtPlayer(50, 1); assert(h.vx === 0 && h.ground && h.hurtT === 1, 'the Knothop card: hurt, but not thrown');
+  h.cards = {}; h.hurtT = 0; g.hurtPlayer(50, 1); assert(h.vx === 220 && !h.ground);
+}
+
+// The practice arena and the balance script load the game files themselves. They must keep up with index.html.
+{
+  const tags = f => [...fs.readFileSync(`${__dirname}/${f}`, 'utf8').matchAll(/<script src="(?:\.\.\/)?([\w/.]+)">/g)].map(m => m[1]);
+  const trial = tags('tools/trial.html'), balance = fs.readFileSync(`${__dirname}/tools/balance.js`, 'utf8');
+  for (const f of tags('index.html')) if (!['ui.js', 'preload.js'].includes(f)) assert(trial.includes(f), 'tools/trial.html loads ' + f);
+  for (const f of ['data', 'game', 'paths', 'encounters', 'builds', 'story']) assert(balance.includes(`'${f}'`), 'tools/balance.js loads ' + f);
+}
+
 // Hunt goals, temporary return portals, both stages of the last contract and guaranteed boss rewards.
 for (const [i,spec] of g.HUNTS.entries()) {
   const h = runner(); h.lvl = spec.level - 1;
@@ -599,4 +646,149 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   }
 }
 for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
+
+// ---------- Beyond Bellhaven ----------
+{
+  // Every line of the story can be written with the pixel font: no curly quotes, dashes or semicolons.
+  const text = fs.readFileSync(`${__dirname}/story.js`, 'utf8').replace(/\/\/.*$/gm, '');
+  for (const [, a, b] of text.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)) {
+    const line = (a ?? b).replace(/\\(.)/g, '$1');
+    if (line.includes(' ')) for (const ch of line) assert(ch === ' ' || g.FONT[ch], `story line "${line}": "${ch}" is not in the font`);
+  }
+  for (const m of Object.values(g.MAPS)) { assert(!m.zone || g.ZONES[m.zone], `${m.name}: zone`); for (const n of m.npcs || []) assert(['market', 'shop', 'elder'].includes(n.id) || (g.FOLK[n.id] && g.SCENES[n.id]), `${m.name}: resident ${n.id}`); }
+
+  const hero = (lvl = 40) => { const p = G.p = g.newPlayer('knight'); p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; G.log = []; G.slot = 0; g.clearInput(); return p; };
+  const until = (done, seconds, bot) => { for (let i = 0; i < seconds * 60 && !done(); i++) { bot?.(); frame(1 / 60); } return done(); };
+  const stand = (x, y = GROUND) => { const p = G.p; p.x = x; p.y = y; p.vx = p.vy = 0; p.ground = true; p.rope = null; };
+  const tough = () => { G.p.maxHp = G.p.hp = 1e6; }; // these checks read the rites, not the hero's endurance
+  const talk = id => { const n = G.map.npcs.find(n => n.id === id && g.shown(n)); assert(n, 'resident ' + id + ' is here'); stand(n.x, n.y || GROUND); tap('ArrowUp'); };
+
+  // In every state of the story, every resident has something to say and every speaker has a portrait.
+  let p = hero();
+  for (let i = 0; i <= g.FLAGS.length; i++) for (const lvl of [20, 40]) {
+    p.lvl = lvl; g.FLAGS.forEach((f, k) => { p.story[f] = k < i; });
+    for (const [id, m] of Object.entries(g.MAPS)) for (const n of m.npcs || []) if (g.FOLK[n.id]) {
+      const lines = g.sceneFor(n.id, id).lines;
+      assert(lines.length && lines.every(([who, said]) => said && (who === '' || g.VOICE[who])), `${id}: ${n.id} speaks`);
+    }
+  }
+
+  // Flags survive a save. Junk in a save does not, and a save from before the story still loads.
+  p = hero(); p.story.dusk = true; p.story.branch = 'nave'; g.save();
+  let s = g.loadSave(); assert(s.story.dusk && !s.story.handbell && s.story.branch === 'nave');
+  const raw = JSON.parse(store[g.SAVE_KEY]);
+  store[g.SAVE_KEY] = JSON.stringify({ ...raw, story: { dusk: 'yes', branch: 'cellar', hack: true } });
+  s = g.loadSave(); assert(s.story.dusk === false && s.story.branch === null && !('hack' in s.story));
+  delete raw.story; store[g.SAVE_KEY] = JSON.stringify(raw); assert.strictEqual(g.loadSave().story.dusk, false);
+
+  // Act 1. The first dusk in Bellhaven opens the stair. Peal yields only to a hero who jumps his rings.
+  p = hero(20); g.loadMap('bell', 850);
+  assert(!G.map.portals.filter(g.shown).some(q => q.to === 'grove') && g.storyGoal(p) === null, 'no stair before the first dusk');
+  step(1.5); assert(p.story.bellSeen && g.storyGoal(p));
+  talk('wick'); talk('neri'); assert(p.story.wick1 && p.story.dusk);
+  portal('grove'); assert.strictEqual(G.mapId, 'grove');
+  const lurker = G.mons.find(m => m.type === 'knothop'); stand(lurker.x - 400, lurker.y); const lx = lurker.x; step(1);
+  assert(lurker.lurk && lurker.x === lx, 'a Knothop keeps still until someone comes close'); stand(lurker.x - 100, lurker.y); step(0.2); assert(!lurker.lurk);
+  G.mons.length = 0;
+  portal('landing'); assert.strictEqual(G.mapId, 'grove', 'no ferry without the handbell');
+  const ringBot = () => { const near = G.haz.some(h => h.art === 'ring' && h.x - p.x > -30 && h.x - p.x < 75); keys.Space = near; if (near && p.ground) pressed.Space = true; };
+  portal('perch'); let boss = G.mons[0]; stand(300); tough();
+  assert(boss.seal.rite === 'peal' && !until(() => boss.seal.phase === 'open', 14), 'standing in the rings never opens Peal');
+  assert(p.hurtN > 0);
+  g.hitMon(boss, 1e6); assert(boss.hp >= boss.d.hp / 2 && !boss.dead, 'a shielded rite boss keeps half its health');
+  g.loadMap('perch', 300); boss = G.mons[0]; tough();
+  assert(until(() => boss.seal.phase === 'open', 14, ringBot), 'jumping every ring opens Peal'); release();
+  g.hitMon(boss, 1e6);
+  assert(p.story.handbell && boss.dead && !G.respawns.length, 'Peal yields and hands the bell over');
+  portal('grove'); talk('wick'); assert(p.story.race);
+  const coins = p.coins; talk('neri'); assert(p.story.neriDock && p.coins === coins + 1500);
+  talk('odo'); assert(!p.story.fork, 'the ferryman waits for level ' + g.FERRY_LVL);
+  portal('landing'); assert.strictEqual(G.mapId, 'grove');
+  p.lvl = g.FERRY_LVL; talk('odo'); assert(p.story.fork); portal('landing'); assert(G.mapId === 'landing' && p.story.seenBelfry);
+
+  // Act 2. The hero picks a way down and Wick takes the other. A knockout wakes at the landing with nothing lost.
+  portal('nave'); assert(p.story.branch === 'nave' && g.flooded()); portal('landing');
+  portal('stair'); assert.strictEqual(G.mapId, 'landing', 'Wick already took the other way');
+  portal('nave'); G.mons.length = 0; portal('sounding'); assert(G.mapId === 'sounding' && p.story.ladder);
+  const purse = p.coins; g.hurtPlayer(1e9, 1); assert.deepStrictEqual([G.mapId, p.coins, p.x], ['landing', purse, 300]);
+  portal('sounding'); boss = G.mons.find(m => m.type === 'wick'); stand(300); tough();
+  assert(until(() => boss.seal.phase === 'burn', 6) && boss.seal.flames.length === 1);
+  let flame = boss.seal.flames[0], hurt = p.hurtN;
+  assert(until(() => boss.seal.phase !== 'burn', 4) && boss.seal.phase === 'stalk' && p.hurtN > hurt && Math.abs(boss.x - flame.x) < 5, 'the flame bursts on a hero who stands by it, and Wick swaps places');
+  until(() => boss.seal.phase === 'burn', 6); stand(p.x < 480 ? p.x + 220 : p.x - 220); hurt = p.hurtN;
+  assert(until(() => boss.seal.phase !== 'burn', 4) && boss.seal.phase === 'open' && p.hurtN === hurt, 'getting clear earns a short opening');
+  until(() => boss.seal.phase === 'burn', 9); for (const f of boss.seal.flames) g.hitMon(f, 1e6); frame(1 / 60);
+  assert.strictEqual(boss.seal.phase, 'open', 'striking the flame out staggers her');
+  portal('chamber'); assert.strictEqual(G.mapId, 'sounding', 'Wick bars the way');
+  g.hitMon(boss, 1e6); assert(p.story.duel && boss.seal.phase === 'calm'); step(1.3); assert(!G.mons.includes(boss));
+  portal('chamber'); assert.strictEqual(G.mapId, 'chamber'); step(1); assert(p.story.chamber);
+  boss = G.mons[0]; const deck = G.map.plats[0]; stand(300); tough();
+  assert(until(() => boss.seal.phase === 'sing' && boss.seal.n === 1 && !boss.seal.set.length && boss.seal.cue.startsWith('Out of tune'), 30) && boss.seal.good === 0, 'a verse answered badly earns no rest');
+  g.loadMap('chamber', 300); boss = G.mons[0]; tough();
+  const tuneBot = () => { const q = boss.seal; if (q.phase === 'draw' || q.phase === 'release') stand(deck[0] + 60, q.now === 'ring' ? GROUND : deck[1]); };
+  assert(until(() => boss.seal.phase === 'open', 30, tuneBot) && boss.seal.good === 3, 'three good answers open Vesper');
+  assert(boss.seal.left > 5, 'each good answer lengthens the rest');
+  g.hitMon(boss, 1e6); assert(p.story.vesper && !boss.dead && boss.seal.phase === 'calm' && !g.flooded());
+  g.hitMon(boss, 1e6); step(1.2); assert(G.mons.includes(boss), 'the dragon is spared and stays');
+  g.loadMap('chamber', 300); assert(G.mons[0].seal.phase !== 'calm', 'the Tuning can be sung again');
+  p.x = 930; frame(1 / 60); assert(p.x <= G.mons[0].x - 120, 'nobody waits out the song behind Vesper');
+
+  // The Echo Charm rings a skill twice, on its own cooldown.
+  { const sk = g.CLASSES.knight.skills[0]; p.skills[sk.id] = 1; p.mp = p.maxMp; g.loadMap('meadow', 400); G.mons.length = 0;
+    const before = G.pending.length; g.cast(sk); assert(p.echoT > 0 && G.pending.length > before); step(0.5);
+    p.cdT[sk.id] = 0; const waiting = p.echoT; g.cast(sk); assert.strictEqual(p.echoT, waiting, 'the echo waits for its cooldown'); }
+
+  // Act 3. The north gate, the buried rival, and Hoarfang's frost line.
+  g.loadMap('ridge', 2070, 130); p.lvl = g.NORTH_LVL - 1; portal('rise'); assert.strictEqual(G.mapId, 'ridge');
+  talk('tally2'); assert(p.story.tally2);
+  p.lvl = g.NORTH_LVL; portal('rise'); assert(G.mapId === 'rise' && p.story.seenRise);
+  stand(700); G.mons.length = 0; step(3); assert.strictEqual(G.guide.x, 860, 'Cinder waits one stop ahead of the hero');
+  g.loadMap('glass', 2050); G.mons.length = 0; portal('hall'); assert.strictEqual(G.mapId, 'glass', 'Wick needs help first');
+  talk('wick'); assert(p.story.wickLit); portal('hall'); assert.strictEqual(G.mapId, 'hall'); step(1); assert(p.story.hallSeen);
+  boss = G.mons[0]; stand(300); tough();
+  assert(until(() => boss.seal.phase === 'rush', 6) && boss.seal.tier === GROUND);
+  hurt = p.hurtN; assert(until(() => boss.seal.phase !== 'rush', 2) && boss.seal.phase === 'brace' && p.hurtN > hurt, 'the rush strikes a hero who stays on the marked tier');
+  const tiers = { [GROUND]: [300, GROUND], 345: [340, 345], 260: [480, 260] };
+  const frostBot = () => { const q = boss.seal; if (q.phase === 'glaze') stand(...tiers[345]); else if (q.phase === 'line' && q.safe == null && Math.min(GROUND, p.y) === q.tier) stand(...tiers[q.tier === GROUND ? 345 : GROUND]); else if (q.phase === 'line' && q.safe != null) stand(q.flameX, q.safe); };
+  assert(until(() => boss.seal.phase === 'open', 8, frostBot), 'leaving the marked tier sends him into the wall');
+  boss.hp = Math.floor(boss.d.hp * 0.4); boss.seal.left = 0;
+  assert(until(() => boss.seal.phase === 'line' && boss.seal.safe != null, 12, frostBot), 'below half he calls a whiteout');
+  assert(G.map.plats.some(q => q[1] === boss.seal.safe && boss.seal.flameX > q[0] && boss.seal.flameX < q[0] + q[2]) || boss.seal.safe === GROUND, "Wick's flame hangs where the hero can stand");
+  hurt = p.hurtN; assert(until(() => boss.seal.phase === 'open', 8, frostBot) && p.hurtN === hurt, 'the amber flame marks the safe tier through both rushes');
+  g.hitMon(boss, 1e6); assert(p.story.hoarfang && !boss.dead); step(1.6);
+
+  // Glass Step: one hop in mid-air, and only one.
+  g.loadMap('meadow', 400); G.mons.length = 0; keys.Space = pressed.Space = true; step(0.3); assert(!p.ground);
+  tap('Space'); assert(p.hop && p.vy < -500); const vy = p.vy; tap('Space'); assert(p.vy > vy, 'no third jump');
+  let top = GROUND; until(() => { top = Math.min(top, p.y); return p.ground; }, 3); assert(!p.hop && GROUND - top > 170, 'the hop clears two tiers');
+  release(); p.story.hoarfang = false; pressed.Space = true; step(0.3); tap('Space'); assert(!p.hop, 'no Glass Step before Hoarfang'); p.story.hoarfang = true;
+
+  // The dusk ring: the valley listens. Then the ending at the Bellhaven rope.
+  g.loadMap('meadow', 400); G.dusk = 0.01; step(0.1);
+  assert(G.fx.some(o => o.k === 'ripple') && G.mons.every(m => m.listen > 0), 'every monster stops for the dusk ring');
+  assert.strictEqual(g.storyGoal(p), 'Return to Bellhaven at dusk');
+  g.loadMap('bell', 850); talk('neri'); assert(p.story.ending && g.storyGoal(p) === null);
+  assert(G.map.npcs.filter(g.shown).some(n => n.id === 'rope') && g.MAPS.town.npcs.filter(g.shown).some(n => n.id === 'neri'));
+  g.draw(); step(3); g.draw();
+  // Afterwards Wick walks home the long way: she waits on one old road at a time, and the note at the rope says which.
+  const wickOn = () => Object.keys(g.MAPS).filter(id => g.MAPS[id].npcs?.some(n => n.id === 'wick' && g.shown(n)));
+  for (const id of g.WALK) {
+    assert.deepStrictEqual(wickOn(), [id]); assert(g.sceneFor('rope', 'bell').lines[1][1].includes(g.MAPS[id].name), 'the note names ' + id);
+    g.loadMap(id, 400); g.draw(); talk('wick');
+  }
+  assert.deepStrictEqual(wickOn(), ['meadow'], 'and in the meadow she stays');
+  assert(g.FLAGS.every(f => p.story[f]), 'a full playthrough sets every flag');
+}
+
+// The paint worker gets only its own source: it must paint every map without a global from the page.
+{
+  const made = [], inbox = {};
+  new Function('self', 'postMessage', g.workerSource + '\npaintWorker();')(inbox, m => { if (m.key) made.push(m.key); });
+  inbox.onmessage({ data: { maps: g.MAPS, map: 'town', THEMES: g.THEMES, GROUND, MON: g.MON, ELITE: g.ELITE, ITEMS: g.ITEMS } });
+  for (const map in g.MAPS) inbox.onmessage({ data: { map } });
+  for (const [type, d] of Object.entries(g.MON)) if (!d.prop) assert(made.includes('m' + type + '0'), `the worker paints ${d.name}`);
+  assert(made.includes('mflame0') && made.includes('mwick0daze') && made.includes('mvesper7'), 'story bosses arrive with their poses');
+  assert.doesNotThrow(() => structuredClone(g.MAPS), 'map data can be sent to the worker');
+  for (const id in g.ITEMS) assert(g.itemArt(id).d.some(v => v >>> 24), `${id}: item art`);
+}
 console.log('ok');

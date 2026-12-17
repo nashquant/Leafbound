@@ -18,15 +18,17 @@ function paintWorker() {
     const frames = (n, paint) => { for (let i = 0; i < n; i++) paint(i); };
     if (map) {
       const { theme: id, plats, ropes, spawns, chests } = maps[map], th = scene.TH(id);
-      scene.skyArt(id);
-      frames(th.far === 'hills' ? 3 : 2, i => scene.stripArt(id, i));
-      if (th.far === 'hills') { scene.landmarkArt(id); if (id === 'meadow') scene.sailArt(); }
-      if (th.cloud) frames(3, i => scene.cloudArt(id, i));
-      if (th.roof) scene.roofArt(id);
-      if (th.far === 'cave') scene.fallsArt(id);
-      if (th.tree === 'giant') frames(2, i => scene.canopyArt(id, i));
-      frames(4, i => scene.propArt(id, i));
-      if (th.leaf) frames(3, i => scene.bushArt(id, i));
+      if (!th.stage) { // a stage theme has a painted backdrop, made on the main thread
+        scene.skyArt(id);
+        frames(th.far === 'hills' ? 3 : 2, i => scene.stripArt(id, i));
+        if (th.far === 'hills') { scene.landmarkArt(id); if (id === 'meadow') scene.sailArt(); }
+        if (th.cloud) frames(3, i => scene.cloudArt(id, i));
+        if (th.roof) scene.roofArt(id);
+        if (th.far === 'cave') scene.fallsArt(id);
+        if (th.tree === 'giant') frames(2, i => scene.canopyArt(id, i));
+        frames(4, i => scene.propArt(id, i));
+        if (th.leaf) frames(3, i => scene.bushArt(id, i));
+      }
       scene.groundArt(id);
       for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
       for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
@@ -42,10 +44,14 @@ function paintWorker() {
         frames(6, scene.portalArt);
       }
       for (const [type] of spawns) {
-        frames(4, i => actors.mon(type, i));
-        if (monsters[type].boss) {
+        const d = monsters[type], n = d.cast ? 8 : 4;
+        frames(n, i => actors.mon(type, i));
+        if (d.cast) { // story bosses have their own poses; their flames and helpers arrive with them
+          if (type === 'wick') { for (const pose of ['raise', 'daze']) frames(8, i => actors.mon(type, i, pose)); frames(8, i => actors.mon('flame', i)); }
+          else if (!d.boss) frames(n, i => actors.mon(type, i, '', true));
+        } else if (d.boss) {
           frames(4, i => actors.mon(type, i, 'tele'));
-          if (monsters[type].ai !== 'slam') frames(4, i => actors.mon(type, i, 'charge'));
+          if (d.ai !== 'slam') frames(4, i => actors.mon(type, i, 'charge'));
         } else frames(4, i => actors.mon(type, i, '', true));
       }
     }
@@ -92,7 +98,7 @@ function selectOutfit(p) {
 
 function startPainter() {
   if (typeof Worker === 'undefined') return null;
-  const src = [makePaintKit, makeHeroes, makeActors, makeScene, paintWorker].join('\n') + '\npaintWorker();';
+  const src = [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\n') + '\npaintWorker();';
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   let worker;
   try { worker = new Worker(url); } catch { return null; }
@@ -108,14 +114,15 @@ function startPainter() {
   worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS });
   return {
     starting: () => !failed && starting,
-    prepare(map, p) {
+    prepare(id, p) { // id: the map the hero is on
+      const map = MAPS[id];
       if (failed) return;
       if (p && currentOutfit !== requestedOutfit) {
         const player = { cls: p.cls, tier: p.eq.weapon?.t || 0, adv: p.path || p.adv, armor: visibleArmor(p) };
         requestedOutfit = currentOutfit;
         worker.postMessage({ player });
       }
-      for (const { to } of [{ to: map.theme }, ...map.portals]) if (!requested.has(to)) {
+      for (const { to } of [{ to: id }, ...map.portals]) if (!requested.has(to)) {
         requested.add(to);
         worker.postMessage({ map: to });
       }
