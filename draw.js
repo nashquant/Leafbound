@@ -422,9 +422,6 @@ function drawDrop(d) {
     blit(gearArt(d.it.s, d.it.t), x, y);
   } else blit(itemArt(d.id), x, y);
 }
-const monSprite = m => m.d.cast // the cast cycles through eight frames; older monsters through four
-  ? mon(m.type, m.stun > 0 || m.lurk ? 0 : Math.floor(m.ph * (m.d.boss ? 5 : m.d.fly || m.moving ? 9 : 5)) % 8, m.d.boss && m.bs !== 'walk' ? m.bs : '', m.d.elite, m.d.boss || m.hitT <= 0 ? 0 : m.hitT > 0.08 ? 1 : 2)
-  : mon(m.type, m.stun > 0 || m.cast > 0 ? 0 : Math.floor(m.ph * (m.d.fly || m.moving ? 7 : 3)) % 4, m.d.boss && m.bs !== 'walk' ? m.bs : '', m.d.elite, m.d.boss || m.hitT <= 0 ? 0 : m.hitT > 0.08 ? 1 : 2);
 // What a rite shows on the floor and in the air: every warning has a shape, so nothing depends on sound.
 function drawRite(m) {
   const q = m.seal, x = X(m.x), y = Y(m.y), k = 1 - Math.max(0, q.left) / q.duration, t = G.t;
@@ -551,39 +548,16 @@ function drawBossCue(q) {
   rect((LW-w)/2+5, 48, (w-10)*Math.max(0,q.left/q.duration), 2, accent);
 }
 function drawMon(m) {
-  const d = m.d, s = monSprite(m), x = X(m.x), y = Y(m.y), top = y - wpx(d.h);
-  shadow(x, d.fly ? GY + 1 : y + 1, Math.round(wpx(d.w) * (d.fly ? 0.3 : 0.42)));
-  if (d.elite) glow(() => halo(x, y - (wpx(d.h) >> 1), wpx(d.w), '255,200,90', 0.24 + 0.08 * Math.sin(G.t * 4)));
-  if (m.lurk) { ctx.save(); ctx.beginPath(); ctx.rect(x - 40, y - 80, 80, 80); ctx.clip(); blit(s, x, y + 19, m.face < 0); ctx.restore(); return; } // only the crown shows, like a flower
-  blit(m.hitT > 0.07 ? flashOf(s) : s, x - (m.hitT > 0 ? m.face : 0) + (m.cast > 0 ? anim(24, 2) : 0), y, m.face < 0);
-  if (d.prop) return;
+  const d = m.d, x = X(m.x), y = Y(m.y), top = y - wpx(d.h) - (d.boss ? 0 : 5);
+  drawCreature(m,x,y);
+  if (d.prop || m.lurk) return;
   if (m.markUntil > G.t) {
-    ctx.save(); ctx.translate(x, top - (d.boss ? 12 : 30)); ctx.scale(0.7,0.7);
+    ctx.save(); ctx.translate(x-(d.boss ? 0 : d.elite ? 28 : 21),top-9); ctx.scale(.67,.67);
     ctx.rotate(G.t * 2); blit(iconArt('shuriken'),0,0); ctx.restore();
   }
-  if (m.ice > 0) {
-    const r = Math.max(13, wpx(d.w)*.55), h = y - top + 6;
-    ctx.save(); ctx.translate(x,y); ctx.globalAlpha = Math.min(1, m.ice * 5);
-    ctx.beginPath(); ctx.moveTo(-r*.68,0); ctx.lineTo(-r,-h*.65); ctx.lineTo(-3,-h);
-    ctx.lineTo(r*.85,-h*.8); ctx.lineTo(r,-h*.26); ctx.lineTo(r*.66,0); ctx.closePath();
-    ctx.fillStyle = '#5ac9ff73'; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = '#d0ffff'; ctx.stroke();
-    ctx.fillStyle = '#d9ffff94'; ctx.beginPath(); ctx.moveTo(-r,-h*.65); ctx.lineTo(-3,-h);
-    ctx.lineTo(r*.85,-h*.8); ctx.lineTo(-r*.6,-h*.7); ctx.lineTo(-r*.68,0); ctx.fill();
-    flashPoint(r*.8,-h*.8,3,'#e7ffff'); ctx.restore();
-  }
-  if (m.plan?.warn > 0 || m.cast > 0) {
-    const tx = X(m.plan?.x ?? m.aimX), ty = Y(m.plan?.y ?? m.aimY);
-    const color = anim(5, 2) ? '#ff8063' : '#ffe487';
-    if (m.plan) {
-      for (let j = 1; j < 10; j++) rect(x + (tx - x) * j / 10, y + (ty - y) * j / 10 - 2, 3, 1.5, color);
-    }
-    if (m.plan || d.shot.lob || d.shot.aim) {
-      ctx.beginPath(); ctx.ellipse(tx, ty - 1, 12, 3, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
-    }
-  }
-  if (m.cast > 0 || m.plan?.warn > 0) ptxt('!', x, top - (m.hp < d.hp || d.elite ? 24 : 3), '#ff5d6c', 0.5, INK, 2); // about to fire
-  if (m.stun > 0) for (let i = 0; i < 3; i++) ptxt('★', x + Math.round(Math.cos(G.t * 6 + i * 2.1) * 12), top - 2 + Math.round(Math.sin(G.t * 6 + i * 2.1) * 3), '#ffd23f', 0.5);
+  if (m.ice > 0) drawIceShell(x,y,wpx(d.w),wpx(d.h),Math.min(1,m.ice*5));
+  if (m.plan?.warn > 0 || m.cast > 0) drawWarning(m,x,y,top);
+  if (m.stun > 0 && m.ice <= 0) drawDizzy(x,top+1);
   if ((m.hp < d.hp || d.elite) && !d.boss) {
     const bw = d.elite ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
     panel(bx - 1, top - 10, bw + 2, 5, '#4a2030'); rect(bx, top - 9, w, 3, '#ff5d6c'); rect(bx, top - 9, w, 1, '#ffb3ba');
@@ -788,7 +762,7 @@ function drawTechnique(o, x, y, f) {
   } else drawClassEffect(o,f);
   ctx.restore();
 }
-const backEffects = new Set(['die','afterimage','slip','frostseal','pact','shadowstep','sunburst','slam']);
+const backEffects = new Set(['die','thaw','afterimage','slip','frostseal','pact','shadowstep','sunburst','slam']);
 const behindHero = o => backEffects.has(o.k) || (o.k === 'fang' && o.step);
 function drawFx(o) {
   const f = 1 - o.t / o.t0, p = G.p, x = X(o.x), y = Y(o.y), fr = n => Math.min(n - 1, Math.floor(f * n));
@@ -796,11 +770,8 @@ function drawFx(o) {
     ctx.save(); ctx.globalAlpha = .38 * (1-f);
     blit(heroOf(p,'evade',1), x,y,o.face<0); ctx.restore();
   }
-  else if (o.k === 'die') { // a white squashed flash, then a burst of smoke and stars
-    const m = o.m, d = m.d, mx = X(m.x), cy = Y(m.y) - (wpx(d.h) >> 1), wide = wpx(d.w) >> 2;
-    if (f < 0.22) blit(flashOf(mon(m.type, 0, '', d.elite, d.boss ? 0 : 1)), mx, Y(m.y), m.face < 0);
-    else { const s = poofArt(Math.min(4, Math.floor((f - 0.22) / 0.78 * 5))); blit(s, mx, cy); if (wide > 10) { blit(s, mx - wide, cy + 5, true); blit(s, mx + wide, cy - 4); } }
-  }
+  else if (o.k === 'die') drawDefeat(o.m,x,y,f);
+  else if (o.k === 'thaw') iceSplinters(x,y-wpx(o.h)*.5,wpx(o.w)*.6,f);
   else if (o.k === 'quake') {
     ctx.save(); ctx.globalAlpha = 1 - f;
     for (let i = -12; i < LW + 12; i += 18) {

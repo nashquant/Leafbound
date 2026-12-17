@@ -175,7 +175,7 @@ function triggerFork(p, key, mult) {
     const m = targets(p.x,p.y-25,320)[0];
     if (!m) return;
     fx('spark',0,0,0.25,{pts:[[p.x,p.y-40],[m.x,m.y-m.d.h/2]]});
-    hitMon(m, mult * 0.7);
+    hitMon(m, mult * 0.7, 'spark');
   });
   if (effect === 'storm') later(0.5, () => wave(p.x,p.y-28,215,mult*0.65,'#87ddff'));
 }

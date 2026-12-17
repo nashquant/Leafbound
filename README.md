@@ -196,6 +196,7 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 | `sprites.js` | Town sprite lookup, monsters, regional details and bosses. |
 | `scene.js` | Scenery and objects: sky, parallax layers, ground, platforms, trees, town, portals, loot, skill-effect frames, HUD icons. |
 | `effects.js` | Animates class skills, projectiles, auras and trails in sync with combat. |
+| `monsters.js` | Monster movement, attack cues, hit reactions and defeat animations. |
 | `draw.js` | Composes the cached sprites each frame: backdrop, world, effects, particles, HUD. |
 | `preload.js` | Prepares neighboring maps, character animations and effects in a Web Worker. |
 | `ui.js` | Menu markup, portraits, the world map, keyboard navigation and the game loop. Menu styles live in `assets/menus.css`. |

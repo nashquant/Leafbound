@@ -122,7 +122,7 @@ function forkShot(s, m) {
   const n = s.k === 'comet' ? 2 : 1;
   for (const foe of targets(m.x, m.y - 24, 235).filter(q => q !== m && !s.hit.has(q)).slice(0, n)) {
     fx('spark', 0, 0, 0.22, { pts: [[m.x, m.y - 24], [foe.x, foe.y - foe.d.h / 2]] });
-    hitMon(foe, s.mult * 0.55);
+    hitMon(foe, s.mult * 0.55, 'spark');
   }
   s.split = false;
 }
@@ -166,7 +166,7 @@ function infuse(x, y, big, mult) {
     const n = big ? 6 : 3;
     fx('embers', x, y + 26, n * 0.5, { radius });
     for (let i = 1; i <= n; i++) later(i * 0.5, () => {
-      for (const m of targets(x, y, radius)) if (Math.abs(m.y - y) < 78) hitMon(m, mult * 0.14);
+      for (const m of targets(x, y, radius)) if (Math.abs(m.y - y) < 78) hitMon(m, mult * 0.14, 'fire');
     });
   } else {
     pulse(x, y, radius, trait === 'water' ? '#77dfff' : '#8affcf', 0.5);
@@ -201,7 +201,7 @@ function curse(p, big, mult) {
       }
       for (const m of live) {
         fx('hex', m.x, m.y - m.d.h/2, .38, {big});
-        hitMon(m, mult * PATHS.warlock.power[big ? 'B' : 'C']);
+        hitMon(m, mult * PATHS.warlock.power[big ? 'B' : 'C'], 'shadow');
       }
     };
     if (i) later(i * 0.5, tick); else tick();

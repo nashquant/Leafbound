@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, setCtx: c => { ctx = c; } };`)();
@@ -450,15 +450,59 @@ function portal(to) {
   const beetle = g.spawnMon('beetle', 545, 545);
   beetle.y = beetle.baseY = GROUND; beetle.rushT = 0;
   step(0.1); assert(beetle.plan?.warn > 0); const dest = beetle.plan.x;
+  assert.strictEqual(g.monSprite(beetle),g.mon('beetle',0,'brace')); g.draw();
   h.x = 770; step(0.95);
   assert(beetle.recover > 0 && beetle.x === dest && h.hp === h.maxHp);
   const owl = g.spawnMon('owl', 620, 620); owl.rushT = G.nextRush = 0;
   step(0.1); assert(owl.plan); owl.stun = 1; step(0.1); assert(!owl.plan);
   const shooter = g.spawnMon('shade', 510, 510); shooter.shotT = 0;
   step(0.1); assert(shooter.cast > 0);
-  h.x = 370; step(0.5); assert(G.haz[0].vx > 0, 'moving behind the shooter dodges the shot');
+  assert.strictEqual(g.monSprite(shooter),g.mon('shade',0,'brace')); g.draw();
+  h.x = 370; step(0.5); assert(shooter.recoil>0); g.draw();
+  assert(G.haz[0].vx > 0, 'moving behind the shooter dodges the shot');
   const thorn = g.spawnMon('thorn', 442, 442); thorn.baseY = thorn.y = GROUND; thorn.face = -1; // it already faces the hero: no turn to wait for
   step(0.1); assert(thorn.x > 442 && thorn.face < 0);
+}
+
+// Hit poses do not affect collision, loot, or the direction an enemy is facing.
+{
+  const h = runner('meadow',600);
+  h.crit=0;
+  const m = g.spawnMon('thorn',800,800,GROUND);
+  m.face=1; m.shotT=0;
+  g.hitMon(m,.1);
+  assert(m.heavyHit && m.hitDir===1 && m.x===800 && m.face===1);
+  assert.strictEqual(g.monSprite(m),g.mon('thorn',0,'hurt'));
+  step(.12); g.draw(); assert(m.cast>0);
+  m.stun=m.ice=.4;
+  step(.15); g.draw(); assert(!m.cast && !G.haz.length);
+  step(.3); g.draw(); assert(G.fx.some(o=>o.k==='thaw') && !G.haz.length);
+  step(.4); assert(!G.fx.some(o=>o.k==='thaw'));
+  g.hitMon(m,.1,'fire');
+  g.hitMon(m,999);
+  assert(m.dead && !m.impact && G.respawns.length===1 && G.drops.length>0);
+  const loot=G.drops.length;
+  for (let i=0;i<45;i++) { step(1/60); g.draw(); }
+  assert(!G.mons.includes(m) && !G.fx.some(o=>o.k==='die') && G.drops.length===loot);
+}
+for (const [path,trait,key,impact] of [
+  ['archmage','fire','C','fire'], ['archmage','water','B','water'], ['archmage','wind','C','wind'],
+  ['archmage','fire','D','water'], ['archmage','wind','V','spark'],
+  ['marksman','split','D','wind'], ['warlock','siphon','B','shadow'],
+]) {
+  const p=G.p=g.newPlayer(g.PATHS[path].cls);
+  g.clearInput(); g.loadMap('meadow',600); G.mons=[];
+  p.lvl=g.TRAIT_LVL; assert(g.advance(path)); assert(g.chooseTrait(trait));
+  const m=g.spawnMon('puff',key==='B'?790:675,key==='B'?790:675,GROUND);
+  m.hp=1; m.d.spd=0;
+  const sk=g.CLASSES[p.cls].skills.find(s=>s.key===key);
+  p.skills[sk.id]=1; g.cast(sk);
+  for(let i=0;i<38 && !m.dead;i++) step(1/60);
+  assert(m.dead && G.fx.some(o=>o.k==='die' && o.m===m));
+  assert.strictEqual(m.impact,impact,path+' '+key+' uses the element of the finishing hit');
+  for(let i=0;i<18;i++) { step(1/30); g.draw(); }
+  g.loadMap('town',600);
+  assert(!G.fx.length && !G.pending.length);
 }
 
 // Compare the same cast with and without each modifier on stationary, high-HP targets.
@@ -1011,7 +1055,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
 {
   const made = [], inbox = {};
   new Function('self', 'postMessage', g.workerSource + '\npaintWorker();')(inbox, m => { if (m.key) made.push(m.key); });
-  inbox.onmessage({ data: { maps: g.MAPS, map: 'town', THEMES: g.THEMES, GROUND, MON: g.MON, ELITE: g.ELITE, ITEMS: g.ITEMS } });
+  inbox.onmessage({ data: { maps: g.MAPS, map: 'town', THEMES: g.THEMES, GROUND, MON: g.MON, ELITE: g.ELITE, ITEMS: g.ITEMS, RUSH: g.RUSH } });
   for (const map in g.MAPS) inbox.onmessage({ data: { map } });
   for (const [adv,{cls}] of Object.entries(g.PATHS)) {
     inbox.onmessage({data:{player:{cls, tier:4, adv, armor:4}}});
@@ -1020,6 +1064,17 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(made.includes(prefix + 'lift/5/upper') && made.includes(prefix + special), 'preload both skills for ' + adv);
   }
   for (const [type, d] of Object.entries(g.MON)) if (!d.prop) assert(made.includes('m' + type + '0'), `the worker paints ${d.name}`);
+  for (const [type,d] of Object.entries(g.MON)) if (!d.boss && !d.prop) {
+    const poses=['hurt'];
+    if (!d.cast) poses.push('blink');
+    if (d.shot || g.RUSH[type]) poses.push('brace');
+    for (const elite of [false,true]) for (const pose of poses) {
+      const s=g.mon(type,0,pose,elite);
+      withinBounds(s);
+      assert.notStrictEqual(fingerprint(s),fingerprint(g.mon(type,0,'',elite)),type+' '+pose);
+      assert(made.includes('m'+type+'0'+pose+(elite?'e':'')),type+' preloaded '+pose);
+    }
+  }
   assert(made.includes('mflame0') && made.includes('mwick0daze') && made.includes('mvesper7'), 'story bosses arrive with their poses');
   assert.doesNotThrow(() => structuredClone(g.MAPS), 'map data can be sent to the worker');
   for (const id in g.ITEMS) assert(g.itemArt(id).d.some(v => v >>> 24), `${id}: item art`);

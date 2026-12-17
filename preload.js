@@ -1,7 +1,7 @@
 'use strict';
 // A Blob keeps the same painters usable from file:// without a server or a second copy of the art code.
 function paintWorker() {
-  let kit, actors, scene, maps, monsters;
+  let kit, actors, scene, maps, monsters, rushes;
   const prepared = new Set();
   function sendFrames() {
     for (const [key, s] of kit.SPR) postMessage({ key, s }, [s.d.buffer]);
@@ -9,7 +9,7 @@ function paintWorker() {
   }
   self.onmessage = ({ data }) => {
     if (data.maps) {
-      maps = data.maps; monsters = data.MON;
+      maps = data.maps; monsters = data.MON; rushes = data.RUSH;
       kit = makePaintKit();
       actors = makeActors(kit, data);
       scene = makeScene(kit, actors, data);
@@ -61,6 +61,15 @@ function paintWorker() {
       for (const [type] of spawns) {
         const d = monsters[type], n = d.cast ? 8 : 4;
         frames(n, i => actors.mon(type, i));
+        if (!d.boss && !d.prop && !prepared.has('mob/'+type)) {
+          prepared.add('mob/'+type);
+          for (const elite of [false,true]) {
+            actors.mon(type,0,'hurt',elite);
+            if (!d.cast) actors.mon(type,0,'blink',elite);
+            if (d.shot || rushes[type]) actors.mon(type,0,'brace',elite);
+          }
+          if (d.shot) frames(2, i => scene.shotArt(d.shot.k,i));
+        }
         if (d.cast) { // story bosses have their own poses; their flames and helpers arrive with them
           if (type === 'wick') { for (const pose of ['raise', 'daze']) frames(8, i => actors.mon(type, i, pose)); frames(8, i => actors.mon('flame', i)); }
           else if (!d.boss) frames(n, i => actors.mon(type, i, '', true));
@@ -137,7 +146,7 @@ function startPainter() {
     else if (s && key.startsWith('hero/') && !key.startsWith(currentOutfit)) return;
     else if (s && !SPR.has(key)) SPR.set(key, bake(s.d, s.w, s.h, s.ax, s.ay, s.k));
   };
-  worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS });
+  worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS, RUSH });
   return {
     starting: () => !failed && starting,
     prepare(id, p) { // id: the map the hero is on

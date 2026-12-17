@@ -3,6 +3,15 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Monster animations**
+
+- Astra's pass. It was interrupted before it had an entry. Fable wrote this one from the code and changed no art.
+- New `monsters.js`, loaded between `effects.js` and `draw.js`. It picks a monster's pose (`monSprite`) and draws the creature, its warning, the ice shell, the dizzy stars and the defeat. `draw.js` lost that code.
+- Every regular monster has a `hurt` pose. A monster with no cast cycle blinks. Shooters and rushers brace before they act. `preload.js` prepares these poses and the shot sprites in the worker.
+- `hitMon` takes the element and the direction of a hit. The finishing blow chooses the defeat animation (`m.impact`). Class skills, forks and paths pass their element. A frozen monster drops splinters when it thaws.
+- Timing: the hit pose lasts 0.28 seconds (`MON_HIT_TIME`), a shooter recoils after it fires and a Knothop takes 0.28 seconds to rise. A damage number sits above the name and health bar of a monster that survives.
+- Tests cover the choice of pose, the element of the finishing hit, the thaw, and that every pose is distinct, uncropped and preloaded.
+
 **Public repo and contribution rules**
 
 - The repo is now public as `nashquant/leafbound`. Pointed `origin` at the new URL.

@@ -216,14 +216,14 @@ const SKILLFX = {
     fx('rain', p.x + p.face * 200, p.y, 0.5, { face: p.face, hits, from:p.x });
   },
   nova(p, mult) {
-    for (const m of G.mons) if (!m.dead && Math.hypot(m.x - p.x, m.y - m.d.h / 2 - (p.y - 24)) < 170 + m.d.w / 2) hitMon(m, mult);
+    for (const m of G.mons) if (!m.dead && Math.hypot(m.x - p.x, m.y - m.d.h / 2 - (p.y - 24)) < 170 + m.d.w / 2) hitMon(m, mult, p.trait);
     fx('nova', p.x, p.y - 30, 0.45, { element:p.trait }); burst(p.x, p.y - 30, 22, { k: 1, c: '205,170,255', v0: 180, v1: 380, g: 0, l0: 0.3, l1: 0.6, r0: 2, r1: 4.5 });
   },
   spark(p, mult) {
     const d = m => Math.hypot(m.x - p.x, m.y - p.y);
     const near = G.mons.filter(m => !m.dead && d(m) < 400).sort((a, b) => d(a) - d(b)).slice(0, 5);
     fx('spark', 0, 0, 0.35, { source:true, pts: [[p.x + p.face * 22, p.y - 78], ...near.map(m => [m.x, m.y - m.d.h / 2])] });
-    for (const m of near) { burst(m.x, m.y - m.d.h / 2, 8, { c: '190,220,255', v0: 100, v1: 300, g: 0, l0: 0.15, l1: 0.35 }); hitMon(m, mult); }
+    for (const m of near) { burst(m.x, m.y - m.d.h / 2, 8, { c: '190,220,255', v0: 100, v1: 300, g: 0, l0: 0.15, l1: 0.35 }); hitMon(m, mult, 'spark'); }
   },
   sunwheel(p, mult) {
     const y = p.y - 30, radius = 146;
@@ -240,7 +240,7 @@ const SKILLFX = {
     const x = foe ? foe.x : p.x + 90 * p.face, y = foe ? foe.y - foe.d.h / 2 : p.y - 28;
     const radius = 119;
     for (const m of targets(x, y, radius)) {
-      hitMon(m, mult);
+      hitMon(m, mult, 'water');
       if (!m.d.boss && !m.d.prop) m.ice = m.stun = Math.max(1.25, m.stun);
     }
     fx('frostseal', x, y, 0.5, { radius });
@@ -254,7 +254,7 @@ const SKILLFX = {
 };
 function meteorHit(o) { // the meteor lands a moment after the cast
   o.hit = true; G.shake = 0.35; sfx('boom'); fx('boom', o.x, o.y, 0.45);
-  for (const m of G.mons) if (!m.dead && Math.hypot(m.x - o.x, m.y - m.d.h / 2 - (o.y - 30)) < 140 + m.d.w / 2) hitMon(m, o.mult);
+  for (const m of G.mons) if (!m.dead && Math.hypot(m.x - o.x, m.y - m.d.h / 2 - (o.y - 30)) < 140 + m.d.w / 2) hitMon(m, o.mult, o.element || 'fire');
   infuse(o.x, o.y - 30, true, o.mult);
   burst(o.x, o.y - 4, 16, { k: 3, c: '120,80,60', dir: -1.57, spread: 1.2, v0: 180, v1: 420, g: 900, l0: 0.5, l1: 0.9, r0: 2.5, r1: 5, rx: 40 });
   burst(o.x, o.y - 20, 18, { k: 1, c: '255,170,80', v0: 120, v1: 340, g: 100, l0: 0.3, l1: 0.7, r0: 2, r1: 4.5 });
@@ -516,6 +516,7 @@ function spawnMon(type, x0, x1, at, giant) { // at: the surface a walker stands 
   G.mons.push(m);
   return m;
 }
+const MON_HIT_TIME = .28, MON_CAST_TIME = .55;
 function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire. True while winding up.
   const sh = m.d.shot, p = G.p, dx = p.x - m.x;
   if (m.cast > 0) {
@@ -525,20 +526,23 @@ function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire.
       const aim = m.aimX - o.x;
       if (sh.lob) { o.g = 900; o.vx = clamp(aim / 0.9, -430, 430); o.vy = (m.aimY - 10 - y) / 0.9 - 405; } // lands where the hero stood, 0.9 s later
       if (sh.aim) { const dy = m.aimY - 24 - y, n = Math.hypot(aim, dy) || 1; o.vx = aim / n * sh.v; o.vy = dy / n * sh.v; }
-      G.haz.push(o); sfx('spit');
+      m.recoil = .21; G.haz.push(o); sfx('spit');
     }
     return true;
   }
   const see = Math.abs(dx) < sh.range && Math.abs(dx) > 40 && Math.abs(p.y - m.y) < (sh.lob || sh.aim ? 190 : 46);
   if (see && (m.shotT -= dt) <= 0 && G.t >= G.nextShot) {
     m.aimX = p.x; m.aimY = p.y; m.face = Math.sign(dx); m.moving = false;
-    m.cast = 0.55; m.shotT = sh.cd * rnd(0.8, 1.3); G.nextShot = G.t + 0.9;
+    m.cast = MON_CAST_TIME; m.shotT = sh.cd * rnd(0.8, 1.3); G.nextShot = G.t + 0.9;
     return true;
   }
   return false;
 }
 // A rush commits to the marked spot. Recovery leaves time for a counter.
 const RUSH = { beetle: 170, boar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190 };
+function rushArc(type, progress) {
+  return type === 'fox' || type === 'pip' || type === 'chime' ? Math.sin(progress*Math.PI)*31 : 0;
+}
 function rush(m, dt) {
   const p = G.p, range = RUSH[m.type], fly = m.d.fly;
   if (!range) return false;
@@ -551,7 +555,8 @@ function rush(m, dt) {
     const free = fly || m.baseY === GROUND;
     const x = clamp(p.x + Math.sign(dx) * 32, free ? 30 : m.lo, free ? G.map.w - 30 : m.hi);
     if (Math.abs(x - m.x) < 55) return false;
-    m.plan = { x, y: fly ? p.y - 6 : m.y, fromX: m.x, fromY: m.y, warn: m.type === 'fox' || m.type === 'rime' ? 0.43 : 0.62, progress: 0 };
+    const windup = m.type === 'fox' || m.type === 'rime' ? 0.43 : 0.62;
+    m.plan = { x, y: fly ? p.y - 6 : m.y, fromX: m.x, fromY: m.y, warn: windup, windup, progress: 0 };
     m.face = Math.sign(dx); m.moving = false; m.kbv = 0;
     G.nextRush = G.t + 1.12;
   }
@@ -561,7 +566,7 @@ function rush(m, dt) {
   m.x = q.fromX + (q.x - q.fromX) * q.progress;
   m.y = q.fromY + (q.y - q.fromY) * q.progress;
   if (fly) m.hov = m.y;
-  if (m.type === 'fox' || m.type === 'pip' || m.type === 'chime') m.y -= Math.sin(q.progress * Math.PI) * 31;
+  m.y -= rushArc(m.type,q.progress);
   m.moving = true;
   if (q.progress === 1) {
     m.plan = null; m.recover = rnd(0.5, 0.9); m.rushT = rnd(2.4, 4.6);
@@ -571,12 +576,15 @@ function rush(m, dt) {
 }
 function updMon(m, dt) {
   const d = m.d, p = G.p, dx = p.x - m.x, dist = Math.abs(dx);
+  if (m.ice > 0 && m.ice <= dt) fx('thaw',m.x,m.y,.32,{ w:d.w, h:d.h });
   m.hitT -= dt; m.aggro -= dt; m.ice -= dt; m.ph += dt;
+  if (m.recoil > 0) m.recoil -= dt;
+  if (m.emerge > 0) m.emerge -= dt;
   if (d.prop) return;
   if (m.listen > 0) { m.listen -= dt; m.moving = false; m.cast = 0; m.plan = null; return; } // the dusk ring: the whole valley listens
   if (m.lurk) { // a Knothop poses as a flower until someone comes close or hurts it
     if (dist > 150 && m.hp === d.hp) return;
-    m.lurk = false; m.aggro = 3; dust(m.x, m.y, 6); sfx('spit');
+    m.lurk = false; m.emerge = .28; m.aggro = 3; dust(m.x, m.y, 6); sfx('spit');
   }
   if (m.stun > 0 || m.lift > 0) {
     m.cast = 0; m.plan = null; m.moving = false;
@@ -618,7 +626,8 @@ function updMon(m, dt) {
   if (!m.recover && !safe(p) && Math.abs(p.x - m.x) < d.w / 2 + 10 && p.y > m.y - d.h && p.y - 44 < m.y)
     hurtPlayer(d.atk * (m.bs === 'charge' ? 1.5 : 1), Math.sign(p.x - m.x) || 1);
 }
-function hitMon(m, mult) {
+// Only the finishing blow chooses a defeat animation. Keep delayed damage tied to its own source.
+function hitMon(m, mult, element = null, dir = 0) {
   if (m.dead) return;
   const p = G.p, back = !m.d.prop && behind(m), crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0);
   m.lurk = false;
@@ -633,14 +642,19 @@ function hitMon(m, mult) {
   if (back) mult *= 1 + backBonus(p);
   let dmg = Math.max(1, Math.round(p.atk * mult * rnd(0.85, 1.15) * (crit ? 1.5 + a.power * 0.1 : 1)));
   if (shield) dmg = Math.min(dmg, m.hp - m.seal.floor);
-  m.hp -= dmg; m.hitT = 0.15; m.aggro = 6; sfx('hit'); G.freeze = crit ? 0.07 : 0.04;
+  m.hitDir = dir || Math.sign(m.x - p.x) || p.face;
+  m.heavyHit = crit || back;
+  m.impact = element || (m.ice > 0 ? 'water' : m.lift > 0 ? 'wind' : null);
+  m.hp -= dmg; m.hitT = MON_HIT_TIME; m.aggro = 6; sfx('hit'); G.freeze = crit ? 0.07 : 0.04;
   fx('hit', m.x + rnd(-6, 6), m.y - m.d.h * 0.5 + rnd(-6, 6), 0.18, { crit });
   burst(m.x, m.y - m.d.h * 0.5, crit ? 10 : 5, { k: crit ? 1 : 0, c: crit ? '255,215,90' : '255,255,255', v0: 90, v1: 260, l0: 0.15, l1: 0.35, r0: 1.5, r1: crit ? 4 : 2.8 });
   if (!m.d.boss && !m.d.prop) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160);
   // The hotter the number, the harder the hit: yellow, orange from behind, red for a critical.
-  floatText(m.x + rnd(-8, 8), m.y - m.d.h - 6, crit ? `${dmg}!` : String(dmg), ...(crit ? ['#ff6a4d', '#d01c36'] : back ? ['#ffb347', '#f2552c'] : ['#ffe95e', '#ff9a2e']));
+  // Clear the name and health bar on a surviving enemy.
+  const labelY = m.y - m.d.h - (m.hp > 0 && !m.d.boss && !m.d.prop ? 48 : 14);
+  floatText(m.x + rnd(-8, 8), labelY, crit ? `${dmg}!` : String(dmg), ...(crit ? ['#ff6a4d', '#d01c36'] : back ? ['#ffb347', '#f2552c'] : ['#ffe95e', '#ff9a2e']));
   if (back && G.t >= (G.backT || 0)) { // one label for a burst of hits
-    G.backT = G.t + 0.6; floatText(m.x, m.y - m.d.h - 36, 'Back!', '#ffffff', '#9fe8ff');
+    G.backT = G.t + 0.6; floatText(m.x, labelY - 34, 'Back!', '#ffffff', '#9fe8ff');
     if (!G.backTold) { G.backTold = true; say(`Back attack! Hits from behind deal ${Math.round(backBonus(p) * 100)}% more.`, '#9fe8ff'); }
   }
   if (m.hp <= 0) killMon(m);
@@ -662,8 +676,8 @@ function killMon(m) {
   if (Math.random() < 0.08) drop({ k: 'item', id: 'hp' });
   if (Math.random() < 0.05) drop({ k: 'item', id: 'mp' });
   if (d.boss || d.elite || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, ...(G.hunt && d.boss && {stars: G.hunt.stars}), r: d.elite ? Math.max(1, rollRarity(false)) : rollRarity(d.boss) } });
-  if (!d.spare) fx('die', m.x, m.y, 0.4, { m });
-  burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: 2, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
+  if (!d.spare) fx('die', m.x, m.y, d.boss ? .86 : .62, { m });
+  burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: d.spare ? 2 : 0, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
   if (p.talents.rhythm) {
     const id = CLASSES[p.cls].skills.find(sk => sk.key === 'V').id;
     p.cdT[id] = Math.max(0, p.cdT[id] - 0.2 * p.talents.rhythm);
@@ -751,7 +765,7 @@ function update(dt) {
       const pad = s.k === 'comet' ? 26 : s.k === 'wind' ? 17 : 4;
       if (m.dead || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
       const bonus = s.k === 'comet' && p.trait === 'pierce' ? Math.min(s.hit.size, 4) * 0.15 : 0;
-      s.hit.add(m); hitMon(m, s.mult * (1 + bonus));
+      s.hit.add(m); hitMon(m, s.mult * (1 + bonus), s.k === 'wind' ? 'wind' : null, Math.sign(s.vx));
       if (s.k === 'star') m.markUntil = G.t + 3;
       if (s.split) forkShot(s, m);
       if (--s.pierce <= 0) { s.life = 0; break; }
