@@ -57,7 +57,7 @@ function show(html, kind, close = 'Close', extra = '') { // close: label of the 
 }
 function closeUI() {
   if (!G.ui || G.ui === 'title') return;
-  if (G.ui === 'create') return title();
+  if (G.ui === 'create' || G.ui === 'account') return title();
   document.getElementById('ui').hidden = true; G.ui = null; G.paused = false;
   const scene = SPEECH; SPEECH = null;
   scene?.then?.(); save();
@@ -89,7 +89,7 @@ function title() {
       <div class="btns">${btn(DIFF[s.diff].name, `cycleDiff(${i})`)}${btn('Delete', `dropHero(${i})`, true, 'delete')}</div></div>`;
   });
   show(`<h1>Leafbound</h1><div class="cards roster">${slots.join('')}</div>
-    <p class="guide">Arrows choose · Enter confirms${saves.some(Boolean) ? ' · Gold buttons change difficulty' : ''}</p>`, 'title', '');
+    <p class="guide">Arrows choose · Enter confirms${saves.some(Boolean) ? ' · Gold buttons change difficulty' : ''}</p>${accountLine()}`, 'title', '');
 }
 function create(i, diff = 1) {
   const first = G.ui !== 'create';
@@ -98,7 +98,7 @@ function create(i, diff = 1) {
   if (first) document.querySelectorAll('#ui .card')[i]?.focus({ preventScroll: true });
 }
 function cycleDiff(i) { G.slot = i; G.p = loadSave(i); if (G.p) { G.p.diff = (G.p.diff + 1) % DIFF.length; save(); } G.p = null; title(); }
-function dropHero(i) { if (!confirm('Delete this hero? This cannot be undone.')) return; try { localStorage.removeItem(slotKey(i)); } catch { /* storage is unavailable: nothing to delete */ } title(); }
+function dropHero(i) { if (!confirm('Delete this hero? This cannot be undone.')) return; try { localStorage.removeItem(slotKey(i)); if (ACCOUNT.user) accountPush(i); } catch { /* storage is unavailable: nothing to delete */ } title(); }
 function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; without it, continue the saved one
   G.slot = i;
   const p = cls ? newPlayer(cls) : loadSave(i);
@@ -146,7 +146,7 @@ function skills() {
     const marks = Array.from({length:SKILL_MAX}, (_,i) => '<i' + (i<lv?' class="lit"':'') + '></i>').join('');
     const title = sk.adv && !path ? 'Path skill' : name;
     return '<div class="lesson ' + (open?'':'locked') + '">' + pic('icon:' + skillIcon(p,sk)) +
-      '<div class="ability"><b>' + title + '</b>' + '<kbd>' + (sk.key || 'Passive') + '</kbd>' +
+      '<div class="ability"><b>' + title + '</b>' + '<kbd>' + (sk.key ? keyName(sk) : 'Passive') + '</kbd>' +
       '<small>' + (sk.adv && !path ? 'Your path unlocks a new skill on B.' : desc) + '</small>' +
       bonus + (open && !sk.key ? '' : '<small class="effect">' + (open?now:lock) + '</small>') + '</div>' +
       '<div class="level">' + lv + ' / ' + SKILL_MAX + '<div class="ranks">' + marks + '</div></div>' +
@@ -157,7 +157,7 @@ function skills() {
     '<strong class="points">✦ &nbsp;' + p.sp + ' skill points</strong>' +
     btn(label,'paths()',true,'go') + btn('Skill tree','skillTree()') + btn('Passive tree','talents()') +
     btn('Attributes · ' + pointsLeft(p),'attributeMenu()') +
-    '<div class="dashHelp"><b>Shift · Dash</b><br>Ground or air · ' + EVADE.cd + 's<br>D after dash · +' + EVADE.bonus * 100 + '%</div></aside><section>' + list + '</section></div>' +
+    '<div class="dashHelp"><b>Double tap ← or → · Dash</b><br>Dodge every ' + EVADE.cd + 's<br>X after a dodge · +' + EVADE.bonus * 100 + '%</div></aside><section>' + list + '</section></div>' +
     (path ? '<p class="' + (mastery(p)?'up':'sub') + '">★ ' + path.mastery[0] + ' · Lv ' + MAX_LVL + ' · ' + path.mastery[1] + '</p>' : ''), 'skills');
 }
 function paths() {
@@ -239,7 +239,7 @@ function skillTree() {
     }).join('');
     const available = (sk.adv ? p.adv : p.lvl >= sk.lvl) && rank < SKILL_MAX && p.sp;
     return `<div class="branch" style="--accent:${TALENTS[index]?.color || '#225f91'}">
-      <div class="band">${k} · ${name}</div>
+      <div class="band">${keyName(sk)} · ${name}</div>
       <div class="root">${pic('icon:' + skillIcon(p,sk))} ${rank}/${SKILL_MAX}
         ${btn(sk.adv && !p.path ? 'Path' : !sk.adv && p.lvl < sk.lvl ? 'Lv '+sk.lvl : '+1', `act(learn,'${sk.id}')`, available)}</div>${tiers}</div>`;
   }).join('');
@@ -301,7 +301,7 @@ function armory() {
       btn(active ? 'Active' : 'Equip', `act(setForm,${i})`, G.map.hub && !active, active ? 'active' : ''), pic('icon:' + form.icon));
   }).join('');
   show(`<h2>Weapon forms</h2><p>${gearName(p.eq.weapon, p)} · +${gearStat(p.eq.weapon)} attack</p>
-    ${rows}<p>Forms change X. Skills, weapon tier and rarity stay the same.</p>
+    ${rows}<p>Forms change the Space attack. Skills, weapon tier and rarity stay the same.</p>
     <p class="sub">Switch freely in either town.</p>`, 'armory', 'Close', btn('Bag (I)', 'bag()'));
 }
 function hunts() {
@@ -328,34 +328,51 @@ const atlasPlace = id => MAPS[id] ? id : Object.keys(MAPS).find(k => MAPS[k].zon
 function world() {
   const p = G.p, trip = G.returnTrip;
   const hint = !G.map.hub ? 'Press T to visit ' + MAPS[p.home].name + ' and T again to return.'
-    : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.' : 'Click a place you have entered to travel there.';
+    : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.' : 'Click a place you have entered to travel there. Small marks are side roads.';
   const hunt = G.hunt;
-  const board = G.map.hub ? btn('Travel list', 'places()', p.seen.length > 1, p.seen.length > 1 ? 'go' : '') + btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
-    : hunt && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '';
+  const board = btn('Travel list', 'places()', true, G.map.hub ? 'go' : '') + (G.map.hub ? btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
+    : hunt && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '');
   show(`<h2>World map</h2><p>${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
     <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
     <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : storyGoal(p) ? '◆ ' + storyGoal(p) : 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
-    <p>${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
+    <p id="atlasTip">${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
   const atlas = document.getElementById('atlas'), main = ctx;
   let points = {};
   ctx = atlas.getContext('2d');
   try { ctx.scale(2, 2); points = paintAtlas(); } finally { ctx = main; }
+  const at = e => {
+    const r = atlas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 210;
+    // A node with art has its picture above the point and its label below. A small mark is the point itself.
+    const mid = id => points[id][1] - (points[id][2] ? 10 : 0), distance = id => Math.hypot(points[id][0] - x, mid(id) - y);
+    // Let the closest marker win when two click targets overlap.
+    return Object.keys(points).filter(id => Math.abs(points[id][0] - x) < points[id][4] / 2 && Math.abs(mid(id) - y) < (points[id][2] ? 26 : 9))
+      .sort((a, b) => distance(a) - distance(b))[0];
+  };
+  // The small marks have no label: pointing at any place names it.
+  const tip = document.getElementById('atlasTip'), rest = tip.textContent;
+  atlas.onmousemove = e => { const id = at(e); tip.textContent = id ? placeNote(id) : rest; };
+  atlas.onmouseleave = () => { tip.textContent = rest; };
   if (!G.map.hub) return;
   atlas.classList.add('go'); // in a town the map is a travel list too
-  atlas.onclick = e => {
-    const r = atlas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 210;
-    // Let the closest marker win when two labels have overlapping click targets.
-    const distance = id => Math.hypot(points[id][0] - x, points[id][1] - 10 - y);
-    const hit = Object.keys(points).filter(id => Math.abs(points[id][0] - x) < points[id][4] / 2 && y > points[id][1] - 36 && y < points[id][1] + 16)
-      .sort((a, b) => distance(a) - distance(b))[0];
-    if (hit && travel(atlasPlace(hit))) closeUI();
-  };
+  atlas.onclick = e => { const hit = at(e); if (hit && travel(atlasPlace(hit))) closeUI(); };
 }
-// Every place the hero has entered, rooms of a region too. Towns first, then the order of the map table. The band tells where a hero of this level belongs.
+// Where the gate of a place stands: the first map with a road there.
+const gateOf = id => MAPS[Object.keys(MAPS).find(k => MAPS[k].portals.some(q => q.to === id))].name;
+const placeNote = id => {
+  const place = atlasPlace(id), seen = G.p.seen.includes(place);
+  if (ZONES[id] && !seen) return 'A place you have not found yet.';
+  const gate = Object.values(MAPS).flatMap(m => m.portals).find(q => q.to === place)?.level;
+  return (ZONES[id]?.[0] || MAPS[place].name) + (seen ? '' : ' · not entered yet · the gate is in ' + gateOf(place) + (G.p.lvl < gate ? ' and opens at level ' + gate : ''));
+};
+// Every place the hero has entered, rooms of a region too: towns first, then the order of the map table. The band tells where a hero of this level belongs.
+// A field not entered yet is listed after them with the map that holds its gate. The story's own places stay out until the hero finds them.
 function places() {
   const band = m => { const l = m.spawns.map(([type]) => MON[type]).filter(d => !d.prop).map(d => d.lvl), a = Math.min(...l), b = Math.max(...l); return m.wild ? ' · Lv ' + m.wild + '+' : l.length ? ' · Lv ' + a + (b > a ? '-' + b : '') : ''; };
-  const list = Object.keys(MAPS).filter(id => id !== G.mapId && G.p.seen.includes(id)).sort((a, b) => !!MAPS[b].hub - !!MAPS[a].hub);
-  show(`<h2>Travel</h2><p>Every place you have entered.</p><div class="btns places">${list.map(id => btn('<span>' + MAPS[id].name + '</span><small>' + (MAPS[id].hub ? 'Town' : band(MAPS[id]).slice(3) || 'Explore') + '</small>', `if (travel('${id}')) closeUI()`, true, MAPS[id].hub ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));
+  const open = id => G.p.seen.includes(id);
+  const list = Object.keys(MAPS).filter(id => id !== G.mapId && (open(id) || !MAPS[id].zone)).sort((a, b) => open(b) - open(a) || !!MAPS[b].hub - !!MAPS[a].hub);
+  const note = id => !open(id) ? 'via ' + gateOf(id) : MAPS[id].hub ? 'Town' : band(MAPS[id]).slice(3) || 'Explore';
+  show(`<h2>Travel</h2><p>${G.map.hub ? 'Travel to any place you have entered.' : 'Travel leaves from a town.'} A place you have not entered shows where its gate is.</p>
+    <div class="btns places">${list.map(id => btn('<span>' + MAPS[id].name + '</span><small>' + note(id) + '</small>', `if (travel('${id}')) closeUI()`, G.map.hub && open(id), MAPS[id].hub && open(id) ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));
 }
 function paintAtlas() {
   const points = {
@@ -367,7 +384,10 @@ function paintAtlas() {
   };
   // Beyond Bellhaven: the rooms of one place share a node, and a place appears once the hero has been there.
   const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || id;
-  for (const z in far) if (flag(seenFlag(z))) points[z] = [...far[z], mon(ZONES[z][1]), 0.62];
+  for (const z in far) points[z] = flag(seenFlag(z)) ? [...far[z], mon(ZONES[z][1]), 0.62] : [...far[z], null]; // unknown until then: a mark with no name
+  // Side roads hang off the main map as small marks. Their names are in the hint line and in the travel list.
+  const side = { downs: [264, 152], hollow: [363, 152], shafts: [460, 152], steps: [254, 108], crags: [368, 22], thicket: [178, 150], flats: [152, 116], race: [323, 141], gallery: [214, 122] };
+  for (const id in side) points[id] = [...side[id], null];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);
   sky.addColorStop(0, '#131831'); sky.addColorStop(1, '#315979'); rect(0, 0, 480, 210, sky);
   for (let i = 0; i < 150; i++) rect(hash(i) * 480, hash(i + 83) * 210, 1, 1, i % 6 ? '#6e70a1' : '#aeaeda');
@@ -388,7 +408,7 @@ function paintAtlas() {
     const gate = q.level || MAPS[q.to].portals.find(r => node(r.to) === a)?.level, locked = G.p.lvl < gate;
     const n = Math.ceil(Math.hypot(x-tx, y-ty) / 5);
     for (let i = 1; i < n; i++) rect(x + (tx-x)*i/n, y + (ty-y)*i/n, 2, 2, gate && locked ? '#ff9989' : '#bfb6e9');
-    if (gate && locked) {
+    if (gate && locked && !side[a] && !side[b]) { // a side road is short: its level is in the hint line
       const cx = (x+tx)/2, cy = (y+ty)/2;
       panel(cx - 15, cy - 7, 30, 12, '#703e50');
       ptxt('Lv ' + gate, cx, cy + 2, '#ffda8b', 0.5, null);
@@ -397,8 +417,18 @@ function paintAtlas() {
   for (const [id, [x,y,art,k]] of Object.entries(points)) {
     const here = id === node(G.mapId), hub = MAPS[id]?.hub, name = ZONES[id]?.[0] || MAPS[id].name;
     const color = here ? '#ffdf66' : !G.p.seen.includes(atlasPlace(id)) ? '#8d90b5' : hub ? '#83efbe' : '#ffffff'; // grey: not entered yet
-    ctx.save(); ctx.translate(x,y);
     const seen = G.p.seen.includes(atlasPlace(id));
+    if (!art) { // a side road, or a place the story has not shown yet
+      if (here) glow(() => halo(x, y, 17, '255,180,51', .7));
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2);
+      ctx.fillStyle = here ? '#ffc951' : seen ? '#8acdc9' : '#202242'; ctx.fill();
+      ctx.strokeStyle = here ? '#fff1ac' : seen ? '#e2fff8' : '#8d90b5'; ctx.lineWidth = 1.15; ctx.stroke();
+      if (ZONES[id]) ptxt('?', x, y + 4, '#8d90b5', 0.5, null);
+      else if (here) ptxt('▲', x, y + 17, color, 0.5);
+      points[id][4] = 20;
+      continue;
+    }
+    ctx.save(); ctx.translate(x,y);
     if (here) glow(() => halo(0,-12,31,'255,180,51',.65));
     ctx.beginPath(); ctx.arc(0,-11,15,0,Math.PI*2);
     ctx.fillStyle = here?'#a26140':'#202242'; ctx.fill();
@@ -460,6 +490,7 @@ function boot() {
   const toggle = (kind, open) => { if (G.ui === kind) closeUI(); else if (!G.ui && G.p) open(); };
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey) return;
+    if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') title(); return; } // typing a name: no game key, no menu key
     audioOn();
     if (e.repeat && /^(KeyI|KeyK|KeyN|KeyM|Escape)$/.test(e.code)) return;
     if (G.ui) { // menus: arrow keys move between buttons; Enter or Space presses the focused one
@@ -497,6 +528,7 @@ function boot() {
     }
     music();
   });
-  title();
+  // A page from the account server waits for the answer, so a signed-in player never starts a guest's hero by mistake.
+  if (location.protocol === 'file:') title(); else accountInit().finally(title);
 }
 if (typeof document !== 'undefined') boot();

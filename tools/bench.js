@@ -44,11 +44,9 @@ async function measure(hero, combo) {
     let prev = await nextFrame(), linked = false;
     for (let i = 0; i < 90; i++) {
       if (i === 8 || i === 32) key('ArrowUp', i === 8);
-      if (combo && (i === 15 || i === 19)) {
-        const code = i === 15 ? 'ShiftLeft' : 'KeyD';
-        key(code,true); key(code,false);
-      }
-      if (i === 40) key('KeyX', true);
+      if (combo && (i === 13 || i === 15)) { key('ArrowRight', false); key('ArrowRight', true); } // two taps dash
+      if (combo && i === 19) { key('KeyX', true); key('KeyX', false); }
+      if (i === 40) key('Space', true);
       if (i === 60 || i === 72) key('KeyC', i === 60);
       G.p.hp = G.p.maxHp; G.p.def = 1e6; // no hit may send the hero home before the map is drawn
       if (G.ui === 'speak') closeUI(); // story rooms open with a few lines
@@ -58,7 +56,7 @@ async function measure(hero, combo) {
       frames.push(now - prev);
       prev = now;
     }
-    key('KeyX', false); key('ArrowRight', false);
+    key('Space', false); key('ArrowRight', false);
   }
   for (const [code, menu] of [['KeyI', 'bag'], ['KeyK', 'skills']]) {
     key(code, true); key(code, false);

@@ -9,7 +9,7 @@ const FERRY_LVL = 26, NORTH_LVL = 36;
 const WALK = ['ridge', 'cave', 'wood', 'meadow']; // after the ending Wick walks home the long way, one old road at a time
 const walkStop = s => WALK[[s.walk1, s.walk2, s.walk3].filter(Boolean).length]; // where she waits now
 const flag = id => !!G.p?.story[id];
-const flooded = () => !!G.map.flood && !flag('vesper'); // the tide falls once Vesper is in tune
+const flooded = () => G.map.flood === 'always' || (!!G.map.flood && !flag('vesper')); // the belfry's tide falls once Vesper is in tune
 const shown = o => (!o.if || flag(o.if)) && (!o.not || !flag(o.not)); // residents, portals and packs that depend on the story
 function setFlag(id, note) {
   if (flag(id)) return;

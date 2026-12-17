@@ -52,7 +52,7 @@ canvas.onclick = toggle;
 addEventListener('keydown', e => {
   if (e.metaKey || e.altKey || e.ctrlKey) return;
   if (e.code === 'Enter' && document.activeElement.tagName === 'BUTTON') return;
-  if (!['Enter','Escape','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyD','KeyR','ArrowLeft','ArrowRight','KeyX','KeyC'].includes(e.code)) return;
+  if (!['Enter','Escape','ArrowUp','ArrowDown','Space','KeyR','ArrowLeft','ArrowRight','KeyX','KeyC'].includes(e.code)) return;
   e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'KeyR') { reset(); toggle(); return; }
@@ -78,8 +78,8 @@ drawHud = function() {
   ptxt('C   '+c.name,280,LH-26,'#fff');
   ptxt(p.mp < c.mp ? 'Low mana' : p.cdT[c.id] > 0 ? p.cdT[c.id].toFixed(1)+'s' : 'Ready',280,LH-14,accent);
   const skill = CLASSES[p.cls].skills.find(sk => sk.key === 'D');
-  ptxt('Shift  ' + (p.cdT.evade>0 ? p.cdT.evade.toFixed(1)+'s' : 'Dash'),380,LH-26,'#9cfff3');
-  ptxt('D  '+(p.cdT[skill.id]>0 ? p.cdT[skill.id].toFixed(1)+'s' : skill.name),380,LH-14,p.linkT>0?'#fff598':'#ffffff');
+  ptxt('Dodge  ' + (p.cdT.evade>0 ? p.cdT.evade.toFixed(1)+'s' : 'Ready'),380,LH-26,'#9cfff3');
+  ptxt('X  '+(p.cdT[skill.id]>0 ? p.cdT[skill.id].toFixed(1)+'s' : skill.name),380,LH-14,p.linkT>0?'#fff598':'#ffffff');
   ptxt('Hits taken  '+hits, LW-20,LH-26,'#fff',1);
   ptxt(challenge() ? 'Seals broken  '+wins : 'Practice', LW-20,LH-14,accent,1);
   if (playing()) {

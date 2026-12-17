@@ -25,13 +25,14 @@ module.exports = async function () {
     const p = G.p;
     p.lvl = 60; p.sp = 59; calcStats(p);
     p.hp = p.maxHp; p.mp = p.maxMp;
-    press('Space'); await frame(); check(p.ground,'Space must leave the hero still');
+    press('Space'); await frame(); check(p.ground && p.atkT > 0,'Space must attack and leave the hero still');
+    p.atkT = 0;
     press('ArrowUp'); await frame(); check(!p.ground && p.vy < 0,'Jump with Up');
-    press('ShiftLeft'); press('KeyD'); await frame();
+    press('ArrowRight'); await frame(); press('ArrowRight'); press('KeyX'); await frame();
     check(p.evadeT > 0 && p.airDash,'Air dash');
     for (let j = 0; j < 80 && p.evadeT > 0; j++) await frame();
     const finisher = CLASSES[cls].skills.find(sk => sk.key === 'D');
-    check(p.cdT[finisher.id] > 0 && p.motion === 'finisher' && p.linkT <= 0,'Dash into D');
+    check(p.cdT[finisher.id] > 0 && p.motion === 'finisher' && p.linkT <= 0,'Dash into X');
     loadMap('town', MAPS.town.start);
     press('KeyK'); checkMenu('skills');
     click('.go'); checkMenu('paths');

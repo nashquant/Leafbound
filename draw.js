@@ -48,6 +48,16 @@ function drawFlood() { // shallow water over the floor: it hides the feet, and g
   rect(0, GY - 5, LW, 7, 'rgba(56,208,214,.36)'); rect(0, GY - 5, LW, 1, 'rgba(196,255,250,.62)');
   for (let i = 0; i < 16; i++) { const span = LW + 40, x = (((i * 47 - CAM + Math.sin(G.t * 1.3 + i) * 7) % span) + span) % span - 20; rect(Math.round(x), GY - 4 + i % 3, 5 + i % 6, 1, 'rgba(232,255,255,.5)'); }
 }
+function drawPits() { // deep water in place of the floor: game.js carries a hero who falls in back to where they entered the map
+  for (const [a, b] of G.map.pits) {
+    const x = X(a), w = X(b) - x, top = GY - 7, h = LH - top + 24;
+    if (x > LW || x + w < 0) continue;
+    const g = ctx.createLinearGradient(0, top, 0, top + 70); g.addColorStop(0, '#2a93a8'); g.addColorStop(0.25, '#17607f'); g.addColorStop(1, '#0c2c4a');
+    rect(x, top, w, h, g); rect(x, top, w, 1, 'rgba(196,255,250,.8)');
+    rect(x, top + 1, 2, h, 'rgba(8,22,40,.5)'); rect(x + w - 2, top + 1, 2, h, 'rgba(8,22,40,.5)'); // the banks' shadow
+    for (let i = Math.ceil((a + 12) / 38); i * 38 < b - 14; i++) rect(Math.round(X(i * 38 + Math.sin(G.t * 1.3 + i) * 6)), top + 3 + i % 4 * 5, 4 + i % 5, 1, 'rgba(226,255,255,.42)');
+  }
+}
 // The sky moves through 160 art pixels while the nearest towers move through 460.
 function drawWatch() {
   if (typeof document === 'undefined') return;
@@ -1027,6 +1037,7 @@ function drawMinimap(map, p) {
     rect(x,y,w,1,grass);
   };
   ledge(mx+4,py(GROUND),mw-8);
+  for(const [a,b] of map.pits || []) rect(px(a),py(GROUND),px(b)-px(a),3,'#2a93a8');
   for(const [x,y,w] of map.plats) ledge(px(x),py(y),Math.max(2,Math.round(w*sx)));
   for(const [x,a,b] of map.ropes) rect(px(x),py(a),1,py(b)-py(a),'#f4c285');
   for(const q of map.portals) if(shown(q)) {
@@ -1062,38 +1073,44 @@ function drawHud() {
   const need = xpNeed(p.lvl), max = p.lvl >= MAX_LVL;
   bar(222, y + 5, 94, max ? 1 : p.xp / need, '#c98a12', max ? 'EXP MAX' : `EXP ${p.xp}/${need}`);
   blit(coinArt(0), 229, y + 33); ptxt(`${p.coins}`, 238, y + 31, '#ffd23f');
-  const slots = [['X'], ...c.skills.filter(s => s.key).map(s => [s.key, s]), ['Shift'], ['1', null, 'hp'], ['2', null, 'mp'], ['Z']];
+  const order = Object.keys(KEYS); // slots in keyboard order
+  const slots = [['Space'], ...c.skills.filter(s => s.key).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map(s => [keyName(s), s]), ['Dash'], ['1', null, 'hp'], ['2', null, 'mp'], ['Z']];
   slots.forEach(([key, sk, pot], i) => {
-    const x = 320 + i * 35, cx = x + 16, cy = y + 19, dash = key === 'Shift';
+    const x = 320 + i * 35, cx = x + 16, cy = y + 19, dash = key === 'Dash', wide = dash || key === 'Space';
     const locked = sk && !p.skills[sk.id];
     const left = dash ? p.cdT.evade : pot ? p.cdT[pot] : sk && !locked ? p.cdT[sk.id] : 0;
-    const ready = key === 'D' && p.linkT > 0 && !locked && left <= 0 && p.mp >= skillCost(p, sk);
-    const base = locked ? '#1a1a34' : ready ? '#9d5638' : dash ? '#196273' : pot ? '#263d58' : '#3b436a';
-    enamel(x, y+4, 32, 31, 4, base, locked ? '#47456a' : ready ? '#ffe47d' : dash ? '#5adde2' : '#8187b7');
+    const ready = sk?.key === 'D' && p.linkT > 0 && !locked && left <= 0 && p.mp >= skillCost(p, sk);
+    // The dash is always there. Its slot is bright while the dodge is ready and fills a bar while it recharges.
+    const base = locked ? '#1a1a34' : ready ? '#9d5638' : dash ? (left > 0 ? '#27384f' : '#196273') : pot ? '#263d58' : '#3b436a';
+    enamel(x, y+4, 32, 31, 4, base, locked ? '#47456a' : ready ? '#ffe47d' : dash ? (left > 0 ? '#4d7f95' : '#5adde2') : '#8187b7');
     if (ready) {
       glow(() => halo(cx,cy,23,'255,164,43',.48));
       rect(x+2,y+32,28*clamp(p.linkT/EVADE.window,0,1),1.5,'#ffea7d');
     }
     if (dash) {
       blit(iconArt('evade'),cx,cy-3);
-      if (left <= 0 && !p.airDash) ptxt('Shift',cx,cy+12,'#c1ffff',.5,null);
+      ptxt('←← →→',cx,cy+12,left > 0 ? '#7fa5b5' : '#c1ffff',.5,null);
+      if (left > 0) rect(x+1,y+31,30*(1-clamp(left/EVADE.cd,0,1)),2,'#7ef4d5');
     } else if (sk) {
       if (locked) ptxt('Lv '+sk.lvl,cx,cy+10,'#aaaacf',.5,null);
       else blit(iconArt(skillIcon(p,sk)),cx+3,cy+2);
     } else if (pot) {
       blit(itemArt(pot),cx+3,cy+3);
       ptxt('×'+p.inv[pot],cx,cy+13,'#ffffff',.5);
-    } else if (key === 'X') blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx+3, cy + (weaponIcon(p) === 'knight' ? 9 : 2));
+    } else if (key === 'Space') {
+      blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx, cy + (weaponIcon(p) === 'knight' ? 5 : -2));
+      ptxt('SPACE',cx,cy+12,'#cccff6',.5,null);
+    }
     else { blit(coinArt(0), cx+2, cy+3); ptxt('LOOT', cx, cy+12, '#cccff6', .5, null); }
-    if (left > 0 || (dash && p.airDash)) {
-      const duration = dash ? EVADE.cd : pot ? TONIC_CD : skillCooldown(p,sk);
+    if (left > 0 && !dash) {
+      const duration = pot ? TONIC_CD : skillCooldown(p,sk);
       ctx.save(); ctx.beginPath(); ctx.roundRect(x+1,y+5,30,29,3); ctx.clip();
       rect(x+1,y+5,30,29,'#0d1025e0');
       rect(x+1,y+31,30*(1-clamp(left/duration,0,1)),2,'#7ef4d5');
-      ptxt(left>0 ? left.toFixed(1)+'s' : 'Land',cx,y+25,'#fff2b0',.5);
+      ptxt(left.toFixed(1)+'s',cx,y+25,'#fff2b0',.5);
       ctx.restore();
     }
-    if (!dash) {
+    if (!wide) {
       enamel(x+1,y+5,11,11,3,locked?'#918faa':'#ffe18b','#412849');
       ptxt(key,x+6.5,y+14,INK,.5,null);
     }
@@ -1141,9 +1158,9 @@ function draw() {
   if (id === 'bell') drawBellhaven();
   strip(groundArt(id), 1, GY - 8);
   for (const [x, y, w] of G.map.plats) blit(platArt(id, wpx(w)), X(x), Y(y));
-  if (th.flowers) for (let i = Math.floor(G.cam / 74) - 1, n = i + 15; i < n; i++) { const k = hash(i + 8); if (k > 0.2) blit(flowerArt(k > 0.55 ? i & 3 : 4, Math.round(Math.sin(G.t * 2 + i))), X(i * 74 + hash(i + 21) * 50), GY); }
+  if (th.flowers) for (let i = Math.floor(G.cam / 74) - 1, n = i + 15; i < n; i++) { const k = hash(i + 8); if (k > 0.2 && !pitAt(i * 74 + hash(i + 21) * 50)) blit(flowerArt(k > 0.55 ? i & 3 : 4, Math.round(Math.sin(G.t * 2 + i))), X(i * 74 + hash(i + 21) * 50), GY); }
   const sway = i => th.tile === 'earth' ? Math.round(Math.sin(G.t * 2 + i)) : 0, kind = k => [0, 0, 1, 0, 2, 3, 0, 1][Math.floor(k * 8)];
-  for (let i = Math.floor(G.cam / 52) - 1, n = i + 21; i < n; i++) { const k = hash(i + 77); if (hash(i + 8) > 0.25) blit(decoArt(id, kind(k), sway(i)), X(i * 52 + hash(i + 5) * 36), GY); }
+  for (let i = Math.floor(G.cam / 52) - 1, n = i + 21; i < n; i++) { const k = hash(i + 77); if (hash(i + 8) > 0.25 && !pitAt(i * 52 + hash(i + 5) * 36)) blit(decoArt(id, kind(k), sway(i)), X(i * 52 + hash(i + 5) * 36), GY); }
   for (const [x, y, w] of G.map.plats) for (let j = 0; j * 64 + 40 < w; j++) { const i = x + j * 7; blit(decoArt(id, kind(hash(i + 3)), sway(i)), X(x + 18 + j * 64 + hash(i) * 26), Y(y)); }
   if (th.flowers && th.cloud) for (let i = Math.floor(G.cam / 240) - 1, n = i + 6; i < n; i++) { // butterflies
     const x = X(i * 240 + hash(i + 3) * 180 + Math.sin(G.t * 0.6 + i * 2) * 40), y = GY - 16 - Math.round(hash(i + 9) * 50 + Math.sin(G.t * 1.7 + i) * 8), c = ['#ffe27a', '#ff9fbd', '#9fdcff', '#ffffff'][i & 3], open = anim(7, 2, i) ? 2 : 1;
@@ -1160,6 +1177,7 @@ function draw() {
   for (const o of G.fx) if (behindHero(o)) drawFx(o);
   if (p) drawHero(p);
   if (flooded()) drawFlood();
+  if (G.map.pits) drawPits();
   for (const s of G.shots) drawShot(s);
   for (const h of G.haz) drawHaz(h);
   for (const o of G.fx) if (!behindHero(o)) drawFx(o);

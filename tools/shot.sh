@@ -71,14 +71,14 @@ inject = r'''<script>
   if (fn.startsWith('cast:')) {
     const [, key, count] = fn.split(':');
     if (key === 'V') learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
-    pressed['Key'+key] = true;
+    pressed[KEYS[key]] = true;
     for (let i=0; i<+count; i++) advanceFrame(1/60);
   }
   if (fn.startsWith('motion:')) {
-    const [, count, key = 'KeyD'] = fn.split(':');
+    const [, count, key = 'KeyX'] = fn.split(':');
     for (let i=0; i<+count; i++) {
-      if (!i) pressed.ShiftLeft = true;
-      if (i===5) pressed[key] = true;
+      if (i < 2) pressed.ArrowRight = true; // two taps dash
+      if (i===6) pressed[key] = true;
       advanceFrame(1/60);
     }
   }

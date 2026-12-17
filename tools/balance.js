@@ -73,7 +73,7 @@ function patrol(cls, n, build) {
     const near = G.mons.some(m => Math.abs(p.y - m.y) < 90 && (m.x-p.x)*(dir || p.face) >= -10 && (m.x-p.x)*(dir || p.face) < reach);
     const c = CLASSES[cls].skills[0];
     keys.KeyC = near && p.cdT[c.id] <= 0 && p.mp >= c.mp;
-    keys.KeyX = !keys.KeyC && !G.map.hub;
+    keys.Space = !keys.KeyC && !G.map.hub;
     keys.KeyZ = true;
     if (!build?.noTonics) {
       if (p.hp < .5*p.maxHp && p.inv.hp) pressed.Digit1 = true;
@@ -104,11 +104,11 @@ function duel(cls, n, diff, mode = 'original') {
     keys.ArrowLeft = dx < -75 || (dx < 0 && p.face > 0);
     const c = CLASSES[cls].skills[0];
     keys.KeyC = Math.abs(dx) < 120 && p.cdT[c.id] <= 0 && p.mp >= c.mp;
-    keys.KeyX = !keys.KeyC && Math.abs(dx) < (cls === 'knight' ? 118 : 305);
+    keys.Space = !keys.KeyC && Math.abs(dx) < (cls === 'knight' ? 118 : 305);
     if (mode === 'react') {
       const q = ram.seal;
       if (q.phase !== 'open') {
-        keys.KeyX = keys.KeyC = false;
+        keys.Space = keys.KeyC = false;
         keys.ArrowRight = q.x > p.x + 15; keys.ArrowLeft = q.x < p.x - 15;
         const jumpNow = q.phase === 'charge' || (q.phase === 'aim' && q.left < 0.08);
         if (jumpNow && !keys.ArrowUp) pressed.ArrowUp = true;

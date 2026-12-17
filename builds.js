@@ -147,7 +147,7 @@ const FORKS = {
   ],
   D: [
     [['swift','Rapid','-20% cooldown'], ['force','Force','+20% damage']],
-    [['reset','Footwork','Recharge Shift on cast'], ['storm','Storm','Blast around you after 0.5s']],
+    [['reset','Footwork','Recharge the dodge on cast'], ['storm','Storm','Blast around you after 0.5s']],
   ],
 };
 const FORK_RANKS = [3,6];

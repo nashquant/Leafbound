@@ -1,0 +1,114 @@
+# Backlog
+
+Ideas that are not scheduled. The owner decides what moves into work. Newest on top.
+An entry keeps the owner's idea first. Notes marked "Fable" are an agent's reading, not a decision.
+This file holds no story spoilers.
+
+## From the owner, 2026-12-17
+
+### Dungeons
+
+- The game has not explored dungeons yet. The owner calls them very relevant and wants the idea refined here before any work starts.
+- Fable heard the dictated word as "dungeons". If the owner meant something else, this entry is wrong.
+- State: there is no dungeon. The closest things are the three Hunts, which are timed runs inside fields that already exist, and the boss rooms of the story.
+  The `dungeons/` folder holds only art, despite its name.
+
+Fable's proposal:
+
+- What it is. A run of rooms behind a door in the world. The hero goes in, the rooms are theirs alone, and everything resets on the way out.
+- Rooms. Five or six in a row, drawn from a pool so two runs differ:
+  - fight rooms, where the door opens when the room is clear;
+  - a crossing room over deep water (the mechanic of 2026-12-17);
+  - a room with a Giant as a mid-boss;
+  - the boss room, with a rite like the story bosses.
+- Rules that set it apart from a field:
+  - T leaves the run. There is no way back in to the same run.
+  - Three knockouts end the run. A knockout before that restarts the room.
+  - A clock ranks the run. It never fails it.
+- Reward. Gear above the last shop tier, a chest for the first clear and a chest per run that follows the rank.
+  Gear stops at the level 50 Hunt today, so dungeons can be the gear source for levels 60 to 100 (see the next entry).
+- Entry. A quest reveals the door (see "New places open through quests"). Entry is free. The first clear of each day pays double.
+- Ranks. Three per dungeon, like the stars of a Hunt. A higher rank raises monster stats and adds one rule to a room, for example faster monsters.
+- Players together. A dungeon is the natural first place to play as a party. That needs a server that decides what happened (step 3 of the next entry).
+  The room and run format stay the same, so a solo dungeon is not thrown away.
+- What it needs, in order:
+  1. A room format in `data.js`: a map with a door that opens on a condition.
+  2. Run state. `G.hunt` already carries a run with its own monster stats and goal.
+  3. One dungeon of five rooms on a theme that exists.
+  4. A boss. An existing boss shape with new stats needs no art. A new boss needs art from Astra.
+  5. Gear tiers above tier 5. Names are text. Icons and outfits are art from Astra.
+- Smallest first slice: one dungeon, five rooms, solo, free entry, three knockouts, star gear one step above the Hunts, an existing boss shape. No new art.
+- A second kind for later: a tower of floors with rising levels and a best-floor record per account.
+
+Open questions for the owner:
+
+- Solo first, or wait for parties?
+- Free entry, a key that drops in the fields nearby, or a daily limit?
+- Limited knockouts, or restart the room without limit?
+- Are dungeons the main gear source past level 60?
+- One dungeon per region, or one tower?
+
+### Accounts and multiplayer
+
+- The game runs on a server. People log in, create accounts and play.
+- State: there is no server and no account. A hero is saved in the browser's local storage, on the machine that plays. A friend who downloads the code starts with empty slots.
+- Fable: this is three steps of very different size.
+  1. A public page. The game is static files, so any static host serves it. Each player still saves in their own browser.
+  2. Accounts with saves on a server. The server stores the same save data per account. Each player still plays alone.
+  3. Players on the same map. The whole simulation runs in the browser today. A shared map needs a server that decides what happened, because a browser can be edited by its player.
+- State, 2026-12-17: step 2 is built and runs on the owner's machine (`node server/server.js`). It is not on the internet. See "Accounts" in `README.md` for what it stores and what it lacks.
+- Decisions that belong to the owner:
+  - Where it runs. The server is one Node file with no packages, so any host that runs Node and keeps a disk works. It needs HTTPS in front of it.
+  - Whether a public page exists at all, and who may create an account.
+  - Fable: a hosted backend service would be quicker to put online. It adds an outside dependency and keys to keep, which `CONTRIBUTING.md` rules out for the game itself.
+- Missing before strangers use it: password change, account deletion, a server-side check of the save, and a backup of `server/data/`.
+
+### Levels up to 100 and more than one world
+
+- The valley is one world of several to explore.
+- A map past level 50 carries a hero toward level 100.
+- A quest unlocks it. The player has to discover it.
+- Does it fit the lore? Open.
+- Fable: the level cap is 60 today (`MAX_LVL`). The experience curve, gear tiers, skill ranks and the wild curve all stop there, so this is a progression change before it is a map.
+- Fable: gear is the blocker. Shop gear stops at level 26 and Hunt gear at level 50. Armor is the hero's only defence, so monsters past level 60 would outgrow every hero.
+  The second world needs a gear source first. Dungeons can be that source, which makes these two entries one block of work.
+- Fable: the maps of the second world can use deep water from their first screen. The two crossings of 2026-12-17 are the vocabulary.
+
+### New places open through quests
+
+- Discovery of a new place should come from a quest, not only from a level gate.
+- The owner wants to refine this later. The gates of today stay as they are until then.
+
+### Harder platforming, now that the dash exists
+
+- Jumps between platforms are too easy on every map. Some platforms should be harder to reach.
+- Reaching a higher platform should take a very good dash.
+- Traps: to cross a map the hero jumps over several very narrow platforms. A hero who falls goes back to the start of the map.
+- State, 2026-12-17: deep water is in the game. Two crossings use it (Millrace Stones, Sunken Gallery). The upper half of Gale Steps is now a row of gaps.
+  The seven side roads before them ask for a dash at most chests and on the Starfall Crags climb. The story maps are unchanged.
+- Fable: `test.js` holds a route to a skill. A chest or a portal with `dash: 1` must need a dash in the air, and `dash: 2` a dash, a jump inside it and a second dash.
+- Fable: more traps that fit the same test, each a small piece of physics: a stone that falls a moment after the hero lands, a stone that moves,
+  a gust that pushes the hero in the storm maps, and water that rises on a clock. None is built.
+- Open: should a story map get deep water too? Today a new player never meets it on the main road.
+
+### One ability per class, on Z
+
+- Loot is picked up by walking over it, so Z is free for something better.
+- Ranger: a second jump in the air. Press ↑ twice for a higher jump than any other class.
+- Knight: a defence with the shield that the other classes lack.
+- Mage: hold the key to recover mana, or hold it for about 5 seconds to gain amplified magic power for a while.
+- Fable: Z still does one thing today. It reaches loot from farther away and catches it in the air.
+- Fable: a second jump reaches a ledge two tiers up. Every rope ledge and every `dash` mark then needs a reach test per class.
+- Fable: the Paladin path already owns a guard. The Knight ability has to differ from it or replace it.
+- Fable: 5 seconds of standing still is long at the current pace of a fight. Try a shorter charge first.
+
+## Parked earlier
+
+- Mirror Arena. `LORE.md` holds an optional seed for it.
+- A bank and a paid bag expansion.
+- More classes.
+
+## Designed, waiting for work
+
+- Four residents painted by Astra have no place in the fields yet: Clover (meadow), Sorrel (forest), Flint (cave) and Penn (ridge).
+  They need a spot, a few lines and a part in Elder Mira's quests.
