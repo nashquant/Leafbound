@@ -18,6 +18,7 @@ function paintWorker() {
     const frames = (n, paint) => { for (let i = 0; i < n; i++) paint(i); };
     if (map) {
       const { theme: id, plats, ropes, spawns, chests } = maps[map], th = scene.TH(id);
+      if (id === 'watch') frames(3, i => scene.cloudArt(id, i));
       if (!th.stage) { // a stage theme has a painted backdrop, made on the main thread
         scene.skyArt(id);
         frames(th.far === 'hills' ? 3 : 2, i => scene.stripArt(id, i));
@@ -35,9 +36,23 @@ function paintWorker() {
       if (chests) frames(2, scene.chestArt);
       if (maps[map].hub) {
         if (id === 'bell') scene.bellTowerArt();
+        else { scene.millArt(); scene.millArt(true); }
         frames(3, scene.houseArt);
-        frames(2, i => { scene.stallArt(i); actors.folk('shop', i); actors.folk('elder', i); });
+        frames(2, scene.stallArt);
+        frames(8, i => { actors.folk('shop', i); actors.folk('elder', i); });
         scene.lampArt(); scene.fenceArt(); scene.signArt('MEADOW');
+      }
+      // Signs and scenery can contain figures that never spawn as monsters on this map.
+      for (const { id: prop } of maps[map].npcs || []) {
+        if (prop === 'icewall') actors.cast.frame('hoarfang', 0);
+        else if (prop === 'vent' || prop === 'cinder') frames(4, i => actors.mon('fox', i));
+        else if (prop === 'tally' || prop === 'count') scene.storyArt('post');
+        else if (prop === 'tally2') scene.storyArt('stone');
+        else if (['wall', 'shelf', 'pot', 'gauge'].includes(prop)) scene.storyArt(prop);
+        else if (['neri', 'wick', 'odo'].includes(prop) && !prepared.has(prop)) {
+          frames(8, i => actors.cast.frame(prop, i));
+          prepared.add(prop);
+        }
       }
       if (!prepared.has('portal')) {
         prepared.add('portal');

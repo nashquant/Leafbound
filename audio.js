@@ -26,6 +26,7 @@ const AMBIENT = {
   grove: { air: [420, 0.02], ev: ['bird', 3] }, belfry: { air: [180, 0.035], ev: ['drip', 1.8] }, glass: { air: [900, 0.07], ev: ['gust', 7] }, pass: { air: [700, 0.06], ev: ['gust', 9] },
   cave: { air: [160, 0.03], ev: ['drip', 3] }, depths: { air: [140, 0.04], ev: ['drip', 2] }, ridge: { air: [520, 0.09], ev: ['gust', 6] }, peak: { air: [2400, 0.07], ev: ['thunder', 11] },
 };
+AMBIENT.watch = AMBIENT.meadow;
 const MU = { id: null, step: 0, next: 0, evAt: 0, bus: null };
 
 function audioOn() { // browsers only allow sound after a key press or a click

@@ -12,42 +12,7 @@ function eye(x, y, h = 4) { // a round shiny eye; (x, y) is the top-left corner 
 const blush = (x, y, c = BLUSH) => fill(E(x + 1, y + 0.5, 1.6, 0.9), c, off);
 
 // ---------- townsfolk ----------
-function hLeg(hx, ang, K, lift = 0) { at(hx, -7 - lift, -ang, () => {
-  fill(R(-2, 0, 4, 5), K.pants);
-  fill(R(-2.3, 3.4, 6.6, 3.6, 1.4), K.shoe, { in: () => { fill(R(-2.3, 3.4, 4.6, 1.1), lt(K.shoe, 0.3), off); fill(R(-2.3, 6.3, 6.6, 0.7), dk(K.shoe, 0.4), off); } }); // boot with a cuff and a sole
-}); }
-function hArm(sx, sy, al, sleeve, skin, held) { // al: arm direction, 0 hangs down, positive swings forward
-  at(sx, sy, -al, () => { fill(R(-2, -1, 4, 7, 1.4), sleeve, { in: () => fill(R(-2, 4.3, 4, 1.7), lt(sleeve, 0.38), off) }); if (held) at(0, 7, al, held); fill(E(0, 7, 2.3), skin, { sh: 0.5 }); });
-}
-function folk(kind, f = 0) {
-  return spr(`n${kind}${f}`, () => sprite(64, 72, 30, 64, () => {
-    const b = f & 1, skin = '#ffd9b3';
-    if (kind === 'shop') {
-      const K = { pants: '#6b4a32', shoe: '#4a3324' };
-      hLeg(-3, 0, K); hLeg(2, 0, K);
-      at(0, b, 0, () => {
-        hArm(-5, -17, 0.2, '#f4f1e8', skin);
-        fill(R(-6, -19, 12, 12, 3), '#f4f1e8', { sh: 2, in: () => fill(R(-4, -16, 9, 12), '#4f9a58', off) });
-        fill(R(-9, -37, 19, 18, 8), skin, { sh: 2 });
-        fill(P([-10, -27, -10, -33, -5, -38, 5, -38, 11, -33, 11, -30, 6, -32, 0, -31, -6, -32, -8, -26]), '#7a4a2a');
-        for (const x of [2, 7]) { eye(x, -28, 3); }
-        blush(-1, -24); blush(9, -24); D(2, -24, '#7a4a2a', 7, 1); D(1, -23, '#7a4a2a', 2, 1); D(8, -23, '#7a4a2a', 2, 1);
-        hArm(5, -17, f ? 2.4 : 0.5, '#f4f1e8', skin);
-      });
-    } else {
-      at(0, b, 0, () => {
-        fill(P([-11, -30, -4, -33, -3, -14, -12, -12]), '#f1f1f6', { sh: 2 });
-        fill(P([-6, -19, 6, -19, 9, 0, -9, 0]), '#8a63c9', { sh: 3, in: () => { fill(R(-10, -2, 20, 2), GOLD, off); fill(P([-7, -19, 7, -19, 4, -13, 0, -11, -4, -13]), '#e9dcff', off); } });
-        fill(R(-9, -37, 19, 18, 8), '#ffe2c6', { sh: 2 });
-        fill(P([-10, -27, -10, -33, -6, -38, 6, -38, 11, -33, 11, -29, 7, -32, 1, -33, -5, -31, -8, -25]), '#f1f1f6');
-        fill(E(0, -41, 5, 4), '#f1f1f6', { sh: 1 });
-        for (const x of [2, 7]) { D(x - 1, -26, EYE, 3, 1); D(x - 1, -27, EYE); D(x + 1, -27, EYE); }
-        blush(-1, -24); blush(9, -24); D(4, -23, '#b0604a', 2, 1);
-        hArm(6, -17, 0.9, '#8a63c9', '#ffe2c6', () => { fill(R(-1, -26, 2, 40), WOOD, { sh: 0 }); fill(P([0, -34, 4, -29, 0, -24, -4, -29]), '#7ee081', { hi: 1 }); });
-      });
-    }
-  }));
-}
+const folk = (kind, frame) => cast.frame(kind, frame);
 
 // ---------- monsters ----------
 const MONART = {
@@ -260,11 +225,44 @@ function tint([turn, sat = 1, light = 0]) {
     return o;
   };
 }
+// The four regional cousins carry different shapes even in silhouette.
+function regionalMarks(type, f) {
+  const b = [0,1,0,-1][f], ice = '#96edff', line = '#423c79';
+  const crystal = (x,y,a,k) => at(x,y,a,() => {
+    sc(k);
+    fill(P([-3,0,-4,-5,0,-12,4,-5,3,0]), '#4385d8', { ol: line, in: () => {
+      fill(P([-4,-5,0,-12,0,0,-3,-1]),ice,off);
+      L(-2,-5,0,-10,'#ffffff',1.1);
+    } });
+  });
+  if(type==='brine') at(0,b,0,()=>{
+    for (const side of [-1,1]) at(side*7,-32,side*.35+b*.09,()=>{
+      for(const [x,y] of [[0,-9],[4,-6],[-3,-5]]) {
+        L(0,1,x,y,'#6e365a',3.6); L(0,1,x,y,'#ff9580',2);
+        fill(E(x,y,1.45),'#ffe2b3',off);
+      }
+    });
+    fill(E(0,-33,3.4),'#fff4b7',{ol:'#267c73',in:()=>D(-1,-35,'#ffffff',2,2)});
+  });
+  if(type==='snowpuff') at(0,[0,-1,-2,-1][f],0,()=>{
+    fill(U(E(-4,-18,5.6,3.5),E(1,-20,5,4.8),E(6,-19,4.5,3)), '#fcffff',{ol:'#45538c',shc:'#b5e3ff'});
+    for(const a of [0,1.047,2.094]) L(-5-Math.cos(a)*3,-9-Math.sin(a)*3,-5+Math.cos(a)*3,-9+Math.sin(a)*3,'#ffffff',1.25);
+  });
+  if(type==='sleet') {
+    crystal(-5,-18,-.91+.12*b,1.04); crystal(-4,-22,-.43+.09*b,.95);
+    crystal(-12,-10,-1.3+.1*b,.75);
+  }
+  if(type==='glasscrag') {
+    crystal(-9,-25+(f&1),-.58,1.46); crystal(-2,-27+(f&1),.21,1.8);
+    crystal(7,-28+(f&1),.71,1.16); crystal(-5,-8,-.12,.9);
+    for(const x of [4,10]) fill(E(x,-20+(f&1),1.65),'#68fffe',off);
+  }
+}
 // mon(type, f, pose, big): f 0..3, or 0..7 for the cast; pose is '' | 'tele' | 'charge' (bosses) or a cast pose; big paints the elite size
 function mon(type, f = 0, pose = '', big = false, sq = 0) { // sq: 1 squashed, 2 stretched (the reaction to a hit)
   return spr(`m${type}${f}${pose}${big ? 'e' : ''}${sq || ''}`, () => {
     const d = MON[type], art = d.art || type, e = big ? ELITE.size : 1, k = e * (d.cast || d.size || 1);
-    const paint = fn => () => { sc(k * [1, 1.14, 0.92][sq], k * [1, 0.84, 1.1][sq]); fn(); if (d.hue) recolor(tint(d.hue)); };
+    const paint = fn => () => { sc(k * [1, 1.14, 0.92][sq], k * [1, 0.84, 1.1][sq]); fn(); if (d.hue) { recolor(tint(d.hue)); regionalMarks(type, f); } };
     if (d.cast) { const [w, h, ax, ay] = cast.box(art).map(v => Math.ceil(v * k * 1.14)); return sprite(w, h, ax, ay, paint(() => cast.paint(art, f, pose))); }
     const w = Math.round((wpx(d.w) + 34) * e), h = Math.round((wpx(d.h) + 44) * e);
     return sprite(w, h, w >> 1, h - Math.round(6 * e), paint(() => MONART[art](f, pose)));

@@ -1,22 +1,15 @@
 'use strict';
 // Leafbound menus (DOM overlay) and boot. All text here comes from data.js, never from user input.
-// The menus are real buttons and rows, but pixelize() swaps their text for the game's bitmap font and paint() draws the icons.
+// Menu text is selectable. Only the title uses bitmap lettering.
 
-function pixelize(root) { // every word becomes a small canvas, so text wraps like text and looks like the HUD
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
-  while (walk.nextNode()) nodes.push(walk.currentNode);
-  for (const n of nodes) {
-    const cs = getComputedStyle(n.parentElement), k = +cs.getPropertyValue('--k') || 1, big = k > 2, frag = document.createDocumentFragment();
-    const col = toHex(...cs.color.match(/\d+/g).slice(0, 3).map(Number));
-    for (const word of n.data.split(/\s+/).filter(Boolean)) {
-      const cv = document.createElement('canvas'), w = tw(word) + 2, main = ctx;
-      cv.width = w; cv.height = 11; cv.className = 't'; cv.style.width = `calc(var(--u) * ${w * k})`; cv.style.height = `calc(var(--u) * ${11 * k})`;
-      cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', word);
-      ctx = cv.getContext('2d'); ptxt(word, 1, 9, col, 0, big ? INK : null, 1, big); ctx = main;
-      frag.append(cv, ' ');
-    }
-    n.replaceWith(frag);
-  }
+function paintTitle(heading) {
+  const word = heading.textContent, cv = document.createElement('canvas'), main = ctx;
+  cv.width = tw(word) + 2; cv.height = 11; cv.className = 't';
+  cv.style.width = 'calc(var(--u) * ' + cv.width * 5 + ')';
+  cv.style.height = 'calc(var(--u) * 55)';
+  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', word);
+  ctx = cv.getContext('2d'); ptxt(word, 1, 9, '#ffdb73', 0, INK, 1, true); ctx = main;
+  heading.replaceChildren(cv);
 }
 function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
   for (const cv of root.querySelectorAll('canvas[data-pic]')) {
@@ -38,7 +31,7 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       g.drawImage(s.cv, -s.ax*s.k, -s.ay*s.k);
     } else if (kind === 'cast') { // a story resident: feet on the bottom edge
       const s = bellroot.frame(id, 0, tier ? variant + ':' + tier : variant || ''); // the pose is "act:light"
-      w = 64; h = 72; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - s.ax) * s.k, (70 - s.ay) * s.k);
+      w = id === 'wick' ? 82 : 64; h = 72; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - s.ax) * s.k, (70 - s.ay) * s.k);
     } else if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
       const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0) : heroOf(G.p, 'idle', 0);
       w = +armor >= 6 || (!id && G.p && visibleArmor(G.p) >= 6) ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
@@ -57,7 +50,8 @@ function show(html, kind, close = 'Close', extra = '') { // close: label of the 
   clearInput(); G.paused = true; G.ui = kind; u.hidden = false;
   u.dataset.screen = kind;
   u.innerHTML = `<div class="panel"><div class="body">${html}</div>${close ? `<div class="foot">${extra}<button class="big" onclick="closeUI()">${close} (Esc)</button></div>` : ''}</div>`;
-  pixelize(u); paint(u); body().scrollTop = top;
+  if (kind === 'title') paintTitle(u.querySelector('h1'));
+  paint(u); body().scrollTop = top;
   const all = [...u.querySelectorAll('button')], next = was < 0 ? null : all.slice(was).find(b => !b.disabled);
   (next || u.querySelector('.cards:not(.roster) button') || u.querySelector('.go:not(:disabled)') || u.querySelector('.card') || all.at(-1)).focus({ preventScroll: true });
 }
@@ -76,8 +70,8 @@ function speak(scene, i = 0) {
   if (typeof document === 'undefined') return scene.then?.(); // headless: only the outcome
   SPEECH = scene;
   const [who, text] = scene.lines[i], [name, pic, color] = VOICE[who] || [], last = i === scene.lines.length - 1;
-  const art = who === 'wick' && flag('wickLit') ? pic + '::amber' : pic; // her flame burns amber once it is relit
-  show(who ? `<div class="who"><canvas class="por" data-pic="${art}"></canvas><div class="say"><b style="color:${color}">${name}</b><p>${text}</p></div></div>` : `<p class="tale">${text}</p>`,
+  const art = who !== 'wick' ? pic : flag('wickLit') ? pic + '::amber' : G.mapId === 'glass' ? pic + ':sit:out' : pic;
+  show(who ? `<div class="who"><canvas class="por" data-pic="${art}"></canvas><div class="say"><b style="--tone:${color}">${name}</b><p>${text}</p></div></div>` : `<p class="tale">${text}</p>`,
     'speak', last ? 'Close' : 'Skip', last ? '' : btn('Next (Enter)', `speak(SPEECH, ${i + 1})`, true, 'go'));
 }
 
@@ -118,7 +112,7 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
 // ---------- gear rows shared by bag and shop ----------
 function gearRow(it, button = '') {
   const p = G.p, cur = p.eq[it.s], diff = cur && cur !== it ? gearStat(it) - gearStat(cur) : 0, low = p.lvl < itemLevel(it);
-  return `<div class="row">${pic(it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color)}<span><span style="color:${RARITY[it.r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>
+  return `<div class="row">${pic(it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color)}<span><span style="--tone:${RARITY[it.r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>
     <small>${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small></span>${button}</div>`;
 }
 const btn = (label, act, ok = true, cls = '') => `<button class="${cls}" ${ok ? '' : 'disabled'} onclick="${act}">${label}</button>`;
@@ -128,31 +122,42 @@ const price = n => `<canvas class="coin" data-pic="coin:0"></canvas>${n}`;
 function bag() {
   const p = G.p;
   const items = Object.keys(ITEMS).filter(id => p.inv[id]).map(id => `<span class="chip">${pic('item:' + id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('');
-  show(`<h2>${className(p)}, level ${p.lvl} · ${DIFF[p.diff].name}</h2>
-    <div class="who"><canvas class="por" data-pic="hero:"></canvas><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
-    <span>Critical</span><b>${p.crit}%</b><span>Back attack</span><b>+${Math.round(backBonus(p) * 100)}%</b><span>Coins</span><b class="gold">${p.coins}</b></div></div>
-    <div class="btns mid">${btn('Weapon forms · ' + formsFor(p)[p.form], 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}</div>
-    <h3>Equipped</h3>${SLOTS.map(s => p.eq[s] ? gearRow(p.eq[s]) : row(`<em>No ${s}</em>`, 'Empty slot', '', pic('gear:' + s, '#b9a57a'))).join('')}
-    <h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${p.bag.map((it, i) => gearRow(it, btn('Equip', `act(equip,${i})`, p.lvl >= itemLevel(it)))).join('') || '<p class="sub">No spare gear. Monsters drop it now and then.</p>'}
+  show(`<h2>Equipment</h2><div class="book"><aside>
+    <div class="portrait"><canvas data-pic="hero:"></canvas><b>${className(p)}</b><small>Level ${p.lvl} · ${DIFF[p.diff].name}</small></div><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
+    <span>Critical</span><b>${p.crit}%</b><span>Back attack</span><b>+${Math.round(backBonus(p) * 100)}%</b><span>Coins</span><b class="gold">${p.coins}</b></div></aside><section>
+    <div class="btns mid">${btn('Forms · ' + formsFor(p)[p.form], 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}</div>
+    <h3>Equipped</h3><div class="equipped">${SLOTS.map(s => p.eq[s] ? gearRow(p.eq[s]) : row(`<em>No ${s}</em>`, 'Empty slot', '', pic('gear:' + s, '#b9a57a'))).join('')}
+    </div><h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${p.bag.map((it, i) => gearRow(it, btn('Equip', `act(equip,${i})`, p.lvl >= itemLevel(it)))).join('') || '<p class="sub">No spare gear. Monsters drop it now and then.</p>'}
     <h3>Items</h3><div class="chips">${items || '<p class="sub">Empty</p>'}</div>
-    <p>${btn('Change hero', 'save();location.reload()')}</p>`, 'bag');
+    </section></div>`, 'bag', 'Close', btn('Change hero', 'save();location.reload()'));
 }
 function skills() {
   const p = G.p, c = CLASSES[p.cls], path = PATHS[p.path], trait = path?.traits[p.trait];
   const label = p.trait ? 'Paths · ' + traitName(p.trait) : path ? 'Paths and traits' : 'Class paths';
-  show(`<h2>${className(p)} skills</h2>
-    <div class="btns mid">${btn(label, 'paths()', true, 'go')}${btn('Skill tree', 'skillTree()')}${btn('Passive tree', 'talents()')}${btn('Attributes · ' + pointsLeft(p), 'attributeMenu()')}<span class="points">${p.sp} skill points</span></div>
-    ${c.skills.map(sk => {
-      const lv = p.skills[sk.id], open = sk.adv ? p.adv : p.lvl >= sk.lvl;
-      const [name, desc] = path?.[sk.key] || [sk.name, sk.desc];
-      const bonus = trait?.[sk.key] ? `<br><b class="up">${traitName(p.trait)} · ${trait[sk.key]}</b>` : '';
-      const factor = path?.power?.[sk.key] || 1;
-      const repeat = factor === 1 ? '' : p.path === 'assassin' ? ' per pass' : ' per pulse';
-      const now = sk.key ? `${Math.round(skillPower(p, sk, Math.max(1, lv)) * factor * 100)}% damage${repeat} · ${skillCost(p,sk)} MP · ${+skillCooldown(p,sk).toFixed(2)}s · ${sk.key}` : 'Passive';
-      const lock = sk.adv ? `Choose a path at level ${sk.lvl}` : `Unlocks at level ${sk.lvl}`;
-      return row(`${sk.adv && !path ? 'Path skill' : name} <em>${lv} / ${SKILL_MAX}</em>`, `${sk.adv && !path ? 'Your path unlocks a new skill on B.' : desc}${bonus}<br>${open ? now : lock}`, btn('+1', `act(learn,'${sk.id}')`, open && p.sp > 0 && lv < SKILL_MAX), pic('icon:' + skillIcon(p, sk), open ? '' : '#b9a57a'));
-    }).join('')}
-    ${path ? `<p class="${mastery(p) ? 'up' : 'sub'}">★ ${path.mastery[0]} · Lv ${MAX_LVL} · ${path.mastery[1]}</p>` : ''}`, 'skills');
+  const list = c.skills.map(sk => {
+    const lv = p.skills[sk.id], open = sk.adv ? p.adv : p.lvl >= sk.lvl;
+    const [name, desc] = path?.[sk.key] || [sk.name, sk.desc];
+    const factor = path?.power?.[sk.key] || 1;
+    const repeat = factor === 1 ? '' : p.path === 'assassin' ? ' per pass' : ' per pulse';
+    const now = sk.key ? Math.round(skillPower(p, sk, Math.max(1,lv))*factor*100) + '% damage' + repeat +
+      ' · ' + skillCost(p,sk) + ' MP · ' + (+skillCooldown(p,sk).toFixed(2)) + 's' : 'Passive';
+    const lock = sk.adv ? 'Choose a path at level ' + sk.lvl : 'Unlocks at level ' + sk.lvl;
+    const bonus = trait?.[sk.key] ? '<small class="up">' + traitName(p.trait) + ' · ' + trait[sk.key] + '</small>' : '';
+    const marks = Array.from({length:SKILL_MAX}, (_,i) => '<i' + (i<lv?' class="lit"':'') + '></i>').join('');
+    const title = sk.adv && !path ? 'Path skill' : name;
+    return '<div class="lesson ' + (open?'':'locked') + '">' + pic('icon:' + skillIcon(p,sk)) +
+      '<div class="ability"><b>' + title + '</b>' + (sk.key ? '<kbd>'+sk.key+'</kbd>' : '') +
+      '<small>' + (sk.adv && !path ? 'Your path unlocks a new skill on B.' : desc) + '</small>' +
+      bonus + '<small class="effect">' + (open?now:lock) + '</small></div>' +
+      '<div class="level">' + lv + ' / ' + SKILL_MAX + '<div class="ranks">' + marks + '</div></div>' +
+      btn(lv===SKILL_MAX?'Max':'+1', "act(learn,'" + sk.id + "')", open && p.sp>0 && lv<SKILL_MAX) + '</div>';
+  }).join('');
+  show('<h2>Skills</h2><div class="book"><aside><div class="portrait"><canvas data-pic="hero:"></canvas>' +
+    '<b>' + className(p) + '</b><small>Level ' + p.lvl + '</small></div>' +
+    '<strong class="points">✦ &nbsp;' + p.sp + ' skill points</strong>' +
+    btn(label,'paths()',true,'go') + btn('Skill tree','skillTree()') + btn('Passive tree','talents()') +
+    btn('Attributes · ' + pointsLeft(p),'attributeMenu()') + '</aside><section>' + list + '</section></div>' +
+    (path ? '<p class="' + (mastery(p)?'up':'sub') + '">★ ' + path.mastery[0] + ' · Lv ' + MAX_LVL + ' · ' + path.mastery[1] + '</p>' : ''), 'skills');
 }
 function paths() {
   const p = G.p, path = PATHS[p.path], canSwitch = G.map.hub;
@@ -162,7 +167,7 @@ function paths() {
     return `<div class="path ${active ? 'selected' : ''}" style="--accent:${spec.color}">
       <div class="banner"><canvas data-pic="hero:${p.cls}:${id}:${p.eq.weapon?.t || 0}:${visibleArmor(p)}"></canvas>
         <div><b>${spec.name}</b><br>B · ${spec.B[0]}</div></div>
-      <div class="detail">${spec.B[1]}<br><b style="color:${spec.color}">Lv ${MAX_LVL} · ${spec.mastery[0]}</b></div>
+      <div class="detail">${spec.B[1]}<br><b style="--tone:${spec.color}">Lv ${MAX_LVL} · ${spec.mastery[0]}</b></div>
       ${btn(active ? 'Active' : path ? 'Switch' : 'Choose', `act(advance,'${id}')`, !active && ready, active ? 'active' : ready ? 'go' : '')}
     </div>`;
   }).join('');
@@ -338,7 +343,10 @@ function world() {
   atlas.classList.add('go'); // in a town the map is a travel list too
   atlas.onclick = e => {
     const r = atlas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 210;
-    const hit = Object.keys(points).find(id => Math.abs(points[id][0] - x) < points[id][4] / 2 && y > points[id][1] - 36 && y < points[id][1] + 16);
+    // Let the closest marker win when two labels have overlapping click targets.
+    const distance = id => Math.hypot(points[id][0] - x, points[id][1] - 10 - y);
+    const hit = Object.keys(points).filter(id => Math.abs(points[id][0] - x) < points[id][4] / 2 && y > points[id][1] - 36 && y < points[id][1] + 16)
+      .sort((a, b) => distance(a) - distance(b))[0];
     if (hit && travel(atlasPlace(hit))) closeUI();
   };
 }
@@ -346,22 +354,30 @@ function world() {
 function places() {
   const band = m => { const l = m.spawns.map(([type]) => MON[type]).filter(d => !d.prop).map(d => d.lvl), a = Math.min(...l), b = Math.max(...l); return m.wild ? ' · Lv ' + m.wild + '+' : l.length ? ' · Lv ' + a + (b > a ? '-' + b : '') : ''; };
   const list = Object.keys(MAPS).filter(id => id !== G.mapId && G.p.seen.includes(id)).sort((a, b) => !!MAPS[b].hub - !!MAPS[a].hub);
-  show(`<h2>Travel</h2><p>Every place you have entered.</p><div class="btns places">${list.map(id => btn(MAPS[id].name + band(MAPS[id]), `if (travel('${id}')) closeUI()`, true, MAPS[id].hub ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));
+  show(`<h2>Travel</h2><p>Every place you have entered.</p><div class="btns places">${list.map(id => btn('<span>' + MAPS[id].name + '</span><small>' + (MAPS[id].hub ? 'Town' : band(MAPS[id]).slice(3) || 'Explore') + '</small>', `if (travel('${id}')) closeUI()`, true, MAPS[id].hub ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));
 }
 function paintAtlas() {
   const points = {
     bell: [88, 130, bellTowerArt(), 0.14], moon: [128, 74, mon('shade'), 0.76],
     amber: [140, 179, mon('fox'), 0.83], town: [222, 179, houseArt(0), 0.22],
     meadow: [310, 179, mon('puff'), 0.95], wood: [416, 179, mon('owl'), 0.78],
-    cave: [422, 123, mon('spore'), 0.8], depths: [425, 68, mon('golem'), 0.36],
-    ridge: [298, 123, mon('wisp'), 0.84], peak: [298, 68, mon('ram'), 0.38], watch: [362, 112, mon('moth'), 0.8],
+    cave: [424, 121, mon('spore'), 0.8], depths: [428, 57, mon('golem'), 0.36],
+    ridge: [283, 122, mon('wisp'), 0.84], peak: [285, 52, mon('ram'), 0.38], watch: [356, 89, mon('moth'), 0.8],
   };
   // Beyond Bellhaven: the rooms of one place share a node, and a place appears once the hero has been there.
-  const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [140, 24] }, node = id => MAPS[id].zone || id;
+  const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || id;
   for (const z in far) if (flag(seenFlag(z))) points[z] = [...far[z], mon(ZONES[z][1]), 0.62];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);
-  sky.addColorStop(0, '#212342'); sky.addColorStop(1, '#41517b'); rect(0, 0, 480, 210, sky);
+  sky.addColorStop(0, '#131831'); sky.addColorStop(1, '#315979'); rect(0, 0, 480, 210, sky);
   for (let i = 0; i < 150; i++) rect(hash(i) * 480, hash(i + 83) * 210, 1, 1, i % 6 ? '#6e70a1' : '#aeaeda');
+  halo(92, 139, 104, '24,185,153', .28);
+  halo(375, 62, 129, '154,81,208', .31);
+  for (let i=0; i<2; i++) {
+    ctx.beginPath(); ctx.moveTo(0,210);
+    for (let x=0; x<=480; x+=12)
+      ctx.lineTo(x, 176 + i*23 - 26*hash(x+i) + 17*Math.sin(x/32));
+    ctx.lineTo(480,210); ctx.fillStyle = i ? '#162642' : '#29376090'; ctx.fill();
+  }
   const drawn = new Set();
   for (const [id, m] of Object.entries(MAPS)) for (const q of m.portals) {
     const a = node(id), b = node(q.to), road = a < b ? a + b : b + a; // a road with no way back is still one road
@@ -380,7 +396,14 @@ function paintAtlas() {
   for (const [id, [x,y,art,k]] of Object.entries(points)) {
     const here = id === node(G.mapId), hub = MAPS[id]?.hub, name = ZONES[id]?.[0] || MAPS[id].name;
     const color = here ? '#ffdf66' : !G.p.seen.includes(atlasPlace(id)) ? '#8d90b5' : hub ? '#83efbe' : '#ffffff'; // grey: not entered yet
-    ctx.save(); ctx.translate(x,y); ctx.scale(k,k); blit(art, 0, 0); ctx.restore();
+    ctx.save(); ctx.translate(x,y);
+    const seen = G.p.seen.includes(atlasPlace(id));
+    if (here) glow(() => halo(0,-12,31,'255,180,51',.65));
+    ctx.beginPath(); ctx.arc(0,-11,15,0,Math.PI*2);
+    ctx.fillStyle = here?'#a26140':'#202242'; ctx.fill();
+    ctx.strokeStyle = here?'#ffdd8d':seen?'#8acdc9':'#565881'; ctx.lineWidth=1.15; ctx.stroke();
+    if (!seen) ctx.globalAlpha=.61;
+    ctx.scale(k,k); blit(art, 0, 0); ctx.restore();
     const w = points[id][4] = tw(name) + 10; // the label's width is the width of the click target
     panel(x - w/2, y + 2, w, 14, here ? '#ffc951' : '#232440', here ? '#fff1ac' : '#171934');
     ptxt(name, x, y + 12, here ? '#33233f' : color, 0.5, null);
@@ -404,7 +427,7 @@ const elder = body => `<h2>Elder Mira</h2><div class="who"><canvas class="por" d
 function talk() {
   const p = G.p, q = QUESTS[p.q.i];
   if (!q) return show(elder('<p>The storm has passed and Hearthvale sleeps safe. The valley is yours to roam, hero.</p>'), 'talk');
-  const reward = `<p class="sub">Reward: ${q.xp} EXP · ${q.coins} coins${Object.keys(q.items || {}).map(id => ` · ${q.items[id]} ${ITEMS[id].name}`).join('')}${q.gear ? ` · <span style="color:${RARITY[q.gear.r].color}">${gearName(q.gear, p)}</span>` : ''}</p>`;
+  const reward = `<p class="sub">Reward: ${q.xp} EXP · ${q.coins} coins${Object.keys(q.items || {}).map(id => ` · ${q.items[id]} ${ITEMS[id].name}`).join('')}${q.gear ? ` · <span style="--tone:${RARITY[q.gear.r].color}">${gearName(q.gear, p)}</span>` : ''}</p>`;
   const body = p.q.st === 'new' ? `<p>${q.text}</p>${reward}${btn('Accept quest', 'act(questAccept)', true, 'go')}`
     : questReady(p) ? `<p>Well done. You have earned this.</p>${reward}${btn('Complete quest', 'finishQuest()', true, 'go')}`
     : `<p>${q.text}</p><p class="sub">Progress: ${questCount(p)} / ${questGoal(q)}</p>`;

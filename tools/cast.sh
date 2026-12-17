@@ -8,8 +8,8 @@ cat > "$O/cast.html" <<HTML
 <script>
 const art = makeBellroot(kit), list = decodeURIComponent(location.hash.slice(1)).split(' '), k = +"${3:-3}";
 ctx = document.getElementById('c').getContext('2d'); ctx.imageSmoothingEnabled = false;
-const step = 60 * k, per = Math.floor(1280 / step);
-list.forEach((it, i) => { const [id, f, a, b] = it.split(':'), pose = b ? a + ':' + b : a || ''; const x = step / 2 + (i % per) * step, y = 40 * k + 20 + Math.floor(i / per) * (48 * k + 10);
+const step = 72 * k, per = Math.floor(1280 / step);
+list.forEach((it, i) => { const [id, f, a, b] = it.split(':'), pose = b ? a + ':' + b : a || ''; const x = step / 2 + (i % per) * step, y = 75 * k + Math.floor(i / per) * (82 * k + 4);
   ctx.fillStyle = '#3c4a74'; ctx.fillRect(x - step / 2 + 2, y + 1, step - 4, 2);
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); blit(art.frame(id, +f || 0, pose), 0, 0); ctx.restore(); });
 </script>

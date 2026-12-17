@@ -202,7 +202,7 @@ const MAPS = {
   // A spawn names its surface or flying height (sixth entry) and may ask for the Giant (seventh): a random surface could be the summit.
   // Height has to matter. The ways onward stand high and have no way back. No rope leads to a chest: each one needs a jump with a short moment to press,
   // and a miss at the lower chest costs the upper half of the climb. The main way up asks for no such jump, and a fall from it costs a few tiers, never the whole climb.
-  watch: { name: 'Dusk Watch', w: 1500, top: -1000, wild: 10, theme: 'meadow', tune: 'meadow', retry: ['watch', 150],
+  watch: { name: 'Dusk Watch', w: 1500, top: -1000, wild: 10, theme: 'watch', tune: 'meadow', retry: ['watch', 150],
     plats: [[300,345,220],[440,260,420],[900,175,220],[1130,90,350], [1010,5,110],[1140,-80,120],[580,-80,420], [1240,-165,240],[1040,-165,90],[800,-165,150],[1435,-295,45],
       [20,-250,680],[930,-250,200],[640,-335,210],[330,-335,160], [130,-420,140],[300,-505,200],[1150,-505,85],[520,-590,620],[410,-675,60],[570,-760,100]],
     ropes: [[1390,-165,90],[410,-505,-335]],
@@ -217,7 +217,8 @@ const THEMES = {
   amber: { sky: ['#af4764','#ff9861','#ffda9c'], sun: '255,240,164', far: 'forest', farCol: '#984c57', midCol: '#c28262', fog: '255,200,115', tree: 'giant', leaf: ['#e57830','#b3403d','#ffa540'], trunk: '#632e3b', tile: 'earth', grass: '#dea243', dirt: '#824041', stone: '#b79a80', ambient: 'petal', flowers: true },
   bell: { sky: ['#352e79','#be77b3','#ffbc89'], moon: true, cloud: '#875e9d', far: 'peaks', farCol: '#6e518d', midCol: '#764866', fog: '249,183,199', tree: 'leaf', leaf: ['#b05083','#e78993','#785697'], trunk: '#532c58', tile: 'earth', grass: '#688981', dirt: '#764058', stone: '#997391', ambient: 'firefly' },
   moon: { sky: ['#071930','#243160','#625898'], moon: true, far: 'cave', farCol: '#222054', midCol: '#422864', fog: '126,133,245', tree: 'crystal', tile: 'stone', grass: '#a190db', dirt: '#2e2152', stone: '#573987', ambient: 'mote' },
-  town: { sky: ['#4ca7e2', '#a8e4f5', '#fff1cd'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#8cd3ba', midCol: '#91c974', fog: '236,250,255', tree: 'leaf', leaf: ['#58ac66', '#e98794', '#65b258'], trunk: '#9a6638', tile: 'earth', grass: '#62c545', dirt: '#b5804c', stone: '#cdbda6', ambient: 'petal', flowers: true },
+  watch: { stage: 'watch', moon: true, sky:['#161741','#824890','#ffba74'], cloud: '#ca8abc', grass:'#ffbf73', dirt:'#544074', tile:'stone', stone:'#835d94', ambient:'firefly' },
+  town: { sky: ['#4196d5', '#91e4e7', '#ffebad'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#8cd3ba', midCol: '#91c974', fog: '236,250,255', tree: 'leaf', leaf: ['#3c9869', '#ef8792', '#82b936'], trunk: '#9a6638', tile: 'earth', grass: '#62c545', dirt: '#b5804c', stone: '#cdbda6', ambient: 'petal', flowers: true },
   meadow: { sky: ['#409be1', '#98def2', '#fff5cd'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#83ccaa', midCol: '#93ce69', fog: '226,246,255', tree: 'leaf', leaf: ['#5ba95b', '#82bd51', '#389c70'], trunk: '#9a6638', tile: 'earth', grass: '#58bf3c', dirt: '#b07a48', stone: '#c9b9a0', ambient: 'petal', flowers: true },
   wood: { sky: ['#1c5560', '#4a9682', '#c4ebbd'], sun: '240,255,210', far: 'forest', farCol: '#3f8a6a', midCol: '#2c6a52', fog: '190,236,200', tree: 'giant', leaf: ['#2b6a4a', '#34805a', '#245a41'], trunk: '#4d3828', tile: 'earth', grass: '#3f9a45', dirt: '#6f4e37', stone: '#8f937c', ambient: 'firefly', flowers: true },
   cave: { sky: ['#120d24', '#241a42', '#3a2a5c'], far: 'cave', farCol: '#211839', midCol: '#2c2249', fog: '70,50,120', tree: 'crystal', roof: '#1b1432', tile: 'stone', grass: '#6b7ba0', dirt: '#3d3557', stone: '#585279', ambient: 'mote' },

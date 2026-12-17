@@ -172,13 +172,13 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 | `story.js` | Beyond Bellhaven: story flags, residents and their lines, the dusk bell and the boss rites. |
 | `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
 | `px.js` | Paint kit: a software rasterizer (shapes, shading, outlines, see-through fills), the sprite cache and the bitmap font. |
-| `dungeons/art.js`, `dungeons/scenes.js` | Painters for the story cast and its three backdrops. `dungeons/index.html` is their gallery. |
+| `dungeons/art.js`, `dungeons/scenes.js` | Town and field residents, story creatures, three story backdrops and the Dusk Watch skyline. See the Residents tab in `dungeons/index.html` for the animated cast. |
 | `heroes.js` | Animated heroes, clothing, armor icons and equipment palettes. |
-| `sprites.js` | Townsfolk, monsters and bosses. |
+| `sprites.js` | Town sprite lookup, monsters, regional details and bosses. |
 | `scene.js` | Scenery and objects: sky, parallax layers, ground, platforms, trees, town, portals, loot, skill-effect frames, HUD icons. |
 | `draw.js` | Composes the cached sprites each frame: backdrop, world, effects, particles, HUD. |
 | `preload.js` | Prepares neighboring maps, character animations and effects in a Web Worker. |
-| `ui.js` | Menus (DOM buttons and rows, drawn with the bitmap font and the game's sprites), keyboard, game loop. |
+| `ui.js` | Menu markup, portraits, the world map, keyboard navigation and the game loop. Menu styles live in `assets/menus.css`. |
 | `test.js` | Headless self-check: `node test.js`. |
 
 The game files load in the order above as classic scripts. The worker uses the same paint functions as the main thread.
@@ -192,7 +192,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   It fails when `tools/trial.html` or `tools/balance.js` stop loading a game file that `index.html` loads.
 - `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, travel by the map and by the list, hunts and saved heroes in disposable Chrome profiles.
 - `node tools/bench.js --story` reads story lines in Chrome and checks that every line and the world map fit their boxes.
-- `node dungeons/test.js` checks that each cast sprite has eight distinct, uncropped frames.
+- `node dungeons/test.js` checks eight distinct, uncropped frames for each cast sprite and the special combat and dialogue poses.
 - `node tools/balance.js --duels` compares seeded combat scripts. `--explore` follows a Ranger to level 30.
 - Open `tools/trial.html` to try both versions of the Ram encounter without loading or writing a campaign save.
 - `node tools/bench.js` runs a seeded route through every map in headless Chrome with a disposable profile.
@@ -205,6 +205,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh gear knight,town,600,,30,,0,wardrobe,a` for the six Paladin outfits.
   Use `tools/shot.sh poses ranger,town,600,,26,,0,gal,,5` for the Ranger in Stormguard.
   Use `tools/shot.sh paths mage,bell,850,,40,,45,paths,archmage,3,fire` to inspect the trait menu.
+  Use `tools/shot.sh materials knight,town,600,,30,,30,materials` for the three story drops.
   Use `tools/shot.sh nums knight,meadow,700,,20,,30,nums` for a normal hit, a back attack and a critical hit side by side.
   Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
   Use `tools/shot.sh travel ranger,town,680,,30,,30,places,,5,,,seenall` for the travel list with every place, and `tools/shot.sh watch ranger,watch,620,-590,30,,60,,,5` for the top of the tall map.
@@ -213,7 +214,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 
 ## Art
 
-The game draws its sprites in code and synthesizes audio. The title and browser tab share a small SVG leaf. Art code works in a 640x360 grid of art pixels. Every sprite (scenery, characters, items, effects) is painted four times finer and averaged down to a 1280x720 canvas, which gives smooth edges. Only the bitmap font of the HUD and menus keeps hard pixels. Floating combat numbers use the system's rounded font (Arial Rounded on macOS). The game caches each sprite in `SPR`. For example, `hero/knight/0/0/3/run/3` identifies the class, weapon tier, path or zero, armor tier, action and frame.
+The game draws its sprites in code and synthesizes audio. The title and browser tab share a small SVG leaf. Art code works in a 640x360 grid of art pixels. Every sprite (scenery, characters, items, effects) is painted four times finer and averaged down to a 1280x720 canvas, which gives smooth edges. The title, map and HUD use bitmap lettering. Menus use live text with system fonts and illustrated portraits. Floating combat numbers use the system's rounded font (Arial Rounded on macOS). The game caches each sprite in `SPR`. For example, `hero/knight/0/0/3/run/3` identifies the class, weapon tier, path or zero, armor tier, action and frame.
 Switching equipment clears the previous outfit's animations. Attacks draw the upper body over a separate stride or jump pose.
 The same armor tier selects the outfit and its icon. Hat and charm stats still work independently of the art.
 

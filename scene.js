@@ -427,6 +427,13 @@ function platArt(id, w) {
     } else {
       fill(P([2, 6, w - 2, 6, w - 8, 13, w * 0.5, 17, 8, 13]), dirt, { sh: 2 });
       fill(R(-4, 0, w + 8, 8, 2), g, { sh: 2, hi: 1, in: () => { for (let x = 14; x < w; x += 22) L(x, 2, x + 2, 7, dk(g, 0.3)); } });
+      if(id==='watch') {
+        L(-1,2,w+1,2,'#fff1b0',1.2);
+        for(let i=0;i<n;i++) at((i+.5)*q,9,0,()=>{
+          fill(P([-4,0,0,-3.5,4,0,0,4]),'#d87558');
+          fill(E(0,.1,1.5),'#ffe47f',off);
+        });
+      }
     }
   }));
 }
@@ -487,6 +494,150 @@ function bellTowerArt() {
     roof(-166,64,43); roof(-85,73,22);
   }));
 }
+// Hearthvale's mill. Its wheel has a separate anchor so it can turn without repainting the building.
+function millArt(wheel = false) {
+  const timber = '#7a3840', light = '#ffcf76', cream = '#fff3c3', brick = '#cc5f43', pine = '#177677';
+  const paint = (s,c) => fill(s,c,off);
+  if (wheel) return spr('mill/wheel',()=>sprite(100,100,50,50,()=>{
+    for(let i=0;i<12;i++) at(0,0,i*TAU/12,()=>{
+      fill(R(-2.4,-39,4.8,38,1),timber);
+      paint(R(-1.4,-38,1.3,28),'#cf7936');
+      fill(R(-8,-46,16,6,1),'#a35436',{hi:1});
+    });
+    fill(SUB(E(0,0,41),E(0,0,33)),'#ce7235',{hi:1.4});
+    for(let i=0;i<12;i++) at(0,0,i*TAU/12,()=>fill(E(0,-37,1.6),light));
+    fill(E(0,0,12),timber);fill(E(0,0,9),GOLD,{hi:1});fill(E(0,0,5),pine,{hi:1.4});
+  }));
+  return spr('mill',()=>sprite(208,226,91,220,()=>{
+    function roof(y,w,h) {
+      fill(Q(-w,y,[-w*.46,y-h*.26,0,y-h],[w*.5,y-h*.25,w,y],[0,y+10,-w,y]),brick,{sh:3,hi:1.5,in:()=>{
+        paint(Q(-w,y,[-w*.46,y-h*.26,0,y-h],[-6,y-8,-w,y]),'#ff9d45');
+        for(let i=0;i<4;i++) {
+          const dy=y-h*i*.191-3;
+          C(-w,dy-9,0,dy+11,w,dy-9,'#9a4242',1.7);
+          C(-w,dy-11,0,dy+9,w,dy-11,'#ffac5b',1);
+        }
+      }});
+      C(-w,y,0,y+10,w,y,timber,5); C(-w,y-1,0,y+9,w,y-1,light,2);
+      for (const s of [-1,1]) fill(E(w*s,y,3),GOLD,{hi:1});
+    }
+    function window(x,y) {
+      fill(U(E(x,y,9),R(x-9,y,18,18)),timber);
+      fill(U(E(x,y,7),R(x-7,y,14,17)),light,{sh:1.5,in:()=>{
+        paint(P([x-9,y+9,x+7,y-9,x+8,y-3,x-9,y+15]),cream);
+        L(x,y-9,x,y+17,timber,1.2);L(x-8,y+3,x+8,y+3,timber,1.2);
+      }});
+      fill(R(x-13,y+16,26,4,1),timber);
+      for(let i=-2;i<=2;i++) {
+        paint(E(x+i*4.2,y+15+Math.abs(i),3,2.4),pine);
+        paint(E(x+i*4.2,y+13+Math.abs(i),2.3),i%2?'#ff6580':'#fff4ad');
+      }
+    }
+    fill(R(-72,-86,140,86,3),'#dec197',{sh:3});
+    for(let i=-4;i<5;i++) fill(R(i*16-7,-17,15,17,2),'#b78665');
+    fill(R(-40,-149,80,112),cream,{sh:4,in:()=>{
+      for (let i=-1;i<2;i++) paint(R(i*32-2,-145,4,98),timber);
+      for (let i=-1;i<=1;i+=2) L(0,-89,i*35,-128,timber,4);
+    }});
+    fill(R(-1,-211,2,36),timber);
+    fill(Q(1,-208,[10,-213,29,-202],[24,-199,17,-200],[21,-196],[7,-201,1,-195]),'#eb4650',{hi:1});
+    fill(E(0,-211,3),GOLD);
+    roof(-141,55,49);
+    fill(E(0,-117,24),timber,{hi:2});
+    fill(E(0,-117,21),GOLD);fill(E(0,-117,18),cream);
+    for(let i=0;i<12;i++) at(0,-117,i*TAU/12,()=>paint(R(-.89,-17,1.8,3),timber));
+    L(0,-117,8,-126,pine,2.5);L(0,-117,-8,-121,pine,2.6);
+    fill(E(0,-117,2.4),'#ea6140');
+    for(const x of [-54,54])fill(R(x-3,-85,6,82),timber);
+    roof(-68,79,30);
+    fill(R(-51,-63,102,49,1),cream,{sh:2});
+    for(const x of [-49,-16,16,49])fill(R(x-1.75,-64,3.5,52),timber);
+    for(const x of [-32,32])window(x,-44);
+    fill(U(E(0,-37,14),R(-14,-37,28,37)),timber);
+    fill(U(E(0,-37,11),R(-11,-37,22,37)),pine,{in:()=>{
+      for(let x=-8;x<11;x+=5) L(x,-48,x,0,'#125060',.8);
+      paint(E(0,-34,6),light);
+      L(0,-40,0,-28,timber,1);L(-6,-34,6,-34,timber,1);
+      paint(E(6,-16,2),GOLD);
+    }});
+    fill(R(-20,-5,40,6,2),'#dc9e72');
+    for(const x of [-64,39,53])for(let i=0;i<16;i++){
+      const u=x+8*Math.sin(i*.54),v=-66+i*(x===39?1.4:2.8);
+      paint(E(u,v,3.5,3.4),i%3?'#248459':'#8dd245');
+      if(i%4===2){paint(E(u,v,2.6),'#ff7c84');paint(E(u-.4,v-.5,1.1),cream);}
+    }
+    fill(R(-85,-9,76,10,2),'#357a9d');
+    fill(R(-86,-11,80,3,1),'#99ffef');
+  }));
+}
+// Small props are cached independently of their moving lights and counters.
+function storyArt(id) {
+  return spr('story/' + id, () => sprite(82, 80, 41, 76, () => {
+    const gilt='#e8a443', light='#fff1ab', iron='#375578', jade='#57e8ce';
+    if (id==='pot') {
+      fill(R(-9,-4,18,4,2),iron);
+      fill(Q(-12,-19,[-7,-14,-8,-9],[-7,-2,0,-2],[7,-2,8,-9],[7,-14,12,-19]),'#ce7534',{sh:2,in:()=>{
+        fill(E(-2,-14,6.5,9.5),gilt,off);
+        L(-4,-14,-4,-9,light,1.5); C(-9,-8,0,-3,9,-8,light,1);
+        L(3,-17,1,-12,INK); L(1,-12,4,-10,INK); L(4,-10,2,-4,INK);
+      }});
+      fill(R(-13,-21,26,5,2),gilt,{hi:1});
+      for (const [x,y,c] of [[-8,-26,'#ff7197'],[-1,-32,'#fff9ee'],[7,-27,'#ffab49']]) {
+        C(0,-20,x,-22,x,y,'#287547',1.6);
+        fill(E(x+2,y+5,3,1.9),'#84cc42',{ol:'#27564a'});
+        at(x,y,0,()=>{
+          for(let i=0;i<5;i++) at(0,0,i*1.257,()=>fill(E(0,2.6,2,2.3),c,{ol:'#bb4751',sh:0}));
+          fill(E(0,0,1.8),GOLD,off);
+        });
+      }
+    } else if (id==='post') {
+      fill(R(-5,-44,10,44,2),WOOD,{sh:2,in:()=>L(-3,-40,-3,-1,'#eda755')});
+      fill(P([-9,-43,0,-51,9,-43,7,-40,-7,-40]),'#853848',{hi:1});
+      fill(E(0,-44,2.5),gilt);
+      fill(R(-13,-38,26,14,2),'#ae5e37',{sh:2,hi:1});
+      for(const side of [-1,1]) {
+        fill(E(side*10,-31,1.25),light,off);
+        fill(P([side*4,-6,side*10,-5,side*12,0,side*3,0]),iron,{hi:1});
+      }
+      for(const y of [-17,-12,-7]) for(const x of [-2,1]) L(x,y,x+1,y-3,'#f4bb79');
+      fill(R(-6,-23,12,3,1),'#c33b40');
+    } else if (id==='stone') {
+      fill(P([-16,0,-13,-20,-6,-24,10,-22,15,-17,16,0]),'#667ebc',{hi:2,sh:2});
+      fill(P([-15,-17,-13,-21,-6,-25,10,-23,15,-17,7,-19,-5,-18]),'#dffbff',{ol:'#788cc6'});
+      for(const x of [-7,-3,5]) L(x,-10,x+2,-15,light,1.6);
+      L(-9,-6,9,-7,'#96e4ff');
+    } else if (id==='gauge') {
+      fill(R(-4,-60,8,60,2),iron,{sh:1.3,hi:1});
+      fill(P([-6,-58,0,-69,6,-58,0,-53]),gilt);
+      fill(E(0,-60,2.9),jade);
+      for(let i=0;i<9;i++) L(-1,-6-i*6,i%3?5:8,-6-i*6,light,1.4);
+    } else if (id==='wall') {
+      fill(R(-35,-64,70,62,4),iron,{hi:2,sh:3});
+      fill(R(-31,-58,62,53,1),'#192847');
+      for(const x of [-33,33]) {
+        fill(R(x-3,-59,6,58,1),iron,{hi:1});
+        for(const y of [-60,-8]) fill(R(x-5,y,10,5,1),gilt);
+      }
+      fill(P([-35,-63,0,-74,35,-63,35,-60,-35,-60]),iron,{hi:1});
+      fill(E(0,-66,5),gilt); fill(E(0,-66,3),jade);
+      for(let c=0;c<9;c++) for(let r=0;r<(c===6?15:4+hash(c)*8);r++)
+        D(-29+c*7,-12-r*3,c===6?light:'#96c3c1',4,1.2);
+    } else if(id==='shelf') {
+      fill(R(-30,-26,60,6,2),'#458586',{hi:1});
+      for (const x of [-23,23]) {
+        fill(R(x-2,-21,5,21,1),iron);
+        C(x,-9,x,-19,x*.46,-20,gilt,2);
+      }
+      fill(R(-23,-41,10,15,3),'#ff883c',{hi:1});
+      fill(E(-18,-33,2.1,5),light,off);
+      for(const y of [-42,-28]) fill(R(-24,y,12,2.5,1),gilt);
+      fill(R(-7,-34,13,6,2),'#d34848'); fill(R(-4,-38,6,5,1),jade);
+      for(const x of [-4,3]) fill(E(x,-28,2.3),WOOD);
+      fill(U(R(11,-37,6,10,2),R(11,-32,12,6,3)),'#a9593e',{hi:1});
+      L(11,-36,17,-36,light,2);
+    }
+  }));
+}
 function houseArt(v) {
   return spr('ho' + v, () => sprite(136, 146, 68, 140, () => {
     const wall = ['#f7e6c4', '#eaf0f7', '#f9ecd2'][v], roof = ['#d15a42', '#4f86c4', '#5d9e58'][v], stone = '#b9ab98';
@@ -502,6 +653,25 @@ function houseArt(v) {
       fill(R(-60, -114, 120, 2), lt(roof, 0.3), off);
     } });
     fill(R(-43, -118, 86, 5, 2), dk(roof, 0.25));
+    // A round attic window with carved bargeboards and brass finial.
+    fill(P([-16,-77,-16,-96,0,-112,16,-96,16,-77]),wall,{sh:2});
+    for (const side of [-1,1]) {
+      L(0,-115,side*21,-92,'#623039',6);
+      L(0,-115,side*21,-92,lt(roof,.38),3.3);
+      L(side*15,-90,side*15,-78,WOOD,2.6);
+      L(side*17,-64,side*41,-42,WOOD,3.5);
+    }
+    fill(E(0,-116,3.8),GOLD,{hi:1});
+    fill(E(0,-90,9),WOOD); fill(E(0,-90,7.4),'#66bde9',{in:()=>{
+      L(-8,-90,8,-90,'#fff4ce',1.5); L(0,-100,0,-81,'#fff4ce',1.6);
+      L(-5,-90,-2,-94,'#afffff',1.3);
+    }});
+    fill(R(-18,-79,36,4,1),WOOD);
+    fill(R(-58,-66,116,3,1),'#8d413b');
+    for(let i=-2;i<=2;i++) {
+      fill(E(i*5,-38+i*i*1.3,3.5,3.3),'#40854f');
+      fill(E(i*5-1,-38+i*i*1.3,1.6),i%2?'#ff7982':'#ffd161',off);
+    }
     fill(U(E(0, -28, 10), R(-10, -28, 20, 28)), '#9a6638', { sh: 2, in: () => { L(-4, -38, -4, 0, '#7a4a2a'); L(3, -38, 3, 0, '#7a4a2a'); } }); D(5, -16, GOLD, 2, 2);
     fill(R(-14, -3, 28, 3, 1), stone);
     for (const s of [-1, 1]) {
@@ -528,8 +698,21 @@ function stallArt(front) { // back: posts and barrel; front: counter, awning and
     for (let k = 0; k < 9; k++) sc.push(E(-56 + k * 14, -74, 7));
     fill(U(R(-62, -92, 124, 18), ...sc), '#fbf6ea', { sh: 2, shc: '#b9a58a', in: () => { for (let k = 0; k < 9; k += 2) fill(R(-63 + k * 14, -92, 14, 30), '#e5484d', off); } });
     fill(R(-63, -96, 126, 5, 2), '#a63d3d');
+    for(const x of [-48,48]) {
+      fill(R(x-1,-71,2,18),GOLD);
+      fill(E(x,-58,4.5,6.5),'#fb8038',{hi:1.2});
+      fill(E(x,-58,2.5,5.4),'#fff199',off);
+      fill(R(x-4,-52,8,2),WOOD);
+      fill(R(x-1,-50,2,6),'#dd3744');
+    }
+    for(const x of [-36,36]) {
+      fill(R(x-4,-25,8,23),dk(WOOD,.1));fill(E(x,-20,1.7),GOLD);
+    }
+    fill(R(-25,-27,50,20,3),'#1d6665',{hi:1});
+    btxt('SHOP',-11,-14,'#fff1b2');
     D(-13, -103, INK, 1, 8); D(12, -103, INK, 1, 8);
-    fill(R(-22, -118, 44, 16, 3), '#9a6638', { sh: 2 }); btxt('SHOP', -11, -106, '#ffe9a8');
+    fill(R(-22, -118, 44, 16, 3), '#9a6638', { sh: 2 }); fill(E(0,-110,6),GOLD,{hi:1.5});fill(E(0,-110,3),'#ef872e',off);
+    for(const dx of [-1,1])fill(P([7*dx,-110,16*dx,-114,14*dx,-108,8*dx,-107]),'#aff268');
   }));
 }
 function lampArt() {
@@ -594,9 +777,22 @@ const ITEMART = {
   ore(c) { fill(P([-6, -2, -4, -9, 2, -11, 6, -6, 4, -1]), c, { sh: 2, hi: 1 }); D(-1, -7, lt(c, 0.6), 2, 1); },
   feather(c) { fill(BL([-4, -1, -6, -8, 5, -11, 4, -3]), c, { sh: 1, in: () => L(-4, -1, 4, -10, '#ffffff') }); },
   bristle(c) { for (const x of [-3, 0, 3]) L(x, -1, x + 3, -11, c, 2); D(-3, -2, dk(c, 0.4), 8, 2); },
-  nectar(c) { fill(U(E(0, -4, 4.2), P([-3.2, -6.5, 0, -13, 3.2, -6.5])), c, { sh: 1, hi: 1 }); D(-2, -6, '#ffffff', 1, 2); },
-  chimebit(c) { fill(P([-5, -1, -3, -8, 0, -12, 3, -8, 5, -1]), c, { sh: 2, in: () => L(-2, -9, -3, -3, lt(c, 0.6)) }); fill(E(0, 0, 1.8), dk(c, 0.3), { sh: 0 }); },
-  rimefang(c) { fill(P([-4, -1, -1, -12, 4, -6, 3, -1]), c, { sh: 1, hi: 1, in: () => L(-1, -11, 0, -3, '#ffffff') }); },
+  nectar(c) {
+    fill(Q(0,-13,[3,-9,5,-6],[6,0,0,0],[-6,0,-5,-6],[-2,-10,0,-13]),c,{sh:1.4,hi:.9});
+    fill(Q(-1,-10,[-6,-8,-7,-13],[-2,-14,-1,-10]),'#89d943');
+    fill(E(-1.9,-5,1.3,1.8),'#fffde4',off); D(1,-3,'#ffeba5',2,1);
+  },
+  chimebit(c) {
+    fill(E(0,-11,2.5),GOLD); fill(E(0,-1,1.5),'#f2842a');
+    fill(Q(-6,-2,[-3,-5,-4,-9],[0,-12,3,-9],[2,-7,6,-4],[1,-2,-6,-2]),c,{sh:1.2,hi:1});
+    L(-5,-3,5,-4,'#ffe58b',1.6); L(-2,-9,-2,-6,'#ffffff');
+    L(2,-9,0,-7,'#8a443d'); L(0,-7,2,-5,'#8a443d');
+  },
+  rimefang(c) {
+    fill(Q(-6,-10,[0,-13,5,-10],[5,-3,-5,0],[-1,-6,-6,-10]),c,{sh:1.4,hi:1});
+    C(-2,-10,2,-7,-3,-2,'#ffffff',1.4);
+    fill(P([-6,-10,-4,-13,4,-13,5,-10,0,-8]),'#6f98ef',{in:()=>L(-5,-12,2,-12,'#eeffff')});
+  },
 };
 const GEARART = {
   weapon() { at(0, -6, 0.78, () => { fill(R(-1, 2, 2, 5), '#7a4a2a', { sh: 0 }); fill(R(-4, 1, 8, 2), GOLD, { sh: 0 }); fill(P([-2, 1, 2, 1, 2, -8, 0, -11, -2, -8]), '#e8eef5', { in: () => L(-1, -7, -1, 0, '#ffffff') }); }); },
@@ -746,11 +942,11 @@ const ICONART = { // HUD slot icons
 const iconArt = id => spr('ic' + id, () => sprite(22, 22, 11, 11, ICONART[id]));
 
 return { GY, TH, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
-  poofArt, groundArt, platArt, ropeArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
+  poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
 }
 
 const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND });
 const { GY, TH, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
-  poofArt, groundArt, platArt, ropeArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
+  poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;

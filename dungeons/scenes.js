@@ -62,6 +62,14 @@ const bellrootScenes = (() => {
       show('odo','Odo','Ferryman',239,302,2.02,0,0,3);
       show('rime','Rimewolf','Pack hunter',401,302,2.04,6);
       show('floe','Floe','Ice spirit',558,302,2.03);
+    } else if(view==='residents') {
+      show('elder','Elder Mira','Hearthvale',110,123,1.89);
+      show('shop','Shopkeeper','Trading post',316,123,1.96,0,0,3);
+      show('hale','Hale','Bellhaven',537,123,2.12);
+      show('clover','Clover','Meadow florist',83,302,1.78);
+      show('sorrel','Sorrel','Forest scout',239,302,1.98,0,0,3);
+      show('flint','Flint','Cave smith',401,302,2.02);
+      show('penn','Penn','Ridge courier',558,302,1.88,3,0,4);
     } else {
       show('vesper','Vesper','Keeper of the Drowned Belfry',161,258,1.94,0,-24+sin(t*3)*5);
       show('hoarfang','Hoarfang','Warden of the Glass Pass',478,258,1.62,0,-28,2);
@@ -535,7 +543,7 @@ const bellrootScenes = (() => {
     else notes(view);
   }
   function live(view,t,pose) {
-    if(view==='cast'||view==='dragons') return plate(view,pose,t);
+    if(view==='cast'||view==='residents'||view==='dragons') return plate(view,pose,t);
     function place(id,x,y,k,flip=false,offset=0,dy=0) {
       const big=id==='vesper'||id==='hoarfang';
       oval(x,y, k*(big?40:14),k*3,'#16122a66');
@@ -590,5 +598,107 @@ const bellrootScenes = (() => {
       if(!snow && !(i%4)) glow(()=>halo(x,y,r*7,'255,203,48',.41));
     }
   }
-  return {paint,live};
+  // Two continuous paintings for the climb. The camera reveals more sky above each tower.
+  function watch(layer) {
+    function bank(x,y,k,c,edge) {
+      run(x,y,k,()=>{
+        oval(0,0,76,3,c);
+        for(let i=0;i<9;i++) {
+          const r=6+rnd(x+i)*17;
+          const a=i*13-54;
+          oval(a,-r*.33,r*1.23,r*.64,edge);
+          oval(a,-r*.33+2,r*1.28,r*.62,c);
+        }
+        oval(20,6,55,1.8,c);
+      });
+    }
+    if(layer===0) {
+      rect(0,0,680,530,gradient(0,470,'#161741','#343075','#824890','#db6b8c','#ffba74','#fba06c'));
+      for(let i=0;i<400;i++){
+        const x=rnd(i+460)*680,y=rnd(i)*226;
+        if(i%21) oval(x,y,rnd(i+164)*.78+.16,.64,'#ffe6d8aa');
+        else sparkle(x,y,1.6+rnd(i+14)*2.6,'#fff4be');
+      }
+      // A pale crescent above the setting sun.
+      oval(158,76,26,26,'#ffe6bd');
+      oval(167,68,23,23,'#2b2962');
+      halo(156,76,80,'255,188,167',.18);
+      sparkle(174,77,5,'#fff8da');
+      halo(503,333,174,'255,153,71',.78);
+      oval(503,333,42,42,gradient(289,82,'#ffffdc','#ffda6b'));
+      glow(()=>halo(503,331,91,'255,162,51',.57));
+      for(let i=0;i<23;i++) {
+        const y=121+rnd(91+i)*250;
+        bank(10+rnd(32+i)*669,y,.4+rnd(i)*1.12, y<208?'#9c669d85':'#ffad9499','#ffdfae99');
+      }
+      for(let i=0;i<38;i++){
+        const x=i*20-29,y=282+(i%3)*29+64*rnd(i+469);
+        poly('#a05e8d',x-60,470,x-19,y+25,x,y,x+33,y+44,x+60,470);
+        poly('#c37697',x,y,x-19,y+25,x-30,y+69,x-8,y+39,x-11,y+63);
+      }
+      rect(0,300,680,220,gradient(300,220,'#ff977400','#fe9a86ab','#784f88'));
+      for(let i=0;i<12;i++) bank(i*67,357+51*rnd(i+61),1.35,'#ffb793','#ffe599');
+      for(let i=0;i<17;i++){
+        const x=i*51-42;
+        const h=rnd(31+i)*82;
+        poly('#714f85',x-100,530,x-14,429-h,x,419-h,x+6,427-h,x+110,530);
+      }
+    } else {
+      function spire(x,y,k) {
+        run(x,y,k,()=>{
+          const c='#343062', e='#735077', gold='#e89068';
+          poly(c,-29,0,-19,-104,19,-104,29,0);
+          poly('#514074',-29,0,-19,-104,1,-104,-6,0);
+          poly(e,11,0,15,-104,19,-104,29,0);
+          for(const top of [-28,-96]) {
+            rect(-30,top,60,6,c);
+            rect(-30,top,60,1.4,gold);
+            for(let i=-2;i<=2;i++) rect(i*13-1,top+6,2,5,e);
+          }
+          for(let i=0;i<4;i++) {
+            const dx=i*11-16;
+            oval(dx,-67,2.7,5,c);
+            rect(dx-2.7,-67,5.4,17,c);
+            if(i!==1) rect(dx-1.4,-67,2.8,14,'#ffb76c');
+          }
+          rect(-25,-135,50,38,c);
+          rect(-20,-130,40,29,gradient(-130,29,'#bf5770','#ffe28c'));
+          for(const dx of [-12,-4,4,12]) rect(dx,-133,2.6,33,c);
+          rect(-22,-118,43,2,c);
+          glow(()=>halo(0,-115,44,'255,150,63',.57));
+          poly(c,-40,-133,-18,-149,0,-184,18,-149,40,-133);
+          poly('#755289',0,-182,18,-149,37,-134,9,-138);
+          for (let i=0;i<3;i++) curve(gold,1.45,-37+i*14,-134-i*15,0,-128-i*14,37-i*14,-134-i*15);
+          rect(-1,-207,2,28,c);
+          oval(0,-188,5,5,gold,c,1.2);
+          poly('#c85067',1,-206,23,-205,34,-199,20,-201,28,-193,9,-196,1,-194);
+          sparkle(0,-188,4,'#ffe9a7');
+          for(const s of [-1,1]) {
+            rect(s*32,-131,1,22,c);
+            oval(s*32,-108,3.8,6,'#ffb74e',c,1.7);
+            halo(s*32,-108,16,'255,158,51',.68);
+          }
+          poly('#493064',-66,-6,64,-6,55,11,44,19,26,67,13,59,-2,91,-13,57,-19,64,-30,27,-44,38);
+          poly('#372c5a',-66,-6,-39,-4,-30,27,-44,38);
+          poly('#825079',56,-4,16,7,13,59,26,67,44,19);
+          for(let i=0;i<19;i++) oval(-58+i*6.4,-5-rnd(i)*6,6.4,6+rnd(i+1)*5,'#594076');
+          for(let i=0;i<13;i++) {
+            const u=49-i*8;
+            curve('#473361',1.4,u,1,u+10,31,u,22+rnd(93+i)*41);
+          }
+        });
+      }
+      for(const [x,y,k] of [[144,244,.89],[631,345,1.21],[364,488,.66],[50,682,1.33],[625,756,1.52]]) spire(x,y,k);
+      for(let i=0;i<28;i++) {
+        const x=rnd(i+75)*840, y=212+rnd(179+i)*560;
+        bank(x,y,.46+rnd(130+i),y<417?'#b27ba09c':'#775589ab','#efa8a07d');
+      }
+      for(let i=0;i<24;i++) {
+        const x=i*38,y=735+rnd(i+760)*53;
+        poly('#473264',x-105,836,x,y-74,x+73,836);
+        poly('#654172',x,y-74,x+8,y-58,x+73,836,x-4,811);
+      }
+    }
+  }
+  return {paint,live,watch};
 })();

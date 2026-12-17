@@ -9,6 +9,7 @@
     belfry: ['The Drowned Belfry', 'Odo knows the way beneath the tower. Tonight the echo arrives before the bell.'],
     glacier: ['The Glass Pass', 'When the pack falls silent, watch the color of the ice under your feet.'],
     cast: ['Field notes', 'Pip skips across the water. Knothop hides among the roots. Peal steals anything that rings.'],
+    residents: ['Residents', 'Clover gathers meadow blooms. Look for Penn’s pennant above the mountain trail.'],
     dragons: ['The elder dragons', 'Vesper sends ripples across the floor. Hoarfang folds its wings before a rush.'],
   };
   let view, ticker, time = 0, last = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches;

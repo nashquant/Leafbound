@@ -3,6 +3,19 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Astra design pass**
+
+- The owner requested a push. Commit `ba7ff3a` preserves Fable's handoff, travel, field balance and first tall map. The following commit holds the art, UI and visual checks.
+- Showed the Skills pilot first. Moved menu styling to `assets/menus.css`. Kept bitmap lettering for the title, HUD and map. Menu text uses system fonts. Updated portraits, buttons, rank indicators, equipment, the atlas and travel list. Clicks in overlapping map targets choose the nearer marker. The HUD shows cooldown progress and the camera's vertical position.
+- Repainted Mira and the shopkeeper in the eight-frame cast. Added Hearthvale's clock mill, waterwheel, pennants, new shop and dormers. Dusk Watch has its own sky and towers on two cached layers. The view shifts from sunset to starlight during the climb. One-way exits carry a label and arrows.
+- Reviewed the split scenery and retained the three existing compositions. Revised Wick's poses and portrait, the Chimeling, Hanging Flame, Cinder, signs, drops, regional monster silhouettes, water and combat cues. Added the ending scenery using existing flags. The market lanterns are decorative. The damage digits keep the rounded system font.
+- The Residents tab in `dungeons/index.html` shows the cast. Proposed field contacts are Clover (`clover`, meadow), Sorrel (`sorrel`, forest), Flint (`flint`, cave) and Penn (`penn`, ridge). These four are gallery sprites. Fable still owns placement, dialogue and quest hand-ins. No quest, combat, save or map geometry changes in the art commit.
+- Verified gameplay and traversal with `node test.js`. The strengthened `node dungeons/test.js` checked 19 cast sprites and five special poses. Each had eight distinct, uncropped frames. Chrome passed `node tools/bench.js --menus` and `--story`. Checked `git diff --check`.
+- Inspected captures of the menus, dialogue, towns, residents, three layered environments, props, combat signals, story variants and five heights of Dusk Watch. A separate layout probe covered 13 traits at widths of 970, 1280 and 1560 pixels. No panel overflow in those runs. Screenshots and the pre-art patch stay in ignored `tools/out/`.
+- Two Chrome runs exposed a 32.0 to 35.6 ms first draw at Fox Door. The painter now prepares the nearby cast, static props and ice silhouette before entry. The final run measured 6.3 ms there, 1.8 ms at the Stair and 11.7 ms at Dusk Watch. An isolated 150.1 ms frame interval on the first run at Dusk Watch did not recur. Its cause is unknown.
+- Final `node tools/bench.js` run with the Knight covered all 23 maps and 2,070 frame intervals. Median draw time was 1.1 ms and p95 was 1.5 ms. The median frame interval and p95 were both 16.7 ms. The maximum interval was 16.8 ms.
+- No manual playthrough or Safari run. The owner still needs to judge field difficulty and the climb before any older map adopts those rules.
+
 **Handoff to Astra (local, not committed)**
 - The owner asked for a handoff of the remaining work to Astra, the designer. `ASTRA_BRIEF.md` holds it: the owner's words, the state of the repository, the open list with file pointers and a capture command for each item, the rules the checks enforce, and what stays with this agent.
 - The brief is now the open list for art and UI. It replaces the two art lists further down this entry. New in it: the menus and the HUD (owner: "what is missing is more talent in the UI"), and a look of its own for Dusk Watch.

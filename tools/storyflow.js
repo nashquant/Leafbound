@@ -5,7 +5,7 @@ module.exports = async function () {
   const press = code => { for (const event of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(event, { code })); };
   const frame = () => new Promise(requestAnimationFrame);
   const frames = async n => { for (let i = 0; i < n; i++) await frame(); };
-  const words = () => [...document.querySelectorAll('#ui .body canvas.t')].map(c => c.getAttribute('aria-label')).join(' ');
+  const words = () => document.querySelector('#ui .body').innerText;
   const fits = () => { const b = document.querySelector('#ui .body'); return b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1; };
   const meet = async (id, x) => { G.p.x = x; G.p.y = GROUND; G.p.ground = true; press('ArrowUp'); await frames(3); check(G.ui === 'speak' && G.paused, id + ' must speak'); };
   await frames(4);
