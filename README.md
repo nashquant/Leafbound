@@ -428,6 +428,7 @@ Use Dusk Watch for the planned Buoy Line and The Hearthstone for Lull's Rest.
 | `scene.js` | Scenery and objects: sky, parallax layers, ground, platforms, trees, town, portals, loot, skill-effect frames, HUD icons. |
 | `effects.js` | Animates class skills, projectiles, auras and trails in sync with combat. |
 | `monsters.js` | Monster movement, attack cues, hit reactions and defeat animations. |
+| `coast.js` | Odo’s ferry, the floating harbor, shipwrecks, coastal parallax and arrival titles. |
 | `draw.js` | Composes the cached sprites each frame: backdrop, world, effects, particles, HUD. |
 | `preload.js` | Prepares neighboring maps, character animations and effects in a Web Worker. |
 | `account.js` | Sign-up, sign-in and the sync of hero slots with the account server. Does nothing when the game is opened as a file. |

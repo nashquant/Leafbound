@@ -156,6 +156,7 @@ function drawClimb(id) {
 function drawBack(id, th) {
   if (['watch','steps','crags'].includes(G.mapId)) return drawClimb(G.mapId);
   const t = G.t, cam = G.cam * PXS;
+  if (id === 'coast') return coastArt.estuary(cam);
   if (th.stage) return drawStage(th);
   ctx.drawImage(skyArt(id).cv, 0, 0, LW, LH);
   // On a tall map the sky stays and every layer sinks as the camera climbs: clouds least, far hills a little, the trees with the ground.
@@ -201,10 +202,8 @@ function drawBack(id, th) {
   }
   // Follow the same lantern road up the mountain, starting farther along in each room.
   const offset = id === 'hearth' ? 124 * DUNGEONS.roost.rooms.indexOf(G.mapId) : 0;
-  if (id !== 'coast') {
-    strip(stripArt(id, 0), 0.12, 0, offset*.4);
-    strip(stripArt(id, 1), 0.3, 0, offset);
-  }
+  strip(stripArt(id, 0), 0.12, 0, offset*.4);
+  strip(stripArt(id, 1), 0.3, 0, offset);
   if (id==='ridge' && flag('ending')) {
     // One distant track, well behind the playable platforms.
     const lead=(t*31+430-cam*.3+LW+255)%(LW+255);
@@ -219,7 +218,6 @@ function drawBack(id, th) {
     }
     ctx.restore();
   }
-  if (id === 'coast') drawEstuary(cam);
   if (CAMY) rect(0, GY + 13, LW, -CAMY, dk(th.midCol, 0.1)); // the land under the hills, where the ground used to hide their feet
   if (th.far === 'forest') glow(() => { ctx.fillStyle = 'rgba(255,255,200,.07)'; for (let i = 0; i < 5; i++) { const x = 80 + i * 140 - Math.round(cam * 0.2) % 140; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 46, 0); ctx.lineTo(x - 60, GY); ctx.lineTo(x - 126, GY); ctx.fill(); } });
   const fog = a => { const g = ctx.createLinearGradient(0, 120, 0, GY); g.addColorStop(0, `rgba(${th.fog},0)`); g.addColorStop(1, `rgba(${th.fog},${a})`); rect(0, 120, LW, GY - 120, g); };
@@ -269,7 +267,7 @@ function drawBack(id, th) {
   }
   if (th.roof) strip(roofArt(id), 0.5, -sunk);
   const giant = th.tree === 'giant';
-  for (const far of id === 'vein' || id === 'coast' || id.startsWith('foundry') ? [] : [1,0]) {
+  for (const far of id === 'vein' || id.startsWith('foundry') ? [] : [1,0]) {
     const par = far ? 0.62 : 0.8, step = (far ? 150 : 185) * (giant ? 1.25 : 1), o = hpx(cam * par + offset*par/.3), first = Math.floor(o / step) - 1;
     for (let i = first; i < first + Math.ceil(LW / step) + 3; i++) {
       const seed = i * 7 + (far ? 0 : 3), x = Math.round(i * step + hash(seed) * step * 0.55) - o;
@@ -285,6 +283,7 @@ function drawBack(id, th) {
   ctx.globalAlpha=.78;
   bellrootScenes.road(G.mapId,t,cam);
   ctx.restore();
+  if (id === 'tidewell') coastArt.tidewell(cam);
   sink(0);
   if (giant) { strip(canopyArt(id, 0), 0.5, 0); strip(canopyArt(id, 1), 0.85, -6); }
 }
@@ -478,7 +477,7 @@ const SIGNS = {
     }
     ctx.restore();
   },
-  buoy: drawMooringBell,
+  buoy: coastArt.mooring,
   count(x,y) { tallyPost(x,y,flag('ending')?3:flag('bellSeen')?1:2); },
   rope(x,y) {
     pline(x,y-96,x,y-26,'#c9a06a',2);
@@ -632,146 +631,9 @@ function drawMineDoor(q,x,y,locked) {
   enamel(cx-25,y-94-dy,50,12,3,locked?'#552a36':foundry?'#1e344c':'#144550',tint);
   ptxt(status,cx,y-85-dy,tint,.5,null);
 }
-function drawMooringBell(x, y) {
-  rect(x - 3, y - 62, 6, 62, '#34283a');
-  rect(x - 2, y - 61, 2, 59, '#af7751');
-  pline(x - 21, y - 60, x + 12, y - 60, '#d69758', 4);
-  ctx.save(); ctx.translate(x - 14, y - 59);
-  ctx.rotate(Math.sin(G.t * 1.6 + x * .02) * .10);
-  pline(0, 0, 0, 6, '#ebbc73', 2);
-  ctx.beginPath(); ctx.moveTo(-4, 6); ctx.lineTo(5, 6); ctx.lineTo(9, 18); ctx.lineTo(-9, 18); ctx.closePath();
-  finishShape('#bf743d', '#ffd894', 1.4);
-  rect(-10, 18, 20, 3, '#f6c96b'); rect(-2, 21, 4, 3, '#683f3e');
-  ctx.restore();
-}
-function drawEstuary(cam) {
-  const horizon = 177, time = G.t;
-  const sea = ctx.createLinearGradient(0, horizon, 0, LH);
-  sea.addColorStop(0, '#aea3ab'); sea.addColorStop(.18, '#657b94'); sea.addColorStop(1, '#2e4e66');
-  rect(0, horizon, LW, LH-horizon, sea);
-  rect(0, horizon, LW, 1, '#e0b9a5');
-  const offset = cam * .16;
-  for (let i = Math.floor(offset / 145) - 1; i * 145 - offset < LW + 160; i++) {
-    const x = i * 145 - offset + hash(i+12)*63;
-    const y = horizon + 8 + hash(i+2)*23, w = 46 + hash(i+7)*95;
-    ctx.beginPath(); ctx.ellipse(x, y, w/2, 3 + hash(i)*4, 0, 0, Math.PI * 2);
-    ctx.fillStyle = i % 2 ? '#ae8d87' : '#c69e91'; ctx.fill();
-    if (i % 3 === 0) {
-      const base = y - 2, mast = x + 12;
-      ctx.beginPath();
-      ctx.moveTo(x-31,base-3); ctx.lineTo(mast+31,base+2); ctx.lineTo(mast+18,base+8);
-      ctx.lineTo(x-6,base+6); ctx.closePath();
-      finishShape('#62566b','#8b7884',1);
-      pline(mast,base+2,mast-12,base-43,'#5f5a72',2);
-      pline(mast-22,base-27,mast+7,base-34,'#726780',2);
-    } else if (i % 3 === 1 && G.map.hub) {
-      for (const [dx, ht] of [[-18,24],[14,32]]) {
-        rect(x+dx-12,y-ht,24,ht,'#80748a');
-        ctx.beginPath(); ctx.moveTo(x+dx-17,y-ht); ctx.lineTo(x+dx,y-ht-12); ctx.lineTo(x+dx+17,y-ht); ctx.closePath();
-        finishShape('#5f5a78','#9e8191',1);
-        rect(x+dx-3,y-ht+8,5,6,'#e4ad85');
-      }
-    }
-  }
-  for (let i = 0; i < 85; i++) {
-    const span = LW+60, x = ((hash(i)*span + time*(3 + i%6) - cam*.23) % span + span) % span - 30;
-    const y = horizon + hash(i+332)*(LH-horizon), w = 4 + (y-horizon)*.25*hash(i+9);
-    const lit = Math.abs(x - LW*.75) < (y-horizon)*.56;
-    rect(x,y,w,1,lit?'#ffcfaa74':'#b9dbdd47');
-  }
-}
-function drawRaft(x, y, w, float) {
-  const left = Math.max(-60, x), right = Math.min(LW+60, x+w);
-  if (float) for (let i = Math.max(0, Math.floor((left - x)/46)); x+i*46 < right; i++) {
-    const k = x+i*46;
-    panel(k+5, y+9, 32, 17, '#4a4860', '#332d47', '#987b78');
-    rect(k+11,y+13,3,11,'#ac907e'); rect(k+30,y+13,3,11,'#ac907e');
-  }
-  rect(left, y, right-left, 11, '#47354b');
-  rect(left, y + 1, right-left, 5, '#b58259');
-  rect(left, y + 1, right-left, 1, '#e6b77c');
-  for (let i = Math.max(0, Math.floor((left - x) / 27)); x+i*27+3 < right; i++) {
-    rect(x+i*27+3,y+2,2,5,'#72504d');
-    rect(x+i*27+8,y+8,1,1,'#eba379');
-  }
-}
-function drawDriftmoor() {
-  for (const [at, v] of [[705, 1], [1430, 2], [1880, 0], [2260, 1], [2820, 2], [3370, 0], [3780, 1]]) if (visible(at,150)) {
-    const x = X(at);
-    rect(x-36,GY-12,5,21,'#634951'); rect(x+33,GY-12,5,21,'#634951');
-    blit(houseArt(v), x, GY-9);
-  }
-  drawRaft(X(0), GY, wpx(G.map.w), true);
-  for (const at of [365, 995, 1500, 1990, 2300, 2980, 3440, 3990]) if (visible(at,80)) {
-    const x = X(at);
-    blit(lampArt(),x,GY+1);
-    glow(() => halo(x,GY-69,31,'255,166,86',.56));
-  }
-  for (const at of [1350, 3000, 4090]) if (visible(at,40)) drawMooringBell(X(at),GY);
-}
-// Salvage decks are tied to the wrecks below. Only the marked planks are solid.
-function drawSlackwaterWrecks() {
-  for (const [at, height, span, flip] of [[1280,260,470,1],[4895,175,590,-1]]) {
-    if (!visible(at,span/2+30)) continue;
-    const spanPx = wpx(span);
-    ctx.save(); ctx.translate(X(at),Y(height)); ctx.scale(flip,1);
-    const half = spanPx/2;
-    const hull = wpx(GROUND-height)-28;
-    for (const dx of [-half*.65, half*.56]) {
-      pline(dx+19,hull+14,dx,-2,'#543d50',6);
-      pline(dx+16,hull+14,dx-2,0,'#9a7770',1.6);
-      for (const y of [0,7,14]) pline(dx-4,y,dx+4,y,'#c89f83',1.4);
-    }
-    pline(-half*.65,13,half*.56+18,hull+4,'#8b7074',1.4);
-    pline(half*.56,13,-half*.65+18,hull+4,'#8b7074',1.4);
-    ctx.save(); ctx.translate(0,hull);
-    ctx.beginPath();
-    ctx.moveTo(-half,1); ctx.lineTo(half,1);
-    ctx.quadraticCurveTo(half-22,27,half-65,38);
-    ctx.lineTo(-half+45,39); ctx.quadraticCurveTo(-half+12,30,-half,1);
-    finishShape('#553f50', '#92695e', 2);
-    pline(-half+9,12,half-18,12,'#ac7a6c',2);
-    pline(-half+26,26,half-42,25,'#77545b',2);
-    for (const dx of [-.32,-.20,-.08,.04,.16,.28]) {
-      const x = dx*spanPx;
-      pline(x,-3,x+3,34,'#805a5a',2.2);
-    }
-    ctx.restore();
-    pline(-18,hull+15,-37,-59,'#45394d',5);
-    pline(-19,hull+15,-38,-58,'#a17a70',1.4);
-    pline(-77,-30,6,-45,'#664e5b',3.5);
-    ctx.beginPath();
-    ctx.moveTo(-63,-32); ctx.lineTo(-39,-37); ctx.lineTo(-28,-16); ctx.lineTo(-48,-19); ctx.closePath();
-    finishShape('#b69789','#664f5b',1.1);
-    pline(-40,-53,-half+16,hull,'#b19583',1);
-    ctx.restore();
-  }
-}
-function drawFerry(q, locked) {
-  const x = X(q.x), y = Y(q.y || GROUND), bob = Math.sin(G.t * 1.9) * 1.5;
-  ctx.save(); ctx.translate(x,y+bob);
-  ctx.beginPath(); ctx.moveTo(-70,-19); ctx.lineTo(64,-19); ctx.lineTo(49,-3);
-  ctx.lineTo(-48,-3); ctx.closePath();
-  finishShape('#693b46','#352941',2);
-  rect(-63,-18,117,2,'#eda371'); rect(-51,-10,102,2,'#8f5958');
-  pline(-16,-19,-16,-71,'#4d374a',3);
-  const flutter = Math.sin(G.t*2.5)*3;
-  ctx.beginPath(); ctx.moveTo(-13,-72); ctx.lineTo(36+flutter,-30); ctx.lineTo(-13,-31); ctx.closePath();
-  finishShape('#dbaf82','#583e58',1.3);
-  pline(-9,-57,22+flutter,-32,'#905f68',2);
-  drawMooringBell(51,-18);
-  glow(() => halo(38,-62,19,'255,205,123',.48));
-  ctx.restore();
-  const title = MAPS[q.to].name + ' Ferry', width = tw(title)+12;
-  const labelX = clamp(x,width/2+4,LW-width/2-4);
-  enamel(labelX-width/2,y-100,width,15,4,'#24243e','#cf9e72');
-  ptxt(title,labelX,y-89,'#ffe9be',.5);
-  if (G.p && Math.abs(G.p.x-q.x)<40 && Math.abs(G.p.y-(q.y || GROUND))<4) hint(locked ? 'Locked' : 'E Board',labelX,y-111);
-}
-
 function drawPortal(q) {
   const locked = G.p && !q.returning && !!portalLock(q);
-  if (q.ferry) return drawFerry(q, locked);
+  if (q.ferry) return coastArt.ferry(q, locked);
   if (q.door || q.dungeon) return drawMineDoor(q,X(q.x),Y(q.y||GROUND),locked);
   const x = X(q.x), y = Y(q.y || GROUND);
   if (x < -32 || x > LW+32) return;
@@ -782,6 +644,15 @@ function drawPortal(q) {
   if (!locked) for (let i=0;i<5;i++) {
     const k = (G.t*.52+i/5)%1;
     flashPoint(x+Math.cos(i*4+k*3)*16,y-4-k*54,2.5*Math.sin(k*Math.PI),'#d2ffff');
+  }
+  // The Giant crosses the space above the gate. Keep the exit sign on the stone bank.
+  if (G.mapId === 'tidewell' && oneWay) {
+    const caption = name + ' · One way', width = tw(caption) + 11;
+    const cx = clamp(x, width/2+4, LW-width/2-4);
+    enamel(cx-width/2, y+3, width, 13, 4, '#162640', '#61cbd1');
+    ptxt(caption,cx,y+12,'#e6fffa',.5,null);
+    if (G.p && Math.abs(G.p.x-q.x)<40 && Math.abs(G.p.y-GROUND)<4) hint('E Enter',x,y-79);
+    return;
   }
   // Put the label beside a high portal so it clears the top edge and the minimap.
   const half = w >> 1, top = y - CAMY;
@@ -2030,6 +1901,11 @@ function drawMinimap(map, p) {
   }
   for(const q of map.portals) if(shown(q)) {
     const x=px(q.x),y=py(q.y || GROUND);
+    if (q.ferry) {
+      rect(x-3,y-3,6,2,'#ffbc51'); rect(x-.5,y-9,1,6,'#ffdb79');
+      ctx.beginPath(); ctx.moveTo(x+1,y-8); ctx.lineTo(x+3,y-4); ctx.lineTo(x+1,y-4);
+      finishShape('#ffeea4'); continue;
+    }
     rect(x-1.5,y-5,3,5,'#dda8ff'); rect(x-.5,y-4,1,4,'#794ebe');
   }
   for(const n of map.npcs || []) if(shown(n)) rect(px(n.x)-1,py(n.y || GROUND)-3,2,2,'#70ffd2');
@@ -2069,6 +1945,7 @@ function drawMapLabel(p,map) {
   const destination = G.returnTrip?.id || (!map.hub && p.home);
   const guide = (map.hub && p.lvl >= ADV_LVL ? 'N Map / Hunts' : 'N Map') +
     (destination ? '   T ' + MAPS[destination].name : '') + (map.top ? '   Hold ▼ to look' : '');
+  if (map.theme === 'coast' || map.theme === 'tidewell') return coastArt.mapLabel(map,guide);
   const nw = Math.max(tw(map.name)+29,tw(guide)+14);
   enamel(5,5,nw,29,5,'#1c213dea','#f8cf8b');
   ptxt('◆',11,17,'#77ebc2',0,null);
@@ -2211,11 +2088,17 @@ function drawHud() {
     ptxt(`◆ ${q.name}`, qx, ty, '#ffd23f', 1); ptxt(ok ? 'Return to Elder Mira' : `${what} ${questCount(p)}/${questGoal(q)}`, qx, ty + 11, ok ? '#8dff9a' : '#ffffff', 1);
   } else if (!G.hunt && q) ptxt('◆ Elder Mira has a task', qx, ty, '#ffd23f', 1);
   const goal = storyGoal(p), sy = ty + (G.hunt || !q ? 0 : p.q.st === 'active' ? 24 : 13);
-  if (goal && !G.hunt) { ptxt('◆ ' + (p.story.ending ? SALT_BELL : 'Beyond Bellhaven'), qx, sy, '#8ff5e6', 1); ptxt(goal, qx, sy + 11, '#ffffff', 1); }
+  // Leave the right bank clear for the Giant's name and health bar.
+  const atWell = map.theme === 'tidewell' && p.story.ending;
+  if (goal && !G.hunt) {
+    const x = atWell ? 7 : qx, y = atWell ? 47 : sy, align = atWell ? 0 : 1;
+    ptxt('◆ ' + (p.story.ending ? SALT_BELL : 'Beyond Bellhaven'), x, y, '#8ff5e6', align);
+    ptxt(goal, x, y + 11, '#ffffff', align);
+  }
   if (!G.hunt) {
     const activeSide = Object.keys(CONTRACTS).find(id => sideState(p, id).st === 'active' && sideTask(p, id));
     if (activeSide) {
-      const t = sideTask(p, activeSide), ok = sideReady(p, activeSide), cy = sy + (goal ? 24 : 0);
+      const t = sideTask(p, activeSide), ok = sideReady(p, activeSide), cy = sy + (goal && !atWell ? 24 : 0);
       ptxt(`◇ ${t.name}`, qx, cy, '#ffb870', 1);
       ptxt(ok ? `Return to ${FOLK[activeSide].name}` : `${sideCount(p, activeSide)}/${t.n}`, qx, cy + 11, ok ? '#8dff9a' : '#ffffff', 1);
     }
@@ -2276,12 +2159,12 @@ function draw() {
   if (sh) ctx.translate(Math.round((hash(G.t * 60) - 0.5) * sh), Math.round((hash(G.t * 60 + 5) - 0.5) * sh));
   if (id === 'town') drawTown();
   if (id === 'bell') drawBellhaven();
-  if (G.mapId === 'driftmoor') drawDriftmoor();
+  if (G.mapId === 'driftmoor') coastArt.harbor();
   else strip(groundArt(id), 1, GY - 8);
-  if (G.mapId === 'slackwater') drawSlackwaterWrecks();
+  if (G.mapId === 'slackwater') coastArt.wrecks();
   for (const [x,y,w] of G.map.plats) {
     if (x > G.cam + W + 20 || x + w < G.cam - 20) continue;
-    if (id === 'coast') drawRaft(X(x),Y(y),wpx(w), false);
+    if (id === 'coast') coastArt.deck(X(x),Y(y),wpx(w));
     else blit(platArt(id,wpx(w)),X(x),Y(y));
     if (G.map.pits && w<=140) {
       rect(X(x),Y(y),wpx(w),1.5,'#fff3af');
@@ -2298,7 +2181,7 @@ function draw() {
   }
   for (const [x, top, bot] of G.map.ropes) if (visible(x,20)) blit(ropeArt(wpx(bot) - wpx(top)), X(x), Y(top));
   if (G.map.arena && visible(G.map.arena,140)) arenaStandard();
-  for (const q of G.map.portals) if (shown(q) && visible(q.x, 146)) drawPortal(q);
+  for (const q of G.map.portals) if (shown(q) && visible(q.x, q.ferry ? 400 : 146)) drawPortal(q);
   if (G.returnTrip) drawPortal({ x: G.map.start, returning: true, to: G.returnTrip.id });
   for (const n of G.map.npcs || []) if (shown(n) && (visible(n.x, 110) || n.id === 'cinder')) drawNpc(n);
   for (const c of G.map.chests || []) if (visible(c.x, 50)) drawChest(c);

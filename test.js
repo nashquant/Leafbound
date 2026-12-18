@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { G, DIVER, PEAL, DEEP, deepKey, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
@@ -1092,9 +1092,12 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   meet('town', 'pot'); assert(p.story.saltBell && !p.story.coastPass && /Odo/.test(g.storyGoal(p)));
   meet('grove', 'odo'); assert(p.story.coastPass && g.shown(ferry));
   portal('driftmoor'); assert(G.mapId === 'driftmoor' && p.home === 'driftmoor');
+  assert.strictEqual(G.ferryT, G.landedT, 'boarding cues the harbor arrival');
   assert(g.loadSave().home === 'driftmoor');
   portal('slackwater'); assert(G.mapId === 'slackwater' && p.seen.includes('slackwater'));
   tap('KeyT'); assert(G.mapId === 'driftmoor' && G.returnTrip?.id === 'slackwater');
+  assert(G.ferryT < G.landedT, 'recall leaves the boat moored');
+  assert(G.map.npcs.every(n => Math.abs(n.x - p.x) >= 60), 'the return portal has its own prompt');
   portal('grove'); assert(G.mapId === 'grove' && !G.returnTrip && g.shown(ferry));
   portal('driftmoor'); assert(G.mapId === 'driftmoor' && g.travel('slackwater'));
   p = G.p = g.loadSave();

@@ -526,6 +526,10 @@ function updPlayer(dt) {
     const chest = (map.chests || []).find(c => !p.chests.includes(c.id) && Math.abs(c.x - p.x) < 34 && c.y === p.y);
     const lock = portal && portalLock(portal);
     if (lock) say(lock, '#ffd583');
+    else if (portal?.ferry) {
+      sfx('bellGold'); loadMap(portal.to, portal.tx, portal.ty);
+      G.ferryT = G.t;
+    }
     else if (portal) { sfx('portal'); if (portal.dungeon) runDoor(portal.dungeon); else if (portal.door && runOf() && MAPS[portal.to].room) nextRoom(portal); else loadMap(portal.to, portal.tx, portal.ty); }
     else if (G.returnTrip && Math.abs(p.x - map.start) < 42 && p.y === GROUND) townPortal();
     else if (chest) openChest(chest);
@@ -1035,6 +1039,7 @@ function washed(p) {
 function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.hunt = hunt; G.sleeping = null;
   G.mapId = id; G.map = MAPS[id];
+  G.landedT = G.t; G.ferryT = -Infinity;
   G.nextShot = G.nextRush = G.freeze = G.shake = 0;
   G.returnTrip = null; G.pending = [];
   G.mons = trip?.mons || []; G.drops = trip?.drops || []; G.respawns = trip?.respawns || [];

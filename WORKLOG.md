@@ -3,6 +3,14 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**The Salt Bell scenery and animation**
+
+- Followed the quest in `19feb93` with a hand-drawn ferry, cabin, rigging, sail, lanterns and moving bell at both docks. Boarding rings the bell and brings the hull alongside without delaying input. A town recall leaves it moored.
+- Painted separate harbor and estuary sunsets with moving clouds, gulls, mirrored boats, sea stacks, a sweeping lighthouse and distant streets. Driftmoor has timber houses, market stands and tied pontoons. Both Slackwater wrecks now anchor to the actual deck data. All landing edges, distances and enemies stay in place.
+- Added a submerged bell arch on the Giant's bank, drifting fish, coral, bubbles and shafts of light in the Tidewell. A brief arrival title, a bell crest and a ferry mark on the minimap tie the route together. Moved Odo clear of the town portal and moved the exit sign and quest away from the Giant.
+- Checked the game, sprite and server suites and Chrome story and menus. Verified repeatable paused frames and visible motion at 14 viewpoints. A first 4,680-frame pass saw a 283 ms interval in the Tidewell. An isolated repeat measured a median and 95th percentile of 16.7 ms, with no interval above 25 ms on this route and one 83 ms interval in the Sump. Safari and manual play remain unchecked.
+- Kept the scripted 14.5-second gameplay sample with synthesized audio in `tools/out/Salt-Bell.mp4` locally. No new asset files ship with the game.
+
 **The Salt Bell and the first coastal maps**
 
 - Built on `tidewell-quest`, updated to `origin/next` at `c0913f0` with the published companions, contracts and animations.

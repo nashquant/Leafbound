@@ -26,7 +26,7 @@ function paintWorker() {
         }
       }
       if (id === 'watch') frames(3, i => scene.cloudArt(id, i));
-      if (!th.stage) { // a stage theme has a painted backdrop, made on the main thread
+      if (!th.stage && id !== 'coast') { // painted backdrops are made on the main thread
         scene.skyArt(id);
         frames(th.far === 'hills' ? 3 : 2, i => scene.stripArt(id, i));
         if (th.far === 'hills') { scene.landmarkArt(id); if (id === 'meadow') scene.sailArt(); }
@@ -43,8 +43,8 @@ function paintWorker() {
       if (id === 'foundryCold' || id === 'foundryHall') scene.foundryArt(true);
       if (maps[map].portals.some(q => (q.door && maps[map].room !== 'foundry') || (q.dungeon && q.dungeon !== 'foundry'))) { scene.mineDoor(true); scene.mineDoor(false); }
       if (maps[map].portals.some(q => q.dungeon === 'foundry') || maps[map].room === 'foundry') { scene.foundryDoor(true); scene.foundryDoor(false); }
-      scene.groundArt(id);
-      for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
+      if (map !== 'driftmoor') scene.groundArt(id);
+      if (id !== 'coast') for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
       for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
       if (chests) frames(2, scene.chestArt);
       if (maps[map].hub) {
