@@ -151,7 +151,7 @@ Open questions for the owner:
 - Fable: the maps of the second world can use deep water from their first screen. The two crossings of 2026-12-17 are the vocabulary.
 - Owner, 2026-12-17: start it. Started with the design: `LORE.md` section 10 has the premise, the quest that opens it, ten places, ten monsters, three bosses and the progression to level 100.
   Owner, later the same day, kept the cap at 60. On 2026-12-18 the owner asked to start the second world.
-  The Salt Bell, Driftmoor, the Slackwater and Buoy Line are playable. Next is Kelpwood and its changing water level.
+  The Salt Bell and the coast through Kelpwood are playable. Next is the Wreckline with sinking decks.
   A cap per attribute already exists (`ATTR_MAX`).
 
 ### New places open through quests

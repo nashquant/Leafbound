@@ -299,10 +299,12 @@ Every sound above has a visible twin listed in the warning tables. Nothing depen
 
 ## 10. Part two · The Tidereach (levels 60 to 100)
 
-Status as of 2026-12-18. The Salt Bell quest, the Tidewell guardian, Driftmoor, the Slackwater and Buoy Line are playable.
-Both coastal fields scale from level 55 to the current cap of 60. The level ranges below describe later progression.
+Status as of 2026-12-18. The Salt Bell quest, the Tidewell guardian, Driftmoor, the Slackwater, Buoy Line and Kelpwood are playable.
+All three coastal fields scale from level 55 to the current cap of 60. The level ranges below describe later progression.
 On Buoy Line the wind pulls on the silent bells. The rigging shakes the boards beneath them.
 A scrap of tide chart at the top points toward Kelpwood.
+For the first time in ninety winters the sea rises and falls beneath the forest.
+Beyond the third channel, a broken cart bears forty round dents. Its chart points to the Wreckline.
 The rest is a proposal by Fable from 2026-12-17.
 The place list is firm enough to draw from. Numbers are a first pass.
 
@@ -375,8 +377,8 @@ Both take the solo and party modes of the Drowned Vein.
 | Walker with a shell | Dune Crab (built) | 61 | A hit from behind, or a stun first |
 | Burster | Foampuff (built) | 63 | Step out of the ring, or kill it among others |
 | Diver | Gullet (built) | 65 | It marks a spot and dives. Move, then strike it on the ground |
-| Leaper from deep water | Glowfin | 68 | A glow under the surface is the warning. Do not stand over it |
-| Lurker | Kelpling | 71 | Looks like kelp until the hero is close |
+| Leaper from deep water | Glowfin (built) | 68 | A glow under the surface is the warning. Do not stand over it |
+| Lurker | Kelpling (built) | 71 | Looks like kelp until the hero is close |
 | Caller | Buoy Mimic | 75 | It rings and a pack comes. Interrupt the ring |
 | Heavy | Rustguard | 79 | A slow slam with a long wind-up. Interrupt it or leave |
 | Shooter | Salt Wisp | 83 | Shots that leave a slowing patch on the floor |
@@ -404,8 +406,8 @@ The lasting reward is a movement skill for water. The proposal: **Tidewalk**, th
 ### Order of building
 
 1. Keep the current cap while building the coast. The first higher cap and curves remain in git history (`ce5e6d6`, reverted).
-2. The ferry quest and the first three places are playable. Buoy Line has wind gusts, Dune Crabs and Gullets.
-3. Continue one place per block, each with its trap and its two monsters. Kelpwood is next.
+2. The ferry quest and the first four places are playable. Kelpwood has rising leaves, Glowfins and Kelplings.
+3. Continue one place per block, each with its trap and its two monsters. The Wreckline is next.
 4. The dungeons and Lull last.
 
 ## 11. The Bellfoundry (a dungeon, from level 30)

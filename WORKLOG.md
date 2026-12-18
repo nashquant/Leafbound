@@ -3,6 +3,24 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+
+**Kelpwood integration (`main`)**
+
+- Merged `tidewell-quest` at `86cc058` into `main` at `4f11983` for the combined playtest. The base already contained `next` at `4fc4e20`. The shop and forge payment fix from `84e915c` survived unchanged.
+- The integrated tree passed the game, dungeon, server, account, duel, menu and story checks. Chrome also verified movement, save isolation and town travel in the local practice page.
+- The cap stays at 60. The proposed next design block covers the Wreckline and the hidden Holds. Progression tuning remains separate.
+
+**Kelpwood and the returning tide (`tidewell-quest`)**
+
+- Fast-forwarded the coast checkout from `b5721f4` to `4fc4e20` before opening the left gate at the Buoy Line summit. The right gate still returns to Driftmoor.
+- Built a 9,020-unit forest with three channels, four banks, six floating leaves, seventeen fixed ledges and two canopy chests. All three coastal fields scale from level 55 to the existing cap of 60.
+- The water holds low, rises, holds high and falls over sixteen seconds. Riders move with each leaf. The tide pauses in menus and resumes at the same height after a town visit. The middle channel has a fixed crossing.
+- Added Glowfins with a marked leap, camouflaged Kelplings and a Giant on the eastern crown. The tide gauge explains the crossing. The broken cart points to the Wreckline.
+- Drew a layered forest with light shafts, luminous fronds, a passing leviathan and an animated water surface. Added a new score, tide display, minimap leaves and town travel after discovery.
+- Game, dungeon, server, accounts, duels, menus and story checks passed. Separate route simulations took all three classes across at both tide extremes. The high route reached both chests. Chrome verified motion and pause at twelve positions across three tide phases.
+- Chrome timed 4,860 frames over 54 maps. The 95th percentile was 16.7 ms. Three frames exceeded 25 ms in Bellhaven and Ember Thicket. None did in Kelpwood.
+- The ignored local practice page `tools/out/Kelpwood.html` starts a level 55 Marksman with memory-only saves. Chrome verified startup, movement, an isolated save and a return from Driftmoor. Manual playtesting remains open.
+
 **3-Phase Boss Engine, Recurrent Reinforcements, Active Boss Movement, Anti-Platform-Camping & Mob Pressure (`elemental-pilot`)**
 
 - Addressed playtest feedback that bosses felt too easy, barely moved, and let players camp safely on elevated platforms, plus the demand for boss phases and recurrent mob spawns (and patched the negative-quantity `buy()` coin/tonic exploit seen in the playtest video).

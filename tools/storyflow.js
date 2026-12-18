@@ -82,7 +82,15 @@ module.exports = async function () {
   await useGate('slackwater');
   check(p.y === 260, 'The lower gate returns to the high deck');
   await useGate('buoyline');
+  await useGate('kelpwood');
+  await meet('Tide gauge', 410);
+  check(words().includes('ninety winters') && fits(), 'The gauge explains the returning tide');
+  press('Escape');
+  await useGate('buoyline');
+  check(p.y === -760, 'The forest returns to the summit');
+  await useGate('kelpwood');
   await useGate('driftmoor');
+  check(loadSave().seen.includes('kelpwood'), 'The forest stays on the map');
   check(loadSave().seen.includes('buoyline'), 'The climb stays on the map');
   press('KeyN'); check(G.ui === 'world' && fits(), 'The map fits with the discovered coast'); press('Escape');
   await useGate('grove');

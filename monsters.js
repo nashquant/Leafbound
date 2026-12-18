@@ -16,6 +16,8 @@ function monSprite(m) {
     else if (m.type === 'ironback') pose = m.bs === 'tele' ? 'tele' : (m.plates === 2 ? 'plate2' : m.plates === 1 ? 'plate1' : m.plates === 0 ? 'open' : '');
     else pose = m.seal?.casting ? 'tele' : m.bs === 'walk' ? '' : m.bs;
     frame = Math.floor(m.ph * (m.bs === 'charge' ? 17 : 5)) % (d.cast ? 8 : 4);
+  } else if (m.type === 'kelpling' && m.lurk) {
+    pose = 'root'; frame = Math.floor(m.ph * 4) % 4;
   } else if (d.shell && (m.stun > 0 || m.ice > 0 || m.lift > 0)) pose = 'exposed';
   else if (m.hitT > .09 || m.stun > 0 || m.lift > 0 || (d.dive && m.recover > 0)) pose = 'hurt';
   else if (m.cast > 0 || m.mendT > 0 || m.plan?.warn > 0) pose = 'brace';
@@ -35,7 +37,7 @@ function drawCreature(m,x,y) {
   shadow(x, (d.fly ? GY : y + rise) + 1, w * (d.fly ? .3 : .42) / (1+rise/80));
   if (d.elite) glow(() => halo(x,y-h/2,w,'255,200,90',.24+.08*Math.sin(G.t*4)));
   ctx.save(); ctx.translate(x,y); ctx.scale(m.face,1);
-  if (m.lurk || m.emerge > 0) {
+  if ((m.lurk && m.type !== 'kelpling') || m.emerge > 0) {
     const q = m.lurk ? 0 : 1-m.emerge/.28;
     ctx.beginPath(); ctx.rect(-w,-2*h,2*w,2*h); ctx.clip();
     ctx.translate(0,19*(1-ease(q))-5*Math.sin(Math.PI*q));
@@ -99,6 +101,10 @@ function recoilPose(m,h) {
 
 function rushMotion(m,w,h) {
   const q = m.plan, fly = m.d.fly;
+  if (m.d.breach && q.warn <= 0) {
+    ctx.translate(0,-h/2); ctx.rotate(1.22*Math.tanh((q.progress-.5)*6)); ctx.translate(0,h/2);
+    return;
+  }
   if (q.warn > 0) {
     const k = ease(1-q.warn/q.windup);
     ctx.translate(-k*4+Math.sin(G.t*53)*k*.6,fly ? -k*5 : 0);
@@ -467,6 +473,7 @@ function physicalBurst(m,t,r) {
 
 // The warning follows the same locked destination and jump arc as the actual rush.
 function drawWarning(m,x,y,top) {
+  if (m.d.breach && G.tide) return kelpArt.warning(m);
   const q=m.plan, tx=X(q?.x ?? m.aimX), ty=Y(q?.y ?? m.aimY);
   const t = q ? 1-q.warn/q.windup : 1-m.cast/MON_CAST_TIME;
   const color = t>.73 ? '#ff6854' : '#ffbe47';

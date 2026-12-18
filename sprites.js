@@ -194,6 +194,73 @@ const MONART = {
       }
     });
   },
+  glowfin(f, pose) {
+    const flick=[0,1,0,-1][f], orange='#ff7342', lemon='#ffe674', lagoon='#266196', teal='#42decf';
+    const flare=pose==='brace';
+    at(-9,-12,.24*flick,()=>{
+      fill(Q(1,0,[-9,-12,-19,-11],[-13,-4,-15,0],[-19,8],[-4,9,1,0]),orange,{ in:()=>{
+        C(-17,-9,-10,-9,-4,-2,lemon,2.4);
+        C(-6,0,-9,5,-16,6,'#ffb446',2.6);
+        L(-15,-1,-10,-1,'#b23954',2);
+      }});
+    });
+    fill(Q(-9,-18,[-14,-27,-18,-29],[-4,-30,5,-22],[1,-14]),orange);
+    fill(E(1,-13,16,11),lagoon,{ in:()=>{
+      fill(E(5,-8,14,7),'#ffe5ac',off);
+      C(-12,-16,-2,-27,12,-19,teal,3);
+      for(const x of [-10,-6,-2]) fill(E(x,-15,1.35,1.65),lemon,off);
+    }});
+    at(-2,-10,-.34*flick,()=>{
+      fill(Q(1,-1,[-5,-6,-12,0],[-6,5,1,0]),teal);
+      L(-9,0,-4,-1,'#c1fff1',1.5);
+    });
+    fill(E(9,-14,5.8,6.3),'#fff5d4');
+    eye(9,-17,6,pose,1);
+    blush(6,-8);
+    fill(Q(13,-9,[19,-5,20,-11],[20,-6,15,-5],[11,-6]),orange);
+    const tip=flare ? -38 : -33+2*flick;
+    C(4,-23,6,tip-4,17,tip,'#252542',3.2);
+    C(4,-23,6,tip-4,17,tip,teal,1.45);
+    fill(E(18,tip,flare?6:4.6),orange);
+    fill(E(18,tip,flare?4:2.7),lemon,off);
+    fill(E(17,tip-1,1.4),'#fffadd',off);
+  },
+  kelpling(f, pose) {
+    const hide=pose==='root', sway=[0,1,0,-1][f], jade='#17876f', mint='#68f2a5', seed='#ffe781';
+    const frond=(x,y,angle,k)=>at(x,y,angle,()=>{
+      sc(k,k);
+      fill(Q(0,1,[-9,-8,-4,-13],[1,-16,-2,-23],[8,-19,5,-11],[1,-5,0,1]),jade,{ in:()=>{
+        C(-4,-5,-5,-12,1,-14,mint,3);
+        C(1,0,-2,-9,3,-14,'#8eef84',1.2);
+      }});
+    });
+    const bud=(x,y)=>{ fill(E(x,y,3.4,4.1),'#ff8264'); fill(E(x-.3,y-.6,2.2,2.5),seed,off); };
+    if(hide) {
+      for(const s of [-1,1]) frond(2*s,-1,s*.72+sway*.09,.83);
+      frond(0,-1,sway*.12,1.16);
+      bud(-6,-9); bud(6,-6); return;
+    }
+    const hop=pose==='brace' ? 3 : -Math.abs(sway);
+    for(const s of [-1,1]) {
+      fill(E(s*7,-3,5,3),jade);
+      frond(s*7,-9,s*(1.08+sway*.12),.84);
+    }
+    at(0,hop,0,()=>{
+      frond(-5,-21,-.68+sway*.1,.9);
+      frond(3,-24,.45+sway*.1,1.02);
+      fill(Q(-13,-10,[-15,-26,0,-31],[17,-26,14,-12],[11,-4,1,-3],[-10,-4,-13,-10]),jade,{in:()=>{
+        fill(E(3,-13,11,9),'#c2ffae',off);
+        C(-13,-21,0,-35,14,-20,mint,4);
+        for (const x of [-7,-2,3,8]) fill(E(x,-23,1.4),seed,off);
+      }});
+      for (const s of [-1,1]) {
+        eye(2+s*5,-17,5,pose,s);
+        blush(2+s*8,-11);
+      }
+      C(2,-11,3,-9,5,-11,'#304447',1);
+      bud(-8,-27); bud(-2,-30);
+    });
+  },
   dunecrab(f, pose) {
     const soft = pose === 'exposed', step = [0,1,0,-1][f], coral = '#ff6954', claw = '#ed493e';
     const ivory = '#ffefb2', dark = '#38233e', turquoise = '#45b7b1';
