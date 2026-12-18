@@ -488,7 +488,7 @@ function attuneCost(it, p = G.p) {
 }
 function canPayRecipe(p, c) {
   if (!c || !G.map.hub) return false;
-  if (p.scrap < (c.scrap || 0) || p.coins < (c.coins || 0) || p.crystals < (c.crystals || 0) || p.horns < (c.horns || 0)) return false;
+  if (!(p.scrap >= (c.scrap || 0) && p.coins >= (c.coins || 0) && p.crystals >= (c.crystals || 0) && p.horns >= (c.horns || 0))) return false; // each must be a number and enough, as in canPay
   for (const [id, n] of Object.entries(c.items || {})) if ((p.inv[id] || 0) < n) return false;
   return true;
 }

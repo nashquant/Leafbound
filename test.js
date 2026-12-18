@@ -330,6 +330,7 @@ const hp0 = p.maxHp; p.lvl = 4; p.sp = 1; g.learn('ironskin'); assert(p.maxHp > 
 // shop and gear
 p.coins = 24; assert.strictEqual(g.buy('hp'), false);
 p.coins = 25; assert.strictEqual(g.buy('hp'), true); assert.deepStrictEqual([p.coins, p.inv.hp], [0, 6]);
+{ p.coins = NaN; const bag = p.bag.length; assert.strictEqual(g.buy('hp'), false); assert.strictEqual(g.buyGear('weapon'), false, 'a purse that is not a number buys nothing'); assert.strictEqual(p.bag.length, bag); p.coins = 0; }
 const atk = p.atk; p.coins = 80; assert.strictEqual(g.buyGear('weapon'), true);
 assert.deepStrictEqual([p.coins, p.eq.weapon.t, p.bag.length], [0, 1, 1], 'better weapon is equipped, old one goes to the bag'); assert(p.atk > atk);
 assert.strictEqual(g.sellGear(0), true); assert.strictEqual(p.bag.length, 0); assert(p.coins > 0);
