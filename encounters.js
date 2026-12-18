@@ -2,13 +2,22 @@
 // A missed dodge costs health. A correct one opens a short burst window.
 // A shield can absorb up to half the remaining health each cycle, even against high-level heroes.
 const enraged = m => m.hp <= m.d.hp / 2 || !!G.hunt?.deep; // a boss changes at half health. In a deep run it starts that way
-const sealRadius = 54, leftSeal = 535, rightSeal = 865;
+// The final stretch of a boss map is a self-contained fight. Use its own bounds for telegraphs and movement.
+const arenaLeft = () => G.map.arena || 0;
+const arenaWidth = () => G.map.w - arenaLeft();
+const arenaCenter = () => arenaLeft() + arenaWidth() / 2;
+const inArena = () => !G.map.arena || G.p?.x >= G.map.arena;
+// A monster and its targets must be on the same side of the standard.
+const activeFoe = m => !m.dead && (!G.map.arena || m.d.prop || !!m.d.boss === inArena());
+const arenaBoss = () => G.map.arena && G.mons.find(m => m.d.boss && !m.dead && m.seal?.phase !== 'calm');
+const leftBound = () => inArena() && arenaBoss() ? G.map.arena : 0;
+const sealRadius = 54;
 function beginSeal(m, first) {
   m.bs = 'walk'; m.moving = false;
   const quake = m.type === 'golem', fury = enraged(m);
   const duration = quake ? (first ? 4 : 2.5) : first ? 3.65 : fury ? 2.6 : 3.1;
   m.seal = {
-    x: m.x > 700 ? leftSeal : rightSeal, phase: quake ? 'quake' : 'lure', left: duration, duration,
+    x: arenaCenter() + (m.x > arenaCenter() ? -165 : 165), phase: quake ? 'quake' : 'lure', left: duration, duration,
     floor: Math.ceil(m.hp / 2), double: quake && fury, enraged: fury,
   };
 }
@@ -17,7 +26,7 @@ function phaseTime(q, phase, seconds) { q.phase = phase; q.left = q.duration = s
 // Shardfall, the Golem's second answer: while its shield is down, crystals fall where the hero stands. gap: seconds between two marks. warn: seconds from the mark to the fall.
 // ahead: an enraged Golem marks a second spot, this far along the hero's way.
 const SHARDS = { n: 3, first: 0.5, gap: 1, warn: 0.9, ahead: 85 };
-function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', ...(m.type === 'quench' && { ice: true }), x: clamp(x, 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
+function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', ...(m.type === 'quench' && { ice: true }), x: clamp(x, arenaLeft() + 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
 function openShield(m) {
   m.bs = 'walk';
   phaseTime(m.seal, 'open', 4);
@@ -121,7 +130,8 @@ const runOf = () => G.hunt?.spec.rooms ? G.hunt : null;
 const roomFoes = () => G.mons.filter(m => !m.dead && !m.d.prop).length + G.respawns.length; // in a run, the only foes on their way are the next wave
 // Beacons (data.js: beacons) are lit by touch, in order. The door waits for the last one. h.lit counts them, and h.burn is the time left to reach the next.
 const unlit = () => (G.map.beacons?.length || 0) - G.hunt.lit;
-const roomSealed = () => G.map.clear !== false && (roomFoes() > 0 || unlit() > 0);
+// In a boss room the door waits for the boss alone: the guards on the approach can be passed.
+const roomSealed = () => G.map.clear !== false && (G.map.arena ? G.mons.some(m => m.d.boss && !m.dead) : roomFoes() > 0 || unlit() > 0);
 const roomClear = () => { say('The room is clear. The door is open.', '#96ffbf'); sfx('quest'); };
 function tendBeacons(h, dt) {
   const p = G.p, next = G.map.beacons?.[h.lit];
@@ -193,7 +203,7 @@ function updAlly(a, i, dt) {
   if (p.ground || !h.foot) h.foot = [p.x, p.ground ? p.y : GROUND];
   const [fx0, fy] = h.foot, [s0, s1] = spanAt(fx0, fy);
   // A blade needs a foe on this footing. A bow or a staff aims a little up or down.
-  const foe = G.mons.filter(m => !m.dead && !m.d.prop && Math.abs(m.x - (ranged ? a.x : fx0)) < PARTY.sight &&
+  const foe = G.mons.filter(m => activeFoe(m) && !m.d.prop && Math.abs(m.x - (ranged ? a.x : fx0)) < PARTY.sight &&
     (ranged ? Math.abs(m.y - m.d.h / 2 - (fy - 26)) < 120 : m.y > fy - 90 && m.y - m.d.h < fy + 10 && m.x > s0 - 40 && m.x < s1 + 40))
     .sort((m, n) => Math.abs(m.x - a.x) - Math.abs(n.x - a.x))[0];
   const side = Math.sign(a.x - (foe?.x ?? fx0)) || 1;
@@ -246,7 +256,7 @@ function huntGoal(h) {
   if (h.spec.rooms) {
     if (h.done) return `Clear! Rank ${h.rank} · ${clock(h.t)} · the door leads out`;
     const left = roomFoes(), sealed = roomSealed(), flames = unlit() ? `beacon ${h.lit + 1}/${G.map.beacons.length}` : '', waves = G.map.waves && sealed ? `wave ${h.wave + 1}/${G.map.waves.length + 1} · ` : '';
-    return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? [left && left + (left > 1 ? ' foes' : ' foe'), flames].filter(Boolean).join(' · ') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
+    return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? G.map.arena ? 'beat the boss' : [left && left + (left > 1 ? ' foes' : ' foe'), flames].filter(Boolean).join(' · ') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
   }
   if (h.done) return 'Hunt complete! T for town';
   if (h.n === h.spec.goal) return 'N   Enter the boss arena';
@@ -284,7 +294,8 @@ function huntKill(m) {
   const h = G.hunt;
   if (h?.spec.rooms) { // a dungeon room: the last foe opens the door, and the boss ends the run
     if (h.done) return;
-    if (m.d.boss && h.room === h.spec.rooms.length - 1) finishRun(h); // a boss on the way only opens its door
+    if (m.d.boss && h.room === h.spec.rooms.length - 1) finishRun(h);
+    else if (G.map.arena) { if (m.d.boss) roomClear(); } // a boss on the way only opens its door
     else if (!roomFoes() && G.map.clear !== false && !nextWave(h)) unlit() ? say('The foes are down. Light the beacons in order to open the door.', '#ffce69') : roomClear();
     return;
   }

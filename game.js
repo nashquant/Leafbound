@@ -258,7 +258,7 @@ const SKILLFX = {
   },
   rain(p, mult) {
     const hits = [];
-    for (const m of G.mons) { const dx = (m.x - p.x) * p.face; if (!m.dead && dx > 10 && dx < 390 && Math.abs(m.y - p.y) < 230) { hits.push([m.x, m.y]); hitMon(m, mult); } }
+    for (const m of G.mons) { const dx = (m.x - p.x) * p.face; if (activeFoe(m) && dx > 10 && dx < 390 && Math.abs(m.y - p.y) < 230) { hits.push([m.x, m.y]); hitMon(m, mult); } }
     fx('rain', p.x + p.face * 200, p.y, 0.5, { face: p.face, hits, from:p.x });
   },
   nova(p, mult) {
@@ -267,7 +267,7 @@ const SKILLFX = {
   },
   spark(p, mult) {
     const d = m => Math.hypot(m.x - p.x, m.y - p.y);
-    const near = G.mons.filter(m => !m.dead && d(m) < 400).sort((a, b) => d(a) - d(b)).slice(0, 5);
+    const near = G.mons.filter(m => activeFoe(m) && d(m) < 400).sort((a, b) => d(a) - d(b)).slice(0, 5);
     fx('spark', 0, 0, 0.35, { source:true, pts: [[p.x + p.face * 22, p.y - 78], ...near.map(m => [m.x, m.y - m.d.h / 2])] });
     for (const m of near) { burst(m.x, m.y - m.d.h / 2, 8, { c: '190,220,255', v0: 100, v1: 300, g: 0, l0: 0.15, l1: 0.35 }); hitMon(m, mult, 'spark'); }
   },
@@ -391,7 +391,7 @@ function movePlayer(p, ax, dt) {
   }
   // A short tap cuts only a voluntary jump. Knockback and rope dismounts keep their own arcs.
   if (p.jumping && !keys.ArrowUp) { p.vy = Math.max(p.vy, -415); p.jumping = false; }
-  p.x = clamp(px + p.vx * dt, 20, G.map.w - 20);
+  p.x = clamp(px + p.vx * dt, leftBound() + 20, G.map.w - 20);
   if (evading && !p.evadeT) p.vx = ax === p.face ? ax * p.spd : 0;
   if (px === p.x) p.vx = 0;
   if (p.dash <= 0) { p.y += (p.vy + GRAV * dt / 2) * dt; p.vy += GRAV * dt; }
@@ -610,7 +610,7 @@ function spawnMon(type, x0, x1, at, giant) { // at: the surface a walker stands 
   G.mons.push(m);
   return m;
 }
-const roams = m => m.d.fly || (m.baseY === GROUND && !G.map.pits); // a walker on the floor follows the hero anywhere, unless deep water cuts the floor
+const roams = m => !G.map.arena && (m.d.fly || (m.baseY === GROUND && !G.map.pits)); // keep guards on the approach and walkers on dry banks
 const MON_HIT_TIME = .28, MON_CAST_TIME = .55;
 function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire. True while winding up.
   const sh = m.d.shot, p = G.p, dx = p.x - m.x;
@@ -740,7 +740,7 @@ function updMon(m, dt) {
 }
 // Only the finishing blow chooses a defeat animation. Keep delayed damage tied to its own source.
 function hitMon(m, mult, element = null, dir = 0) {
-  if (m.dead) return;
+  if (!activeFoe(m)) return;
   const p = G.by || G.p, back = !m.d.prop && behind(m, p), crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0);
   m.lurk = false;
   const shield = m.seal && m.seal.phase !== 'open';
@@ -824,9 +824,14 @@ function killMon(m) {
   }
   else if (runOf() && (d.elite || Math.random() < 0.08)) drop({ k: 'gear', it: rollDungeonGear(runOf(), false) });
   else if (!runOf() && (d.elite || Math.random() < 0.06)) drop({ k: 'gear', it: rollWorldGear(m, p) });
-  if (!d.spare) fx('die', m.x, m.y, d.boss ? .86 : .62, { m });
   if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult, water: m.type === 'foam' });
-  burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: d.spare ? 2 : 0, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
+  if (d.ai === 'dragon') {
+    // Keep the sleeping figure out of targeting and collision lists.
+    G.sleeping = { x: m.x, y: m.y, face: m.face, since: G.t };
+  } else {
+    if (!d.spare) fx('die', m.x, m.y, d.boss ? .86 : .62, { m });
+    burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: d.spare ? 2 : 0, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
+  }
   if (p.talents.rhythm) {
     const id = CLASSES[p.cls].skills.find(sk => sk.key === 'V').id;
     p.cdT[id] = Math.max(0, p.cdT[id] - 0.2 * p.talents.rhythm);
@@ -883,7 +888,7 @@ function settle(p, x, y, ground = true) { // the hero at rest at a place, with t
   p.guardT = p.landPulse = p.chainT = p.swing = p.hurtT = p.momentum = 0; p.radiant = false;
   p.ground = ground; p.jumping = p.hop = false; p.action = null;
   p.jumpBuffer = p.grace = p.landing = p.stride = p.dropT = p.dash = 0;
-  G.cam = clamp(p.x - W / 2, 0, G.map.w - W); G.aimY = p.y; G.camY = viewY(p); G.irisT = G.t;
+  G.cam = clamp(p.x - W / 2, leftBound(), G.map.w - W); G.aimY = p.y; G.camY = viewY(p); G.irisT = G.t;
 }
 // Deep water (a map's pits: [x0, x1] spans of the floor) carries the hero back to the last bank they stood on: the floor outside the water.
 // Until they stand on one, that is the way in. The fall takes half of the health they have, so it never knocks them out.
@@ -917,7 +922,7 @@ function washed(p) {
   say('The deep water carries you back to the bank.', '#9fe8ff');
 }
 function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
-  G.hunt = hunt;
+  G.hunt = hunt; G.sleeping = null;
   G.mapId = id; G.map = MAPS[id];
   G.nextShot = G.nextRush = G.freeze = G.shake = 0;
   G.returnTrip = null; G.pending = [];
@@ -950,7 +955,7 @@ function update(dt) {
   for (const [i, a] of (runOf()?.allies || []).entries()) updAlly(a, i, dt);
   const here = G.mons; // a knockout loads another map in the middle of these loops
   for (const m of here) {
-    if (!m.dead) updMon(m, dt);
+    if (activeFoe(m)) updMon(m, dt);
     if (G.mons !== here) break;
   }
   for (const s of G.shots) {
@@ -959,7 +964,7 @@ function update(dt) {
     if (s.k === 'bolt' && Math.floor(s.life * 60) !== Math.floor((s.life + dt) * 60)) burst(s.x, s.y, 1, { c: '200,165,255', v0: 5, v1: 40, g: 0, l0: 0.15, l1: 0.3, r0: 1.5, r1: 3 });
     for (const m of G.mons) {
       const pad = s.k === 'comet' ? 26 : s.k === 'wind' ? 17 : 4;
-      if (m.dead || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
+      if (!activeFoe(m) || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
       const bonus = s.k === 'comet' && p.trait === 'pierce' ? Math.min(s.hit.size, 4) * 0.15 : 0;
       s.hit.add(m); G.heavy = !!s.heavy; G.by = s.by; hitMon(m, s.mult * (1 + bonus), s.k === 'wind' ? 'wind' : null, Math.sign(s.vx)); G.heavy = false; G.by = null;
       if (s.k === 'star') m.markUntil = G.t + 3;
@@ -970,7 +975,9 @@ function update(dt) {
   for (const h of G.haz) { // monster shots, and boss attacks: ground waves and telegraphed lightning
     if (G.mons !== here) break;
     if (h.k === 'shot') {
+      const from = h.x;
       h.vy += h.g * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt;
+      if (G.map.arena && (from < G.map.arena) !== (h.x < G.map.arena)) { h.life = 0; continue; }
       if (h.y >= GROUND) h.life = 0;
       if (!safe(p) && Math.abs(p.x - h.x) < 16 && h.y > p.y - 50 && h.y < p.y + 4) { hurtPlayer(h.atk, Math.sign(h.vx) || 1); h.life = 0; }
       if (h.life <= 0) burst(h.x, h.y, 5, { k: 2, c: '255,255,255', v0: 20, v1: 70, g: 0, l0: 0.2, l1: 0.4, r0: 2, r1: 5 });
@@ -1012,7 +1019,7 @@ function update(dt) {
   G.haz = G.haz.filter(h => h.life > 0); G.respawns = G.respawns.filter(r => r.t > 0);
   G.fx = G.fx.filter(o => o.t > 0); G.texts = G.texts.filter(o => o.t > 0); G.log = G.log.filter(o => o.t > 0); G.parts = G.parts.filter(q => q.life > 0);
   const lead = p.hurtT > 0.75 ? 0 : clamp(p.vx * 0.18, -44, 44);
-  G.cam += (clamp(p.x - W / 2 + lead, 0, G.map.w - W) - G.cam) * (1 - Math.exp(-9 * dt));
+  G.cam += (clamp(p.x - W / 2 + lead, leftBound(), G.map.w - W) - G.cam) * (1 - Math.exp(-9 * dt));
   // The hero never leaves the view in a long fall or a high bounce. On a map of one screen every term is 0.
   G.camY = clamp(G.camY + (viewY(p) - G.camY) * (1 - Math.exp(-7 * dt)), Math.min(0, p.y - 420), Math.max(G.map.top || 0, p.y - 110));
 }

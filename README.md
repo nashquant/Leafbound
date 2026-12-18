@@ -2,7 +2,7 @@
 
 # Leafbound
 
-A small side-scrolling action RPG that runs in the browser. It is an original game in the classic 2D platformer-MMO style: pick a class, fight monsters, pick up the loot they drop, level up, buy gear, follow two stories and face six bosses.
+A small side-scrolling action RPG that runs in the browser. It is an original game in the classic 2D platformer-MMO style: pick a class, fight monsters, pick up the loot they drop, level up, buy gear, follow two stories and face nine bosses.
 
 Created in [T3 Code](https://t3.codes).
 
@@ -135,7 +135,20 @@ At level 60 your path grants a mastery automatically. Check K for its effect on 
 - Lord charges a second C sweep by running or riding.
 - Assassin throws a returning shuriken with V. Use C on a marked target within three seconds for an extra strike.
 
+## Finding your way
+
+The minimap shows the entire route. The pale rectangle follows the visible area.
+Gold marks chests, violet marks portals and red marks enemies.
+Sunny Meadow, Whisperwood, Glowcave, Stormridge, Amberwood and Moonfall scroll vertically as well as horizontally.
+Look for ropes on broad platforms. The high routes lead to treasure and side roads.
+In a dungeon, watch for the next wave farther along the road. Dry banks break up the longer crossings.
+
 ## Bosses, hunts and the Night Market
+
+Follow the red flag on the minimap. Guards patrol the approach on the ground and on platforms.
+You can fight them or slip past. Crossing the flag starts the fight and closes the way back until the boss falls or yields.
+Guards stay outside. The boss cannot hit you or take damage before you enter.
+**T** still takes you to town. In a dungeon, it ends the run.
 
 The Crystal Golem telegraphs its quake. Be in the air when it lands, or block it. A ledge shakes too, and a dash along the floor does not escape it.
 Watch for two strikes below half health. While its shield is down, shards fall where you stand: keep moving. Below half health they fall in pairs.
@@ -143,7 +156,7 @@ Stand on the Thunder Ram's golden seal until it locks. Hold ↑ on the jump cue,
 Move out of the lightning zone on later breaks. A shielded boss survives even the strongest hit.
 
 At levels 30, 40 and 50, **N → Hunt board** in town unlocks repeatable hunts at fixed difficulty tiers.
-Meet the field goal, press N and enter the arena. What a hunt boss drops flies to you at once, even with a full bag.
+Meet the field goal, press N and follow the guarded road to the arena. What a hunt boss drops flies to you at once, even with a full bag.
 Hunts reuse existing maps. The ordinary routes keep their original monsters and XP.
 Use T to pause a hunt in town. Leaving through a regular gate, starting another hunt, a knockout or reloading ends it.
 Gear from hunt bosses has one to three stars. Each star adds 15% to the gear stat.
@@ -200,8 +213,8 @@ One span of deep water somewhere is a way down. It costs nothing, and no map sho
 | Place | Lowest level | Gate | What it asks |
 | --- | --- | --- | --- |
 | Windmill Downs | 3 | Upper portal in Hearthvale, at level 3 | A long field with big packs. Two dash jumps in a row along the skyway reach the chest. |
-| Lantern Hollow | 8 | East end of the Downs, or the west ledge of Whisperwood | Three great trees. A dash from the second crown lands on the nest. |
-| Glimmer Shafts | 12 | East end of the Hollow, or the middle platform of Glowcave | The top ledges have no way up from inside. The portal on the Hollow's third crown lands there. |
+| Lantern Hollow | 8 | East end of the Downs, or the upper walk in Whisperwood | Three great trees. A dash from the second crown lands on the nest. |
+| Glimmer Shafts | 12 | East end of the Hollow, or the lower gallery of Glowcave | The top ledges have no way up from inside. The portal on the Hollow's third crown lands there. |
 | Millrace Stones | 5 | Second platform of the Downs, or the middle of the Hollow | The first crossing: plain jumps onto narrow stones. A shortcut past most of the Downs. The high stones ask for a dash, then for the full dash jump. |
 | Gale Steps | 17 | Rope ledge of the Downs, at level 15 | A second climb. The lower half is a stair. Above it every step is a gap, and a miss costs the climb. The portal to Stormridge asks for the dash. The summit, with the portal to Thunder Peak, asks for the full dash jump. Neither has a way back. |
 | Sunken Gallery | 18 | Platform in Stormridge, or the third island of the Flats | The second crossing: a dash at every other gap, onto stones as narrow as the hero. The chest on the high line asks twice for the full dash jump. |
@@ -218,13 +231,13 @@ A party run sends two companions with you, one hero of each other class, at the 
 The game plays them until other players can join. They keep to your footing, strike what comes near and cannot be hurt.
 Their hits use their own attack. The kill, its loot and its EXP are yours. The monsters of a party run have 80% more health.
 
-**The Drowned Vein** is behind a sealed door on the east ledge of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
+**The Drowned Vein** is behind a sealed door above the lower gallery of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
 The Hunt board in town says where the door is and keeps your best time and rank.
 
 - Monsters take your level when the run starts, and never stand below level 15.
 - There are seven rooms. A door stays sealed until its room is clear.
 - A run is harder than the wild at the same level: its monsters have 50% more health and 20% more attack.
-- Four rooms hold waves. The next wave walks in when the last foe falls, and the door waits for the last wave.
+- Three rooms hold waves. In a boss room the guards can be passed: the door waits for the boss alone. The next wave walks in when the last foe falls, and the door waits for the last wave.
 - The second and fourth rooms are crossings over deep water. Their doors are open, and a fall returns you to the last bank.
 - The fifth room ends with the Bell Diver. Jump his anchor on its way out and on its way back. When the water rises, stand in the air bell. Under half health a second bell follows the first. The sixth room holds a Giant with two Salve Moths that mend it.
 - The last room holds the Crystal Golem, grown to your level with four times the health and 1.3 times the attack.
@@ -247,7 +260,7 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 **The First Hearth** is the third dungeon, from level 50. Its door is near the top of Starfall Crags and opens after your first clear of The Bellfoundry.
 
 - It has five rooms under the same rules: two rooms with waves, a room with beacons, a crossing and The Hearthstone.
-- The Beacon Walk has four beacons. Touch them in order. A flame lasts 6 seconds: light the next one before it dies, or start again. The door waits for the beacons and for the foes.
+- The Beacon Walk has six beacons. Touch them in order. Reach the next one within eight seconds or start again. The door waits for the beacons and for the foes.
 - The Hearthstone holds Auldcinder, a dragon. It takes little damage until you answer one of its attacks without being hit.
   - Breath: a wall of fire crosses the room from floor to roof. Only a dash goes through it. An arrow at the edge of the screen shows the side it comes from. A clean dash leaves the dragon out of breath.
   - Dive: its shadow follows you and turns red when it stops. Leave it. A clean escape leaves its claws stuck.
@@ -334,11 +347,33 @@ What it does not do yet:
 - When two browsers play the same hero at once, the last save wins.
 - Players do not see each other. Shared maps are an idea in `BACKLOG.md`.
 
+## Map design standard for the next world
+
+Use the first world's playable distances as the reference. A viewport spans 960 world units.
+Keep movement, sprite scale and camera zoom consistent across regions.
+
+| Route | Reference width | Layout |
+| --- | ---: | --- |
+| Town or rest stop | 3,600–5,100 | Keep services together. Use the outer platforms for gates and landmarks. Keep the ground safe. |
+| Main field | 6,480–9,000 | Connect a continuous ground route with broad upper paths. Put a branch or treasure above the road. |
+| Side road or climb | 4,500–12,000 | Teach a traversal skill, then combine it with a pack, a climb or a crossing. |
+| Dungeon room | 4,200–7,200 | Move waves toward the exit. Give long water crossings dry banks and timed routes reachable intermediate goals. |
+| Boss map | 2,880–4,500 | Put guards on at least two levels. Reserve the final 960–1,500 units for the fight. |
+
+- Aim for 500 units of standing room on a typical platform. Use longer decks for fighting and narrow landings for precision jumps.
+- Allow 85 units of rise and about 100 units of gap for an ordinary uphill jump. Use ropes for larger rises.
+- Keep 240 units above the highest platform on a scrolling climb. Check the camera at both ends.
+- Set `arena` to the flag's world coordinate. Base attacks on `arenaLeft()`, `arenaCenter()` and `arenaWidth()`.
+- Keep treasure IDs stable. Check inbound landings, exits, monster patrols and the required dash level with `node test.js`.
+
+For the planned coast, use Hearthvale as the size reference for Driftmoor and Dusk Watch for Buoy Line.
+Use the dry banks in Millrace Stones for Slackwater and the guarded approach in The Hearthstone for Lull's Rest.
+
 ## What is in the game
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 33 maps, 24 regular monster types, 10 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
+- 50 maps including 17 dungeon rooms, 24 regular monster types, 10 bosses, level cap 60. Nine maps scroll vertically. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.

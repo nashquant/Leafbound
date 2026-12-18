@@ -148,7 +148,7 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
 ### 9. The Drowned Vein: waves, two rooms and the Golem's shards
 
 - What runs: seven rooms. The Pump Hall (`vein6`, a second crossing) and The Lode (`vein7`) are new and use the theme `vein` as it is.
-  Four rooms hold waves: the next one comes in 1.2 seconds after the last foe falls. A white puff marks each foe that comes in (`update` in `game.js`).
+  Three rooms hold waves: the next one comes in 1.2 seconds after the last foe falls. A white puff marks each foe that comes in (`update` in `game.js`).
   The run panel shows the wave in a plain line and is wider in those rooms (`drawRun` in `draw.js`).
   Capture: `tools/shot.sh lode knight,vein7,500,430,20,,10,run:5:40`.
 - It needs: a way in for a wave that reads before the foe can hit (a crack in the wall, a drop from the dark), a call when a wave starts, and the wave count as part of the panel.
@@ -182,6 +182,8 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
 - Open ideas that need you first: a set per class, a shiny variant of a set piece, wings as the mark of a full set.
 
 ### 12. The First Hearth and the dragon
+
+Status, 2026-12-18: built on `hearth-art` and merged, with the maps at three times their width. Open: the art of the Hearthguard and Galefall gear.
 
 - What runs: a third dungeon, from level 50, behind a door one ledge under the summit of Starfall Crags.
   Five rooms: The Ash Stair (`roost1`, theme `ridge`), The Beacon Walk (`roost2`, `peak`), The Broken Span (`roost3`, a crossing, `ridge`), The Cinder Nest (`roost4`, `peak`) and The Hearthstone (`roost5`, `peak`).

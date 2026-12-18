@@ -92,7 +92,7 @@ function patrol(cls, n, build) {
 // Level 25, common shop gear, base class, no talents. Walk toward the Ram, never dodge.
 // Prioritize C at close range and use X between casts. No tonics, V, B or town visits.
 function duel(cls, n, diff, mode = 'original') {
-  const p = start(cls, n, MON.ram.lvl, 'peak', MAPS.ridge.portals.find(q => q.to === 'peak').tx, diff);
+  const p = start(cls, n, MON.ram.lvl, 'peak', MAPS.peak.arena + 130, diff);
   const ram = G.mons.find(m => m.type === 'ram');
   if (mode === 'original') game.useOriginalRam(ram);
   const initialHp = p.maxHp;

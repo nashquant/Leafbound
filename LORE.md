@@ -447,7 +447,7 @@ Built on 2026-12-18. The owner asked for a dragon. The rest was left to Fable.
 
 - The first fire of the valley. Before there was a foundry, people climbed the crags with a lantern each and came down with a flame from this hearth.
 - The furnace of The Bellfoundry was lit from it. That is why the furnace never went out, and why the door opens only to a hero who has stood in front of that furnace.
-- The four beacons of the second room are the old way up. They were lit one from the other, so the last climber could still see the way back. No flame there ever lasted long.
+- The six beacons of the second room are the old way up. They were lit one from the other, so the last climber could still see the way back. No flame there ever lasted long.
 
 ### Auldcinder
 

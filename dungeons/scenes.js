@@ -947,7 +947,7 @@ const bellrootScenes = (() => {
         }
       });
     } else if(id==='forge5') { // The Casting Hall: warm kilns left, frosted quench pillars right, giant unfinished Bell at center
-      const cx = 320 - (cam - (G.map.w * PXS - LW) / 2) * 0.45;
+      const cx = 320 - (cam - (arenaCenter() * PXS - LW / 2)) * 0.45;
       // Left side: warm hearth braziers & molten crucibles
       for (const dx of [-210, -125]) run(cx+dx,GY,1,()=>{
         rect(-14,-185,28,185,'#381e24'); rect(-9,-185,5,185,'#643436');

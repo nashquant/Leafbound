@@ -3,6 +3,18 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**The fourth front: the dragon's art and the maps at three times their width**
+
+- `hearth-art` (thread "Arts from Astra") is merged too. Its own entry is below.
+- The Bellfoundry rooms keep the wide layouts and the foundry themes. The bell of the Casting Hall hangs over the arena, not over the middle of the map.
+- The Sump is a boss room like the others now: guards on the approach, a flag, then the Bell Diver. He no longer comes in as a wave.
+- In a boss room the door waits for the boss alone. The guards can be passed.
+- Peal's falling bell, the anchor and the air bells use the bounds of the arena.
+- The bot gives the same boss times as before: the Bell Diver 40 to 49 seconds at level 15, the dragon 21 to 32 in three-star Epic gear, and 41 to 48 in a deep run in Mythic gear.
+- Checks: all the scripts named below pass again on this state. The bench drew 4,500 frames, none over 25 ms.
+- Captures inspected: the twins, the Sump and its boss, the falling bell, the breath of the dragon, the Charcoal Yard and Sunny Meadow.
+- Not checked: play by hand, Safari, a party. The time of a whole dungeon run on the wide maps is not measured, so the ranks may be too strict.
+
 **All three fronts in one: art, equipment, dungeons**
 
 - The owner asked to merge everything once the other threads were done. Branch `integration`: `dragon`, then `astra-art`, then the equipment work.
@@ -33,6 +45,29 @@ Newest first, one entry per day.
 - Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass.
   The bench drew 4,500 frames twice: one frame of 33 ms at the very start in the first pass, none over 25 ms in the second.
 - Captures inspected: the falling bell, the anchor, the flood, an opening and the door menu of a deep run. Not checked: play by hand, Safari, these fights with a party.
+**World one map expansion and the reference for the coast**
+
+- Tripled each of the 50 map widths from `2825081`. Total width grew from 101,250 to 303,750 world units. Kept the 960-unit camera, movement speeds and jump physics.
+- Rebuilt the routes with 719 platforms, up from 348. Median platform width grew from 200 to 500. Added 17 chests and kept the existing treasure IDs.
+- Added high paths and vertical scrolling to six main fields. Widened towns, rest stops, towers, water crossings and all 17 dungeon rooms. Moved gates, arrivals, residents, patrols and waves with their platforms.
+- Put 7 or 11 guards before each of nine arenas. Crossing the flag starts the encounter and closes the retreat until victory. Players can bypass guards. Boss attacks keep their local dimensions and timing. Added the flag to the minimap.
+- The Beacon Walk now spans six beacons, with eight seconds between lights. A scripted Knight lit all six in 24.9 seconds after clearing enemies. The old four-beacon wording in the lore notes predates this route.
+- Documented field, town, dungeon and boss dimensions for the second world in `README.md`. No second-world content or save format changes.
+- Checked portals and movement with the game physics, including dash requirements, landings and ropes. Tested activation and damage across arena boundaries. Fixed a projectile check that also blocked the twins' shots inside their own arena.
+- Passed `node test.js`, `node dungeons/test.js`, `node tools/balance.js --duels`, `git diff --check` and Chrome menu, story and timing checks. Chrome sampled 4,500 frames across all maps. Inspected captures of terraces, a crossing, towers, the approach with companions and the dragon fight.
+- No complete human playthrough or Safari check. The longer walks may affect leveling pace and timed dungeon ranks. Kept existing rank thresholds pending playtesting.
+
+**Auldcinder, The First Hearth and the road portals**
+
+- Built on `dragon` (`b990232`) in `~/projects/maple-story-hearth`, branch `hearth-art`. The equipment edits on `next` and Bellfoundry art on `astra-art` remain separate.
+- Drew twenty frames for Auldcinder. The wings fold as the head lowers. The cracked brass bell hangs from a woven cord. After the last hit, a breathing figure rests on the stone until the map changes. It cannot take hits or block the exit.
+- Replaced the mine doors at the summit with horned gates. Road portals have wings, blue glass and a six-frame current. Closed gates show a lock. Kept the one-way arrows, destination labels, level requirements and interaction keys.
+- Gave the five rooms a shared sunset, terraced peaks, lanterns, moving ash and stone platforms. The view advances along the ridge each room. The beacons mark the next flame and show the remaining burn time.
+- Marked the full dive radius on the ground and overhead ledges. The mark turns red and grows teeth when tracking stops. Fire walls show both edges and pass behind the player. Cinders highlight safe ledges. No changes to hit boxes, timing, damage, rewards or map geometry.
+- Added sprite boundary, frame uniqueness, worker preload and room cleanup checks. `tools/shot.sh poses knight,roost5,940,430,50,,10,dragonposes` captures all five poses.
+- Inspected Chrome captures of all five rooms, each attack, tracking and locked shadows, the sleeping dragon, both gate types, a high one-way portal, and beacons at full and low burn time. A scripted dash crossed the wall without damage.
+- Passed `node test.js`, `node dungeons/test.js`, `git diff --check` and `node tools/bench.js` in menu, story and timing modes. Chrome drew 4,500 frames across 50 maps. Median frame interval was 16.7 ms, maximum 16.8 ms, draw p95 1.5 ms.
+- Still open from brief 12.7: Hearthguard and Galefall gear art and effects, pending the equipment work. No manual playthrough, party clear or Safari check.
 
 **The First Hearth: a third dungeon, with a dragon**
 
