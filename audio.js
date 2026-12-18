@@ -28,6 +28,7 @@ const AMBIENT = {
 };
 AMBIENT.watch = AMBIENT.meadow;
 AMBIENT.vein = AMBIENT.depths;
+AMBIENT.tidewell = { air: [130, 0.045], ev: ['drip', 1.6] };
 const MU = { id: null, step: 0, next: 0, evAt: 0, bus: null };
 
 function audioOn() { // browsers only allow sound after a key press or a click

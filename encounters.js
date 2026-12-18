@@ -138,10 +138,29 @@ function startRun(id, party = false) {
   say(spec.name + (best ? ` · best ${clock(best.best)}, rank ${best.rank}` : '') + '. T leaves the run.', '#ffd571');
 }
 function runDoor(id) { // the door asks how the hero goes in
-  const d = DUNGEONS[id], lvl = Math.max(d.level, G.p.lvl), mates = Object.keys(CLASSES).filter(cls => cls !== G.p.cls).map(cls => CLASSES[cls].name).join(' and a ');
-  show(`<h2>${d.name}</h2><p>${d.rooms.length} rooms at level ${lvl}. Three knockouts end the run.</p>
-    <p>A party run sends a ${mates} of level ${lvl} with you. Its monsters have ${Math.round((PARTY.hp - 1) * 100)}% more health.</p>
-    <div class="btns">${btn('Enter alone', `closeUI();startRun('${id}')`, true, 'go')}${btn('Enter with a party', `closeUI();startRun('${id}',true)`)}</div>`, 'rundoor', 'Not now');
+  const d = DUNGEONS[id], p = G.p, lvl = Math.max(d.level, p.lvl), tier = TIER_LVL.findLastIndex(l => l <= lvl), rec = p.runs[id];
+  const others = Object.keys(CLASSES).filter(cls => cls !== p.cls);
+  const mates = others.map(cls => CLASSES[cls].name).join(' & ');
+  const setTags = d.sets.map(s => `<b style="--tone:${SETS[s].color}">${SETS[s].name}</b>`).join(' · ');
+  const partyCast = [others[0], null, others[1]].map(cls => cls
+    ? `<canvas class="mate" data-pic="hero:${cls}::${tier}:${tier}"></canvas>`
+    : `<canvas class="lead" data-pic="hero:"></canvas>`).join('');
+  show(`<h2>${d.name}</h2>
+    <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span>${rec ? `<span class="up">Best ${clock(rec.best)} · ${rec.rank}</span>` : ''}</div>
+    <div class="cards modes">
+      <div class="card mode solo">
+        <div class="stage soloStage"><canvas class="lead" data-pic="hero:"></canvas></div>
+        <b>Solo run</b>
+        <small>Standard monster health · Your own pace</small>
+        ${btn('Enter alone', `closeUI();startRun('${id}')`, true, 'go')}
+      </div>
+      <div class="card mode party">
+        <div class="stage partyStage">${partyCast}</div>
+        <b>Party run</b>
+        <small>Lv ${lvl} ${mates} join · +${Math.round((PARTY.hp - 1) * 100)}% monster HP</small>
+        ${btn('Enter with a party', `closeUI();startRun('${id}',true)`)}
+      </div>
+    </div>`, 'rundoor', 'Not now');
 }
 function updAlly(a, i, dt) {
   const p = G.p, h = G.hunt, ranged = !closeRange(a);

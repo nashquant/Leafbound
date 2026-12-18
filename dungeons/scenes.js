@@ -826,6 +826,29 @@ const bellrootScenes = (() => {
         rect(-18,-154,36,4,'#c18a67');
         oval(0,-165,5,7,'#79cfc2');
       });
+    } else if(id==='tidewell') {
+      // Sunken cistern arches and subterranean tide-spouts pouring from the Gallery above.
+      for (let i=-2;i<=2;i++) run(x+i*135,GY,1,()=>{
+        rect(-14,-196,28,196,'#0e283c');
+        rect(-8,-192,5,184,'#1b455e');
+        curve('#173b52',18,0,-174,67,-252,135,-174);
+        rect(-20,-184,40,12,'#1e4d66');
+        oval(0,-172,5,6,'#52e3df');
+        halo(0,-172,26,'68,230,235',.32+.08*sin(t*2+i));
+        // Dripping kelp curtains hanging off the archways.
+        for (let k=-1;k<=1;k+=2) {
+          const sway = sin(t*1.6+i+k)*3;
+          curve('#185e68',2.2,k*13,-172,k*14+sway,-130,k*12+sway*1.5,-92-Math.abs(i)*8);
+        }
+        if (i%2===0) {
+          rect(-4,-245,8,245,'rgba(82,226,238,.18)');
+          for (let j=0;j<6;j++) {
+            const p=(t*1.1+j/6+Math.abs(i)*.2)%1;
+            rect(-2+sin(j*3)*2,-235+p*228,2,12,'rgba(190,252,255,'+(.45*sin(p*3.14))+')');
+          }
+          halo(0,-14,44,'74,230,240',.26+.07*sin(t*3+i));
+        }
+      });
     } else if(id==='flats') {
       for(const dir of [-1,1]) run(x+dir*116,GY,1,()=>{
         poly('#282247',-32,8,-17,-143,17,-143,32,8);
@@ -847,6 +870,24 @@ const bellrootScenes = (() => {
         }
         poly('#482c41',-29,-106,29,-106,17,-91,-17,-91);
         halo(0,-131,55,'255,115,21',.58);
+      });
+    } else if(id==='vein6') { // The Pump Hall: weathered brass pump pipes & glowing pressure valves
+      for (let i=-2;i<=2;i++) run(x+i*128,GY,1,()=>{
+        rect(-9,-205,18,205,'#253447'); rect(-4,-205,4,205,'#45647c');
+        for (const y of [-158,-96,-42]) { rect(-14,y,28,9,'#9f673c'); rect(-12,y+2,24,2,'#f2be74'); }
+        oval(0,-128,9,9,'#232138'); oval(0,-128,6.5,6.5,'#75e6dd');
+        halo(0,-128,24,'92,238,230',.25+.08*sin(t*3+i));
+        const p = (t*.75+Math.abs(i)*.3)%1;
+        halo(11,-96-p*26,10+p*12,'180,248,255',.22*(1-p));
+      });
+    } else if(id==='vein7') { // The Lode: raw crystal seams bursting through the mine walls
+      for (let i=-2;i<=2;i++) run(x+i*122,GY,1,()=>{
+        const hue = i%2 ? '#7fe3ff' : '#b79cff', hi = i%2 ? '#dfffff' : '#f1e4ff';
+        poly('#1a2a40',-34,0,-22,-66,22,-66,34,0);
+        poly(hue,-18,-4,-28,-84,-8,-112,6,-4);
+        poly(hi,-8,-112,-14,-74,-2,-4,4,-4);
+        poly(hue,4,-4,18,-96,30,-66,18,-4);
+        halo(0,-72,56,i%2?'112,232,255':'185,152,255',.28+.08*sin(t*2.4+i));
       });
     }
   }

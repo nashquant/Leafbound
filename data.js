@@ -146,7 +146,7 @@ const MON = {
   // mend: every cd seconds, after a wind-up of `time`, it heals `share` of the health of each hurt monster within r.
   bulwark: { name: 'Bulwark Beetle', lvl: 14, hp: 210, atk: 31, xp: 70, coin: [22, 40], spd: 40, w: 62, h: 39, mat: 'shell', gear: 3, shell: 0.25 },
   cinder: { name: 'Cinderpuff', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
-  foam: { name: 'Foampuff', lvl: 19, hp: 215, atk: 42, xp: 122, coin: [38, 64], spd: 70, w: 46, h: 42, mat: 'fuzz', gear: 4, art: 'puff', size: 1.12, hue: [130, 0.9, 0.08], burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
+  foam: { name: 'Foampuff', lvl: 19, hp: 215, atk: 42, xp: 122, coin: [38, 64], spd: 70, w: 46, h: 42, mat: 'fuzz', gear: 4, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
@@ -327,7 +327,7 @@ const MAPS = {
     spawns: [['crag', 2, 1620, 1760, null, 345], ['moth', 4, 400, 2600], ['wisp', 2, 900, 2300]] },
   // The Tidewell: the level under the Gallery, where the tide comes in. No road leads here and no map shows it before the hero has found it (hidden).
   // An island stands between its two waters. The island is quiet. The far bank is not: a Giant keeps the best chest.
-  tidewell: { name: 'The Tidewell', w: 2400, wild: 18, theme: 'depths', tune: 'cave', hidden: true, shade: 'rgba(4,30,72,.3)', pits: [[400, 1000], [1400, 2000]],
+  tidewell: { name: 'The Tidewell', w: 2400, wild: 18, theme: 'tidewell', tune: 'cave', hidden: true, pits: [[400, 1000], [1400, 2000]],
     plats: [[470,345,60],[710,345,60],[870,260,60],[1470,345,60],[1640,260,60],[1890,260,50],
       [1100,175,60],[2190,175,60]],
     ropes: [], chests: [{ id: 'tidewell1', x: 1130, y: 175, t: 4, dash: 1 }, { id: 'tidewell2', x: 2220, y: 175, t: 5, dash: 2 }],
@@ -387,6 +387,7 @@ const THEMES = {
   cave: { sky: ['#120d24', '#241a42', '#3a2a5c'], far: 'cave', farCol: '#211839', midCol: '#2c2249', fog: '70,50,120', tree: 'crystal', roof: '#1b1432', tile: 'stone', grass: '#6b7ba0', dirt: '#3d3557', stone: '#585279', ambient: 'mote' },
   vein: { sky: ['#091328','#09333c','#197377'], far: 'cave', farCol: '#112836', midCol: '#16444b', fog: '39,123,120', tree: 'crystal', roof: '#0b1928', tile: 'stone', grass: '#bd8959', dirt: '#2e2b3e', stone: '#755155', ambient: 'mote' },
   depths: { sky: ['#08131f', '#0f2a3a', '#17384c'], far: 'cave', farCol: '#0f2836', midCol: '#173a4d', fog: '30,90,110', tree: 'crystal', roof: '#0b1c28', tile: 'stone', grass: '#5a9aac', dirt: '#243f52', stone: '#34586c', ambient: 'mote' },
+  tidewell: { sky: ['#030b17', '#071c30', '#0c364b'], far: 'cave', farCol: '#071b2d', midCol: '#0b2d42', fog: '16,96,130', tree: 'tide', roof: '#04101e', tile: 'stone', grass: '#3b9aa8', dirt: '#142d42', stone: '#224960', ambient: 'drip' },
   ridge: { sky: ['#d5583c', '#f6a355', '#ffe3ad'], sun: '255,240,200', cloud: '#ffe6cf', far: 'peaks', farCol: '#bfa6c2', midCol: '#8c7a9b', fog: '255,220,180', tree: 'pine', leaf: ['#3f5a4a', '#4e6b58', '#35503f'], trunk: '#5e4d43', tile: 'earth', grass: '#9aa85a', dirt: '#7a6658', stone: '#9a8c84', ambient: 'wind' },
   peak: { sky: ['#141a2b', '#2d3650', '#6b7590'], moon: true, cloud: '#3a4058', far: 'peaks', farCol: '#59627d', midCol: '#444c66', fog: '110,120,150', tree: 'rock', tile: 'stone', grass: '#96a0b8', dirt: '#4a4f5f', stone: '#5d6478', ambient: 'rain' },
   // stage: a painted backdrop from dungeons/scenes.js stands in for the sky, hills and props. shade: a wash over it for indoor rooms.

@@ -164,7 +164,7 @@ function startPainter() {
         requestedOutfit = currentOutfit;
         worker.postMessage({ player });
       }
-      for (const { to } of [{ to: id }, ...map.portals]) if (!requested.has(to)) {
+      for (const { to } of [{ to: id }, ...map.portals, ...(map.sinks || [])]) if (!requested.has(to)) {
         requested.add(to);
         worker.postMessage({ map: to });
       }
