@@ -1306,14 +1306,14 @@ function update(dt) {
 function buy(id, n = 1) {
   if (!Object.hasOwn(ITEMS, id) || !ITEMS[id].buy || !Number.isInteger(n) || n < 1 || n > 999) return false;
   const p = G.p, cost = ITEMS[id].buy * n;
-  if (p.coins < cost) return false;
+  if (!(p.coins >= cost)) return false; // like canPay: a purse that is not a number buys nothing
   p.coins -= cost; p.inv[id] += n; sfx('buy');
   return true;
 }
 const shopTier = p => TIER_LVL.findLastIndex(l => l <= p.lvl);
 function buyGear(slot) {
   const p = G.p, t = shopTier(p), cost = gearPrice(slot, t);
-  if (p.coins < cost || p.bag.length >= BAG_MAX) return false;
+  if (!(p.coins >= cost) || p.bag.length >= BAG_MAX) return false;
   p.coins -= cost; p.bag.push({ s: slot, t, r: 0 }); sfx('buy');
   if (!p.eq[slot] || gearStat(p.bag.at(-1)) > gearStat(p.eq[slot])) equip(p.bag.length - 1);
   return true;
