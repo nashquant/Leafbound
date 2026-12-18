@@ -40,7 +40,7 @@ function drawStage(th) {
 }
 function drawFlood() { // shallow water over the floor: it hides the feet, and game.js slows the hero in it
   for(let i=0;i<9;i++) {
-    const x=(i*83+G.t*17-CAM*.8+2*LW)%(LW+44)-22;
+    const x=(i*83+G.t*17-(CAM*.8)%(LW+44)+2*LW)%(LW+44)-22;
     const y=GY-5+Math.sin(G.t*3+i);
     ctx.strokeStyle='rgba(200,255,248,.75)'; ctx.lineWidth=1;
     ctx.beginPath(); ctx.ellipse(x,y,14,1.7,0,Math.PI,2*Math.PI); ctx.stroke();
@@ -144,7 +144,7 @@ function drawClimb(id) {
       } finally { ctx=main; }
       STAGES[key]=cv;
     }
-    ctx.drawImage(STAGES[key],Math.round(CAM*(i ? .41 : .09)*HR),Math.round(distance*(1-climb)*HR),LW*HR,LH*HR,0,0,LW,LH);
+    ctx.drawImage(STAGES[key],Math.round(G.cam / (G.map.w - W) * (STAGES[key].width - LW*HR)),Math.round(distance*(1-climb)*HR),LW*HR,LH*HR,0,0,LW,LH);
   }
   for(let i=0;i<6;i++) {
     const x=((i*193+G.t*5-CAM*.19+850)%850)-100;
@@ -170,7 +170,8 @@ function drawBack(id, th) {
     const far = i & 1, span = LW + 200, x = (((i * 163 + t * (far ? 2.5 : 6) - cam * (far ? 0.04 : 0.1)) % span) + span) % span - 100;
     blit(cloudArt(id, far ? 2 : i % 4 ? 1 : 0), Math.round(x), (far ? 108 : 46) + Math.round(hash(i) * 50));
   }
-  sink(0.3);
+  // Continuous ceilings must stay attached to the top of the view during a climb.
+  sink(th.far === 'forest' || th.far === 'cave' ? 0 : 0.3);
   if (th.far === 'hills') {
     ctx.save();
     ctx.globalAlpha = 0.79;
@@ -237,7 +238,7 @@ function drawBack(id, th) {
       rect(u,255+i%7*4,5+hash(i)*15,1,i%3?'#23737c':'#b48555');
     }
   }
-  if (th.roof) strip(roofArt(id), 0.5, 0);
+  if (th.roof) strip(roofArt(id), 0.5, -sunk);
   const giant = th.tree === 'giant';
   for (const far of id === 'vein' ? [] : [1,0]) {
     const par = far ? 0.62 : 0.8, step = (far ? 150 : 185) * (giant ? 1.25 : 1), o = hpx(cam * par + offset*par/.3), first = Math.floor(o / step) - 1;
@@ -255,8 +256,8 @@ function drawBack(id, th) {
   ctx.globalAlpha=.78;
   bellrootScenes.road(G.mapId,t,cam);
   ctx.restore();
-  if (giant) { strip(canopyArt(id, 0), 0.5, 0); strip(canopyArt(id, 1), 0.85, -6); }
   sink(0);
+  if (giant) { strip(canopyArt(id, 0), 0.5, 0); strip(canopyArt(id, 1), 0.85, -6); }
 }
 function drawAmbient(th) { // drifting pixels in screen space, stateless
   const t = G.t, cam = CAM, wrap = (v, m) => ((v % m) + m) % m;
@@ -292,7 +293,11 @@ function drawAmbient(th) { // drifting pixels in screen space, stateless
 
 // ---------- world ----------
 function drawBellhaven() {
-  for (const [x, v] of [[335, 2], [1335, 1]]) blit(houseArt(v), X(x), GY + 1);
+  for (const [x, v] of [[335, 2], [1335, 1], [2200, 0], [2820, 2], [3840, 1], [4500, 2]]) if (visible(x,175)) blit(houseArt(v), X(x), GY + 1);
+  for (const x of [1970, 2460, 3190, 4060, 4710]) if (visible(x,90)) {
+    blit(lampArt(), X(x), GY + 1);
+    glow(() => halo(X(x), GY - 70, 36, '255,194,95', .56));
+  }
   const center = X(MAPS.bell.start);
   for (const side of [-1, 1]) {
     const point = i => [center + side * i * 36, GY - 165 + Math.sin(i * Math.PI / 11) * 56 + i * 3];
@@ -337,7 +342,7 @@ function drawTown() {
       ctx.lineWidth=.7;ctx.strokeStyle='#783c4a';ctx.stroke();
     }
   }
-  for (const [x, v] of [[200, 0], [1440, 2]]) {
+  for (const [x, v] of [[200, 0], [1440, 2], [2220, 1], [3020, 0], [4290, 2], [4620, 1]]) {
     if (!visible(x, 145)) continue;
     ctx.fillStyle = '#fffdf0';
     for (let i = 0; i < 4; i++) {
@@ -357,10 +362,10 @@ function drawTown() {
       rect(mx-55+q*22+hash(i+7)*14,GY-10-Math.sin(q*Math.PI)*hash(i+11)*13,1.5,2,'#c4ffff');
     }
   }
-  for (const x of [330, 1240]) { glow(() => halo(X(x), GY - 70, 30, '255,220,140', 0.4)); blit(lampArt(), X(x), GY + 1); }
+  for (const x of [330, 1240, 2430, 3250, 4010, 4790]) if (visible(x,90)) { glow(() => halo(X(x), GY - 70, 30, '255,220,140', 0.4)); blit(lampArt(), X(x), GY + 1); }
   blit(fenceArt(), X(512), GY + 1);
   if (flag('ending') && Math.floor(G.irisT)%2===0) blit(bellroot.frame('hale',anim(4,8)),X(498),GY);
-  blit(signArt('MEADOW'), X(1560), GY + 1);
+  blit(signArt('MEADOW'), X(G.map.w - 240), GY + 1);
 }
 function tallyPost(x, y, marks) {
   blit(storyArt('post'),x,y);
@@ -1443,8 +1448,49 @@ function bar(x, y, w, f, col, label) {
   }
   ptxt(label,x+w/2,y+9,'#fffdf0',.5,'#241831');
 }
+// The same gold crest marks the arena on the road and on the minimap.
+function arenaStandard() {
+  const x = X(G.map.arena), t = G.t, y = GY - 120;
+  const boss = arenaBoss();
+  if (!boss) return;
+  ctx.save();
+  ctx.translate(x, y);
+  rect(-3, -9, 6, 129, '#2c1e36');
+  rect(-1, -9, 2, 129, '#b36b42');
+  rect(-1, -9, 1, 129, '#ffd871');
+  for (let j = 0; j < 3; j++) {
+    const w = 9 - j * 2;
+    panel(-w, 114 - j*5, w*2, 6, '#674052', INK, '#ecad62');
+  }
+  for (let i = 0; i < 44; i++) {
+    const u = Math.sin(t * 3 - i * .16) * i * .055;
+    const left = -15 + u + i * .05, w = 30 - Math.max(0,i-30)*1.5;
+    rect(left, i, w, 1.5, '#5e233b');
+    rect(left+2, i, w-4, 1.5, i < 4 || i > 40 ? '#ffc268' : '#bc3540');
+    rect(left+4, i, 1, 1.5, '#ff9953');
+    rect(left+w-5, i, 1, 1.5, '#ff9953');
+  }
+  for (const d of [-1,1]) {
+    pline(0, 22, d*7, 13, '#ffda7b', 3);
+    pline(d*7, 13, d*7, 10, '#fff2ad', 2);
+  }
+  ctx.save(); ctx.translate(0,23); ctx.rotate(Math.PI/4);
+  panel(-5,-5,10,10,'#ffce56','#ffefa9'); rect(-2,-2,4,4,'#932e40'); ctx.restore();
+  rect(-21,-2,42,4,INK); rect(-20,-1,40,2,'#f4a846');
+  enamel(-4,-11,8,9,4,'#ed7837','#ffe49a');
+  glow(()=>halo(0,-7,25,'255,163,56',.6));
+  if (!inArena()) {
+    const name = boss.seal?.rite === 'twins' ? 'Scald & Quench' : boss.d.name;
+    ptxt(name,0,-22,'#ffe188',.5,INK,2);
+    for (let i = 0; i < 2; i++) {
+      const a = 22 + i * 8 + 2*Math.sin(t*4);
+      for (const d of [-1,1]) pline(a,78+d*6,a+5,78,'#ffdf77',2);
+    }
+  }
+  ctx.restore();
+}
 function drawMinimap(map, p) {
-  const th = TH(map.theme), mw = 120, mx = LW-mw-4, span = map.top ? 46 : 26;
+  const th = TH(map.theme), mw = clamp(Math.round(map.w / 48),120,184), mx = LW-mw-4, span = map.top ? 46 : 26;
   const sx = (mw-10)/map.w, high = 110 + (map.top || 0);
   const px = v => mx+5 + Math.round(v*sx);
   const py = v => 13 + Math.round((v-high)/(GROUND-high)*span);
@@ -1475,6 +1521,10 @@ function drawMinimap(map, p) {
   for(const [a,b] of map.pits || []) rect(px(a),py(GROUND),px(b)-px(a),3,'#2a93a8');
   for(const [x,y,w] of map.plats) ledge(px(x),py(y),Math.max(2,Math.round(w*sx)));
   for(const [x,a,b] of map.ropes) rect(px(x),py(a),1,py(b)-py(a),'#f4c285');
+  if (arenaBoss()) {
+    const x = px(map.arena), y = py(GROUND);
+    rect(x,y-10,1,10,'#ffdb87'); rect(x+1,y-10,5,4,'#f04a47');
+  }
   for(const q of map.portals) if(shown(q)) {
     const x=px(q.x),y=py(q.y || GROUND);
     rect(x-1.5,y-5,3,5,'#dda8ff'); rect(x-.5,y-4,1,4,'#794ebe');
@@ -1489,7 +1539,7 @@ function drawMinimap(map, p) {
   enamel(x-3.5,y-3.5,7,7,3,'#e89330','#fff9ad');
   flashPoint(x,y,2.5,'#fff');
   ctx.restore();
-  return span;
+  return { mx, span };
 }
 function abilitySlot(p, own, x, y, w) {
   const ranger = p.cls === 'ranger', spent = ranger && !!p.hop;
@@ -1642,9 +1692,9 @@ function drawHud() {
   // map name
   if (runOf()) drawRun(G.hunt);
   else drawMapLabel(p,map);
-  const span = drawMinimap(map, p);
+  const { mx, span } = drawMinimap(map, p);
   // Keep the summit clear for enemy health bars and interaction prompts.
-  const qx = map.top ? LW - 132 : LW - 5, qy = map.top ? 15 : span + 32;
+  const qx = map.top ? mx - 8 : LW - 5, qy = map.top ? 15 : span + 32;
   const q = QUESTS[p.q.i], adv = canAdvance(p) || (p.adv && p.lvl >= traitLevel(p) && !p.trait), ty = qy + (adv ? 11 : 0);
   if (adv) ptxt(p.adv ? '★ K   Choose a trait' : '★ K   Choose a path', qx, qy, '#8dff9a', 1);
   if (G.hunt && !runOf()) {
@@ -1657,7 +1707,7 @@ function drawHud() {
   const goal = storyGoal(p), sy = ty + (G.hunt || !q ? 0 : p.q.st === 'active' ? 24 : 13);
   if (goal && !G.hunt) { ptxt('◆ Beyond Bellhaven', qx, sy, '#8ff5e6', 1); ptxt(goal, qx, sy + 11, '#ffffff', 1); }
   if (p.story.vesper) ptxt(p.echoT > 0 ? 'Echo ' + Math.ceil(p.echoT) : 'Echo ready', LW - 8, y - 4, p.echoT > 0 ? '#7a96a8' : '#8ff5e6', 1);
-  const bosses = G.mons.filter(m => m.d.boss && m.seal?.phase !== 'calm').sort((a, b) => a.x - b.x), boss = bosses[0]?.seal?.lead || bosses[0], bw = (260 - (bosses.length - 1) * 8) / (bosses.length || 1);
+  const bosses = G.mons.filter(m => m.d.boss && inArena() && m.seal?.phase !== 'calm').sort((a, b) => a.x - b.x), boss = bosses[0]?.seal?.lead || bosses[0], bw = (260 - (bosses.length - 1) * 8) / (bosses.length || 1);
   bosses.forEach((b, i) => { // a pair of bosses shares the width: one bar each
     const bx = LW / 2 - 130 + i * (bw + 8);
     ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5); bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
@@ -1677,8 +1727,9 @@ function draw() {
   if (id === 'bell') drawBellhaven();
   strip(groundArt(id), 1, GY - 8);
   for (const [x,y,w] of G.map.plats) {
+    if (x > G.cam + W + 20 || x + w < G.cam - 20) continue;
     blit(platArt(id,wpx(w)),X(x),Y(y));
-    if (G.map.pits && w<=80) {
+    if (G.map.pits && w<=140) {
       rect(X(x),Y(y),wpx(w),1.5,'#fff3af');
       for (const end of [x,x+w]) rect(X(end)-1,Y(y),2,4,'#ffcf66');
     }
@@ -1686,12 +1737,13 @@ function draw() {
   if (th.flowers) for (let i = Math.floor(G.cam / 74) - 1, n = i + 15; i < n; i++) { const k = hash(i + 8); if (k > 0.2 && !pitAt(i * 74 + hash(i + 21) * 50)) blit(flowerArt(k > 0.55 ? i & 3 : 4, Math.round(Math.sin(G.t * 2 + i))), X(i * 74 + hash(i + 21) * 50), GY); }
   const sway = i => th.tile === 'earth' ? Math.round(Math.sin(G.t * 2 + i)) : 0, kind = k => [0, 0, 1, 0, 2, 3, 0, 1][Math.floor(k * 8)];
   for (let i = Math.floor(G.cam / 52) - 1, n = i + 21; i < n; i++) { const k = hash(i + 77); if (hash(i + 8) > 0.25 && !pitAt(i * 52 + hash(i + 5) * 36)) blit(decoArt(id, kind(k), sway(i)), X(i * 52 + hash(i + 5) * 36), GY); }
-  for (const [x, y, w] of G.map.plats) if (!G.map.pits || w > 80) for (let j = 0; j * 64 + 40 < w; j++) { const i = x + j * 7; blit(decoArt(id, kind(hash(i + 3)), sway(i)), X(x + 18 + j * 64 + hash(i) * 26), Y(y)); }
+  for (const [x, y, w] of G.map.plats) if (x < G.cam + W + 40 && x+w > G.cam-40 && (!G.map.pits || w > 140)) for (let j = 0; j * 64 + 40 < w; j++) { const i = x + j * 7; blit(decoArt(id, kind(hash(i + 3)), sway(i)), X(x + 18 + j * 64 + hash(i) * 26), Y(y)); }
   if (th.flowers && th.cloud) for (let i = Math.floor(G.cam / 240) - 1, n = i + 6; i < n; i++) { // butterflies
     const x = X(i * 240 + hash(i + 3) * 180 + Math.sin(G.t * 0.6 + i * 2) * 40), y = GY - 16 - Math.round(hash(i + 9) * 50 + Math.sin(G.t * 1.7 + i) * 8), c = ['#ffe27a', '#ff9fbd', '#9fdcff', '#ffffff'][i & 3], open = anim(7, 2, i) ? 2 : 1;
     blit(critterArt('fly', open - 1, c), x, y);
   }
-  for (const [x, top, bot] of G.map.ropes) blit(ropeArt(wpx(bot) - wpx(top)), X(x), Y(top));
+  for (const [x, top, bot] of G.map.ropes) if (visible(x,20)) blit(ropeArt(wpx(bot) - wpx(top)), X(x), Y(top));
+  if (G.map.arena && visible(G.map.arena,140)) arenaStandard();
   for (const q of G.map.portals) if (shown(q) && visible(q.x, 146)) drawPortal(q);
   if (G.returnTrip) drawPortal({ x: G.map.start, returning: true, to: G.returnTrip.id });
   for (const n of G.map.npcs || []) if (shown(n) && (visible(n.x, 110) || n.id === 'cinder')) drawNpc(n);
@@ -1706,7 +1758,7 @@ function draw() {
     ctx.restore();
   }
   for (const d of G.drops) if (visible(d.x, 28)) drawDrop(d);
-  for (const m of G.mons) if (m.seal) drawSeal(m);
+  for (const m of G.mons) if (m.seal && inArena()) drawSeal(m);
   for (const m of G.mons) if (visible(m.x, 114)) drawMon(m);
   // Keep the hero and companions visible as they dash through the wall.
   for (const h of G.haz) if (h.art === 'fire') breathWall(X(h.x),h);

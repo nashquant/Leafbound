@@ -26,12 +26,12 @@ function reset() {
   for (const s of SLOTS) p.eq[s] = { s, r: 0, t: shopTier(p) };
   for (const sk of CLASSES[cls].skills.slice(0,2)) while (learn(sk.id)) {}
   calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
-  loadMap('peak', MAPS.ridge.portals.find(q => q.to === 'peak').tx);
+  loadMap('peak', MAPS.peak.arena + 130);
   G.map = { ...G.map, portals: [] };
   ram = G.mons.find(m => m.type === 'ram');
-  ram.x = 900; ram.face = -1;
+  ram.x = G.map.arena + 900; ram.face = -1;
   if (challenge()) beginSeal(ram, true); else useOriginalRam(ram);
-  G.log = []; G.irisT = -1; G.cam = 44;
+  G.log = []; G.irisT = -1; G.cam = G.map.arena + 44;
   for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.hero === cls || b.dataset.mode === mode));
   draw();
 }

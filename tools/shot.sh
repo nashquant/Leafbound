@@ -35,8 +35,8 @@ inject = r'''<script>
     record() { p.q.i = QUESTS.length; p.runs.vein = { rank:'S', best:123, clears:12 }; hunts(); },
     dragonposes() { sheet(['','tele','fly','daze','sleep'].flatMap(pose=>[0,1,2,3].map(i=>mon('dragon',i,pose))),4,260,119,114,0.6); },
     dragon(phase, frames = 10, health = 1) { // a dungeon run at the dragon, up to a phase: dragon:breath:40:0.4
-      p.hurtT = 0; startRun('roost'); G.hunt.room = 4; loadMap('roost5', +x, y ? +y : GROUND, null, G.hunt); closeUI(); p.maxHp = p.hp = 1e5;
-      const m = G.mons.find(q => q.type === 'dragon'); m.hp = m.d.hp * health; for (let i = 0; i < 1500 && m.seal.phase !== phase; i++) { p.hurtT = 1; p.x = +x; advanceFrame(1 / 60); } p.hurtT = 0; for (let i = 0; i < +frames; i++) advanceFrame(1 / 60);
+      p.hurtT = 0; startRun('roost'); G.hunt.room = 4; const spot = +x < MAPS.roost5.arena ? MAPS.roost5.arena + Number(x) : +x; loadMap('roost5', spot, y ? +y : GROUND, null, G.hunt); closeUI(); p.maxHp = p.hp = 1e5;
+      const m = G.mons.find(q => q.type === 'dragon'); m.hp = m.d.hp * health; for (let i = 0; i < 1500 && m.seal.phase !== phase; i++) { p.hurtT = 1; p.x = spot; advanceFrame(1 / 60); } p.hurtT = 0; for (let i = 0; i < +frames; i++) advanceFrame(1 / 60);
     },
     recall() { townPortal(); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     empty() { for (let i = 0; i < HEROES; i++) localStorage.removeItem(slotKey(i)); G.p = null; title(); },
@@ -125,6 +125,7 @@ inject = r'''<script>
   }
   if (fn.startsWith('until:')) { // until:<phase>:<extra frames>:<boss health 0..1> runs a rite to one of its phases
     const [, phase, extra = 0, hp = 1] = fn.split(':'), m = G.mons.find(m => m.seal);
+    if (m && !inArena()) settle(p, G.map.arena + Number(x), p.y);
     if (m) { m.hp = Math.floor(m.d.hp * +hp); for (let i = 0; i < 1800 && m.seal.phase !== phase; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } for (let i = 0; i < +extra; i++) advanceFrame(1 / 60); }
   }
   if (fn.startsWith('dragon:')) F.dragon(...fn.split(':').slice(1));

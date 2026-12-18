@@ -361,7 +361,7 @@ const PROP = {
     });
   },
   giant(th, v) {
-    const H = GY + 26;
+    const H = GY + 26 + wpx(360); // extend the trunks above the highest forest camera
     return sprite(130, H + 6, 65, H, () => {
       const tk = th.trunk, s = v & 1 ? 1 : -1, by = -150 - (v % 3) * 30, c = th.leaf[1];
       fill(P([s * 9, by, s * 42, by - 17, s * 42, by - 22, s * 9, by - 10]), tk);

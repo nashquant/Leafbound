@@ -3,6 +3,18 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**World one map expansion and the reference for the coast**
+
+- Tripled each of the 50 map widths from `2825081`. Total width grew from 101,250 to 303,750 world units. Kept the 960-unit camera, movement speeds and jump physics.
+- Rebuilt the routes with 719 platforms, up from 348. Median platform width grew from 200 to 500. Added 17 chests and kept the existing treasure IDs.
+- Added high paths and vertical scrolling to six main fields. Widened towns, rest stops, towers, water crossings and all 17 dungeon rooms. Moved gates, arrivals, residents, patrols and waves with their platforms.
+- Put 7 or 11 guards before each of nine arenas. Crossing the flag starts the encounter and closes the retreat until victory. Players can bypass guards. Boss attacks keep their local dimensions and timing. Added the flag to the minimap.
+- The Beacon Walk now spans six beacons, with eight seconds between lights. A scripted Knight lit all six in 24.9 seconds after clearing enemies. The old four-beacon wording in the lore notes predates this route.
+- Documented field, town, dungeon and boss dimensions for the second world in `README.md`. No second-world content or save format changes.
+- Checked portals and movement with the game physics, including dash requirements, landings and ropes. Tested activation and damage across arena boundaries. Fixed a projectile check that also blocked the twins' shots inside their own arena.
+- Passed `node test.js`, `node dungeons/test.js`, `node tools/balance.js --duels`, `git diff --check` and Chrome menu, story and timing checks. Chrome sampled 4,500 frames across all maps. Inspected captures of terraces, a crossing, towers, the approach with companions and the dragon fight.
+- No complete human playthrough or Safari check. The longer walks may affect leveling pace and timed dungeon ranks. Kept existing rank thresholds pending playtesting.
+
 **Auldcinder, The First Hearth and the road portals**
 
 - Built on `dragon` (`b990232`) in `~/projects/maple-story-hearth`, branch `hearth-art`. The equipment edits on `next` and Bellfoundry art on `astra-art` remain separate.
