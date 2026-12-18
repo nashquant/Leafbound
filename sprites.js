@@ -253,6 +253,177 @@ const MONART = {
       eye(-2,-3,5,pose,-1); blush(-5,3);
     });
   },
+  matriarch(f, pose) { // Bramble Matriarch (Whisperwood Lv 20 Alpha): braided root treant with crimson blossom crown & briar whips
+    const bark = '#59333f', lit = '#8d534d', leaf = '#2f7f4e', hi = '#6cd262', rose = '#e84a68', pink = '#ff9bb4';
+    const sway = [0, 1.5, 0, -1.5][f], up = pose === 'tele', open = pose === 'open';
+    // Gnarled root legs
+    for (const s of [-1, 1]) {
+      const lx = s * 13 + (open ? 0 : s * sway * 0.8);
+      fill(P([s * 6, -24, s * 17, -18, lx + s * 8, 0, lx - s * 4, 0, s * 3, -14]), bark, { sh: 2 });
+      L(s * 9, -20, lx + s * 2, -2, lit, 1.6);
+    }
+    at(0, open ? 8 : -Math.abs(sway) * 0.6, open ? 0.14 : sway * 0.02, () => {
+      // Twin thorny briar whip tendrils
+      for (const s of [-1, 1]) {
+        const wy = up ? -66 + s * sway * 2 : open ? -12 : -30 + s * sway * 2;
+        C(s * 16, -42, s * 36, wy - 10, s * 40, wy + (up ? -8 : 12), '#1f4d36', 6);
+        C(s * 16, -42, s * 36, wy - 10, s * 40, wy + (up ? -8 : 12), leaf, 3);
+        for (const [tx, ty] of [[s * 28, wy - 4], [s * 37, wy + 2]]) fill(P([tx, ty - 4, tx + s * 4, ty, tx, ty + 3]), '#ffe07d', { ol: '#2b1b2e', sh: 0 });
+      }
+      // Braided bark torso with glowing amber heartwood core
+      fill(P([-18, -16, -22, -48, -10, -64, 12, -64, 22, -46, 17, -16]), bark, { sh: 3, in: () => {
+        for (const x of [-11, 0, 11]) L(x, -60, x + 2, -18, lit, 1.6);
+      } });
+      fill(E(3, -36, up ? 9.5 : 7.5, up ? 11.5 : 9.5), '#ff9c34', { ol: '#3b1c26', sh: 0 });
+      fill(E(3, -37, up ? 6 : 4.5, up ? 7.5 : 6), '#fff3a8', off);
+      // Mossy canopy shoulders
+      for (const [cx, cy, r] of [[-18, -54, 11], [18, -54, 11], [0, -64, 14]]) {
+        fill(E(cx, cy, r, r * 0.8), leaf, { sh: 2 });
+        fill(E(cx + 2, cy - 3, r * 0.55, r * 0.45), hi, off);
+      }
+      // Bark mask face with fierce glowing amber eyes
+      fill(E(4, -56, 12, 10), '#381e2b', { ol: '#22121d', sh: 0 });
+      for (const ex of [0, 9]) {
+        if (open) L(ex - 2, -56, ex + 2, -56, '#ffd26a', 1.6);
+        else fill(E(ex, -57, 2.4, up ? 3.2 : 2.2), up ? '#fff6a6' : '#ffb842', off);
+      }
+      // Crown of crimson-rose bramble blossoms
+      for (const [bx, by, br] of [[-11, -72, 6.5], [1, -78, 8], [13, -71, 6.5]]) {
+        const dy = open ? 6 : 0;
+        fill(E(bx, by + dy, br), rose, { sh: 1 });
+        fill(E(bx - 1, by - 1.5 + dy, br * 0.55), pink, off);
+        fill(E(bx, by + dy, 2.2), '#ffe684', off);
+      }
+    });
+  },
+  broodmother(f, pose) { // Gloom Broodmother (Glowcave/Moonfall Lv 30 Alpha): luminescent velvet moth-queen with lantern abdomen
+    const deep = '#2b1c52', plum = '#5c3c9e', glowC = '#7fe8ff', lilac = '#d9b8ff', gold = '#ffe48a';
+    const flap = [0, -1, 0, 1][f], up = pose === 'tele', open = pose === 'open';
+    const hover = open ? 6 : -14 + flap * 3;
+    at(0, hover, open ? 0.12 : 0, () => {
+      // Four sweeping crescent moth wings with cyan moon-eyespots
+      for (const s of [-1, 1]) at(s * 6, -46, s * (open ? 0.58 : up ? -0.35 : flap * 0.22), () => {
+        // Upper wing
+        fill(Q(0, 0, [s * 18, -28, s * 39, -18], [s * 38, 2, s * 18, 6], [s * 6, 4, 0, 0]), plum, { sh: 2, in: () => {
+          fill(E(s * 24, -10, 7.5, 5.5), deep, off);
+          fill(E(s * 24, -10, 4.8, 3.4), up ? '#fff5a6' : glowC, off);
+          fill(E(s * 25, -11, 2), '#ffffff', off);
+          L(s * 6, -4, s * 32, -16, lilac, 1.4);
+        } });
+        // Lower wing lobe
+        fill(Q(0, 4, [s * 26, 4, s * 30, 19], [s * 16, 26, s * 4, 16], [0, 10, 0, 4]), deep, { sh: 1, in: () => {
+          fill(E(s * 17, 15, 4), lilac, off);
+          fill(E(s * 17, 15, 2), glowC, off);
+        } });
+      });
+      // Glowing glass-lantern abdomen (pulsing with spore energy)
+      fill(E(-2, -22, 13, 16), '#1f365c', { sh: 2 });
+      fill(E(-2, -21, 9.5, 12), up ? '#fff49e' : glowC, { ol: '#1a2444', sh: 0 });
+      fill(E(-3, -24, 4.5, 6), '#ffffff', off);
+      for (const ry of [-28, -20, -13]) L(-13, ry, 9, ry, '#3b2868', 2);
+      // Plush velvet thorax & cream-lilac collar ruff
+      fill(E(2, -46, 14, 13), plum, { sh: 2 });
+      for (let i = -2; i <= 2; i++) fill(E(2 + i * 5, -54, 5.5, 4.5), lilac, { sh: 1 });
+      // Head, fierce glowing eyes & feathered antennae
+      fill(E(5, -60, 10, 9), deep, { sh: 1 });
+      for (const ex of [2, 10]) {
+        if (open) L(ex - 2, -60, ex + 2, -60, gold, 1.6);
+        else fill(E(ex, -61, 2.6, 3.2), up ? '#fff8b8' : glowC, off);
+      }
+      for (const s of [-1, 1]) {
+        C(5 + s * 4, -67, 5 + s * 14, -80 + flap * 2, 5 + s * 20, -76 + flap * 2, gold, 2.2);
+        fill(E(5 + s * 20, -76 + flap * 2, 2.4), glowC, off);
+      }
+    });
+  },
+  ironback(f, pose) { // Ironback Alpha (Ember Thicket/Stormridge Lv 40 Alpha): juggernaut with 3 peelable dorsal armor plates
+    const hide = '#59373f', hot = '#ff7634', steel = '#586c88', rim = '#a6c4e2', tusk = '#fff1c4';
+    const plates = pose === 'plate2' ? 2 : pose === 'plate1' ? 1 : (pose === 'open' || pose === 'plate0') ? 0 : 3;
+    const step = [0, 2, 0, -2][f], tele = pose === 'tele';
+    // Heavy iron-shod legs
+    for (const [lx, ph] of [[-24, 1], [-10, -1], [10, 1], [24, -1]]) {
+      const dx = tele ? 0 : ph * step * 1.4;
+      fill(R(lx - 5 + dx, -18, 10, 18, 3), hide, { sh: 2 });
+      fill(R(lx - 6 + dx, -5, 12, 5, 1.5), '#2c2538', { hi: 1 });
+    }
+    at(tele ? -3 : 0, tele ? 3 : -Math.abs(step) * 0.6, tele ? 0.08 : 0, () => {
+      // Broad scarred boar torso (glows hot ember on the back as armor plates break off!)
+      fill(E(0, -34, 34, 22), hide, { sh: 3, in: () => {
+        if (plates < 3) { // exposed molten-ember hide where plates shattered
+          fill(E(-6, -45, 22 - plates * 5, 9), hot, off);
+          fill(E(-8, -46, 14 - plates * 3, 4.5), '#ffe88a', off);
+        }
+      } });
+      // Up to 3 overlapping riveted iron dorsal plates (rear plate breaks first, then middle, then front!)
+      const specs = [[8, -47, 15], [-6, -50, 16], [-20, -47, 14]]; // index 0 = front, 1 = mid, 2 = rear
+      for (let i = plates - 1; i >= 0; i--) {
+        const [px, py, pw] = specs[i];
+        fill(P([px - pw, py + 14, px - pw * 0.8, py - 4, px + pw * 0.3, py - 9, px + pw, py + 6, px + pw * 0.6, py + 16]), i === 0 ? '#6e84a4' : steel, { hi: 2, sh: 2, in: () => {
+          L(px - pw * 0.6, py - 2, px + pw * 0.2, py - 6, rim, 2);
+          for (const rx of [-5, 3]) fill(E(px + rx, py + 5, 1.8), '#ffd574', off);
+        } });
+      }
+      // Snout, glowing ember eye, and massive curved battle tusks
+      fill(E(28, -32, 11, 10), '#7a4b4f', { sh: 2 });
+      fill(E(34, -30, 5, 6), '#3c2330', off);
+      fill(E(22, -39, 3.2, 2.6), plates === 0 ? '#fff6a6' : hot, { ol: '#241422', sh: 0 });
+      fill(P([26, -26, 38, -28, 44, -44, 39, -34, 28, -32]), tusk, { sh: 1 });
+      fill(P([20, -24, 31, -24, 35, -36, 30, -29, 21, -28]), '#e6d2a2', { sh: 1 });
+      // Curly iron-ring tail
+      C(-32, -34, -42, -40, -37, -46, '#2b2030', 3.5);
+    });
+  },
+  frostclaw(f, pose) { // Frostclaw Alpha (Glass Pass/Starfall Crags Lv 50 Alpha): giant glacial wolf with prism-ice mane
+    const coat = '#36588c', lit = '#6ca8df', ruff = '#dcf9ff', ice = '#8ceaff';
+    const step = [0, 3, 0, -3][f], tele = pose === 'tele', leap = pose === 'charge';
+    // Sweeping frosted plume tail
+    at(-26, leap ? -34 : -28, (leap ? -0.2 : step * 0.05), () => {
+      fill(Q(0, 0, [-14, -14, -22, -28], [-12, -22, -4, -10], [2, -4, 0, 0]), lit, { sh: 2 });
+      fill(Q(-6, -8, [-14, -18, -20, -26], [-12, -20, -6, -12]), ruff, off);
+    });
+    // Muscular prowling wolf legs
+    for (const [lx, ph] of [[-22, 1], [-10, -1], [12, 1], [24, -1]]) {
+      const dx = leap ? (lx > 0 ? 9 : -9) : ph * step * 1.8, dy = leap ? -6 : 0;
+      fill(P([lx - 4, -24 + dy, lx + 4, -24 + dy, lx + dx + 4, dy, lx + dx - 4, dy]), coat, { sh: 2 });
+      fill(R(lx + dx - 5, -4 + dy, 10, 4, 1.5), ruff, { ol: '#25395c', sh: 0 });
+    }
+    at(leap ? 3 : 0, tele ? 5 : leap ? -8 : -Math.abs(step) * 0.5, tele ? 0.1 : leap ? -0.1 : 0, () => {
+      // Lean wolf torso & frost-white chest ruff
+      fill(E(-2, -32, 30, 15), coat, { sh: 3, in: () => fill(E(10, -29, 15, 11), ruff, off) });
+      // Jagged prism-ice dorsal mane
+      for (const [sx, sy, sh] of [[-16, -44, 16], [-4, -46, 22], [8, -48, 25], [18, -45, 18]]) {
+        fill(P([sx - 6, sy + 5, sx - 2, sy - sh, sx + 6, sy + 5]), ice, { ol: '#244572', sh: 1 });
+        fill(P([sx - 2, sy - sh, sx + 2, sy - sh * 0.3, sx - 1, sy + 4, sx - 5, sy + 4]), '#f4ffff', off);
+      }
+      // Fierce lupine head, swept crystal ears & glowing glacier eyes
+      fill(E(24, -44, 14, 12), lit, { sh: 2 });
+      fill(P([30, -45, 44, -41, 43, -34, 28, -35]), ruff, { sh: 1 });
+      fill(P([16, -52, 11, -67, 24, -55]), coat, { sh: 1 });
+      fill(P([24, -52, 22, -66, 32, -52]), lit, { sh: 1 });
+      // Crystalline fangs & fierce frost-gold eye
+      fill(P([36, -36, 38, -29, 41, -36]), '#ffffff', { ol: '#264470', sh: 0 });
+      fill(E(28, -46, 3, tele ? 3.5 : 2.5), tele ? '#8cfffe' : '#ffe478', { ol: '#1a2748', sh: 0 });
+    });
+  },
+  pylon(f, pose) { // Resonance Pylon (Crystal Golem destructible spire prop): cyan diamond obelisk with floating gold rune ring
+    const hurt = pose === 'hurt', bob = [0, -2, -3, -1][f];
+    // Dark basalt plinth on ground
+    fill(P([-18, 0, -14, -14, 14, -14, 18, 0]), '#2b3452', { hi: 1, sh: 2 });
+    fill(R(-14, -16, 28, 4, 1), '#5c729c', { sh: 1 });
+    // Floating faceted crystal obelisk
+    at(0, bob, hurt ? 0.08 : 0, () => {
+      fill(P([0, -72, 14, -44, 10, -20, 0, -14, -10, -20, -14, -44]), hurt ? '#ff9876' : '#40b4e8', { ol: '#1d365a', sh: 2, in: () => {
+        fill(P([0, -72, -14, -44, -10, -20, 0, -14]), hurt ? '#ffd6b4' : '#8ef0ff', off);
+        fill(P([0, -70, -6, -44, 0, -22, 4, -44]), '#f0ffff', off);
+        if (hurt) { L(-8, -46, 4, -38, '#281834', 1.8); L(4, -38, -3, -28, '#281834', 1.6); L(4, -38, 10, -34, '#281834', 1.4); }
+      } });
+      // Orbiting cast-gold resonance collar
+      const tilt = hurt ? 0.25 : Math.sin(f * 1.57) * 0.08;
+      at(0, -44, tilt, () => {
+        fill(SUB(E(0, 0, 20, 6), E(0, 0, 15, 3.5)), hurt ? '#ffaa54' : '#ffd870', { ol: '#3b2434', sh: 0 });
+      });
+    });
+  },
   bulwark(f, pose) {
     const down = pose === 'exposed', step = [0,1,0,-1][f], rim = '#ffe19a', dark = '#292c51';
     for (const x of [-13,-6,1,8]) {
@@ -770,8 +941,12 @@ function mon(type, f = 0, pose = '', big = false) {
   });
 }
 
-return { ...makeHeroes(kit), folk, mon, cast, EYE, WOOD, GOLD, off };
+function alphaArt(art, f = 0, pose = '') { // showcase/ready painter for biome Alphas & boss props before MON wiring
+  return spr(`al${art}${f}${pose}`, () => sprite(112, 112, 56, 104, () => MONART[art](f, pose)));
+}
+
+return { ...makeHeroes(kit), folk, mon, alphaArt, cast, EYE, WOOD, GOLD, off };
 }
 
 const actors = makeActors(kit, { MON, ELITE });
-const { hero, folk, mon, cast: bellroot, SWING_F, RUN_F, IDLE_F } = actors; // bellroot: story figures and creatures with eight-frame cycles
+const { hero, folk, mon, alphaArt, cast: bellroot, SWING_F, RUN_F, IDLE_F } = actors; // bellroot: story figures and creatures with eight-frame cycles

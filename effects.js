@@ -55,7 +55,7 @@ function rarityAura(p) {
 function starMantle(p) {
   let stars=0;
   for (const s of SLOTS) stars=Math.max(stars,p.eq[s]?.stars || 0);
-  if (!stars || p.rope || p.dash>0) return;
+  if (!stars || p.rope || p.dash>0 || (!p.look && activeSet(p))) return;
   ctx.save(); ctx.scale(p.face,1);
   ctx.translate(p.look?-22:-9,-19);
   const beat=Math.sin(G.t*4)*.09;
@@ -64,6 +64,128 @@ function starMantle(p) {
     glow(()=>halo(x,y,9,'255,193,49',.48));
     feather(-1,0,n-4,5.4,Math.PI+a+.117,i===3?'#80fff3':'#fff2a0','#ce783e');
     flashPoint(x,y,5,'#be5530'); flashPoint(x,y,3.7,'#ffffbc');
+  }
+  ctx.restore();
+}
+function activeSet(p) {
+  if (!p?.eq) return null;
+  for (const id in SETS) if (setFull(p, id)) return id;
+  return null;
+}
+// Bespoke full-set wings & back mantles for all 7 sets when wearing all 4 pieces (hidden under Night Market looks).
+function setMantle(p) {
+  const id = activeSet(p);
+  if (!id || p.look || p.rope || p.dash > 0) return;
+  const t = G.t, beat = Math.sin(t * 3.8);
+  ctx.save(); ctx.translate(0, -24);
+  if (id === 'warden') { // Veinwarden: faceted quartz prism-wings & orbiting crystal motes
+    glow(() => halo(0, -4, 34, '127,227,255', 0.24 + 0.05 * beat));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.06);
+      for (const [len, ang, col] of [[30, -0.58, '#4cc2eb'], [26, -0.15, '#82ecff'], [20, 0.26, '#c8fbff']]) {
+        ctx.save(); ctx.translate(6, -2); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.lineTo(len * 0.72, -5.5); ctx.lineTo(len, 0); ctx.lineTo(len * 0.68, 4.5); ctx.lineTo(0, 3);
+        finishShape(col, '#1c3e62', 1.1);
+        ctx.beginPath(); ctx.moveTo(2, -2); ctx.lineTo(len * 0.7, -3.8); ctx.lineTo(len * 0.92, 0); ctx.lineTo(2, 0);
+        finishShape('#f2ffff'); ctx.restore();
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = t * 2.2 + i * 2.094;
+      flashPoint(Math.cos(a) * 26, -6 + Math.sin(a) * 10, 3.2, '#d8ffff');
+    }
+  } else if (id === 'tide') { // Tidecaller: translucent seafoam fin-wings & curling wave ribbons
+    glow(() => halo(0, -2, 34, '90,221,226', 0.25 + 0.05 * beat));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.09);
+      ctx.beginPath(); ctx.moveTo(5, -6); ctx.bezierCurveTo(18, -22, 32, -16, 36, -6 + beat * 2);
+      ctx.quadraticCurveTo(28, 1, 32, 8); ctx.quadraticCurveTo(22, 6, 24, 15); ctx.quadraticCurveTo(12, 12, 5, 6);
+      finishShape('rgba(64,218,224,.72)', '#d8fffa', 1.2);
+      for (const [ex, ey] of [[34, -5], [30, 7], [22, 13]]) pline(6, -1, ex, ey, 'rgba(220,255,252,.65)', 1);
+      ctx.restore();
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 0.7 + i / 4) % 1;
+      ctx.strokeStyle = `rgba(216,255,252,${0.75 * (1 - u)})`; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(Math.sin(t * 2 + i * 2) * 24, 6 - u * 34, 1.8, 0, 6.284); ctx.stroke();
+    }
+  } else if (id === 'kiln') { // Kilnheart: hammered bellbrass wing-ribs framing roaring molten flame plumes
+    glow(() => halo(0, -4, 36, '255,146,66', 0.28 + 0.06 * Math.sin(t * 6)));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.07);
+      for (let i = 0; i < 3; i++) {
+        const len = 30 - i * 4, ang = -0.52 + i * 0.36 + Math.sin(t * 8 + i) * 0.05;
+        feather(7, -2 + i * 2, len, 8.5 - i, ang, i === 0 ? '#ff6a24' : '#ffa63a', '#6e2328');
+      }
+      // Hammered bronze wing strut
+      ctx.beginPath(); ctx.moveTo(4, -4); ctx.quadraticCurveTo(18, -18, 28, -16); ctx.quadraticCurveTo(18, -10, 6, 0);
+      finishShape('#c9763c', '#2a1824', 1.2);
+      ctx.restore();
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 0.95 + i / 4) % 1;
+      flashPoint((i % 2 ? 1 : -1) * (14 + i * 4), 4 - u * 38, 3 * (1 - u), i % 2 ? '#ffe688' : '#ff8a3a');
+    }
+  } else if (id === 'cold') { // Coldcast: rimeglass crystalline ice-prism feather wings
+    glow(() => halo(0, -4, 34, '159,220,255', 0.26 + 0.05 * beat));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.05);
+      for (let i = 0; i < 4; i++) {
+        const len = 32 - i * 4.5, ang = -0.68 + i * 0.34;
+        ctx.save(); ctx.translate(6, -3 + i * 1.5); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len * 0.55, -4.2); ctx.lineTo(len, 0); ctx.lineTo(len * 0.55, 3.6);
+        finishShape(i % 2 ? '#8edaff' : '#58a8e8', '#f2ffff', 1); ctx.restore();
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < 4; i++) flashPoint(Math.sin(t * 2.4 + i * 1.6) * 26, -12 + Math.cos(t * 2 + i) * 14, 2.8, '#ffffff');
+  } else if (id === 'ash') { // Hearthguard: sweeping phoenix-ember coral & gold feathered fire-wings
+    glow(() => halo(0, -6, 38, '255,122,92', 0.3 + 0.06 * Math.sin(t * 5)));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.08);
+      for (let i = 3; i >= 0; i--) {
+        const len = 34 - i * 4.5, ang = -0.66 + i * 0.3;
+        feather(5, -3 + i * 1.5, len, 9.5 - i * 1.2, ang, i < 2 ? '#ff7a5c' : '#ffba52', '#752236');
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 0.85 + i / 4) % 1;
+      flashPoint(Math.sin(t * 3 + i * 2) * 24, 6 - u * 42, 3.4 * (1 - u), i % 2 ? '#fff2aa' : '#ff7a5c');
+    }
+  } else if (id === 'gale') { // Galefall: sleek mint-emerald & white windswept sky-pinions
+    glow(() => halo(0, -4, 34, '198,240,160', 0.24 + 0.05 * beat));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.1);
+      for (let i = 3; i >= 0; i--) {
+        const len = 35 - i * 4, ang = -0.62 + i * 0.26;
+        feather(5, -4 + i * 1.6, len, 8 - i * 0.8, ang, i % 2 ? '#f4fff0' : '#b8f09c', '#2a725e');
+      }
+      ctx.restore();
+    }
+    lightArc(24, 9, t * 4.5, 2.2, 1.5, '#d8ffbe');
+  } else if (id === 'bellsmith') { // Bellsmith: floating gilded chime-halo & twin golden tuning-wings
+    glow(() => halo(0, -10, 38, '246,196,83', 0.28 + 0.06 * beat));
+    // Ornate floating bronze chime-halo behind the head
+    ctx.save(); ctx.translate(0, -16 + beat * 1.5);
+    ctx.strokeStyle = '#f6c453'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, 18, Math.PI * 0.85, Math.PI * 2.15); ctx.stroke();
+    ctx.strokeStyle = '#fff8cc'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, 15, Math.PI * 0.92, Math.PI * 2.08); ctx.stroke();
+    for (const a of [-2.4, -1.57, -0.74]) flashPoint(Math.cos(a) * 18, Math.sin(a) * 18, 3.8, '#fff7c4');
+    ctx.restore();
+    // Twin stylized gilded tuning-wings
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.05);
+      for (const [len, ang] of [[28, -0.42], [22, 0.08]]) {
+        ctx.save(); ctx.translate(7, -3); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(len, -4.5); ctx.lineTo(len - 4, 0); ctx.lineTo(len, 4.5); ctx.lineTo(0, 3);
+        finishShape('#f2bc4e', '#59332a', 1.1);
+        pline(3, 0, len - 5, 0, '#fff9d0', 1.2); ctx.restore();
+      }
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -640,6 +762,72 @@ function drawClassEffect(o,f) {
       const a = i * 1.047 + f * 1.6;
       flashPoint(Math.cos(a) * r * .86, Math.sin(a) * r * .86, 4.2 * (1 - f), i % 2 ? '#fff9d6' : '#f6c453');
     }
+  } else if (o.k === 'pylonShatter') { // Golem Resonance Pylon shatter & chain-stun shockwave
+    const r = 18 + expand * 52;
+    glow(() => halo(0, -18, r * 1.2, '127,232,255', .72 * (1 - f)));
+    ctx.beginPath(); ctx.arc(0, -18, r, 0, 6.284);
+    ctx.strokeStyle = '#7fe8ff'; ctx.lineWidth = 3.2 * (1 - f) + .5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -18, r * .68, 0, 6.284);
+    ctx.strokeStyle = '#ffe484'; ctx.lineWidth = 2 * (1 - f) + .4; ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = i * .785 + f * .8, d = 10 + expand * 46;
+      ctx.save(); ctx.translate(Math.cos(a) * d, -18 + Math.sin(a) * d); ctx.rotate(a + f * 3);
+      ctx.beginPath(); ctx.moveTo(-6, -2.5); ctx.lineTo(7, 0); ctx.lineTo(-4, 3);
+      finishShape(i % 2 ? '#8ef0ff' : '#ffd870', '#ffffff', 1); ctx.restore();
+    }
+  } else if (o.k === 'orbDeflect') { // Thunder Ram deflectable orb batted back by a heavy hit
+    const r = 14 + expand * 36;
+    glow(() => halo(0, 0, r * 1.3, '255,224,112', .78 * (1 - f)));
+    lightArc(r, r * .65, 0, 2.2, 4 * (1 - f) + 1, '#ffe478');
+    lightArc(r * .72, r * .48, 0, 1.8, 2.4 * (1 - f) + .6, '#8ee8ff');
+    for (let i = -2; i <= 2; i++) {
+      const a = i * .26, d = 8 + expand * 42;
+      pline(4, 0, Math.cos(a) * d, Math.sin(a) * d, i % 2 ? '#8ee8ff' : '#fff8c4', 2 * (1 - f) + .6);
+    }
+  } else if (o.k === 'steamWall') { // Scald & Quench Thermal Shock center steam column
+    const w = wpx(o.w || 74), h = wpx(o.h || 220), a = Math.sin(Math.min(1, f * 6) * Math.PI / 2) * (1 - clamp((f - .82) / .18, 0, 1));
+    ctx.save(); ctx.globalAlpha = a;
+    glow(() => { halo(-w * .3, -h * .4, w * .9, '255,134,56', .34); halo(w * .3, -h * .4, w * .9, '110,218,255', .34); });
+    for (let i = 0; i < 8; i++) {
+      const u = (G.t * 1.4 + i / 8) % 1, bx = Math.sin(G.t * 4 + i * 2.3) * (w * .32), by = -u * h;
+      const rad = (12 + (i % 3) * 6) * Math.sin(u * Math.PI);
+      ctx.beginPath(); ctx.arc(bx, by, rad, 0, 6.284);
+      ctx.fillStyle = i % 2 ? 'rgba(242,248,255,.46)' : 'rgba(255,232,210,.36)'; ctx.fill();
+    }
+    ctx.restore();
+  } else if (o.k === 'galePush') { // Auldcinder directional wing-beat wind currents
+    const span = wpx(o.span || 260);
+    for (let i = 0; i < 7; i++) {
+      const u = (f * 1.6 + i * .14) % 1, y = -12 - i * 22, x0 = -span * .4 + u * span * .8;
+      ctx.beginPath(); ctx.moveTo(x0 - 24, y); ctx.quadraticCurveTo(x0, y - 5, x0 + 28, y);
+      ctx.strokeStyle = `rgba(255,238,196,${.72 * Math.sin(u * Math.PI)})`; ctx.lineWidth = i % 2 ? 2.2 : 1.3; ctx.stroke();
+    }
+  } else if (o.k === 'emberCrater') { // Auldcinder lingering magma crater after Dive
+    const r = wpx(o.r || 95), fade = 1 - clamp((f - .85) / .15, 0, 1);
+    ctx.save(); ctx.globalAlpha = fade;
+    glow(() => halo(0, -4, r * 1.05, '255,104,36', .36 + .08 * Math.sin(G.t * 7)));
+    ctx.beginPath(); ctx.ellipse(0, 0, r, 8, 0, 0, 6.284);
+    finishShape('#3a1822', '#ff7a34', 1.5);
+    ctx.beginPath(); ctx.ellipse(0, 0, r * .72, 4.5, 0, 0, 6.284);
+    finishShape('#ff9438');
+    for (let i = 0; i < 5; i++) {
+      const u = (G.t * 1.1 + i / 5) % 1;
+      flashPoint((hash(i + 3) - .5) * r * 1.4, -2 - u * 26, 3.2 * (1 - u), i % 2 ? '#ffe688' : '#ff6824');
+    }
+    ctx.restore();
+  } else if (o.k === 'brambleVine') { // Bramble Matriarch slowing thorny floor patch
+    const r = wpx(o.r || 90), fade = 1 - clamp((f - .85) / .15, 0, 1);
+    ctx.save(); ctx.globalAlpha = fade;
+    ctx.beginPath(); ctx.ellipse(0, 0, r, 7, 0, 0, 6.284);
+    finishShape('rgba(28,68,46,.52)', '#48a45c', 1.4);
+    for (let i = -3; i <= 3; i++) {
+      const bx = i * (r * .26), h = 6 + (Math.abs(i) % 2) * 5;
+      ctx.beginPath(); ctx.moveTo(bx - 6, 1); ctx.quadraticCurveTo(bx, -h, bx + 7, 1);
+      ctx.strokeStyle = '#2c7848'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - 1, -h * .6); ctx.lineTo(bx + 2, -h - 3); ctx.lineTo(bx + 3, -h * .5);
+      finishShape('#ffe07d', '#2b1b2e', .8);
+    }
+    ctx.restore();
   }
   else if (o.k === 'pact') drawPact(o);
   else if (o.k === 'hex' || o.k === 'sunburst') {

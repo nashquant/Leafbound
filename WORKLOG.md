@@ -3,6 +3,31 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Full-set hero wings/mantles (all 7 sets), 4 Biome Alpha Hunt bosses, Resonance Pylon, and boss overhaul VFX (Astra round on `astra-art`)**
+
+- Pure art & VFX round on `astra-art` (`~/projects/maple-story-art`), zero rule, stat, hitbox, geometry, or story changes.
+- **Full 4-piece set hero wings & back mantles (`effects.js`, `draw.js`)**:
+  - Added `activeSet(p)` and `setMantle(p)` rendered behind the hero in `drawHero` whenever all 4 pieces of a set are worn (respecting Night Market cosmetic looks, ropes, and dashes):
+    - **Veinwarden (`warden`)**: faceted quartz crystal prism-wings & orbiting diamond motes.
+    - **Tidecaller (`tide`)**: translucent scalloped seafoam fin-wings & drifting bubble droplets.
+    - **Kilnheart (`kiln`)**: hammered bellbrass wing-ribs framing roaring molten flame plumes & rising embers.
+    - **Coldcast (`cold`)**: rimeglass glacial crystal feather wings & frost shimmer.
+    - **Hearthguard (`ash`)**: sweeping phoenix-ember coral & solar-gold feathered wings.
+    - **Galefall (`gale`)**: sleek mint-emerald & ivory windswept sky-pinions with tailwind arc.
+    - **Bellsmith (`bellsmith`)**: floating gilded Starlight Bellringer chime-halo & twin golden tuning-wings.
+- **4 Option A Biome Alpha Hunt boss painters + Resonance Pylon prop (`sprites.js`)**:
+  - Added original pixel-kit painters to `MONART` ready for Fable to wire into `MON` via `art:` (plus `alphaArt` helper for showcase/testing without touching `data.js`):
+    - `matriarch` (*Bramble Matriarch*, Whisperwood Lv 20 Alpha): braided root treant with crimson blossom crown, glowing amber core, and gold-thorned briar whips (`''`, `'tele'`, `'open'`).
+    - `broodmother` (*Gloom Broodmother*, Glowcave/Moonfall Lv 30 Alpha): crescent velvet moth-queen with moon-cyan eyespots and glowing lantern abdomen (`''`, `'tele'`, `'open'`).
+    - `ironback` (*Ironback Alpha*, Ember Thicket/Stormridge Lv 40 Alpha): forge-scarred tusked juggernaut with 3 visibly removable riveted iron dorsal plates (`''`, `'plate2'`, `'plate1'`, `'open'`/`'plate0'`, `'tele'`).
+    - `frostclaw` (*Frostclaw Alpha*, Glass Pass/Starfall Crags Lv 50 Alpha): giant glacial wolf with jagged prism-ice mane and crystal fangs (`''`, `'tele'`, `'charge'`).
+    - `pylon` (*Resonance Pylon*, Crystal Golem destructible spire prop): floating cyan crystal obelisk with orbiting gold rune collar (`''`, `'hurt'`).
+- **Boss mechanic overhaul VFX helpers (`effects.js`, `draw.js`)**:
+  - Added ready-to-trigger visual effects for the approved boss redesign: `pylonShatter` (Golem pylon chain-stun burst), `orbDeflect` (Thunder Ram heavy-hit orb bat-back cone), `steamWall` (Scald & Quench Thermal Shock center steam column), `galePush` (Auldcinder wing-beat wind currents), `emberCrater` (lingering Dive magma fissure), and `brambleVine` (Bramble Matriarch thorny slowing floor patch); registered floor/column effects in `backEffects`.
+- **Checks**: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (50 maps, 4,500 frames, frame median 16.7 ms, p95 16.7 ms, max 16.8 ms, draw median 1.1 ms, p95 1.5 ms, max 12.5 ms, zero frames over 25 ms, zero `slowDraws`) all passed.
+- **Captures inspected in headless Chrome**: all 4 Biome Alpha bosses + Resonance Pylon across all poses (`r6_alphas`), all 6 boss overhaul VFX (`r6_boss_vfx`), all 7 full-set hero wing/mantle designs (`r6_set_wings`), and live in-game Kilnheart full-set hero (`r6_set_live`).
+- **Not checked by hand**: live keyboard play with all 7 full-set wing silhouettes across Knight/Ranger/Mage combat poses, Safari, and mobile viewports.
+
 **Boss variety & Hunts Option A design approved (for Fable, recorded on `astra-art`)**
 
 - Audited all nine boss encounters and the three Hunts at the owner's request. Identified the main mechanical overlaps: universal invulnerable-shield -> 4s burst cycles, four "leave the floor" zones (`hero.y > GROUND - 8`), five floor-wave jumps, Golem/Quench sharing `shard()`, and Hunts recycling Crystal Golem and Thunder Ram twice.

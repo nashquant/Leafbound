@@ -1195,6 +1195,7 @@ function drawHero(p) {
   if (p.guardT > 0 || p.dash > 0) drawPathAura(p);
   rarityAura(p);
   starMantle(p);
+  setMantle(p);
   if (p.surgeT > 0) surgeAura(p);
   drawPose(p);
   if (p.look && !p.rope) drawLookLight(p);
@@ -1337,7 +1338,7 @@ function drawTechnique(o, x, y, f) {
   } else drawClassEffect(o,f);
   ctx.restore();
 }
-const backEffects = new Set(['die','thaw','afterimage','slip','frostseal','pact','shadowstep','sunburst','slam','skyhop']);
+const backEffects = new Set(['die','thaw','afterimage','slip','frostseal','pact','shadowstep','sunburst','slam','skyhop','emberCrater','brambleVine','steamWall']);
 const behindHero = o => backEffects.has(o.k) || (o.k === 'fang' && o.step);
 function drawFx(o) {
   const f = 1 - o.t / o.t0, p = G.p, x = X(o.x), y = Y(o.y), fr = n => Math.min(n - 1, Math.floor(f * n));

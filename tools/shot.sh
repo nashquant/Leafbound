@@ -122,6 +122,51 @@ inject = r'''<script>
     deep_door() { p.q.i = QUESTS.length; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; runDoor('vein', true); },
     deep_room() { p.q.i = QUESTS.length; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; startRun('vein', true, true); loadMap('vein1', 700, GROUND, null, G.hunt); for (let i = 0; i < 30; i++) advanceFrame(1 / 60); },
     roost_fx() { p.x = 600; G.mons = []; fx('lastember', 460, GROUND - 28, 0.55); fx('downdraft', 620, GROUND, 0.36, { radius: SET_FX.gust }); fx('resonance', 790, GROUND - 28, 0.42, { radius: SET_FX.resRadius }); for (let i = 0; i < 8; i++) advanceFrame(1 / 60); },
+    alphas() {
+      const list = [
+        ['Matriarch', alphaArt('matriarch', 0, '')], ['Matriarch · tele', alphaArt('matriarch', 1, 'tele')], ['Matriarch · open', alphaArt('matriarch', 0, 'open')],
+        ['Broodmother', alphaArt('broodmother', 0, '')], ['Brood · tele', alphaArt('broodmother', 1, 'tele')], ['Brood · open', alphaArt('broodmother', 0, 'open')],
+        ['Ironback 3p', alphaArt('ironback', 0, '')], ['Ironback 2p', alphaArt('ironback', 1, 'plate2')], ['Ironback 1p', alphaArt('ironback', 0, 'plate1')], ['Ironback 0p', alphaArt('ironback', 0, 'open')],
+        ['Frostclaw', alphaArt('frostclaw', 0, '')], ['Frost · charge', alphaArt('frostclaw', 1, 'charge')],
+        ['Pylon', alphaArt('pylon', 0, '')], ['Pylon · hurt', alphaArt('pylon', 1, 'hurt')],
+      ];
+      draw = () => {
+        ctx.fillStyle = '#181a30'; ctx.fillRect(0, 0, LW, LH);
+        list.forEach(([label, s], i) => {
+          const x = 64 + (i % 5) * 128, y = 112 + Math.floor(i / 5) * 116;
+          ctx.fillStyle = '#242947'; ctx.fillRect(x - 58, y - 98, 116, 108);
+          blit(s, x, y - 4);
+          ptxt(label, x, y + 7, '#ffeab8', 0.5, INK);
+        });
+      };
+    },
+    boss_vfx() {
+      p.x = 600; G.mons = [];
+      fx('brambleVine', 340, GROUND, 5, { r: 85 });
+      fx('pylonShatter', 450, GROUND, 0.45);
+      fx('orbDeflect', 560, GROUND - 45, 0.35, { face: 1 });
+      fx('steamWall', 670, GROUND, 2, { w: 72, h: 210 });
+      fx('emberCrater', 790, GROUND, 6, { r: 85 });
+      fx('galePush', 620, GROUND, 0.65, { face: -1, span: 260 });
+      for (let i = 0; i < 8; i++) advanceFrame(1 / 60);
+    },
+    set_wings() {
+      const sets = Object.keys(SETS), lookFor = { warden: 9, tide: 10, kiln: 11, cold: 12, ash: 11, gale: 10, bellsmith: 13 };
+      draw = () => {
+        ctx.fillStyle = '#16182c'; ctx.fillRect(0, 0, LW, LH);
+        sets.forEach((id, i) => {
+          const x = 90 + (i % 4) * 154, y = 148 + Math.floor(i / 4) * 168;
+          ctx.fillStyle = '#222644'; ctx.fillRect(x - 70, y - 122, 140, 148);
+          const dummy = newPlayer(cls); dummy.lvl = 50; dummy.face = 1; dummy.ground = true; dummy.x = 0; dummy.y = 0;
+          for (const s of SLOTS) dummy.eq[s] = { s, t: 5, r: 3, set: id, look: s === 'armor' ? lookFor[id] : undefined };
+          ctx.save(); ctx.translate(x, y - 12); ctx.scale(1.65, 1.65);
+          setMantle(dummy);
+          blit(hero(cls, 'idle', 0, 5, '', lookFor[id]), 0, 0);
+          ctx.restore();
+          ptxt(SETS[id].name, x, y + 14, SETS[id].color, 0.5, INK);
+        });
+      };
+    },
     twins_poses() { sheet(['', 'tele', 'open', 'down', 'rise'].flatMap(ps => [mon('scald', 1, ps), mon('quench', 1, ps)]), 5, 118, 124, 114, 1); },
     twins_ward() { p.q.i = QUESTS.length; p.runs.vein = { clears: 1, best: 300, rank: 'A' }; startRun('foundry'); G.hunt.room = 4; loadMap('forge5', 600, GROUND, null, G.hunt); for (let i = 0; i < 150; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } },
     twins_open() { F.twins_ward(); const s = G.mons.find(m => m.type === 'scald'), q = G.mons.find(m => m.type === 'quench'); if (s && q) { for (let i = 0; i < 400 && !s.seal.casting && !q.seal.casting; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } const c = s.seal.casting ? s : q; p.x = c.x + (c === s ? 45 : -45); G.heavy = true; hitMon(c, 1); G.heavy = false; for (let i = 0; i < 10; i++) advanceFrame(1 / 60); } },
