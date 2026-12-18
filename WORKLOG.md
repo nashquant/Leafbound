@@ -3,6 +3,22 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**The First Hearth: a third dungeon, with a dragon**
+
+- The owner asked to merge `next` into `main` and to start the dragon. Pull request #1 is merged (`2a194d9`). The dragon is on the branch `dragon`, in the worktree `~/projects/maple-story-dragon`.
+  Reason: the owner opened the thread "Leafbound equipments" in the main checkout while this work was not committed there. Both edits met in `data.js`. This branch holds only the dragon's lines.
+  The main checkout still has an early copy of the dragon's edits, mixed with the gear work. It was not touched. Whoever commits there should keep this branch's version of those lines.
+- New dungeon `roost`, from level 50, behind the first clear of The Bellfoundry. The door is one ledge under the summit of Starfall Crags. It was on the summit first, but the Giant up there hit the hero on the way out.
+- New room rule: beacons. They are lit by touch, in order, and a flame lasts 6 seconds. `roomSealed()` is now the one test for a closed door.
+- New boss rite: Auldcinder, with Breath, Dive and, under half health, Cinders. A clean answer is the only way to a damage window.
+- Two sets: Hearthguard (Last Ember) and Galefall (Downdraft).
+- The Hunt board says only what opens a sealed dungeon, without the word "Sealed": three dungeons in one row overflowed the panel.
+- Fixed before the commit: the arrows for the side of a fire wall used characters that the bitmap font does not have, so nothing was drawn.
+- Measured with a script that dodges, in a run at level 50: 105 to 141 seconds in Fine gear, 45 to 72 seconds in three-star Epic gear, with one hit taken at most. A hero who never dodges gets no opening in 400 seconds.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass. The bench drew 4,500 frames, none over 25 ms.
+- Captures inspected: every phase of the dragon but the dive itself, the beacon room, the door, the Hunt board and the Forge. Not checked: play by hand, Safari, the dragon with a party.
+- The figure of the dragon, the fire, the shadow and the beacons are placeholders. `ASTRA_BRIEF.md` entry 12 asks for the real ones.
+
 **The Foundry Twins get their own figures**
 
 - Merged `astra-art` (`ebd3b05`, then `1c00bc9`): the recovered painters `kiln`, `hoar` and `foreman`. The rules for agents live in the owner's global setup, not in this repo.

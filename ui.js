@@ -387,7 +387,7 @@ function hunts() {
     const why = gate.after && p.q.i <= QUESTS.findIndex(o => o.name === gate.after) ? 'Finish ' + gate.after : gate.cleared && !p.runs[gate.cleared] ? 'Clear ' + DUNGEONS[gate.cleared].name : 'Reach level ' + gate.level;
     return `<div class="contract"><b>${d.name}</b> · Lv ${d.level}+<br>
       <small>${d.rooms.length} rooms · door in ${m.name}</small><br>
-      <strong class="${locked ? 'gold' : 'up'}">${locked ? 'Sealed · ' + why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div>`;
+      <strong class="${locked ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div>`;
   }).join('');
   show(`<h2>Hunt board</h2><p>Clear the field goal, then press N to face the boss.</p>
     ${cards}<div class="bounty dungeon"><div class="scene"><canvas data-pic="door:open"></canvas></div>${doors}</div>

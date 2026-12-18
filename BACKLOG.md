@@ -11,7 +11,7 @@ This file holds no story spoilers.
 - Collect the pieces of one set and unlock special effects, as loot games do.
 - Dissolve gear into materials. Craft other gear with them, or refine a piece. It has to be expensive, so the player cannot do it too often.
 - Much more gear variety. New designs are joint work of Fable and Astra, and the outfits can change with them.
-- State: built the same day. Four sets, two per dungeon, with a two-piece stat and a four-piece effect, and a forge in the bag that salvages, refines and makes gear (`README.md`, "Sets and the forge").
+- State: built the same day. Six sets, two per dungeon, with a two-piece stat and a four-piece effect, and a forge in the bag that salvages, refines and makes gear (`README.md`, "Sets and the forge").
 - Not built: a set per class, set outfits, materials beyond one kind of scrap, a recipe that needs a monster material.
 - Fable: the next sets should come with the next dungeons, one pair per dungeon, so each dungeon changes how a hero plays.
 
@@ -21,8 +21,9 @@ This file holds no story spoilers.
 - The rarest drops belong in dungeons, and in harder dungeons. Bosses of the open world could be tied to the cards instead.
 - State: The Drowned Vein has seven rooms, waves in four of them, tougher monsters and a Golem with four times the health. Estimated at 6 to 11 minutes. Not measured with a player.
 - State: The Bellfoundry is the second dungeon, from level 30, behind the first clear of The Drowned Vein. It has its own two sets. Not measured with a player.
+- State: The First Hearth is the third dungeon, from level 50, behind the first clear of The Bellfoundry. It has a room of beacons with a time limit, a dragon and its own two sets. Not measured with a player.
 - Not built: a harder rank of the same dungeon with better set drops, a key or a daily limit.
-- Ideas from Astra's lost round, The Split Furnace (12 rooms, level 35). The code is not in the game. The design is worth a third dungeon:
+- Ideas from Astra's lost round, The Split Furnace (12 rooms, level 35). The code is not in the game. The First Hearth took the idea of lighting things in order. The rest is still free for another dungeon:
   - Valve rooms. Two or three valves on ledges turn in a fixed order. The next one lights up when the last one turns, and the door opens after the valves and the patrols are done.
   - Patrols. Each bell brings a different mix of foes after a two-second warning, never on top of the hero.
   - A boss every three or four rooms: the fire mage alone, the ice mage alone, The Bell Diver (`foreman` in `sprites.js`, drawn and not used yet), then both mages.
@@ -35,8 +36,9 @@ This file holds no story spoilers.
 - The Golem and the Ram of one Hunt have little to do with each other. A boss room could hold a pair on one theme: two mages, one of ice and one of fire. A dragon is another idea.
 - State: the Golem has a second mechanic and a quake that needs a jump. The Hunt that paired it with the Ram has the Ram alone.
 - State: the room of the two mages is built as the boss of The Bellfoundry. One fight, two health bars, one shared rule: each wards the other, a broken spell opens the other twin, and both have to fall together.
-  They stand in the shape of the Mage until Astra draws them.
-- Not built: a dragon as a dungeon boss, a second mechanic for the first boss of the second story, voices for the twins.
+  Their figures are Astra's fire and ice mages.
+- State: the dragon is built as the boss of The First Hearth, with three attacks that each ask for another answer.
+- Not built: a second mechanic for the first boss of the second story, voices for the twins.
 - Fable: two Hunts now end in the same Thunder Ram. The owner's idea to tie open-world bosses to the cards could replace the third Hunt.
 
 ### Difficulty and size

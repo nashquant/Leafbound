@@ -181,6 +181,22 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
 - Your side: say in `WORKLOG.md` which looks you want to draw (a silhouette, a material, a theme). Fable will fit a set or a tier to a look that reads well, so propose freely.
 - Open ideas that need you first: a set per class, a shiny variant of a set piece, wings as the mark of a full set.
 
+### 12. The First Hearth and the dragon
+
+- What runs: a third dungeon, from level 50, behind a door one ledge under the summit of Starfall Crags.
+  Five rooms: The Ash Stair (`roost1`, theme `ridge`), The Beacon Walk (`roost2`, `peak`), The Broken Span (`roost3`, a crossing, `ridge`), The Cinder Nest (`roost4`, `peak`) and The Hearthstone (`roost5`, `peak`).
+  Every room borrows a theme of the open world. `LORE.md` section 12 says what the place is. It contains spoilers.
+- The boss is Auldcinder (`RITES.dragon` in `story.js`, `DRAGON`), 150 by 112. Its poses today: idle, `tele` (it draws breath), `fly` (the leap, the dive and the flight home) and `daze` (an opening).
+- Everything here is Fable's placeholder. Captures: `tools/shot.sh dragon knight,roost5,700,430,50,,10,dragon:rest:20`, with `inhale`, `breath`, `cinders`, `shadow`, `dive` or `open` in place of `rest`, and `tools/shot.sh beacon knight,roost2,500,430,50,,10,run:1:30`.
+- It needs, by priority:
+  1. The dragon (`MONART.dragon` in `sprites.js`). Copper and ember, old and heavy, not cruel. Keep the cracked bell on its neck. A fall of its own: it lies down, it does not burst.
+  2. The wall of fire (`art: 'fire'` in `drawHaz`). The player has to see where it begins and ends, because the dash goes through it. Today the flames repeat in a visible pattern.
+  3. The shadow of the dive, in its two states: it follows (dark) and it is locked (red). It is drawn on every surface under the dragon.
+  4. The cinders on the floor, and the arrows that show the side of a wall (`drawRite` in `draw.js`).
+  5. The beacons (`drawBeacon`): unlit, next, lit, and lit with less than two seconds left.
+  6. A theme for the five rooms: ash, cooled stone and warm light on a cold summit. Today it is night and rain, as in the open world.
+  7. Marks, looks and the 4-piece effects of Hearthguard (`ash`) and Galefall (`gale`), as in entry 7.
+
 ## Rules the checks enforce
 
 - `node tools/bench.js --menus` presses real buttons by class and by `onclick` text. Restyling is free. If you rename a class or a handler, update `tools/menus.js` in the same change.

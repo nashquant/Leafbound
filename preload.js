@@ -80,6 +80,7 @@ function paintWorker() {
           else if (!d.boss) frames(n, i => actors.mon(type, i, '', true));
         } else if (d.boss) {
           frames(4, i => actors.mon(type, i, 'tele'));
+          if (d.ai === 'dragon') for (const pose of ['fly', 'daze']) frames(4, i => actors.mon(type, i, pose));
           if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
         } else frames(4, i => actors.mon(type, i, '', true));
       }

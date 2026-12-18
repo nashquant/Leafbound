@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -1093,7 +1093,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     const ways = [...new Set(Object.values(g.MAPS).flatMap(o => [...o.portals, ...(o.sinks || [])].filter(q => q.to === id).map(q => q.tx + ',' + (q.ty || GROUND))))].map(w => w.split(',').map(Number));
     const most = Math.max(1, ...[...(m.chests || []), ...m.portals].map(c => c.dash || 0));
     const can = ways.map(w => Array.from({ length: most + 1 }, (_, level) => reach(id, ...w, level)));
-    const some = (level, x, y) => can.some(c => c[level](x, y));
+    const inside = new Set(Object.values(g.MAPS).filter(o => o.room).flatMap(o => o.portals.filter(q => q.to === id).map(q => q.tx + ',' + (q.ty || GROUND)))); // whoever leaves a dungeon has made the climb to its door
+    const some = (level, x, y) => can.some((c, n) => !inside.has(ways[n].join()) && c[level](x, y));
     for (const [n, c] of can.entries()) for (const q of m.portals) assert(c[q.dash || 1](q.x, q.y), `${id}: from ${ways[n]} the way to ${q.to} can be reached`);
     for (const q of m.portals) assert(!q.dash || !some(q.dash - 1, q.x, q.y), `${id}: the way to ${q.to} asks for its mark`);
     assert(can.every(c => m.portals.some(q => !q.dash && c[1](q.x, q.y))), `${id}: some way out needs one dash at most`);
@@ -1148,6 +1149,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(can[m.pits ? 1 : 0](door[0].x), `${id}: the door can be reached${m.pits ? ' with one dash at most' : ' with plain jumps'}`);
     for (const q of m.plats) assert(can[1](q[0] + q[2] / 2, q[1]), `${id}: platform ${q} can be reached`);
     assert([...m.spawns, ...(m.waves || []).flat()].every(q => q[2] >= 400 && g.MON[q[0]]) && (m.clear === false) === !!m.pits, `${id}: no foe stands at the way in, and only a crossing has an open door`);
+    for (const [x, y] of m.beacons || []) assert(m.clear !== false && m.burn > 0 && can[1](x, y), `${id}: a beacon stands where the hero can`);
     assert(!m.waves || (m.clear !== false && m.waves.every(w => w.length)), `${id}: only a sealed room has waves`);
   }
   {
@@ -1296,6 +1298,54 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   release(); p.story.hoarfang = true; keys.ArrowUp = pressed.ArrowUp = true; step(0.3); tap('ArrowUp'); step(0.2); tap('ArrowUp');
   assert.strictEqual(p.hop, 2, 'Glass Step gives a Ranger one more'); vy = p.vy; tap('ArrowUp'); assert(p.vy > vy);
   release(); for (const cls in g.CLASSES) assert(g.ABILITY[cls].desc && g.ABILITY[cls].icon, cls + ' has a class ability');
+}
+
+// The First Hearth: beacons that have to be lit in order, and a dragon with three answers.
+{
+  const p = runner('crags', 1110, -675), door = g.MAPS.crags.portals.find(q => q.dungeon === 'roost'), spec = g.DUNGEONS.roost, D = g.DRAGON;
+  p.lvl = 50; assert(/cleared The Bellfoundry/.test(g.portalLock(door, p)), 'the third dungeon waits for the second');
+  p.runs.foundry = { clears: 1, best: 500, rank: 'A' }; p.lvl = 49; assert(/level 50/.test(g.portalLock(door, p))); p.lvl = 50; assert(!g.portalLock(door, p));
+  for (const s of g.SLOTS) p.eq[s] = { s, t: 5, r: 1 };
+  g.calcStats(p); p.hp = p.maxHp; g.startRun('roost'); const h = G.hunt;
+  const room = i => { h.room = i; g.loadMap(spec.rooms[i], 130, GROUND, null, h); release(); }, put = (x, y = GROUND) => { p.x = x; p.y = y; p.vx = p.vy = 0; p.ground = true; };
+  room(1); const m = G.map, exit = m.portals[0], light = i => { put(...m.beacons[i]); step(0.05); };
+  assert(m.beacons.length === 4); light(1); assert(h.lit === 0, 'beacons are lit in order');
+  for (const q of G.mons) q.dead = true; step(0.05); assert(!g.roomFoes() && /beacon/.test(g.portalLock(exit, p)) && /beacon 1\/4/.test(g.huntGoal(h)), 'the door waits for the beacons, not only for the foes');
+  light(0); light(1); assert(h.lit === 2); put(130); step(m.burn); assert(h.lit === 0 && G.log.some(o => /went out/.test(o.s)), 'a beacon that dies puts the others out');
+  g.draw(); m.beacons.forEach((_, i) => light(i)); assert(h.lit === 4 && !g.portalLock(exit, p), 'all of them open the door'); step(m.burn + 1); assert(h.lit === 4, 'and then they burn on'); g.draw();
+  // Breath: no ledge and no jump clears it. A dash does.
+  const fight = () => { room(4); p.hp = p.maxHp = 1e6; p.hurtT = 0; const b = G.mons.find(q => q.d.boss); return [b, b.seal]; };
+  const until = (q, phase, most = 12) => { for (let i = 0; i < most * 60 && q.phase !== phase; i++) frame(1 / 60); assert(q.phase === phase, `the dragon reaches ${phase}`); };
+  const fire = () => G.haz.find(o => o.art === 'fire');
+  let [b, q] = fight(); assert(b.type === 'dragon' && b.d.lvl === 50 && q.phase === 'rest');
+  until(q, 'inhale'); put(400, 345); g.draw(); until(q, 'breath'); assert(fire() && G.haz.length === 1); g.draw(); let hurt = p.hurtN;
+  until(q, 'home'); assert(p.hurtN === hurt + 1, 'a ledge is no shelter from the wall of fire, and a hero it burns gets no opening');
+  [b, q] = fight(); put(400); until(q, 'breath'); hurt = p.hurtN;
+  while (fire().x - p.x > 60) frame(1 / 60);
+  dash(1); until(q, 'open'); g.draw(); assert(p.hurtN === hurt && /out of breath/.test(q.cue), 'a dash goes through the fire, and the dragon is spent');
+  const full = b.hp; p.atk = 50; p.crit = 0; g.hitMon(b, 1); assert(full - b.hp > 50, 'the open dragon takes the whole hit');
+  // Dive: the shadow stops before the claws land.
+  until(q, 'shadow', 20); put(400); g.draw(); until(q, 'dive'); hurt = p.hurtN; assert(Math.abs(b.x - 400) < 1); g.draw(); frame(1 / 60); put(400 + D.reach + 20); until(q, 'open', 1); assert(p.hurtN === hurt && b.x === q.x && b.y === GROUND && /claws/.test(q.cue), 'a hero who leaves the mark finds it stuck there');
+  until(q, 'rest'); assert(b.y === GROUND && Math.abs(b.x - (G.map.w - 220)) < 1, 'then it flies to the side away from the hero');
+  // Under half health: two walls, then the floor burns and a dive follows at once.
+  [b, q] = fight(); b.hp = b.d.hp * 0.4; p.hurtT = 1e6; until(q, 'breath'); const seen = new Set(); for (let i = 0; i < 300 && q.phase === 'breath'; i++) { for (const o of G.haz) seen.add(Math.sign(o.vx)); frame(1 / 60); }
+  assert(seen.size === 2, 'the second wall comes from the other side');
+  until(q, 'cinders', 20); g.draw(); p.hurtT = 0; put(400); hurt = p.hurtN; until(q, 'rise'); frame(1 / 60); step(0.1); assert(p.hurtN === hurt + 1, 'cinders burn the floor');
+  [b, q] = fight(); b.hp = b.d.hp * 0.4; p.hurtT = 1e6; until(q, 'cinders', 20); p.hurtT = 0; put(400, 345); hurt = p.hurtN; until(q, 'rise'); step(0.1); g.draw(); assert(p.hurtN === hurt, 'a ledge is safe from the cinders');
+  p.hurtT = 1e6; until(q, 'dive'); until(q, 'open');
+  b.seal.phase = 'open'; b.hp = 1; g.hitMon(b, 1); assert(b.dead && h.done && G.drops.some(d => d.k === 'gear' && spec.sets.includes(d.it.set)), 'the run ends, and the dragon drops a piece of a set of this dungeon');
+  g.draw(); const out = G.map.portals[0]; put(out.x); step(0.5); put(out.x); pressed.KeyE = true; step(0.1); assert(G.mapId === 'crags' && p.y === -675 && !G.mons.some(q => !q.d.fly && q.zone[2] === -675), 'the last door leads back to the climb, to a ledge with no foe on it');
+  // The two sets.
+  g.loadMap('meadow', 600); G.mons.length = 0; p.hurtT = 0; p.cdT.ember = p.cdT.gale = 0;
+  const wear = set => { for (const s of g.SLOTS) p.eq[s] = { s, t: 5, r: 2, ...(set && { set }) }; g.calcStats(p); p.hp = p.maxHp; return [p.atk, p.crit]; }, [atk, crit] = wear();
+  assert(wear('gale')[1] === crit + 8 && Math.abs(wear('ash')[0] / atk - 1.1) < 1e-9);
+  g.hurtPlayer(1e6, 1); assert(G.mapId === 'meadow' && p.hp === Math.round(p.maxHp * g.SET_FX.ember), 'Last Ember: a fatal blow leaves the hero standing');
+  g.hurtPlayer(1e6, 1); assert(G.mapId !== 'meadow', 'but not twice in a row');
+  for (const set of ['gale', null]) {
+    wear(set); g.loadMap('meadow', 600); G.mons.length = 0; release(); p.hurtT = 0; const foe = g.spawnMon('crag', 660, 660, GROUND); foe.hp = 1e6; foe.stun = 99;
+    keys.ArrowUp = pressed.ArrowUp = true; step(1.2); release(); assert((foe.hp < 1e6) === !!set, 'Downdraft: a landing strikes the foes around, with the set only');
+  }
+  g.loadMap('town', 680);
 }
 
 // Sets, salvage and the forge.

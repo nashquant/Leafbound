@@ -428,3 +428,26 @@ Built on 2026-12-17, after the owner asked for a harder dungeon and for a room w
 
 - Two sets: Kilnheart (fire: damage, and a burst on a critical hit) and Coldcast (ice: critical chance, and a freeze on a back attack).
 - Open thread for the story: whose bell is in the mould. It should tie to the bell the second story is about. Not decided.
+
+## 12. The First Hearth (a dungeon, from level 50)
+
+Built on 2026-12-18. The owner asked for a dragon. The rest was left to Fable.
+
+### What it is
+
+- The first fire of the valley. Before there was a foundry, people climbed the crags with a lantern each and came down with a flame from this hearth.
+- The furnace of The Bellfoundry was lit from it. That is why the furnace never went out, and why the door opens only to a hero who has stood in front of that furnace.
+- The four beacons of the second room are the old way up. They were lit one from the other, so the last climber could still see the way back. No flame there ever lasted long.
+
+### Auldcinder
+
+- The dragon is the hearth. It never hoarded anything: people came to it, took fire and left a thing they valued.
+- The last gift hangs from its neck on a cord: a cracked bell, the first one the foundry poured and the only one it got wrong. The dragon likes the sound.
+- Nobody has come up in ninety winters. It takes a visitor without a lantern for someone who comes to put it out.
+- The fight is a lesson in fire: go through it, do not stand under it, do not stay where it lands. A hero who learns that is let in close.
+- It is not killed. It lies down on the stone and lets the hero pass, and it is awake again for the next run.
+
+### What it gives
+
+- Two sets: Hearthguard (the fire that does not go out: Last Ember) and Galefall (the dive: Downdraft).
+- Open thread: the bell in the mould of section 11 would be the first one poured since the cracked one. Not decided.

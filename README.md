@@ -244,6 +244,15 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 - A twin who falls alone kneels and stands up after 8 seconds with 30% of her health. While she kneels, the other has no ward. The run ends when both are down.
 - Each twin drops a piece of a set of this dungeon.
 
+**The First Hearth** is the third dungeon, from level 50. Its door is near the top of Starfall Crags and opens after your first clear of The Bellfoundry.
+
+- It has five rooms under the same rules: two rooms with waves, a room with beacons, a crossing and The Hearthstone.
+- The Beacon Walk has four beacons. Touch them in order. A flame lasts 6 seconds: light the next one before it dies, or start again. The door waits for the beacons and for the foes.
+- The Hearthstone holds Auldcinder, a dragon. It takes little damage until you answer one of its attacks without being hit.
+  - Breath: a wall of fire crosses the room from floor to roof. Only a dash goes through it. An arrow at the edge of the screen shows the side it comes from. A clean dash leaves the dragon out of breath.
+  - Dive: its shadow follows you and turns red when it stops. Leave it. A clean escape leaves its claws stuck.
+  - Under half health the breath has two walls, the dive comes twice, and cinders burn the floor: climb a ledge, then leave it, because the dive follows at once.
+
 ## Sets and the forge
 
 A set piece shows the name of its set in the bag. The bag lists the sets you wear and what they give.
@@ -254,8 +263,10 @@ A set piece shows the name of its set in the bag. The bag lists the sets you wea
 | Tidecaller | +8% move speed | **Riptide**: every 2 seconds, a dash strikes the foes it passes. |
 | Kilnheart | +8% damage | **Backdraft**: a critical hit bursts in flame around the foe. |
 | Coldcast | +6% critical chance | **Cold Snap**: a back attack freezes the foe for a moment. |
+| Hearthguard | +10% damage | **Last Ember**: a blow that would knock you out leaves you at 30% health, once every 90 seconds. |
+| Galefall | +8% critical chance | **Downdraft**: landing from a jump strikes every foe around you, once a second. |
 
-Veinwarden and Tidecaller drop in The Drowned Vein. Kilnheart and Coldcast drop in The Bellfoundry.
+Veinwarden and Tidecaller drop in The Drowned Vein. Kilnheart and Coldcast drop in The Bellfoundry. Hearthguard and Galefall drop in The First Hearth.
 
 **I → Forge** opens the forge. It works in a town.
 
@@ -308,7 +319,7 @@ What it does not do yet:
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 33 maps, 24 regular monster types, 8 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
+- 33 maps, 24 regular monster types, 9 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
@@ -318,8 +329,8 @@ What it does not do yet:
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
-- Two dungeons of seven and five rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The second ends in a fight against a pair of bosses.
-- Four gear sets from the dungeons, each with a two-piece bonus and a four-piece effect. A forge salvages, refines and makes gear.
+- Three dungeons of five to seven rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The second ends in a fight against a pair of bosses, the third against a dragon.
+- Six gear sets from the dungeons, each with a two-piece bonus and a four-piece effect. A forge salvages, refines and makes gear.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 
@@ -388,6 +399,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
   Use `tools/shot.sh travel ranger,town,680,,30,,30,places,,5,,,seenall` for the travel list with every place, and `tools/shot.sh watch ranger,watch,620,-590,30,,60,,,5` for the top of the tall map.
   Use `tools/shot.sh room knight,vein5,300,,34,,0,run:4:60` for a dungeon run at its fifth room. End it with `:party` for a party run or `:door` for the menu of the door.
+  Use `tools/shot.sh dragon knight,roost5,500,430,50,,10,dragon:breath:60` for one phase of the dragon (rest, inhale, breath, cinders, shadow, dive, open). A last `:0.4` sets its health to 40%.
   The thirteenth field sets story flags, for example `dusk+handbell`. `tools/cast.sh` draws a sheet of cast poses.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 

@@ -106,6 +106,7 @@ function startHunt(i) {
 const DUNGEONS = {
   vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein6', 'vein4', 'vein7', 'vein5'], par: 600, sets: ['warden', 'tide'] },
   foundry: { name: 'The Bellfoundry', level: 30, rooms: ['forge1', 'forge2', 'forge3', 'forge4', 'forge5'], par: 600, sets: ['kiln', 'cold'] },
+  roost: { name: 'The First Hearth', level: 50, rooms: ['roost1', 'roost2', 'roost3', 'roost4', 'roost5'], par: 600, sets: ['ash', 'gale'] },
 };
 // A run is harder than the wild at the same level: every foe but the boss has this much more health and attack. boss: its health against a foe of its own level.
 // The numbers aim at a run of about ten minutes.
@@ -114,6 +115,20 @@ const RUN = { hp: 1.5, atk: 1.2, boss: 4, wave: 1.2 };
 const runSet = h => h.spec.sets[ri(0, h.spec.sets.length - 1)];
 const runOf = () => G.hunt?.spec.rooms ? G.hunt : null;
 const roomFoes = () => G.mons.filter(m => !m.dead && !m.d.prop).length + G.respawns.length; // in a run, the only foes on their way are the next wave
+// Beacons (data.js: beacons) are lit by touch, in order. The door waits for the last one. h.lit counts them, and h.burn is the time left to reach the next.
+const unlit = () => (G.map.beacons?.length || 0) - G.hunt.lit;
+const roomSealed = () => G.map.clear !== false && (roomFoes() > 0 || unlit() > 0);
+const roomClear = () => { say('The room is clear. The door is open.', '#96ffbf'); sfx('quest'); };
+function tendBeacons(h, dt) {
+  const p = G.p, next = G.map.beacons?.[h.lit];
+  if (!next) return;
+  if (h.lit && (h.burn -= dt) <= 0) { h.lit = 0; sfx('spit'); return say('The beacons went out. Start again from the first.', '#ff9a9a'); }
+  if (!p.ground || Math.abs(p.x - next[0]) > 28 || p.y !== next[1]) return;
+  h.lit++; h.burn = G.map.burn; sfx('coin'); burst(next[0], next[1] - 40, 16, { k: 1, c: '255,180,80', v0: 60, v1: 200, l0: 0.3, l1: 0.6 });
+  if (unlit()) say(`Beacon ${h.lit} of ${G.map.beacons.length}. Reach the next one before it dies!`, '#ffb36b');
+  else if (roomFoes()) say('Every beacon burns. Clear the room to open the door.', '#ffce69');
+  else roomClear();
+}
 function nextWave(h) {
   const rows = G.map.waves?.[h.wave];
   if (!rows) return false;
@@ -223,8 +238,8 @@ function finishRun(h) {
 function huntGoal(h) {
   if (h.spec.rooms) {
     if (h.done) return `Clear! Rank ${h.rank} · ${clock(h.t)} · the door leads out`;
-    const left = roomFoes(), sealed = G.map.clear !== false && left, waves = G.map.waves && sealed ? `wave ${h.wave + 1}/${G.map.waves.length + 1} · ` : '';
-    return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? left + (left > 1 ? ' foes' : ' foe') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
+    const left = roomFoes(), sealed = roomSealed(), flames = unlit() ? `beacon ${h.lit + 1}/${G.map.beacons.length}` : '', waves = G.map.waves && sealed ? `wave ${h.wave + 1}/${G.map.waves.length + 1} · ` : '';
+    return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? [left && left + (left > 1 ? ' foes' : ' foe'), flames].filter(Boolean).join(' · ') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
   }
   if (h.done) return 'Hunt complete! T for town';
   if (h.n === h.spec.goal) return 'N   Enter the boss arena';
@@ -263,7 +278,7 @@ function huntKill(m) {
   if (h?.spec.rooms) { // a dungeon room: the last foe opens the door, and the boss ends the run
     if (h.done) return;
     if (m.d.boss) finishRun(h);
-    else if (!roomFoes() && G.map.clear !== false && !nextWave(h)) { say('The room is clear. The door is open.', '#96ffbf'); sfx('quest'); }
+    else if (!roomFoes() && G.map.clear !== false && !nextWave(h)) unlit() ? say('The foes are down. Light the beacons in order to open the door.', '#ffce69') : roomClear();
     return;
   }
   if (!h || h.done || h.n === h.spec.goal) return;

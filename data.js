@@ -92,9 +92,12 @@ const SETS = {
   tide: { name: 'Tidecaller', color: '#5adde2', two: ['spdPct', 8, '+8% move speed'], four: ['Riptide', 'Every 2 seconds, a dash strikes the foes it passes.'] },
   kiln: { name: 'Kilnheart', color: '#ff9a4d', two: ['dmgPct', 8, '+8% damage'], four: ['Backdraft', 'A critical hit bursts in flame around the foe.'] },
   cold: { name: 'Coldcast', color: '#9fdcff', two: ['critPct', 6, '+6% critical chance'], four: ['Cold Snap', 'A back attack freezes the foe for a moment.'] },
+  ash: { name: 'Hearthguard', color: '#ff7a5c', two: ['dmgPct', 10, '+10% damage'], four: ['Last Ember', 'A blow that would knock you out leaves you at 30% health, once every 90 seconds.'] },
+  gale: { name: 'Galefall', color: '#c6f0a0', two: ['critPct', 8, '+8% critical chance'], four: ['Downdraft', 'Landing from a jump strikes every foe around you, once a second.'] },
 };
 // backdraft: the share of a hit that the burst deals to the foes around, within `flare`. snap: seconds a foe stays frozen. thaw: seconds before the same foe can freeze again.
-const SET_FX = { aftershock: 0.6, reach: 150, riptide: 1.2, rest: 2, backdraft: 0.5, flare: 110, snap: 1, thaw: 4 };
+// ember: the share of health Last Ember leaves. again: its rest in seconds. downdraft: the damage of a landing, within `gust`. calm: its rest.
+const SET_FX = { aftershock: 0.6, reach: 150, riptide: 1.2, rest: 2, backdraft: 0.5, flare: 110, snap: 1, thaw: 4, ember: 0.3, again: 90, downdraft: 0.9, gust: 130, calm: 1 };
 // The forge works in a town. Salvage turns spare gear into scrap. Refining raises the rarity of a piece by one step. It is dear on purpose.
 // scrap: what a piece yields by rarity, times its tier + 1. refine: scrap for each step, times the tier + 1. coins: the share of the piece's price for each step.
 // The last step also takes a Crystal. craft: scrap for a Common piece, times the tier + 1. set: the price of a missing set piece, for a hero who owns one piece of that set.
@@ -153,6 +156,8 @@ const MON = {
   // The Foundry Twins. tint: the color of their ward. See RITES.twins in story.js.
   scald: { name: 'Scald', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twins', art: 'kiln', size: 0.85, tint: '255,128,56' },
   quench: { name: 'Quench', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
+  // The dragon of The First Hearth. See RITES.dragon in story.js.
+  dragon: { name: 'Auldcinder', lvl: 50, hp: 10000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
@@ -298,7 +303,8 @@ const MAPS = {
   crags: { name: 'Starfall Crags', w: 1500, top: -1000, wild: 50, theme: 'peak', tune: 'ridge', retry: ['crags', 130],
     plats: [[200,345,220],[480,260,200],[740,175,200],[1000,90,220],[1180,5,240],[830,-80,200],[560,-165,220],[240,-250,240],[40,-335,180],[150,-420,180],[480,-505,200],[760,-590,220],[1060,-675,200],[1240,-760,220],[715,-760,110]],
     ropes: [], chests: [{ id: 'crags1', x: 1400, y: -760, t: 5, dash: 1 }, { id: 'crags2', x: 770, y: -760, t: 5, dash: 2 }],
-    portals: [{ x: 60, to: 'peak', tx: 1060, ty: 345 }],
+    portals: [{ x: 60, to: 'peak', tx: 1060, ty: 345 },
+      { x: 1110, y: -675, to: 'roost1', tx: 130, dungeon: 'roost', cleared: 'foundry', level: 50 }], // the door stands one ledge under the summit: the climb is part of the way in, and the Giant up there does not wait for whoever comes out
     spawns: [['glasscrag', 1, 1260, 1380, null, -760, true], ['rime', 3, 300, 1400, null, 430], ['glasscrag', 1, 1020, 1200, null, 90], ['rime', 1, 580, 760, null, -165], ['rime', 1, 260, 460, null, -250], ['glasscrag', 1, 780, 960, null, -590],
       ['sleet', 2, 600, 1400, null, 30], ['floe', 2, 200, 900, null, -200], ['sleet', 2, 300, 1100, null, -460], ['floe', 2, 700, 1400, null, -700]] },
   // Ember Thicket: the hero arrives high. Six jumps in a row, each a little wider, lead to the first chest. A miss means the long walk back to the rope.
@@ -409,6 +415,33 @@ const MAPS = {
     plats: [[480,345,200],[820,345,200]], ropes: [],
     portals: [{ x: 1430, to: 'thicket', tx: 1500, door: true }],
     spawns: [['scald', 1, 400, 400]] },
+  // The First Hearth: the third dungeon, near the summit of Starfall Crags.
+  roost1: { name: 'The Ash Stair', w: 1800, theme: 'ridge', tune: 'ridge', room: 'roost',
+    plats: [[280,345,180],[540,260,180],[800,175,220],[1110,260,180],[1380,345,220]], ropes: [],
+    portals: [{ x: 1730, to: 'roost2', tx: 130, door: true }],
+    spawns: [['cinder', 5, 500, 1600, null, 430], ['boar', 3, 600, 1500, null, 430], ['wisp', 3, 600, 1500]],
+    waves: [[['glasscrag', 2, 700, 1400, null, 430], ['fox', 4, 500, 1600, null, 430], ['salve', 1, 700, 1400]]] },
+  // beacons: [x, y] in the order they have to be lit. burn: seconds a flame lasts. The next one has to be lit before it dies, or the walk starts again.
+  roost2: { name: 'The Beacon Walk', w: 2000, theme: 'peak', tune: 'ridge', room: 'roost', burn: 6,
+    plats: [[280,345,180],[540,260,170],[790,175,170],[1060,260,170],[1330,175,160],[1580,90,180]], ropes: [],
+    beacons: [[370,345],[875,175],[1145,260],[1670,90]],
+    portals: [{ x: 1930, to: 'roost3', tx: 130, door: true }],
+    spawns: [['floe', 3, 600, 1700], ['sleet', 2, 700, 1700], ['rime', 3, 500, 1700, null, 430]] },
+  roost3: { name: 'The Broken Span', w: 2400, theme: 'ridge', tune: 'ridge', room: 'roost', clear: false, pits: [[280, 2120]],
+    plats: [[340,345,60],[560,260,60],[785,175,50],[1020,260,50],[1180,345,120],[1460,260,50],[1670,175,60],[1920,260,50]], ropes: [],
+    portals: [{ x: 2330, to: 'roost4', tx: 130, door: true }],
+    spawns: [['floe', 2, 600, 1800], ['sleet', 2, 700, 2000], ['wisp', 2, 800, 1700]] },
+  roost4: { name: 'The Cinder Nest', w: 1600, theme: 'peak', tune: 'ridge', room: 'roost',
+    plats: [[260,345,200],[620,260,320],[1120,345,200]], ropes: [],
+    portals: [{ x: 1530, to: 'roost5', tx: 130, door: true }],
+    spawns: [['glasscrag', 1, 700, 900, null, 430, true], ['salve', 2, 600, 1200]],
+    waves: [[['cinder', 6, 500, 1400, null, 430], ['wisp', 2, 600, 1300]],
+      [['boar', 3, 500, 1400, null, 430], ['bulwark', 2, 600, 1300, null, 430], ['sleet', 3, 600, 1300]]] },
+  // Two low ledges, one on each side: the cinders burn the floor, and the fire wall burns everything.
+  roost5: { name: 'The Hearthstone', w: 1400, theme: 'peak', tune: 'boss', room: 'roost',
+    plats: [[300,345,200],[900,345,200]], ropes: [],
+    portals: [{ x: 1330, to: 'crags', tx: 1110, ty: -675, door: true }],
+    spawns: [['dragon', 1, 1180, 1180]] },
 };
 // Scenery per map. sky: gradient top to horizon. sun/fog: "r,g,b". far: backdrop style. tree: prop style. tile: ground style.
 const THEMES = {

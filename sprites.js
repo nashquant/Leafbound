@@ -458,6 +458,27 @@ const MONART = {
       if (pose === 'tele') for (const [x, y, u, v] of [[-18, -20, -23, -26], [8, -22, 12, -29], [-22, -2, -29, 0], [-6, -24, -5, -31]]) L(x, y, u, v, '#fff7c2', 2);
     });
   },
+  // Auldcinder. Fable's figure, until the art agent draws one: copper scales, an ember belly, and a cracked bell on a cord.
+  dragon(f, pose) {
+    const hide = '#a8433a', dark = '#5b2340', belly = '#ffc069', gold = '#e9b44c', fly = pose === 'fly', daze = pose === 'daze', tele = pose === 'tele';
+    const b = fly ? 0 : [0, -1, -2, -1][f], flap = fly ? [-1.0, -0.45, 0.35, -0.3][f] : daze ? 0.75 : 0.28 + 0.05 * f, hy = daze ? 34 : tele ? -8 : 0, hx = daze ? 6 : tele ? -7 : 0;
+    const wing = (x, y, c, k) => at(x, y, flap * k, () => fill(Q(0, 0, [-12, -34, -40, -42], [-36, -28, -46, -22], [-34, -16, -40, -6], [-24, -6, -20, 2], [-8, 4, 0, 0]), c, { in: () => { for (const [u, v] of [[-39, -41], [-45, -22], [-39, -6]]) L(0, 0, u, v, dark, 1.6); } }));
+    wing(4, -48 + b, '#7c2f45', 0.8);
+    C(-22, -20 + b, -50, -2, -60, -22 + b, hide, 9); fill(P([-66, -20 + b, -60, -38 + b, -54, -21 + b]), gold); // the tail
+    if (!fly) for (const x of [-18, 12]) { fill(R(x - 6, -14, 13, 14, 4), dark); for (const u of [-3, 1, 5]) fill(P([x + u - 2, 0, x + u, -4, x + u + 2, 0]), '#fff1cf', off); }
+    fill(E(-4, -28 + b, 29, 21), hide, { in: () => { fill(E(6, -18 + b, 21, 14), belly, off); for (const y of [-25, -18, -11]) L(-8, y + b, 24, y + b, '#e08a45', 1.2); } });
+    for (const [x, y] of [[-27, -42], [-15, -49], [-2, -50]]) fill(P([x - 5, y + 5 + b, x - 1, y - 6 + b, x + 5, y + 4 + b]), gold);
+    C(14, -40 + b, 24, -62 + b + hy * 0.5, 36 + hx, -70 + b + hy, hide, 14);
+    fill(E(22, -36 + b, 7, 7.5), '#c98b3a', { in: () => L(22, -42 + b, 24, -30 + b, dark, 1) }); // the cracked bell
+    at(40 + hx, -74 + b + hy, daze ? 0.3 : tele ? -0.22 : 0, () => {
+      for (const [x, k] of [[-9, 1], [-2, 0.8]]) fill(Q(x, -6, [x - 8 * k, -14 * k, x - 15 * k, -24 * k], [x + 1, -15 * k, x + 6, -8]), gold);
+      if (tele) { fill(E(13, 9, 10, 5), dark); fill(E(13, 5, 8, 5), '#ffe08a', off); }
+      fill(E(0, 0, 14, 12), hide); fill(E(13, tele ? 0 : 4, 12, 7.5), hide, { in: () => { if (!tele) L(6, 8, 24, 7, dark, 1.2); } });
+      fill(E(20, tele ? -3 : 1, 1.3), dark, off);
+      if (daze) { L(-1, -5, 6, 1, '#fff1cf', 1.6); L(6, -5, -1, 1, '#fff1cf', 1.6); } else { fill(E(3, -3, 4, 4.4), '#ffe9a0'); fill(E(4.4, -3, 1.3, 3.4), dark, off); L(-2, -9, 8, -7, dark, 1.8); }
+    });
+    wing(-6, -46 + b, '#c95a48', 1);
+  },
 };
 // Palette cousins reuse a painter with the hue turned: [degrees, saturation factor, lightness shift].
 function tint([turn, sat = 1, light = 0]) {
