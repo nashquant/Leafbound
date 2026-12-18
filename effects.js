@@ -506,6 +506,53 @@ function drawClassEffect(o,f) {
       finishShape('#7fe3ff', '#e8ffff', 1.1);
       flashPoint(sx + side * 3, -h, 3.5 * (1 - u), '#ffffff');
     }
+  } else if (o.k === 'wardBreak') { // shattered twin ward & snapping tether back to its caster
+    const col = o.cold ? '#7be3ff' : '#ff9848', hi = o.cold ? '#e8ffff' : '#fff2b0';
+    const fx = wpx(o.fromX - o.x), fy = wpx(o.fromY - o.y), arch = o.cold ? -58 : -34;
+    glow(() => halo(0, 0, 48 + expand * 34, o.cold ? '110,200,255' : '255,128,56', .75 * (1 - f)));
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + f * .45, d = 26 + expand * 38;
+      ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * d); ctx.rotate(a + f * 1.6);
+      ctx.beginPath(); ctx.moveTo(-7, -3); ctx.lineTo(7, 0); ctx.lineTo(-4, 4);
+      finishShape(col, hi, 1.3); ctx.restore();
+    }
+    for (let i = 0; i < 8; i++) {
+      const u = (i + .5) / 8, inv = 1 - u;
+      const sx = inv * inv * fx + 2 * inv * u * (fx * .5), sy = inv * inv * fy + 2 * inv * u * (fy * .5 + arch) + f * (hash(i + 3) - .3) * 32;
+      flashPoint(sx, sy, 4.5 * (1 - f), i % 2 ? hi : col);
+    }
+  } else if (o.k === 'backdraft') { // Kilnheart 4pc: fiery detonation ring & spiraling flame tongues on crits
+    const r = wpx(o.radius) * (.22 + .78 * expand);
+    glow(() => halo(0, 0, r * 1.05, '255,122,42', .62 * (1 - f)));
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.284);
+    ctx.strokeStyle = '#ff6a22'; ctx.lineWidth = 4 * (1 - f) + .7; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * .76, 0, 6.284);
+    ctx.strokeStyle = '#ffe07d'; ctx.lineWidth = 2.2 * (1 - f) + .4; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + f * 1.4, dist = r * (.42 + .52 * f);
+      ctx.save(); ctx.translate(Math.cos(a) * dist, Math.sin(a) * dist); ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(-8, -4 * (1 - f)); ctx.quadraticCurveTo(4, -7 * (1 - f), 12 * (1 - f * .4), 0);
+      ctx.quadraticCurveTo(4, 7 * (1 - f), -8, 4 * (1 - f));
+      finishShape('#ff8430', '#fff1a6', 1.1); ctx.restore();
+      flashPoint(Math.cos(a + .3) * (r * .92), Math.sin(a + .3) * (r * .92), 3.6 * (1 - f), '#fff3b8');
+    }
+  } else if (o.k === 'coldsnap') { // Coldcast 4pc: snapping frost-star & hexagonal glacier lock on back attacks
+    const r = 14 + expand * 28;
+    glow(() => halo(0, 0, r * 1.25, '135,222,255', .68 * (1 - f)));
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 - f * .5, rad = r * .78;
+      if (i) ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); else ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath(); ctx.strokeStyle = '#9fdcff'; ctx.lineWidth = 2.2 * (1 - f) + .5; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + .52;
+      ctx.save(); ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(r * .58, -3.2 * (1 - f)); ctx.lineTo(r * 1.08, 0); ctx.lineTo(r * .58, 3.2 * (1 - f));
+      finishShape('#8ee6ff', '#f0ffff', 1); ctx.restore();
+      flashPoint(Math.cos(a) * r, Math.sin(a) * r, 3.4 * (1 - f), '#ffffff');
+    }
+    flashPoint(0, 0, 10 * (1 - f), '#ffffff');
   }
   else if (o.k === 'pact') drawPact(o);
   else if (o.k === 'hex' || o.k === 'sunburst') {

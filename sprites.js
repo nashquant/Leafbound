@@ -32,10 +32,48 @@ const folk = (kind, frame) => cast.frame(kind, frame);
 // Brass, glass and cloth use separate silhouettes even at Hunt-board scale (recovered from Astra's WIP).
 function kilnMage(f,pose,cold) {
   const lit=cold?'#b8fbff':'#ffdf75', mid=cold?'#619edb':'#ef5733', shadow=cold?'#333981':'#8a2443';
-  const wind=pose==='tele', z=[0,-2,-4,-1][f]-(wind?3:0);
-  at(0,z,0,()=>{
+  const dim=cold?'#5879a8':'#8c4c48';
+  const wind=pose==='tele', open=pose==='open', down=pose==='down', rise=pose==='rise';
+  if (down) { // kneeling on the foundry floor, robes pooled and weapon lowered
+    const breath=[0,.6,1,.4][f];
+    fill(Q(-25,0,[-20,-12,-6,-14],[8,-14,22,-10],[27,0],[0,2],[-25,0]),shadow);
+    fill(Q(-18,-2,[-13,-24,0,-28],[12,-27,18,-10],[14,0],[-14,0],[-18,-2]),mid,{in:()=>{
+      fill(P([-10,-24,0,-16,10,-23,4,-8,-5,-8]),shadow,off);
+      L(-7,-19,-9,-4,dim,1.4); L(7,-18,10,-4,dim,1.4);
+    }});
+    at(4,breath,0.22,()=>{
+      fill(P([-14,-25,0,-21,13,-26,8,-17,0,-15,-8,-17]),dim);
+      fill(E(0,-31,13,12),shadow);
+      fill(E(3,-30,9,7),'#231d40');
+      for (const x of [-1,7]) C(x-1.8,-30,x,-28.3,x+1.8,-30,dim,1.2);
+      if (cold) {
+        for(let i=-2;i<=2;i++) {
+          const x=i*5.5;
+          fill(P([x-3.5,-38,x*1.4,-54+Math.abs(i)*5,x+3.5,-37,x,-35]),i%2?shadow:mid);
+        }
+      } else {
+        fill(Q(-13,-34,[-22,-47,-26,-46],[-10,-49,-4,-52],[6,-54,11,-39]),shadow);
+        fill(Q(-19,-32,[-12,-41,10,-40],[19,-38,18,-34],[0,-37,-19,-32]),mid);
+        L(-9,-38,6,-40,dim,1.5);
+      }
+    });
+    // Arms braced downward; Scald leans on her planted staff, Quench's shards rest dimmed.
+    L(-6,-22,-15,-6,shadow,6); fill(E(-16,-5,3.6),dim);
+    L(10,-20,20,-9,shadow,6); fill(E(21,-8,3.6),dim);
+    if (cold) {
+      for (const [cx,cy] of [[-21,-13],[19,-18],[25,-8]]) fill(P([cx-2.5,cy,cx,cy-5,cx+2.5,cy,cx,cy+5]),mid);
+    } else {
+      L(20,0,26,-36,'#612438',3.8); L(21,-1,26,-35,dim,1.1);
+      fill(E(26,-38,3.2,4.2),mid); fill(E(26,-38,1.5,2),lit,off);
+    }
+    return;
+  }
+  const riseY = rise ? [8,5,2,-1][f] : 0;
+  const z = open ? 2+(f&1) : rise ? riseY : [0,-2,-4,-1][f]-(wind?4:0);
+  const lean = open ? -.16 : rise ? .12*(1-f/3) : 0;
+  at(open ? -3 : 0, z, lean, ()=>{
     for(const s of [-1,1]) {
-      at(0,-38,s*.19,()=>{
+      at(0,-38,s*(open?.34:rise?.26:.19),()=>{
         fill(Q(0,-4,[s*21,1],[s*(23+f),27],[s*12,21],[s*5,33]),shadow);
         L(s*18,3,s*19,20,mid,2);
       });
@@ -44,35 +82,48 @@ function kilnMage(f,pose,cold) {
       fill(P([-8,-38,0,-30,9,-38,3,-19,0,-8,-4,-20]),shadow,off);
       for(const s of [-1,1]) L(s*7,-31,s*12,-11,lit,1.6);
     }});
-    fill(E(0,-46,14,14),shadow);
-    fill(E(3,-45,10,8),'#231d40');
-    for (const x of [-1,8]) fill(E(x,-45,1.7,wind?3.5:2.3),lit,off);
-    if (cold) {
-      for(let i=-2;i<=2;i++) {
-        const x=i*6;
-        fill(P([x-4,-54,x*1.55,-75+Math.abs(i)*6,x+4,-53,x,-50]),i%2?mid:lit);
+    at(0,0,open?-.14:0,()=>{
+      fill(E(0,-46,14,14),shadow);
+      fill(E(3,-45,10,8),'#231d40');
+      for (const x of [-1,8]) {
+        if (open) { fill(E(x,-45,2.2,2.7),lit,off); fill(E(x,-45,1,1.3),'#ffffff',off); }
+        else fill(E(x,-45,1.7,wind||rise?3.5:2.3),lit,off);
       }
-    } else {
-      fill(Q(-14,-49,[-24,-66,-29,-66],[-12,-68,-6,-72],[6,-74,12,-56]),shadow);
-      fill(Q(-22,-46,[-15,-57,12,-56],[22,-54,21,-49],[0,-53,-22,-46]),mid);
-      L(-11,-54,8,-57,lit,2);
-    }
-    fill(P([-17,-39,0,-34,16,-40,10,-29,0,-25,-11,-29]),lit);
-    fill(E(0,-32,4),mid);
+      if (cold) {
+        for(let i=-2;i<=2;i++) {
+          const x=i*6;
+          fill(P([x-4,-54,x*1.55,-75+Math.abs(i)*6,x+4,-53,x,-50]),i%2?mid:lit);
+        }
+      } else {
+        fill(Q(-14,-49,[-24,-66,-29,-66],[-12,-68,-6,-72],[6,-74,12,-56]),shadow);
+        fill(Q(-22,-46,[-15,-57,12,-56],[22,-54,21,-49],[0,-53,-22,-46]),mid);
+        L(-11,-54,8,-57,lit,2);
+      }
+    });
+    fill(P([-17,-39,0,-34,16,-40,10,-29,0,-25,-11,-29]),open?mid:lit);
+    fill(E(0,-32,4),open?shadow:mid);
     for(const s of [-1,1]) {
-      const y=-26-(wind?14:0)+s*f;
-      L(s*8,-33,s*20,y,shadow,8);
-      fill(E(s*21,y,4.6),lit);
+      const y = open ? -17+s*2 : rise ? (s<0?-16:-36-f*2) : -26-(wind?14:0)+s*f;
+      const ax = open ? s*24 : s*20;
+      L(s*8,-33,ax,y,shadow,8);
+      fill(E(ax+s,y,4.6),open?mid:lit);
     }
     if (cold) {
-      for(let i=0;i<3;i++) {
-        const a=i*2.094+f*.22, x=25+8*Math.cos(a), y=-52+9*Math.sin(a);
-        fill(P([x-3,y,x,y-7,x+3,y,x,y+7]),lit);
+      const n = wind ? 4 : 3, rad = wind ? 11 : open ? 13 : 8, cy = open ? -34 : wind ? -56 : -52;
+      for(let i=0;i<n;i++) {
+        const a=i*(6.283/n)+f*(wind?.45:.22), x=24+rad*Math.cos(a), y=cy+rad*Math.sin(a);
+        fill(P([x-3,y,x,y-7,x+3,y,x,y+7]),open?mid:lit);
       }
     } else {
-      L(23,-7,25,-47,'#612438',4); L(24,-8,26,-47,lit,1.3);
-      fill(Q(25,-43,[12,-49,21,-62],[23,-55],[29,-68],[29,-58,34,-56],[36,-46,25,-43]),mid);
-      fill(E(25,-51,4,6),lit,off);
+      const tilt = open ? 9 : 0;
+      L(23,-7+tilt,25+tilt,-47+tilt,'#612438',4); L(24,-8+tilt,26+tilt,-47+tilt,open?dim:lit,1.3);
+      if (!open) {
+        const flameY = wind ? -72 : -68;
+        fill(Q(25,-43,[12,-49,21,-62],[23,-55],[29,flameY],[29,-58,34,-56],[36,-46,25,-43]),mid);
+        fill(E(25,-51,wind?5:4,wind?7.5:6),lit,off);
+      } else {
+        fill(E(25+tilt,-48+tilt,3.2,4),mid);
+      }
     }
   });
 }

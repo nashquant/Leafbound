@@ -3,6 +3,40 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Bellfoundry theme, Foundry Twins poses/effects/HUD, Kilnheart & Coldcast sets, and entry 11 gear proposals (Astra round on `astra-art`)**
+
+- Fast-forwarded `astra-art` onto `next` (`3559911`) in `~/projects/maple-story-art`. Art and UI only: no hit boxes, damage, timings, map geometry, monster stats, or story lines changed.
+- **10a. Foundry Twins poses & defeat (`sprites.js`, `monsters.js`, `preload.js`)**:
+  - Expanded `kilnMage(f, pose, cold)` with distinct `open` (staggered recoil, hat/crown askew, wide eyes, dimmed weapon), `down` (kneeling flush on `y=0` with pooled robes, bowed head, shut eyes, planted staff / resting crystals), and `rise` (pushing off the floor as robes lift and eyes/weapon relight) poses, preloaded for `twins`/`twin`.
+  - Updated `monSprite`, `bossMotion` (shiver on `open`, rising ember/frost wisps during the last 1.2 s of `down`), and `drawDefeat` (bespoke dual-ring kneeling dissolution into rising embers for Scald and drifting frost petals for Quench).
+- **10b. Ward link & break cues (`draw.js`, `effects.js`, `story.js`)**:
+  - Replaced the single-color ward circle in `drawRite` with a faceted hexagonal ward shell tinted in the **sister's** element plus an arched animated rune tether flowing from the holding twin to the warded twin (frost-cyan tether from Quench shielding Scald; ember-orange tether from Scald shielding Quench, on separate arch heights so both stay legible). The tether strains and crackles while the holder casts, and an amber revival thread links them as a downed twin rises.
+  - Added purely visual `wardBreak` FX (shattering hex shards + scattered tether sparks) when a twin opens, and upgraded `drawTwin` nameplates into state-colored enamel pills (`OPEN!`, `BREAK!`, `<N>s`, or name, lifting cleanly above the hat when rising).
+- **10c. Firewalk, Icefall & foundry glaze (`story.js`, `encounters.js`, `draw.js`)**:
+  - Painted Scald's Firewalk (`art: 'firewalk'`) as a roaring low flame crest with trailing sparks, and differentiated twin ranged orbs (`twin: 'scald'|'quench'`) in fire and frost.
+  - Kept Icefall on `art: 'shard'` (preserving `test.js`) with a visual `ice: true` flag: rotating 6-spoke frost rune circle, 3-icicle glacial cluster descending along a cold beam, and triple glacial impact spire.
+  - Painted Quench's foundry glaze (`foundry: true`) with creeping floor frost teeth and pulsing emerald `▲` safe-ledge cues during the telegraph, erupting into glacial floor spikes on impact.
+- **10d. Bellfoundry theme & Ember Thicket door (`data.js`, `audio.js`, `scene.js`, `dungeons/scenes.js`, `draw.js`, `ui.js`, `preload.js`)**:
+  - Added three foundry themes (`foundryWarm`, `foundryCold`, `foundryHall`) with matching `AMBIENT` entries in `audio.js`, `ember` and split-room `foundry` ambient particles, riveted cast-iron gantry backdrops (`foundryArt(cold)`), and bespoke landmarks for all five rooms in `bellrootScenes.road`: beehive charcoal kilns (`forge1`), chilled bronze bell-blank racks (`forge2`), icy quench-sluice waterfalls (`forge3`), clay bell moulds with pouring molten bronze transitioning to encroaching frost (`forge4`), and a split fire-left / frost-right Casting Hall with a monumental unfinished split-temperature Bell suspended at center (`forge5`).
+  - Added a dedicated split bronze-and-glacier Bellfoundry Gate (`foundryDoor(sealed)`) topped with a cast-bronze bell keystone in Ember Thicket, all Bellfoundry rooms, and beside the mine door on the Hunt Board.
+- **10e. Paired twin boss bars & off-screen open cue (`draw.js`)**:
+  - Built `drawTwinBars` at top-center (clearing both the Run panel and Minimap) with symmetrically depleting Scald (ember) and Quench (frost) bars joined by a central split diamond ward-link clasp that fractures and pulses emerald when either twin opens, live per-twin state tags (`WARD`, `BREAK!`, `OPEN!`, `DOWN <N>s`), and a golden `RISING` bar while kneeling.
+  - Added a pulsing emerald screen-edge directional pill (`← SCALD OPEN!` / `QUENCH OPEN! →`) with remaining-window timer whenever an open twin is far across the hall.
+- **Kilnheart & Coldcast sets (`assets/menus.css`, `game.js`, `effects.js`, `draw.js`)**:
+  - Added flame-crest (`kiln`) and 8-point frost-star (`cold`) set insignias matching Veinwarden and Tidecaller, bespoke 4-piece combat FX for Backdraft (`backdraft`: fiery shock-ring with 6 curving flame petals) and Cold Snap (`coldsnap`: snapping 6-point glacial star & hex frost lock), and set-colored light pillars + `◆` gleams on floor set drops (`drawDrop`).
+- **Entry 11 — Gear look proposals (for Fable to fit sets/tiers to)**:
+  1. **Foundry Bellbrass**: blackened riveted iron & hammered bronze plate with a flared bell-collar gorget, glowing ember-seam breastplate, and weighted forge-apron faulds (matches Kilnheart / heavy Bellfoundry prestige).
+  2. **Rimeglass Weave**: deep-indigo frost-stitched mantle with faceted translucent ice-crystal pauldrons, a crystalline high collar, and drifting rime-vapor trim (matches Coldcast / high-pass caster & crit gear).
+  3. **Tidebound Shellplate**: scalloped sea-teal coral and mother-of-pearl lamellae with weathered brass diver rivets and translucent seafoam fin-ribbons on the cloak (matches Tidecaller / Tidewell & Drowned Vein upgrades).
+  4. **Cinderfox Mantle**: autumn-russet leather brigandine under a soot-edged hooded cloak with ember-tipped fox-ear cowl and ash-spark trim (matches Ember Thicket / agile skirmisher & back-attack gear).
+  5. **Starlight Bellringer**: midnight-velvet ceremonial coat inlaid with gold chime-rings, floating miniature bronze chime-halos behind the shoulders, and a crescent-bell mantle (matches a future third-dungeon or top-tier milestone look).
+- **Entry 6 review notes (for Fable)**:
+  - **Twins readability**: the sister-tinted hex wards, cross-room tethers, `wardBreak` shards, paired HUD clasp, and edge `OPEN!` arrow now make the link and post-interrupt target immediately clear visually. Small rule-side suggestion: floating a brief throttled `'Ward'` tag when hitting a non-casting warded twin (like `'Shell'` on Bulwark Beetle) would reinforce on the first swing why damage is cut before the player reads the top cue.
+  - **Forge price & gain readability**: the tabbed Forge layout shows prices and wallet cleanly without scrolling, but each `Refine` button currently shows the next rarity and cost without showing the exact stat delta (`+14 atk`, `+6 def`). Displaying the concrete `+stat` gain on the row or button would make the steep scrap/Crystal cost feel immediately transparent before clicking.
+- **Checks**: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (45 maps, 4,050 frames, frame median 16.7 ms, max 16.8 ms, draw median 0.9 ms, p95 1.5 ms, max 10.8 ms, zero frames over 25 ms, zero slow draws; Bellfoundry first draws: `forge1` 5.8 ms, `forge2` 5.8 ms, `forge3` 1.3 ms, `forge4` 1.3 ms, `forge5` 6.6 ms) all passed.
+- **Captures inspected in headless Chrome**: Twin pose sheet (`idle`, `tele`, `open`, `down`, `rise`), Casting Hall ward tethers & paired bars, live `Interrupt!` + `wardBreak` + `QUENCH OPEN! →` edge cue, Firewalk + Icefall + twin orbs + glaze telegraph, glaze impact spikes, kneeling & rising transitions, simultaneous defeat dissolution, Ember Thicket Bellfoundry door (sealed & open), all five Bellfoundry rooms (`forge1`–`forge5`), Hunt Board dual dungeon doors, Bag with Kilnheart/Coldcast insignias, and Backdraft + Cold Snap + floor set-drop FX.
+- **Not checked by hand**: live keyboard feel across a full Bellfoundry clear, party run against the Foundry Twins, Safari, and mobile viewports.
+
 **The Foundry Twins get their own figures**
 
 - Merged `astra-art` (`ebd3b05`, then `1c00bc9`): the recovered painters `kiln`, `hoar` and `foreman`. The rules for agents live in the owner's global setup, not in this repo.

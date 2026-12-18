@@ -768,10 +768,10 @@ function hitMon(m, mult, element = null, dir = 0) {
     G.backT = G.t + 0.6; floatText(m.x, labelY - 34, 'Back!', '#ffffff', '#9fe8ff');
     if (!G.backTold) { G.backTold = true; say(`Back attack! Hits from behind deal ${Math.round(backBonus(p) * 100)}% more.`, '#9fe8ff'); }
   }
-  if (back && !m.d.boss && !m.d.prop && G.t >= (m.snapT || 0) && setFull(p, 'cold')) { m.ice = m.stun = Math.max(SET_FX.snap, m.stun); m.snapT = G.t + SET_FX.thaw; } // Cold Snap
+  if (back && !m.d.boss && !m.d.prop && G.t >= (m.snapT || 0) && setFull(p, 'cold')) { m.ice = m.stun = Math.max(SET_FX.snap, m.stun); m.snapT = G.t + SET_FX.thaw; fx('coldsnap', m.x, m.y - m.d.h / 2, 0.38); } // Cold Snap
   if (m.hp <= 0 && !(m.d.ai?.startsWith('twin') && twinFalls(m))) killMon(m);
   if (crit && !G.flare && setFull(p, 'kiln')) { // Backdraft. The burst cannot start another one
-    G.flare = true; pulse(m.x, m.y - m.d.h / 2, SET_FX.flare, SETS.kiln.color);
+    G.flare = true; fx('backdraft', m.x, m.y - m.d.h / 2, 0.38, { radius: SET_FX.flare });
     for (const o of targets(m.x, m.y - m.d.h / 2, SET_FX.flare)) if (o !== m) hitMon(o, mult * SET_FX.backdraft, 'fire');
     G.flare = false;
   }

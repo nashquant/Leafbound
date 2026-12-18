@@ -4,7 +4,11 @@
 function monSprite(m) {
   const d = m.d, active = m.moving || d.fly;
   let pose = '', frame = 0;
-  if (d.boss || d.prop) {
+  if (m.seal?.rite === 'twins') {
+    const q = m.seal;
+    pose = q.phase === 'down' ? (q.downT <= 1.2 ? 'rise' : 'down') : q.phase === 'open' ? 'open' : q.casting ? 'tele' : '';
+    frame = Math.floor(m.ph * (pose === 'tele' ? 8 : pose === 'rise' ? 6 : 5)) % 4;
+  } else if (d.boss || d.prop) {
     pose = m.seal?.casting ? 'tele' : m.bs === 'walk' ? '' : m.bs;
     frame = Math.floor(m.ph * (m.bs === 'charge' ? 17 : 5)) % (d.cast ? 8 : 4);
   } else if (d.shell && (m.stun > 0 || m.ice > 0 || m.lift > 0)) pose = 'exposed';
@@ -129,7 +133,20 @@ function chargeShot(m,x,y) {
 
 function bossMotion(m) {
   const q = m.seal;
-  if (q?.phase === 'down') { ctx.translate(0,3); ctx.rotate(.2); ctx.scale(1.08,.72); } // a twin on her knees
+  if (q?.rite === 'twins') {
+    if (q.phase === 'open') ctx.translate(Math.sin(G.t * 34) * 1.2, 0);
+    else if (q.phase === 'down' && q.downT <= 1.2) { // rising back up: ember or frost wisps lift around her
+      const k = 1 - q.downT / 1.2, cold = m.type === 'quench';
+      glow(() => halo(0, -24, 24 + 18 * k, m.d.tint, .25 + .45 * k));
+      for (let i = 0; i < 6; i++) {
+        const u = (G.t * 2.4 + i / 6) % 1;
+        flashPoint(Math.sin(i * 3.1 + G.t * 4) * 18, -4 - u * 48, 3.2 * (1 - u), cold ? '#c8fbff' : '#ffdf78');
+      }
+    } else if (q.casting) {
+      ctx.translate(0, -2 + Math.sin(G.t * 14) * 1.4);
+    }
+    return;
+  }
   if (!q || q.rite) return;
   if (m.bs === 'tele') {
     const k = clamp(1-q.left/.85,0,1);
@@ -285,6 +302,31 @@ function drawDefeat(m,x,y,f) {
     }
     ctx.restore();
   };
+  if (m.type === 'scald' || m.type === 'quench') { // the fall of both twins: kneel and dissolve in foundry fire or frost
+    const cold = m.type === 'quench', downBody = mon(m.type, 0, 'down');
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - f * f);
+    blit(downBody, 0, h * .5, m.face < 0);
+    ctx.restore();
+    glow(() => halo(0, 0, r * (1.2 + f * 1.3), m.d.tint, .72 * (1 - f)));
+    for (let i = 0; i < 2; i++) {
+      ctx.beginPath(); ctx.ellipse(0, h * .45, (14 + f * 58) * (1 - i * .22), 7 + f * 10, 0, 0, 6.284);
+      ctx.strokeStyle = i ? '#fff7d4' : cold ? '#7ae4ff' : '#ff984a';
+      ctx.lineWidth = (2.8 - i) * (1 - f) + .4; ctx.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = i * .45 + f * 2.2, d = (10 + f * 48) * (.55 + .45 * hash(i));
+      const px = Math.cos(a) * d, py = h * .25 - f * 62 - hash(i + 7) * 28;
+      if (cold) {
+        ctx.save(); ctx.translate(px, py); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(0, -4 * (1 - f)); ctx.lineTo(2.5 * (1 - f), 0); ctx.lineTo(0, 4 * (1 - f)); ctx.lineTo(-2.5 * (1 - f), 0);
+        finishShape('#d4ffff', '#52b8ec', .8); ctx.restore();
+      } else {
+        flashPoint(px, py, 4.5 * (1 - f * .7), i % 2 ? '#ffaa44' : '#fff3a8');
+      }
+    }
+    ctx.restore();
+    return;
+  }
   if (m.impact === 'water') {
     if (f<.36) {
       const shake = Math.sin(f*81)*f*5;

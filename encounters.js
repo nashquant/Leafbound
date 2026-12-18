@@ -16,7 +16,7 @@ function phaseTime(q, phase, seconds) { q.phase = phase; q.left = q.duration = s
 // Shardfall, the Golem's second answer: while its shield is down, crystals fall where the hero stands. gap: seconds between two marks. warn: seconds from the mark to the fall.
 // ahead: an enraged Golem marks a second spot, this far along the hero's way.
 const SHARDS = { n: 3, first: 0.5, gap: 1, warn: 0.9, ahead: 85 };
-function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', x: clamp(x, 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
+function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', ...(m.type === 'quench' && { ice: true }), x: clamp(x, 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
 function openShield(m) {
   m.bs = 'walk';
   phaseTime(m.seal, 'open', 4);

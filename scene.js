@@ -915,6 +915,142 @@ function mineDoor(sealed) {
   }));
 }
 
+function foundryArt(cold) { // Bellfoundry interior bay: iron gantries, chains, kiln firebox (warm) or frosted quench pipes (cold)
+  return spr('foundry/' + cold, () => sprite(256, 300, 0, 0, () => {
+    const iron = cold ? '#233248' : '#32222c', edge = cold ? '#4e6f92' : '#6c4240';
+    const rivet = cold ? '#9ad4ee' : '#d68c4c', brick = cold ? '#1c2b40' : '#4a262a';
+    // Vertical cast-iron gantry columns & bolted flanges
+    for (const x of [18, 238]) {
+      fill(R(x - 10, 0, 20, 300), iron, { sh: 3 });
+      for (let j = -6; j <= 6; j += 6) L(x + j, 0, x + j, 300, edge, 1);
+      for (let y = 30; y < 280; y += 64) {
+        fill(R(x - 12, y, 24, 9, 1), '#161728');
+        for (const dx of [-8, 0, 8]) fill(E(x + dx, y + 4, 1.3), rivet, off);
+      }
+      const s = x === 18 ? 1 : -1;
+      for (const y of [46, 248]) {
+        L(x, y + (y < 100 ? 48 : -48), x + s * 48, y, iron, 11);
+        L(x, y + (y < 100 ? 48 : -48), x + s * 48, y, edge, 1.8);
+      }
+    }
+    // Overhead crane truss & floor runner beam
+    for (const y of [32, 46, 248]) {
+      fill(R(0, y, 256, 9), iron, { sh: 2, ol: false });
+      L(0, y + 1, 256, y + 1, edge, 1.4);
+      for (let i = 10; i < 256; i += 22) fill(E(i, y + 4, 1.2), rivet, off);
+    }
+    for (let i = 28; i < 228; i += 26) L(i, 36, i + 13, 47, edge, 1.4);
+    // Heavy overhead chains
+    for (const cx of [74, 182]) {
+      for (let y = 55; y < 145; y += 7) fill(SUB(E(cx, y, 3.2, 4.5), E(cx, y, 1.3, 2.2)), edge, { ol: '#121322', sh: 0 });
+    }
+    if (!cold) {
+      // Brick kiln flue & glowing firebox arch
+      fill(P([90, 248, 96, 86, 160, 86, 166, 248]), brick, { sh: 3 });
+      for (let y = 102; y < 244; y += 16) {
+        L(96, y, 160, y, '#25141c', 1.2);
+        for (let x = 104 + ((y >> 4) % 2) * 10; x < 154; x += 20) L(x, y, x, y + 16, '#25141c', 1);
+      }
+      fill(R(88, 82, 80, 9, 1), iron, { hi: 1 });
+      for (let x = 96; x <= 160; x += 16) fill(E(x, 86, 1.3), rivet, off);
+      // Glowing hearth opening with iron grate bars
+      fill(U(E(128, 198, 22, 22), R(106, 198, 44, 50)), '#ff6a22', { ol: '#251218', sh: 0 });
+      fill(U(E(128, 204, 16, 16), R(112, 204, 32, 44)), '#ffb942', off);
+      fill(U(E(128, 212, 10, 10), R(118, 212, 20, 36)), '#fff1a6', off);
+      for (let x = 112; x <= 144; x += 8) fill(R(x - 1, 180, 2.5, 68), iron, off);
+      fill(R(105, 208, 46, 3), iron, off);
+      // Suspended crucible ladle on left chain
+      fill(P([61, 142, 87, 142, 82, 162, 66, 162]), iron, { hi: 1, sh: 2 });
+      fill(R(63, 140, 22, 4, 1), '#ff9c3a', off);
+      fill(R(66, 140, 16, 2), '#fff1a6', off);
+    } else {
+      // Frosted quench pipes & stacked chilled bell-metal ingots
+      for (const px of [104, 128, 152]) {
+        fill(R(px - 7, 54, 14, 194), '#2c4666', { hi: 1, sh: 2 });
+        L(px - 4, 54, px - 4, 248, '#7ab6db', 1.6);
+        for (const fy of [96, 154, 210]) {
+          fill(R(px - 10, fy, 20, 7, 1), iron, { hi: 1 });
+          fill(E(px, fy + 3, 1.3), rivet, off);
+        }
+      }
+      // Hanging icicles off the overhead crane beam
+      for (let i = 0; i < 11; i++) {
+        const ix = 32 + i * 19 + hash(i) * 4, ih = 14 + hash(i + 7) * 26;
+        fill(P([ix - 3.5, 54, ix + 3.5, 54, ix, 54 + ih]), '#a8e9ff', { ol: '#274c74', sh: 0 });
+        L(ix - 1, 55, ix, 52 + ih * 0.7, '#effeff', 1);
+      }
+      // Chilled ingot pallet & frost crust at base
+      fill(R(164, 218, 46, 30, 2), iron, { hi: 1 });
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+        fill(R(168 + i * 13, 222 + j * 8, 11, 6, 1), j === 0 ? '#9ed8f2' : '#5e96ba', { ol: '#1d334c', sh: 0 });
+      }
+    }
+  }));
+}
+
+function foundryDoor(sealed) { // Bellfoundry entrance & room gate: split bronze-fire / glacier-iron arch with bell keystone
+  return spr('foundryDoor/' + sealed, () => sprite(84, 92, 42, 86, () => {
+    const bronze = '#c9763c', frost = '#5f90bc', iron = '#26243b';
+    const warmGlow = sealed ? '#ff642c' : '#ff983c', coldGlow = sealed ? '#58c4ff' : '#7ae8ff';
+    // Recessed portal arch interior
+    fill(U(E(0, -46, 27, 26), R(-27, -46, 54, 46)), '#100e1c', { sh: 1 });
+    if (sealed) {
+      // Heavy wrought-iron furnace grate bars
+      for (let x = -20; x <= 20; x += 8) {
+        fill(R(x - 2.5, -58, 5, 57), iron, { sh: 1 });
+        L(x - 1.5, -56, x - 1.5, -2, x < 0 ? '#8c5c4c' : '#6f90b0', 1);
+      }
+      for (const y of [-40, -18]) fill(R(-26, y, 52, 4), iron, { hi: 1 });
+    } else {
+      // Open split ember-left / frost-right gateway glow
+      for (let i = 0; i < 4; i++) {
+        const w = 22 - i * 4;
+        fill(R(-w, -56 + i * 4, w, 56 - i * 5, 4), mix('#541f1c', '#ffaa4a', i * 0.28), off);
+        fill(R(0, -56 + i * 4, w, 56 - i * 5, 4), mix('#163452', '#82eeff', i * 0.28), off);
+      }
+      fill(R(-3, -46, 6, 46), '#fff4dc', off);
+      for (let i = 0; i < 4; i++) {
+        const w = 8 + i * 5;
+        fill(P([-w, -14 + i * 4, w, -14 + i * 4, w + 4, -10 + i * 4, -w - 4, -10 + i * 4]), iron, { hi: 1 });
+      }
+    }
+    // Left warm kiln-bronze pillar & right frosted iron-slate pillar
+    for (const s of [-1, 1]) at(0, 0, 0, () => {
+      sc(s, 1);
+      const col = s < 0 ? bronze : frost, inner = s < 0 ? '#6e3230' : '#2c4a6b', vein = s < 0 ? warmGlow : coldGlow;
+      fill(P([21, 0, 21, -48, 12, -62, 0, -64, 0, -73, 17, -71, 33, -52, 33, 0]), col, { hi: 2, sh: 3 });
+      fill(P([24, 0, 24, -47, 14, -64, 0, -66, 0, -70, 15, -68, 30, -50, 30, 0]), inner, off);
+      for (const y of [-50, -26, -9]) {
+        fill(R(20, y, 14, 8, 1), iron, { hi: 1 });
+        fill(E(27, y + 4, 1.8), s < 0 ? GOLD : '#bceeff', { sh: 1 });
+      }
+      // Side accents: ember flue on left, jagged icicle cluster on right
+      if (s < 0) fill(P([25, -4, 32, -20, 36, -14, 33, -3]), vein, { hi: 2 });
+      else {
+        fill(P([24, -48, 30, -48, 27, -33]), '#a4ecff', { ol: '#274b74', sh: 0 });
+        fill(P([28, -24, 35, -24, 32, -8]), '#84dcff', { ol: '#274b74', sh: 0 });
+      }
+      if (sealed) for (let i = -4; i <= 4; i++) at(i * 4.5, -32 + i * 3, 0.58, () => {
+        fill(SUB(E(0, 0, 4.4, 2.5), E(0, 0, 2.2, 1)), s < 0 ? '#e39954' : '#85c8eb', { ol: '#261b2e', sh: 0 });
+      });
+    });
+    // Cast-bronze bell keystone crowning the arch
+    fill(P([-11, -60, -8, -73, -4, -80, 4, -80, 8, -73, 11, -60, 14, -56, -14, -56]), bronze, { hi: 2, sh: 3 });
+    fill(P([0, -80, 4, -80, 8, -73, 11, -60, 14, -56, 0, -56]), mix(bronze, frost, 0.48), off);
+    fill(E(0, -81, 3.5, 2.5), GOLD, { sh: 1 });
+    fill(E(0, -54, 3), sealed ? iron : '#fff4be', { ol: '#3b242a', sh: 0 });
+    L(-7, -64, 7, -64, '#fff0b2', 1);
+    if (sealed) {
+      // Split ember/frost bell-seal lock at center
+      fill(R(-11, -37, 22, 18, 3), iron, { hi: 1, sh: 2 });
+      fill(R(-9, -35, 9, 14, 2), warmGlow, off);
+      fill(R(0, -35, 9, 14, 2), coldGlow, off);
+      fill(P([-4, -24, -3, -32, 3, -32, 4, -24]), iron, off);
+      fill(E(0, -23, 1.5), GOLD, off);
+    }
+  }));
+}
+
 function portalArt(f) {
   return spr('po' + f, () => sprite(64, 90, 32, 82, () => {
     const st = '#8d8a9c';
@@ -1165,12 +1301,12 @@ const ICONART = { // HUD slot icons
 };
 const iconArt = id => spr('ic' + id, () => sprite(22, 22, 11, 11, ICONART[id]));
 
-return { GY, TH, mineArt, mineDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
+return { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
 }
 
 const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND });
-const { GY, TH, mineArt, mineDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
+const { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;
