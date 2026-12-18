@@ -29,6 +29,7 @@ Newest first, one entry per day.
 - Checks: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (40 maps, 3,600 frames, frame median 16.7 ms, max 16.8 ms, zero frames over 25 ms, draw median 1.0 ms, p95 1.5 ms, Tidewell first draw 3.8 ms) all passed.
 - Captures inspected in headless Chrome: Tidewell near/far banks, Foampuff and watery fuse, Sunken Gallery sink eddy and water-plunge transition, 50% fall wash, Dungeon door Solo/Party chooser, Party run HUD/companions/digits, Solo clear panel, Forge Refine & Make tabs, Bag set cards/insignias, Dash `USED` and Footwork flash states, Crystal Golem ledge quake and Shardfall warning/impact, The Pump Hall, The Lode, and the World Map with Tidewell.
 - Not checked by hand: live keyboard feel of dash chains, companion combat readability over a full 10-minute Drowned Vein clear, Safari, and mobile viewports.
+- Recovery & guardrails (same round): recovered Astra's full prior uncommitted WIP verbatim (all 9 files, 446 insertions / 74 deletions) on branch `astra-recovered` (`fa42665`), ported Astra's Fire & Ice Mage (`kiln`, `hoar`) and Bell Diver (`foreman`) painters into `sprites.js` on `astra-art` so they are ready for Fable, and added `AGENTS.md` with strict multi-agent worktree and non-destructive git rules.
 
 **Later the same day: gear sets and a forge, a longer and harder dungeon, a second answer for the Golem, and the cap back at 60**
 
