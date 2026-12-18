@@ -18,6 +18,13 @@ function paintWorker() {
     const frames = (n, paint) => { for (let i = 0; i < n; i++) paint(i); };
     if (map) {
       const { theme: id, plats, ropes, spawns, chests } = maps[map], th = scene.TH(id);
+      if (maps[map].room === 'roost' || maps[map].portals.some(q => q.dungeon === 'roost')) {
+        if (!prepared.has('hearthGate')) {
+          prepared.add('hearthGate');
+          scene.portalArt(0,'hearthLocked');
+          frames(6, i => scene.portalArt(i,'hearth'));
+        }
+      }
       if (id === 'watch') frames(3, i => scene.cloudArt(id, i));
       if (!th.stage) { // a stage theme has a painted backdrop, made on the main thread
         scene.skyArt(id);
@@ -60,6 +67,7 @@ function paintWorker() {
       if (!prepared.has('portal')) {
         prepared.add('portal');
         frames(6, scene.portalArt);
+        scene.portalArt(0,'roadLocked');
       }
       const twins = spawns.some(([type]) => monsters[type].ai === 'twins') ? [['quench']] : []; // the second twin joins when the fight starts
       for (const [type] of [...spawns, ...twins]) {
@@ -80,7 +88,7 @@ function paintWorker() {
           else if (!d.boss) frames(n, i => actors.mon(type, i, '', true));
         } else if (d.boss) {
           frames(4, i => actors.mon(type, i, 'tele'));
-          if (d.ai === 'dragon') for (const pose of ['fly', 'daze']) frames(4, i => actors.mon(type, i, pose));
+          if (d.ai === 'dragon') for (const pose of ['fly', 'daze', 'sleep']) frames(4, i => actors.mon(type, i, pose));
           if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
         } else frames(4, i => actors.mon(type, i, '', true));
       }

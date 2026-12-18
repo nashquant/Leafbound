@@ -800,9 +800,14 @@ function killMon(m) {
   if (Math.random() < 0.08) drop({ k: 'item', id: 'hp' });
   if (Math.random() < 0.05) drop({ k: 'item', id: 'mp' });
   if (d.boss || d.elite || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, ...(G.hunt && d.boss && {stars: G.hunt.stars}), ...(runOf() && d.boss && {set: runSet(runOf())}), r: d.elite ? Math.max(1, rollRarity(false)) : rollRarity(d.boss) } });
-  if (!d.spare) fx('die', m.x, m.y, d.boss ? .86 : .62, { m });
   if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult, water: m.type === 'foam' });
-  burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: d.spare ? 2 : 0, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
+  if (d.ai === 'dragon') {
+    // Keep the sleeping figure out of targeting and collision lists.
+    G.sleeping = { x: m.x, y: m.y, face: m.face, since: G.t };
+  } else {
+    if (!d.spare) fx('die', m.x, m.y, d.boss ? .86 : .62, { m });
+    burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: d.spare ? 2 : 0, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
+  }
   if (p.talents.rhythm) {
     const id = CLASSES[p.cls].skills.find(sk => sk.key === 'V').id;
     p.cdT[id] = Math.max(0, p.cdT[id] - 0.2 * p.talents.rhythm);
@@ -893,7 +898,7 @@ function washed(p) {
   say('The deep water carries you back to the bank.', '#9fe8ff');
 }
 function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
-  G.hunt = hunt;
+  G.hunt = hunt; G.sleeping = null;
   G.mapId = id; G.map = MAPS[id];
   G.nextShot = G.nextRush = G.freeze = G.shake = 0;
   G.returnTrip = null; G.pending = [];

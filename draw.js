@@ -5,7 +5,7 @@ let CAM = 0, CAMY = 0; // camera, in art pixels. CAMY is 0 on a map of one scree
 const X = v => hpx((v - G.cam) * PXS), Y = v => hpx(v * PXS);
 const visible = (x, margin) => x >= G.cam - margin && x <= G.cam + W + margin;
 const anim = (fps, n, o = 0) => Math.floor(G.t * fps + o) % n;
-function strip(s, par, y) { const o = ((hpx(G.cam * PXS * par) % s.w) + s.w) % s.w; ctx.drawImage(s.cv, -o, y, s.w, s.h); ctx.drawImage(s.cv, s.w - o, y, s.w, s.h); }
+function strip(s, par, y, shift = 0) { const o = ((hpx(G.cam * PXS * par + shift) % s.w) + s.w) % s.w; ctx.drawImage(s.cv, -o, y, s.w, s.h); ctx.drawImage(s.cv, s.w - o, y, s.w, s.h); }
 function shadow(x, y, r) { ctx.fillStyle = 'rgba(20,16,30,.26)'; ctx.beginPath(); ctx.ellipse(x, y + 0.5, r, 1.8, 0, 0, 6.2832); ctx.fill(); }
 function panel(x, y, w, h, f, edge = INK, hi) { rect(x + 1, y, w - 2, h, edge); rect(x, y + 1, w, h - 2, edge); rect(x + 1, y + 1, w - 2, h - 2, f); if (hi) rect(x + 2, y + 1, w - 4, 1, hi); }
 function hint(s, x, y) { // speech bubble above something you can use
@@ -198,7 +198,9 @@ function drawBack(id, th) {
       }
     });
   }
-  strip(stripArt(id, 0), 0.12, 0); strip(stripArt(id, 1), 0.3, 0);
+  // Follow the same lantern road up the mountain, starting farther along in each room.
+  const offset = id === 'hearth' ? 124 * DUNGEONS.roost.rooms.indexOf(G.mapId) : 0;
+  strip(stripArt(id, 0), 0.12, 0, offset*.4); strip(stripArt(id, 1), 0.3, 0, offset);
   if (id==='ridge' && flag('ending')) {
     // One distant track, well behind the playable platforms.
     const lead=(t*31+430-cam*.3+LW+255)%(LW+255);
@@ -238,7 +240,7 @@ function drawBack(id, th) {
   if (th.roof) strip(roofArt(id), 0.5, 0);
   const giant = th.tree === 'giant';
   for (const far of id === 'vein' ? [] : [1,0]) {
-    const par = far ? 0.62 : 0.8, step = (far ? 150 : 185) * (giant ? 1.25 : 1), o = hpx(cam * par), first = Math.floor(o / step) - 1;
+    const par = far ? 0.62 : 0.8, step = (far ? 150 : 185) * (giant ? 1.25 : 1), o = hpx(cam * par + offset*par/.3), first = Math.floor(o / step) - 1;
     for (let i = first; i < first + Math.ceil(LW / step) + 3; i++) {
       const seed = i * 7 + (far ? 0 : 3), x = Math.round(i * step + hash(seed) * step * 0.55) - o;
       if (th.tree === 'crystal') glow(() => halo(x, GY - 26, 46, ['127,227,255', '197,155,255', '143,255,216'][Math.abs(seed) % 4 % 3], 0.16 + 0.05 * Math.sin(t * 2 + seed)));
@@ -258,7 +260,15 @@ function drawBack(id, th) {
 }
 function drawAmbient(th) { // drifting pixels in screen space, stateless
   const t = G.t, cam = CAM, wrap = (v, m) => ((v % m) + m) % m;
-  if (th.ambient === 'petal') for (let i = 0; i < 16; i++) { const k = (t * 0.06 + hash(i)) % 1, x = Math.round(wrap(hash(i + 9) * 900 + t * 18 - cam * 0.9, 700) - 30), y = Math.round(k * 300 + Math.sin(t * 2 + i) * 8); blit(critterArt('petal', anim(4, 4, i), i % 3 ? '#ffc4d6' : '#ffffff'), x, y); }
+  if (th.ambient === 'ash') {
+    for(let i=0;i<43;i++) {
+      const k = (t*(.06+hash(i+3)*.11)+hash(i))%1;
+      const x = wrap(hash(i+9)*720-cam*.78+t*12+Math.sin(i+k*8)*9,680)-20, y = GY*(1-k);
+      if (i%4===0) glow(()=>halo(x,y,6,'255,118,49',.5));
+      rect(x,y,1,i%4?1:2,i%4?'#ffded299':'#ffcb76');
+    }
+  }
+  else if (th.ambient === 'petal') for (let i = 0; i < 16; i++) { const k = (t * 0.06 + hash(i)) % 1, x = Math.round(wrap(hash(i + 9) * 900 + t * 18 - cam * 0.9, 700) - 30), y = Math.round(k * 300 + Math.sin(t * 2 + i) * 8); blit(critterArt('petal', anim(4, 4, i), i % 3 ? '#ffc4d6' : '#ffffff'), x, y); }
   else if (th.ambient === 'firefly') for (let i = 0; i < 20; i++) { const x = Math.round(wrap(hash(i) * 1000 - cam * 0.95 + Math.sin(t * 0.7 + i) * 20, 700) - 30), y = Math.round(80 + hash(i + 4) * 200 + Math.cos(t * 0.9 + i * 2) * 14), a = Math.abs(Math.sin(t * 1.6 + i)); if (a > 0.3) { glow(() => halo(x, y, 7, '210,255,140', a * 0.7)); rect(x, y, 1, 1, '#f4ffc2'); } }
   else if (th.ambient === 'mote') for (let i = 0; i < 26; i++) { const x = Math.round(wrap(hash(i) * 1000 - cam * 0.9, 700) - 30 + Math.sin(t + i) * 5), y = Math.round(wrap(hash(i + 3) * 340 - t * (5 + hash(i) * 9), 300)); rect(x, y, 1, 1, i % 2 ? '#9fdcff' : '#c8a8ff'); if (i % 5 === 0) glow(() => halo(x, y, 5, '150,220,255', 0.5)); }
   else if (th.ambient === 'drip') {
@@ -505,7 +515,9 @@ function drawMineDoor(q,x,y,locked) {
   const entrance=DUNGEONS[q.dungeon], door=entrance ? entrance.name : MAPS[q.to].name;
   const tint=locked?'#ffaf87':'#9affdf', phase=Math.sin(G.t*4);
   glow(()=>halo(x,y-35,50,locked?'249,96,23':'60,251,217',.26+phase*.05));
-  blit(mineDoor(locked),x,y);
+  if ((q.dungeon || G.map.room) === 'roost') {
+    blit(locked ? portalArt(0,'hearthLocked') : portalArt(anim(8,6),'hearth'),x,y);
+  } else blit(mineDoor(locked),x,y);
   if (!locked) for (let i=0;i<6;i++) {
     const f=(i/6+G.t*.57)%1;
     flashPoint(x+Math.sin(i*7+f*2)*14,y-7-42*f,3*Math.sin(Math.PI*f));
@@ -513,7 +525,8 @@ function drawMineDoor(q,x,y,locked) {
   const near = G.p && Math.abs(G.p.x-q.x)<40 && Math.abs(G.p.y-(q.y||GROUND))<4;
   const name = entrance ? door+' · Lv '+entrance.level+'+' : door;
   const status = locked ? 'Sealed' : near ? 'E Enter' : 'Open';
-  const w = tw(name)+14, cx = clamp(x,w/2+4-CAM,wpx(G.map.w)-CAM-w/2-4);
+  const w = tw(name)+14, cx = clamp(x,w/2+4,LW-w/2-4);
+  if (x < -30 || x > LW+30) return;
   enamel(cx-w/2,y-106,w,15,4,'#201b32','#e3a864');
   ptxt(name,cx,y-95,'#ffe5a7',.5,null);
   enamel(cx-25,y-92,50,12,3,locked?'#552a36':'#144550',tint);
@@ -522,28 +535,33 @@ function drawMineDoor(q,x,y,locked) {
 function drawPortal(q) {
   const locked = G.p && !q.returning && !!portalLock(q);
   if (q.door || q.dungeon) return drawMineDoor(q,X(q.x),Y(q.y||GROUND),locked);
+  const x = X(q.x), y = Y(q.y || GROUND);
+  if (x < -32 || x > LW+32) return;
   const oneWay = !q.returning && !MAPS[q.to].portals.some(r => r.to === G.mapId);
-  const x = X(q.x), y = Y(q.y || GROUND), name = (q.returning ? 'T · ' : '') + (G.p && G.p.lvl < q.level ? 'Lv ' + q.level + ' · ' : '') + (q.dungeon ? DUNGEONS[q.dungeon].name + ' · Lv ' + DUNGEONS[q.dungeon].level + '+' : MAPS[q.to].name), w = tw(name) + 10;
-  glow(() => halo(x, y - 36, 44, '150,120,255', 0.28 + 0.06 * Math.sin(G.t * 3)));
-  if (locked) ctx.globalAlpha = 0.47;
-  blit(portalArt(anim(9, 6)), x, y + 1);
-  ctx.globalAlpha = 1;
+  const name = (q.returning ? 'T · ' : '') + (G.p && G.p.lvl < q.level ? 'Lv ' + q.level + ' · ' : '') + MAPS[q.to].name, w = tw(name) + 10;
+  if (!locked) glow(() => halo(x, y - 33, 45, '108,145,255', .28 + .06 * Math.sin(G.t*3)));
+  blit(locked ? portalArt(0,'roadLocked') : portalArt(anim(8,6)), x, y);
+  if (!locked) for (let i=0;i<5;i++) {
+    const k = (G.t*.52+i/5)%1;
+    flashPoint(x+Math.cos(i*4+k*3)*16,y-4-k*54,2.5*Math.sin(k*Math.PI),'#d2ffff');
+  }
   // Put the label beside a high portal so it clears the top edge and the minimap.
   const half = w >> 1, top = y - CAMY;
   const byMap = x + half > LW - 148 && x - half < LW && top < (G.map.top ? 232 : 192);
   const high = top < 120 || byMap;
   const lx = byMap ? Math.min(x-half-34,LW-154-half) :
-    high ? x + (x < LW/2 ? 1 : -1)*(half+34) : clamp(x, half+3-CAM, wpx(G.map.w)-CAM-half-3);
-  const ly = high ? Math.max(CAMY+38, y-60) : y-96;
+    high ? x + (x < LW/2 ? 1 : -1)*(half+34) : clamp(x,half+4,LW-half-4);
+  const ly = high ? Math.max(CAMY+38, y-60) : y-(oneWay ? 107 : 96);
   if (oneWay) {
-    for(const offset of [0,6]) {
-      const h=y-23-offset-2*Math.sin(G.t*3);
+    if (!locked) for(const offset of [0,6]) {
+      const h=y-12-offset-2*Math.sin(G.t*3);
       for(const side of [-1,1]) pline(x+side*5,h,x,h-4,'#ffed8d',2);
     }
-    panel(lx-20,ly+13,40,10,'#462545',INK,'#df8658');
+    enamel(lx-22,ly+13,44,11,3,'#462545','#df8658');
     ptxt('One way',lx,ly+21,'#ffe995',.5,null);
   }
-  panel(lx - half, ly, w, 13, '#9a6638', INK, '#b98252'); ptxt(name, lx, ly + 9, '#ffe9a8', 0.5, '#5a3d28');
+  enamel(lx-half,ly,w,13,4,'#201b39',locked ? '#f08a69' : '#8adbea');
+  ptxt(name,lx,ly+9,locked ? '#ffbd90' : '#ecffff',.5,null);
   if (G.p && Math.abs(G.p.x - q.x) < 40 && Math.abs(G.p.y - (q.y || GROUND)) < 4) hint(locked ? 'Locked' : 'E Enter', lx, high ? ly + (oneWay ? 40 : 30) : ly - 6);
 }
 function drawChest(c) {
@@ -629,19 +647,7 @@ function drawRite(m) {
       ptxt('Safe', fx, fy - 52, '#ffd98a', 0.5);
     }
     if (q.phase === 'glaze') { rect(0, GY - 2, LW, 4, anim(10, 2) ? '#ffffff' : '#9fe6ff'); glow(() => rect(0, GY - 10 - 8 * k, LW, 12 + 8 * k, `rgba(200,240,255,${0.25 + 0.35 * k})`)); }
-  } else if (q.rite === 'dragon') {
-    if (q.phase === 'inhale') glow(() => { for (let i = 0; i < 9; i++) { const u = (t * 1.6 + i / 9) % 1, a = i * 2.4; halo(x + m.face * (44 + 60 * (1 - u)) , y - 62 + Math.sin(a) * 46 * (1 - u), 7, '255,170,80', u); } halo(x + m.face * 44, y - 60, 14 + 26 * k, '255,120,50', 0.4 + 0.5 * k); });
-    const walls = q.phase === 'inhale' ? [q.side, m.hp <= m.d.hp / 2 && -q.side] : q.phase === 'breath' && q.second ? [-q.side] : [];
-    for (const from of walls.filter(Boolean)) ptxt(from > 0 ? '←' : '→', from > 0 ? LW - 20 : 20, GY - 60, '#ffb36b', 0.5, INK, 3, true); // a wall of fire comes from here
-    if (q.phase === 'cinders') { rect(0, GY - 2, LW, 4, anim(10, 2) ? '#ffe08a' : '#ff7a3c'); glow(() => rect(0, GY - 10 - 8 * k, LW, 12 + 8 * k, `rgba(255,120,50,${0.25 + 0.35 * k})`)); }
-    if (q.phase === 'shadow' || q.phase === 'dive') { // the shadow on every surface under it. It turns red when it stops
-      const locked = q.phase === 'dive' || q.left <= DRAGON.lock, sx = X(q.x), r = wpx(DRAGON.reach) * (0.6 + 0.4 * (q.phase === 'dive' ? 1 : k));
-      for (const sy of [GY, ...G.map.plats.filter(s => q.x > s[0] && q.x < s[0] + s[2]).map(s => Y(s[1]))]) {
-        ctx.save(); ctx.beginPath(); ctx.ellipse(sx, sy + 1, r, 8, 0, 0, Math.PI * 2); ctx.fillStyle = locked ? 'rgba(150,20,30,.55)' : 'rgba(20,10,30,.5)'; ctx.fill();
-        ctx.lineWidth = 1.5; ctx.strokeStyle = locked ? '#ff6a4d' : '#ffb36b'; ctx.stroke(); ctx.restore();
-      }
-    }
-  }
+  } else if (q.rite === 'dragon') dragonCue(m,x,y,k);
 }
 function drawSeal(m) {
   if (m.seal.rite) return drawRite(m);
@@ -1137,20 +1143,140 @@ function flameTongue(x, y, w, h, seed, c = '#ff8a3c') { // one flame, standing o
     ctx.quadraticCurveTo(x + w * k * 0.6, y - h * k * 0.45, x + w * k / 2, y); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
   }
 }
-function drawBeacon(x, y, i, h) { // a bowl on a post. The next one to light blinks
-  const lit = i < h.lit, next = i === h.lit;
-  rect(x - 1.5, y - 20, 3, 20, '#5a4058'); enamel(x - 9, y - 27, 18, 8, 3, '#7a4a3c', '#e0a35e');
-  if (lit) { const low = unlit() && h.burn < 2 ? 0.55 : 1; glow(() => halo(x, y - 34, 34 * low, '255,160,70', 0.6)); flameTongue(x, y - 26, 13, 22 * low, i); }
-  else if (next) { glow(() => halo(x, y - 30, 24, '255,210,120', 0.3 + 0.25 * Math.sin(G.t * 7))); ptxt('▼', x, y - 36 + Math.sin(G.t * 6) * 2, '#ffd571', 0.5, INK, 2); }
+// Use the full damage radius throughout the warning. The moving ring counts down inside it.
+function diveShadow(x,y,locked,k) {
+  const r = wpx(DRAGON.reach), edge = locked ? '#ff6147' : '#ffd882';
+  ctx.save(); ctx.translate(x,y);
+  ctx.beginPath(); ctx.ellipse(0,0,r,9,0,0,Math.PI*2);
+  finishShape(locked?'#8d1632df':'#160e2ec9',edge,1.6);
+  ctx.beginPath(); ctx.ellipse(0,0,r*(1-k*.84),7,0,0,Math.PI*2);
+  ctx.strokeStyle = locked?'#ffc082':'#916479'; ctx.lineWidth = 1.3; ctx.stroke();
+  for (const s of [-1,1]) {
+    ctx.save(); ctx.scale(s,1);
+    ctx.beginPath(); ctx.moveTo(r,-17); ctx.lineTo(r,4); ctx.lineTo(r-10,-3);
+    finishShape(edge,INK);
+    if (locked) for(let i=0;i<3;i++) {
+      const x = 21+i*18;
+      ctx.beginPath(); ctx.moveTo(x-4,-5); ctx.lineTo(x,-11-i%2*5); ctx.lineTo(x+4,-4);
+      finishShape('#ff8246');
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function dragonCue(m,x,y,k) {
+  const q = m.seal, t = G.t;
+  if (q.phase === 'inhale') {
+    const mx = x + m.face*44, my = y-61;
+    glow(()=>halo(mx,my,12+20*k,'255,111,27',.43+.42*k));
+    for(let i=0;i<14;i++) {
+      const u = (t*1.45+hash(i))%1, a = i*2.4;
+      const dx = m.face*(55+28*Math.cos(a)), dy = Math.sin(a)*45;
+      const px = mx+dx*(1-u), py = my+dy*(1-u);
+      pline(px,py,px+dx*.1,py+dy*.1,'#ff9d4d',1.3);
+      flashPoint(px,py,3*Math.sin(u*Math.PI),'#fff3ac');
+    }
+  }
+  function warning(side,second) {
+    ctx.save(); ctx.translate(side>0?LW-19:19,GY-134); ctx.scale(-side,1);
+    enamel(-14,-13,28,26,7,'#40172e','#ffac57');
+    for(const dx of [-8,0]) {
+      const x = dx+2*Math.sin(t*9);
+      for(const s of [-1,1]) pline(x,s*6,x+6,0,second?'#ff9658':'#fff194',2.5);
+    }
+    flameTongue(0,-13,11,second?10:18,side);
+    ctx.restore();
+  }
+  if (q.phase==='inhale') {
+    warning(q.side,false);
+    if (m.hp<=m.d.hp/2) warning(-q.side,true);
+  } else if(q.phase==='breath' && q.second) warning(-q.side,false);
+  if(q.phase==='cinders') {
+    const g = ctx.createLinearGradient(0,GY,0,GY-12-26*k);
+    g.addColorStop(0,'#ff592ec9'); g.addColorStop(1,'#ff432000');
+    rect(0,GY-38,LW,38,g);
+    rect(0,GY-2,LW,3,'#ffdd71');
+    for (let i=0;i<40;i++) {
+      const u = (t*1.4+hash(i))%1;
+      flameTongue(i*16,GY,11,(5+hash(i)*23)*k,i,'#ef4731');
+      rect(i*16+6,GY-u*35*k,1.5,3,'#ffe17a');
+    }
+    for(const [px,py,w] of G.map.plats) {
+      const sy = Y(py);
+      rect(X(px),sy-1,wpx(w),2,'#78ffda');
+      ptxt('▲',X(px+w/2),sy-6+Math.sin(t*7)*2,'#87ffcf',.5,INK,2);
+    }
+  }
+  if (q.phase==='shadow' || q.phase==='dive') {
+    const dive = q.phase==='dive', locked = dive || q.left<=DRAGON.lock;
+    diveShadow(X(q.x),GY,locked,dive?1:k);
+    for (const [px,py,w] of G.map.plats) {
+      if (q.x>px && q.x<px+w) diveShadow(X(q.x),Y(py),locked,dive?1:k);
+    }
+  }
+}
+
+// Straight hot edges bound the hit area. Flame and ash stream back from the leading edge.
+function breathWall(x,h) {
+  const w = wpx(h.len), t = G.t;
+  if(x < -w-60 || x > LW+w+60) return;
+  ctx.save(); ctx.translate(x,0); ctx.scale(-Math.sign(h.vx),1);
+  ctx.beginPath(); ctx.rect(-w-24,0,2*w+84,GY); ctx.clip();
+  const g = ctx.createLinearGradient(-w-20,0,w+28,0);
+  for(const [stop,c] of [[0,'#ff5b2000'],[.25,'#ff682e91'],[.5,'#ff431fc2'],[1,'#ff351500']]) g.addColorStop(stop,c);
+  rect(-w-20,0,2*w+48,GY,g);
+  rect(-w,0,w*2,GY,'#d9321cbe');
+  for(let i=0;i<27;i++) {
+    const u = (t*1.8+hash(i))%1;
+    const y = (hash(i+27)*(GY+60)-u*60);
+    const a = 5+hash(i+3)*11;
+    ctx.beginPath(); ctx.moveTo(-w,y+a);
+    ctx.quadraticCurveTo(4,y-a, w+hash(i+7)*22*u,y-a*2);
+    ctx.quadraticCurveTo(10,y+a,-w,y+a*2);
+    finishShape(i%3?'#ff7829bb':'#ffc844b3');
+    flashPoint(w+u*35,y,2.8*(1-u),'#ffdb68');
+  }
+  for (const [width,c] of [[20,'#ff9f21'],[13,'#ffda48'],[6,'#fff7b8']]) {
+    ctx.beginPath(); ctx.moveTo(-w,0);
+    for(let y=0;y<=GY+6;y+=5) {
+      const wave = Math.sin(y*.087+t*10)*.25+Math.sin(y*.153-t*6)*.17;
+      ctx.lineTo(-w+width*(1+wave),y);
+    }
+    ctx.lineTo(-w,GY+6); finishShape(c);
+  }
+  rect(-w,0,1.5,GY,'#fffbe3'); rect(w-1.5,0,1.5,GY,'#ffbf55');
+  ctx.restore();
+}
+
+function drawBeacon(x,y,i,h) {
+  const lit = i<h.lit, next = i===h.lit, low = lit && unlit() && h.burn<2;
+  const color = low?'#ff6949':lit?'#ffe890':next?'#7fffee':'#998399';
+  ctx.save(); ctx.translate(x,y);
+  enamel(-9,-5,18,5,1,'#45354c','#bc8157');
+  enamel(-4,-21,8,17,2,'#392f4d','#bc8157');
+  rect(-1,-17,2,10,color);
+  ctx.beginPath(); ctx.moveTo(-13,-29); ctx.quadraticCurveTo(0,-22,13,-29);
+  ctx.lineTo(7,-18); ctx.lineTo(-7,-18); finishShape('#89434a',INK,2);
+  pline(-9,-24,9,-24,'#f6b854',2);
+  ctx.beginPath(); ctx.moveTo(0,-27); ctx.lineTo(4,-22); ctx.lineTo(0,-17); ctx.lineTo(-4,-22);
+  finishShape(color,INK);
+  if (lit) {
+    const flame = low ? .4+.22*Math.sin(G.t*16) : 1;
+    glow(()=>halo(0,-34,34,'255,150,56',.7*flame));
+    flameTongue(0,-26,17,27*flame,i,low?'#f43b21':'#ff812d');
+    flameTongue(-4,-26,7,16*flame,i+1);
+    if (unlit()) {
+      enamel(-14,-11,28,5,2,INK,color);
+      rect(-12,-9,24*h.burn/G.map.burn,1.5,color);
+    }
+  } else if(next) {
+    glow(()=>halo(0,-32,28,'56,233,240',.44+.2*Math.sin(G.t*7)));
+    ptxt('▼',0,-34+Math.sin(G.t*6)*2,color,.5,INK,2);
+  }
+  ctx.restore();
 }
 function drawHaz(h) {
   const x = X(h.x);
-  if (h.art === 'fire') { // the dragon's breath: a wall from the floor to the roof
-    const w = wpx(h.len), back = -Math.sign(h.vx);
-    glow(() => { for (let y = 20; y < GY; y += 46) halo(x, y, 62, '255,110,40', 0.5); });
-    for (let j = 2; j >= 0; j--) for (let y = GY + 8, i = 0; y > -10; y -= 24, i++) flameTongue(x + back * j * 11 + Math.sin(G.t * 11 + i) * 3, y, w * 1.5 - j * 5, 46, i + j * 7, j ? '#d8452e' : '#ff8a3c');
-    return;
-  }
   if (h.k === 'shot') { if (h.art !== 'thorn') glow(() => halo(x, Y(h.y), 12, '127,227,255', 0.5)); blit(shotArt(h.art, anim(10, 2)), x, Y(h.y), h.vx < 0); }
   else if (h.art === 'ring') { // Peal's ring rolls on its edge
     const y = Y(h.y) - 13;
@@ -1175,7 +1301,7 @@ function drawHaz(h) {
   else if (h.k === 'zone') {
     const a = Math.max(0, Math.min(1, (h.t + 0.3) / 0.3));
     if (h.art === 'ring') for (const [px, py, pw] of G.map.plats) glow(() => { rect(X(px), Y(py) - 60, wpx(pw), 62, `rgba(114,255,244,${0.5 * a})`); halo(X(px + pw / 2), Y(py) - 26, wpx(pw) * 0.7, '114,255,244', 0.7 * a); });
-    else if (h.art === 'ember') for (let i = 0; i * 18 < LW; i++) flameTongue(i * 18 + 9, GY + 2, 20, 44 * a, i);
+    else if (h.art === 'ember') for (let i = 0; i * 18 < LW; i++) flameTongue(i * 18 + 9, GY + 2, 21, (29+hash(i)*29) * a, i);
     else glow(() => rect(0, GY - 26, LW, 28, `rgba(225,246,255,${0.8 * a})`));
   }
   else if (h.art === 'shard') { // Crystal Golem Shardfall: a crystal spear locks over the target ring, then plunges in
@@ -1571,16 +1697,26 @@ function draw() {
   for (const n of G.map.npcs || []) if (shown(n) && (visible(n.x, 110) || n.id === 'cinder')) drawNpc(n);
   for (const c of G.map.chests || []) if (visible(c.x, 50)) drawChest(c);
   if (runOf()) for (const [i, [x, y]] of (G.map.beacons || []).entries()) if (visible(x, 40)) drawBeacon(X(x), Y(y), i, G.hunt);
+  const sleeping = G.sleeping;
+  if (sleeping) {
+    const x = X(sleeping.x), y = Y(sleeping.y), t = G.t - sleeping.since;
+    shadow(x,y,49);
+    ctx.save(); ctx.translate(x,y); ctx.scale(sleeping.face,1+.018*Math.sin(t*3));
+    blit(mon('dragon',Math.min(3,Math.floor(t*7)),'sleep'),0,0);
+    ctx.restore();
+  }
   for (const d of G.drops) if (visible(d.x, 28)) drawDrop(d);
   for (const m of G.mons) if (m.seal) drawSeal(m);
   for (const m of G.mons) if (visible(m.x, 114)) drawMon(m);
+  // Keep the hero and companions visible as they dash through the wall.
+  for (const h of G.haz) if (h.art === 'fire') breathWall(X(h.x),h);
   for (const o of G.fx) if (behindHero(o)) drawFx(o);
   for (const [i, a] of (runOf()?.allies || []).entries()) drawAlly(a, i, runOf().allies);
   if (p) drawHero(p);
   if (flooded()) drawFlood();
   if (G.map.pits) drawPits();
   for (const s of G.shots) drawShot(s);
-  for (const h of G.haz) drawHaz(h);
+  for (const h of G.haz) if (h.art !== 'fire') drawHaz(h);
   for (const o of G.fx) if (!behindHero(o)) drawFx(o);
   drawParts(); drawTexts();
   ctx.restore();

@@ -10,7 +10,7 @@ const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'st
 const g = new Function(`${src}
   return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
-    itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
+    itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
@@ -1334,7 +1334,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   [b, q] = fight(); b.hp = b.d.hp * 0.4; p.hurtT = 1e6; until(q, 'cinders', 20); p.hurtT = 0; put(400, 345); hurt = p.hurtN; until(q, 'rise'); step(0.1); g.draw(); assert(p.hurtN === hurt, 'a ledge is safe from the cinders');
   p.hurtT = 1e6; until(q, 'dive'); until(q, 'open');
   b.seal.phase = 'open'; b.hp = 1; g.hitMon(b, 1); assert(b.dead && h.done && G.drops.some(d => d.k === 'gear' && spec.sets.includes(d.it.set)), 'the run ends, and the dragon drops a piece of a set of this dungeon');
-  g.draw(); const out = G.map.portals[0]; put(out.x); step(0.5); put(out.x); pressed.KeyE = true; step(0.1); assert(G.mapId === 'crags' && p.y === -675 && !G.mons.some(q => !q.d.fly && q.zone[2] === -675), 'the last door leads back to the climb, to a ledge with no foe on it');
+  assert(G.sleeping?.x === b.x && !G.fx.some(o => o.k === 'die' && o.m === b), 'Auldcinder lies down at the last hit');
+  g.draw(); const out = G.map.portals[0]; put(out.x); step(0.5); put(out.x); pressed.KeyE = true; step(0.1); assert(!G.sleeping && G.mapId === 'crags' && p.y === -675 && !G.mons.some(q => !q.d.fly && q.zone[2] === -675), 'the last door leads back to the climb, to a ledge with no foe on it');
   // The two sets.
   g.loadMap('meadow', 600); G.mons.length = 0; p.hurtT = 0; p.cdT.ember = p.cdT.gale = 0;
   const wear = set => { for (const s of g.SLOTS) p.eq[s] = { s, t: 5, r: 2, ...(set && { set }) }; g.calcStats(p); p.hp = p.maxHp; return [p.atk, p.crit]; }, [atk, crit] = wear();
@@ -1525,6 +1526,26 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
       assert.notStrictEqual(fingerprint(s),fingerprint(g.mon(type,0,'',elite)),type+' '+pose);
       assert(made.includes('m'+type+'0'+pose+(elite?'e':'')),type+' preloaded '+pose);
     }
+  }
+  for (const kind of ['road','hearth']) {
+    const gates = new Set();
+    for (const state of [kind,kind+'Locked']) {
+      for (let i=0; i<(state===kind ? 6 : 1); i++) {
+        const gate = g.portalArt(i,state);
+        withinBounds(gate); gates.add(fingerprint(gate));
+        assert(made.includes('po/'+state+'/'+i),'preload '+state);
+      }
+    }
+    assert.strictEqual(gates.size,7,'six animated frames and one sealed gate');
+  }
+  for (const pose of ['', 'tele', 'fly', 'daze', 'sleep']) {
+    const frames = new Set();
+    for (let i=0; i<4; i++) {
+      const s = g.mon('dragon',i,pose);
+      withinBounds(s); frames.add(fingerprint(s));
+      assert(made.includes('mdragon'+i+pose), 'dragon preloads '+pose);
+    }
+    assert.strictEqual(frames.size,4,'four distinct dragon frames for '+pose);
   }
   for (const id of ['mineDoor/false','mineDoor/true','mine/false','mine/true']) assert(made.includes(id),id+' preloaded');
   assert(made.includes('mflame0') && made.includes('mwick0daze') && made.includes('mvesper7'), 'story bosses arrive with their poses');

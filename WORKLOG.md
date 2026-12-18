@@ -3,6 +3,18 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Auldcinder, The First Hearth and the road portals**
+
+- Built on `dragon` (`b990232`) in `~/projects/maple-story-hearth`, branch `hearth-art`. The equipment edits on `next` and Bellfoundry art on `astra-art` remain separate.
+- Drew twenty frames for Auldcinder. The wings fold as the head lowers. The cracked brass bell hangs from a woven cord. After the last hit, a breathing figure rests on the stone until the map changes. It cannot take hits or block the exit.
+- Replaced the mine doors at the summit with horned gates. Road portals have wings, blue glass and a six-frame current. Closed gates show a lock. Kept the one-way arrows, destination labels, level requirements and interaction keys.
+- Gave the five rooms a shared sunset, terraced peaks, lanterns, moving ash and stone platforms. The view advances along the ridge each room. The beacons mark the next flame and show the remaining burn time.
+- Marked the full dive radius on the ground and overhead ledges. The mark turns red and grows teeth when tracking stops. Fire walls show both edges and pass behind the player. Cinders highlight safe ledges. No changes to hit boxes, timing, damage, rewards or map geometry.
+- Added sprite boundary, frame uniqueness, worker preload and room cleanup checks. `tools/shot.sh poses knight,roost5,940,430,50,,10,dragonposes` captures all five poses.
+- Inspected Chrome captures of all five rooms, each attack, tracking and locked shadows, the sleeping dragon, both gate types, a high one-way portal, and beacons at full and low burn time. A scripted dash crossed the wall without damage.
+- Passed `node test.js`, `node dungeons/test.js`, `git diff --check` and `node tools/bench.js` in menu, story and timing modes. Chrome drew 4,500 frames across 50 maps. Median frame interval was 16.7 ms, maximum 16.8 ms, draw p95 1.5 ms.
+- Still open from brief 12.7: Hearthguard and Galefall gear art and effects, pending the equipment work. No manual playthrough, party clear or Safari check.
+
 **The First Hearth: a third dungeon, with a dragon**
 
 - The owner asked to merge `next` into `main` and to start the dragon. Pull request #1 is merged (`2a194d9`). The dragon is on the branch `dragon`, in the worktree `~/projects/maple-story-dragon`.
