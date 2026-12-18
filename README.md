@@ -130,7 +130,6 @@ Make the first choice anywhere. Change paths or traits for free in either town.
 Switching paths keeps skill ranks and gear. Pick a new trait for the new path.
 Heroes already advanced in older saves keep their path, B ranks and level 15 trait eligibility.
 At level 60 your path grants a mastery automatically. Check K for its effect on B.
-The level cap is 100. Past level 60 the places that take your level keep growing with you, and the dungeon pays the gear.
 
 - Paladin can parry with C. A successful block refreshes V and charges a second blast.
 - Lord charges a second C sweep by running or riding.
@@ -138,7 +137,8 @@ The level cap is 100. Past level 60 the places that take your level keep growing
 
 ## Bosses, hunts and the Night Market
 
-The Crystal Golem telegraphs its quake. Jump, block or stand on a ledge. Watch for two strikes below half health.
+The Crystal Golem telegraphs its quake. Be in the air when it lands, or block it. A ledge shakes too, and a dash along the floor does not escape it.
+Watch for two strikes below half health. While its shield is down, shards fall where you stand: keep moving. Below half health they fall in pairs.
 Stand on the Thunder Ram's golden seal until it locks. Hold ↑ on the jump cue, then attack during the four-second opening.
 Move out of the lightning zone on later breaks. A shielded boss survives even the strongest hit.
 
@@ -178,7 +178,7 @@ Projectiles and delayed skills end on map changes.
 ## Dusk Watch
 
 At level 10, the portal on the rope ledge of Sunny Meadow leads to a hill twelve jumps high.
-The view follows you up, and its monsters take your level, so the climb stays a fight at level 10 and at level 100.
+The view follows you up, and its monsters take your level, so the climb stays a fight at level 10 and at level 60.
 
 - The main way up has two branches and asks for no hard jump. A fall or a knockback costs height: a few platforms, not the whole climb.
 - Two portals stand high and lead onward, one near the top and one on it. Neither has a way back.
@@ -222,14 +222,33 @@ Their hits use their own attack. The kill, its loot and its EXP are yours. The m
 The Hunt board in town says where the door is and keeps your best time and rank.
 
 - Monsters take your level when the run starts, and never stand below level 15.
-- There are five rooms. A door stays sealed until its room is clear.
-- The second room is a crossing over deep water. Its door is open, and a fall returns you to the last bank.
-- The fourth room holds a Giant. The last holds the Crystal Golem, grown to your level with twice the health and 1.3 times the attack.
+- There are seven rooms. A door stays sealed until its room is clear.
+- A run is harder than the wild at the same level: its monsters have 50% more health and 20% more attack.
+- Four rooms hold waves. The next wave walks in when the last foe falls, and the door waits for the last wave.
+- The second and fourth rooms are crossings over deep water. Their doors are open, and a fall returns you to the last bank.
+- The fifth room holds a Giant. The sixth holds a Giant with two Salve Moths that mend it.
+- The last room holds the Crystal Golem, grown to your level with four times the health and 1.3 times the attack.
 - A knockout starts the room again. The third knockout ends the run and costs nothing else.
 - **T** leaves the run. There is no way back in to the same run.
-- The clock never fails a run. It sets the rank: S with no knockout in 5 minutes, A with one knockout at most in 7.5 minutes, B otherwise.
-- A clear pays coins by rank, double at S, and a Crystal for the Night Market. The first clear also puts an Epic piece in your bag.
-- The boss drops gear with one star per Hunt level you have reached (30, 40, 50). From level 55 it drops ★★★★ gear, which no Hunt gives. It adds one more star at levels 65, 75, 85 and 95, written ★5 to ★8.
+- The clock never fails a run. It sets the rank: S with no knockout in 10 minutes, A with one knockout at most in 15 minutes, B otherwise.
+- A clear pays coins by rank, double at S, and a Crystal for the Night Market. The first clear also puts an Epic set piece in your bag.
+- The boss drops gear with one star per Hunt level you have reached (30, 40, 50). From level 55 it drops ★★★★ gear, which no Hunt gives.
+- Every piece the boss drops belongs to a set. No other place drops set gear.
+
+## Sets and the forge
+
+A set piece shows the name of its set in the bag. The bag lists the sets you wear and what they give.
+
+| Set | 2 pieces | 4 pieces |
+| --- | --- | --- |
+| Veinwarden | +15% max HP | **Aftershock**: your third strike shakes every foe around you. |
+| Tidecaller | +8% move speed | **Riptide**: every 2 seconds, a dash strikes the foes it passes. |
+
+**I → Forge** opens the forge. It works in a town.
+
+- **Salvage** breaks a piece in the bag into scrap. Higher tier, rarity and stars give more.
+- **Refine** raises a piece by one rarity. It costs scrap and coins, and a Crystal for the step to Epic. It also works on what you wear.
+- **Make** builds a Common piece of your tier from scrap. Once you own a piece of a set, it can also build a Rare piece of that set for scrap and two Crystals.
 
 ## Beyond Bellhaven
 
@@ -276,7 +295,7 @@ What it does not do yet:
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 33 maps, 24 regular monster types, 6 bosses, level cap 100. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
+- 33 maps, 24 regular monster types, 6 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
@@ -286,7 +305,8 @@ What it does not do yet:
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
-- One dungeon of five rooms, alone or with two companions, with a clock, three tries and its own gear stars.
+- One dungeon of seven rooms with waves, alone or with two companions, with a clock, three tries and its own gear star.
+- Two gear sets from the dungeon, each with a two-piece bonus and a four-piece effect. A forge salvages, refines and makes gear.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 

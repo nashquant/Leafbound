@@ -3,6 +3,35 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Later the same day: gear sets and a forge, a longer and harder dungeon, a second answer for the Golem, and the cap back at 60**
+
+- The owner's feedback, translated: the dungeon "has to be a little harder" and "should last at least some ten minutes"; gear should come in sets that "unlock special effects" when collected;
+  the player should "dissolve equipment into materials" and "craft and refine" with them, and it "has to be expensive"; "every boss should have at least two mechanics" and the ones built are "too easy, but in the right direction";
+  the Golem and the Ram of one Hunt "have little to do with each other"; boss rooms could pair bosses on a theme ("two mages, one of ice, one of fire", "a dragon");
+  the rarest drops belong in dungeons, and open-world bosses could be tied to the cards; "for now keep it up to level sixty"; the game is "super easy" and the difficulty will be calibrated later.
+- Level cap. Commit `ce5e6d6` had raised it to 100. It is reverted in this block (`git revert`), so the cap is 60 again and the stars stop at four.
+  Correction to the entry below: a cap per attribute already exists (`ATTR_MAX`, 25). The earlier claim that it did not was written without a search.
+- Sets (`SETS`, `SET_FX` in `data.js`). A piece can carry `set`. Two pieces give a stat and four give an effect: Veinwarden (+15% max HP, Aftershock on the third strike) and Tidecaller (+8% move speed, Riptide on a dash every 2 seconds).
+  Only the boss of the dungeon and its first-clear prize give set pieces (`sets` on the dungeon, `runSet`). The bag names the set of a piece and lists the sets worn (`setLines`).
+- The forge (`FORGE`, `salvage`, `refine`, `craft` in `game.js`, `forge()` in `ui.js`, opened from the bag, in a town). Salvage turns a bag piece into scrap by tier, rarity and stars.
+  Refine raises a piece by one rarity for scrap and coins, and a Crystal for the step to Epic. Make builds a Common piece of the hero's tier, or a Rare piece of a set the hero already owns a piece of, for scrap and two Crystals.
+  Decision: prices are steep on purpose, as the owner asked. A full tier-5 set piece costs 300 scrap, which is about 12 salvaged Rare pieces. Not measured against real play.
+- The Drowned Vein. Seven rooms: two new ones on the theme that exists, The Pump Hall (a second, longer crossing with two Sporecaps on its wide ledges) and The Lode (a Giant Bulwark Beetle with two Salve Moths that mend it).
+  Four sealed rooms hold waves (`waves` on a map, `nextWave`): the next wave is queued in `G.respawns` for 1.2 seconds, and `roomFoes` counts it, so the door stays sealed in between.
+  A run is harder than the wild (`RUN`): 50% more health and 20% more attack for every foe but the boss, and the boss has four times the health of its level instead of twice. Par is 10 minutes.
+  The run panel shows the wave (a plain line, and a wider panel in those rooms).
+  Measured with a scratch bot that cannot die, never dodges and always has footing: 2.4 minutes of hitting for a Knight and 4.4 for a Mage at level 15, over the five sealed rooms.
+  Estimate, not measured: 6 to 11 minutes for a player, with the crossings, the dodging and the walking. The owner's play is the real test, and `RUN` and the waves are the dials.
+- The Crystal Golem. Its quake now shakes every surface: only a hero in the air (or a block) is clear of it. A ledge and a dash along the floor no longer escape it.
+  This is an exception to "every dash protects", made because the owner finds the boss mechanics too easy. One line in `impact` restores the old rule.
+  Its second answer is Shardfall (`SHARDS`): while the shield is down, three marks fall where the hero stands, one second apart. Under half health each comes with a second mark a step ahead of the hero.
+  The marks reuse the lightning column (`k: 'bolt'`, `art: 'shard'`), so they look like lightning until they are drawn. The same Golem stands in the Hunt.
+- Hunts. "Twin tempests" paired the Golem and the Ram. It is now "Ridge tempest", with the Ram alone. A Hunt boss already drops one piece of gear every time (Rare, or Epic one time in four) and counts for its card.
+  Open: which drop the owner missed there.
+- Checks: `node test.js` (new blocks: sets and the forge, waves and run toughness, the quake and Shardfall), `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`,
+  `node tools/bench.js --menus` (it now opens the forge and salvages a piece), `node tools/bench.js --story` and `git diff --check` pass.
+  Captures looked at: the forge, the bag with set lines, The Pump Hall, The Lode with the wave count, and the Heart with the new cue.
+
 **The owner's decisions: a dash that always protects, the last bank, a way down, party runs and the design of the second world**
 
 - The owner answered the open decisions. In their words, translated: "every dash protects", "back to the last bank with 50% of the life",
@@ -30,12 +59,8 @@ Newest first, one entry per day.
   Decisions, all open: companions cannot be hurt, they use the basic chain only, and one record covers both modes.
   Not measured: the pace of a party run against a solo run. The estimate is about equal.
 - The second world. `LORE.md` section 10 is its design: the premise, the quest that opens it (the Tidewell is its first step), ten places, ten monsters, three bosses and the progression to level 100.
-  Its first code is the next bullet.
-- Level cap 100 (`MAX_LVL`), with mastery at 60 (`MASTERY_LVL`). The wild curve has anchors at 70, 80, 90 and 100 on the line of 40, 50 and 60. Before, `wildCurve` past 60 fell back to the first two anchors.
-  A dungeon run pays one more star at levels 65, 75, 85 and 95 (`STAR_LVL`). Five stars and more are written as a number (`starText`), and the hero wears four plumes at most.
-  Stars are the whole gear path past 60 for now. Estimate with four-star gear at level 100, not measured: a field hit takes about 14% of a Knight's health against 9% at level 60, and a kill takes about a quarter longer.
-  Correction: an earlier draft of the design asked for a cap per attribute. One exists (`ATTR_MAX`, 25 each, 125 in all), so 99 points fit. Skills and talents hold 84 points: 15 are idle at level 100.
-- `ASTRA_BRIEF.md` is the third handoff: the dash slot, the way down and the Tidewell, the door menu and the companions, the second world with the marks of stars five to eight, and the standing review request.
+  No code. The cap stays at 60 until the gear path exists.
+- `ASTRA_BRIEF.md` is the third handoff: the dash slot, the way down and the Tidewell, the door menu and the companions, the second world, and the standing review request.
 - History. The author e-mail of every commit on `main` and `next` was rewritten to the GitHub noreply address (`git filter-branch --env-filter`). Trees are identical and hashes are new: `next` is `60539c3` before this block.
   The old tips are kept in `refs/original/`. The force push was refused by the permission system, so `origin/main` (`1615f7d`) and `origin/next` (`412c314`) still hold the old history, with the combat block and Astra's art.
   The owner has to run `git push --force-with-lease origin main next`. The pull request from `next` to `main` waits for that.

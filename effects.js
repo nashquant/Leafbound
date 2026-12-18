@@ -22,7 +22,7 @@ function starMantle(p) {
   ctx.save(); ctx.scale(p.face,1);
   ctx.translate(p.look?-22:-9,-19);
   const beat=Math.sin(G.t*4)*.09;
-  for (let i=Math.min(stars,4)-1;i>=0;i--) { // four plumes at most until the marks of stars five to eight are drawn
+  for (let i=stars-1;i>=0;i--) {
     const a=.39+beat-i*.229, n=28+i*3, x=-n*Math.cos(a), y=-n*Math.sin(a);
     glow(()=>halo(x,y,9,'255,193,49',.48));
     feather(-1,0,n-4,5.4,Math.PI+a+.117,i===3?'#80fff3':'#fff2a0','#ce783e');

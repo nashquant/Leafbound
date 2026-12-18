@@ -4,6 +4,39 @@ Ideas that are not scheduled. The owner decides what moves into work. Newest on 
 An entry keeps the owner's idea first. Notes marked "Fable" are an agent's reading, not a decision.
 This file holds no story spoilers.
 
+## From the owner, 2026-12-17, after playing the dungeon
+
+### Gear sets, salvage and crafting
+
+- Collect the pieces of one set and unlock special effects, as loot games do.
+- Dissolve gear into materials. Craft other gear with them, or refine a piece. It has to be expensive, so the player cannot do it too often.
+- Much more gear variety. New designs are joint work of Fable and Astra, and the outfits can change with them.
+- State: built the same day. Two sets from The Drowned Vein, with a two-piece stat and a four-piece effect, and a forge in the bag that salvages, refines and makes gear (`README.md`, "Sets and the forge").
+- Not built: more sets, a set per class, set outfits, materials beyond one kind of scrap, a recipe that needs a monster material.
+- Fable: the next sets should come with the next dungeons, one pair per dungeon, so each dungeon changes how a hero plays.
+
+### Dungeons: harder, about ten minutes, and the home of the rarest drops
+
+- The dungeon has to be a little harder and should last at least some ten minutes.
+- The rarest drops belong in dungeons, and in harder dungeons. Bosses of the open world could be tied to the cards instead.
+- State: The Drowned Vein has seven rooms, waves in four of them, tougher monsters and a Golem with four times the health. Estimated at 6 to 11 minutes. Not measured with a player.
+- Not built: a harder rank of the same dungeon with better set drops, a second dungeon, a key or a daily limit.
+- Open: the owner said the drop of the Hunts hardly falls. A Hunt boss drops one piece every time. Which drop was missing?
+
+### Bosses: two mechanics each, and rooms with a pair of bosses
+
+- Every boss should have at least two mechanics. The ones built are too easy, but in the right direction.
+- The Golem and the Ram of one Hunt have little to do with each other. A boss room could hold a pair on one theme: two mages, one of ice and one of fire. A dragon is another idea.
+- State: the Golem has a second mechanic and a quake that needs a jump. The Hunt that paired it with the Ram has the Ram alone.
+- Not built: the room of the two mages, a dragon as a dungeon boss, a second mechanic for the first boss of the second story.
+- Fable: the pair works as one fight with two health bars and one shared rule, for example the hero's last hit decides which of the two is open. It needs two new figures from Astra.
+
+### Difficulty and size
+
+- The game is far too easy and is mostly "go there and kill the monsters". The difficulty is not calibrated. That is fine while the owner tests, and it becomes work later.
+- Keep the level cap at 60 for now. The second world waits.
+- The game needs much more gear, many more maps, quests and lore.
+
 ## From the owner, 2026-12-17
 
 ### Dungeons
@@ -78,13 +111,13 @@ Open questions for the owner:
 - A map past level 50 carries a hero toward level 100.
 - A quest unlocks it. The player has to discover it.
 - Does it fit the lore? Open.
-- Fable, before 2026-12-17: the level cap was 60 (`MAX_LVL`). The experience curve, gear tiers, skill ranks and the wild curve all stopped there, so this was a progression change before it was a map.
+- Fable: the level cap is 60 today (`MAX_LVL`). The experience curve, gear tiers, skill ranks and the wild curve all stop there, so this is a progression change before it is a map.
 - Fable: gear is the blocker. Shop gear stops at level 26 and Hunt gear at level 50. Armor is the hero's only defence, so monsters past level 60 would outgrow every hero.
   The second world needs a gear source first. Dungeons can be that source, which makes these two entries one block of work.
 - Fable: the maps of the second world can use deep water from their first screen. The two crossings of 2026-12-17 are the vocabulary.
 - Owner, 2026-12-17: start it. Started with the design: `LORE.md` section 10 has the premise, the quest that opens it, ten places, ten monsters, three bosses and the progression to level 100.
-  First code, the same day: the level cap is 100, mastery stays at 60, the wild curve reaches 100 and a dungeon pays stars 5 to 8 at levels 65, 75, 85 and 95.
-  Next: tier 6 gear, the ferry quest, the town and the first field on the art that exists.
+  No code yet. Owner, later the same day: keep the cap at 60 for now. When it resumes: the level cap, the curves and tier 6 gear, then the ferry quest, the town and the first field on the art that exists.
+  A cap per attribute already exists (`ATTR_MAX`).
 
 ### New places open through quests
 

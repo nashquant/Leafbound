@@ -84,6 +84,8 @@ module.exports = async function () {
     for(const slot of SLOTS.slice(1)){click('[onclick*=\''+slot+'\']');checkMenu('album');}
     press('KeyI'); click('[onclick="armory()"]'); checkMenu('armory');
     click('[onclick*="setForm,2"]'); check(p.form === 2,'Heavy'); press('Escape');
+    p.bag.push({ s: 'hat', t: 0, r: 0 }); press('KeyI'); click('[onclick="forge()"]'); check(G.ui === 'forge' && G.paused, 'Forge');
+    click('[onclick*="salvage"]'); check(p.scrap === 1 && G.ui === 'forge', 'Salvage'); press('KeyI'); check(G.ui === 'bag', 'I returns to the bag'); press('Escape');
     p.x = 80; press('KeyE'); await frame(); check(G.mapId === 'moon','West exit');
     press('KeyT'); await frame(); check(G.mapId === 'bell' && G.returnTrip?.id === 'moon','T recall');
     press('KeyN'); checkMenu('world'); press('KeyN');

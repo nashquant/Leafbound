@@ -1,7 +1,7 @@
 'use strict';
 // Leafbound content tables. Loaded first; game.js, draw.js and ui.js share this global scope.
 
-const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 100, MASTERY_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
+const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
 const SAVE_KEY = 'leafbound-save-v2', HEROES = 3; // hero slots; slot 0 keeps the key of the older single save
 // Difficulty is chosen per hero and scales monsters when they spawn. atk scales a boss's hits, mob a field monster's.
 // Armor is subtracted from a hit, so at mob 1 a geared hero lost 2 to 4% of health per hit and the field could not hurt.
@@ -78,14 +78,24 @@ const CLASSES = {
 const SLOTS = ['weapon', 'armor', 'hat', 'charm'];
 const RARITY = [{ name: 'Common', color: '#6b7280', mult: 1 }, { name: 'Fine', color: '#2f8f3a', mult: 1.3 }, { name: 'Rare', color: '#2f7fd6', mult: 1.7 }, { name: 'Epic', color: '#9b51e0', mult: 2.2 }];
 const TIER_LVL = [1, 3, 8, 14, 20, 26], TIER_COST = [15, 80, 300, 1100, 2800, 6500];
-const STAR_LVL = [30, 40, 50, 55, 65, 75, 85, 95]; // the level a star asks for. The first three match the Hunts. The others drop only in a dungeon.
-// Stars are the gear path past level 60 until the second world brings new tiers (LORE.md, section 10).
+const STAR_LVL = [30, 40, 50, 55]; // the level a star asks for. The first three match the Hunts. The fourth drops only in a dungeon.
 const GEAR = {
   weapon: { label: 'attack', base: [4, 10, 18, 30, 46, 66], price: 1 },
   armor: { label: 'defense', base: [1, 4, 8, 14, 22, 32], price: 0.8, names: ['Cloth Tunic', 'Leather Vest', 'Chain Mail', 'Plate Armor', 'Aegis Plate', 'Stormguard'] },
   hat: { label: 'max HP', base: [10, 25, 50, 90, 140, 210], price: 0.6, names: ['Straw Hat', 'Leather Cap', 'Iron Helm', 'Horned Helm', 'Ember Crown', 'Skylord Crest'] },
   charm: { label: '% critical', base: [2, 4, 6, 9, 12, 15], price: 0.7, names: ['Acorn Charm', 'Clover Pin', 'Glow Pendant', 'Ore Ring', 'Feather Talisman', 'Thunder Sigil'] },
 };
+// Sets. A piece of gear may belong to one (it.set). Two pieces worn give `two`: a stat of calcStats, in percent. All four give `four`: an effect in game.js.
+// Set gear drops only from the boss of a dungeon (DUNGEONS[id].sets). The forge makes a missing piece, for a price.
+const SETS = {
+  warden: { name: 'Veinwarden', color: '#7fe3ff', two: ['hpPct', 15, '+15% max HP'], four: ['Aftershock', 'Your third strike shakes every foe around you.'] },
+  tide: { name: 'Tidecaller', color: '#5adde2', two: ['spdPct', 8, '+8% move speed'], four: ['Riptide', 'Every 2 seconds, a dash strikes the foes it passes.'] },
+};
+const SET_FX = { aftershock: 0.6, reach: 150, riptide: 1.2, rest: 2 };
+// The forge works in a town. Salvage turns spare gear into scrap. Refining raises the rarity of a piece by one step. It is dear on purpose.
+// scrap: what a piece yields by rarity, times its tier + 1. refine: scrap for each step, times the tier + 1. coins: the share of the piece's price for each step.
+// The last step also takes a Crystal. craft: scrap for a Common piece, times the tier + 1. set: the price of a missing set piece, for a hero who owns one piece of that set.
+const FORGE = { scrap: [1, 2, 4, 8], refine: [10, 30, 80], coins: [0.5, 1, 2], craft: 8, set: { scrap: 50, crystals: 2 } };
 const ITEMS = {
   hp: { name: 'Red Tonic', buy: 25, color: '#e5484d' },
   mp: { name: 'Blue Tonic', buy: 35, color: '#3e8ee6' },
@@ -325,10 +335,12 @@ const MAPS = {
     spawns: [['shade', 4, 450, 1950], ['brine', 3, 450, 1950], ['foam', 3, 2040, 2300, null, 430], ['brine', 1, 2050, 2330, null, 250, true]] },
   // The Drowned Vein: the rooms of a dungeon (encounters.js: DUNGEONS). room: the dungeon it belongs to. A room is no place on the map and never on the travel list.
   // door: the way on. It is sealed until the room is clear, unless the room says clear: false. Monsters take the level of the run.
+  // waves: more rows of foes, one list per wave. Each comes in when the wave before it is down, and the door waits for the last.
   vein1: { name: 'The Adit', w: 1600, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[300,345,220],[640,260,200],[980,345,240],[1260,260,180]], ropes: [],
     portals: [{ x: 1530, to: 'vein2', tx: 130, door: true }],
-    spawns: [['crag', 4, 500, 1400, null, 430], ['moth', 3, 500, 1400], ['spore', 1, 660, 820, null, 260], ['bulwark', 2, 600, 1300, null, 430]] },
+    spawns: [['crag', 4, 500, 1400, null, 430], ['moth', 3, 500, 1400], ['spore', 1, 660, 820, null, 260], ['bulwark', 2, 600, 1300, null, 430]],
+    waves: [[['cinder', 2, 600, 1400, null, 430], ['crag', 3, 500, 1400, null, 430], ['wisp', 2, 600, 1400]]] },
   // The crossing room. Its door is open: the water is the lock. A fall goes back to the last bank.
   vein2: { name: 'The Flooded Drift', w: 2200, theme: 'vein', tune: 'cave', room: 'vein', clear: false, pits: [[280, 1920]],
     plats: [[350,345,70],[530,260,60],[780,260,50],[950,345,60],[1120,345,150],[1450,345,50],[1600,260,60],[1790,345,60]], ropes: [],
@@ -336,12 +348,27 @@ const MAPS = {
     spawns: [['wisp', 2, 700, 1700], ['moth', 2, 500, 1800]] },
   vein3: { name: 'The Crystal Gallery', w: 1700, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[280,345,200],[560,260,180],[820,175,200],[1100,260,180],[1360,345,200]], ropes: [],
-    portals: [{ x: 1630, to: 'vein4', tx: 130, door: true }],
-    spawns: [['spore', 1, 580, 720, null, 260], ['spore', 1, 840, 1000, null, 175], ['spore', 1, 1120, 1260, null, 260], ['crag', 4, 500, 1500, null, 430], ['wisp', 2, 600, 1400], ['salve', 1, 700, 1300], ['cinder', 2, 600, 1400, null, 430]] },
+    portals: [{ x: 1630, to: 'vein6', tx: 130, door: true }],
+    spawns: [['spore', 1, 580, 720, null, 260], ['spore', 1, 840, 1000, null, 175], ['spore', 1, 1120, 1260, null, 260], ['crag', 4, 500, 1500, null, 430], ['wisp', 2, 600, 1400], ['salve', 1, 700, 1300], ['cinder', 2, 600, 1400, null, 430]],
+    waves: [[['bulwark', 2, 600, 1400, null, 430], ['moth', 3, 500, 1500], ['salve', 1, 700, 1300]],
+      [['cinder', 3, 600, 1400, null, 430], ['spore', 1, 580, 720, null, 260], ['spore', 1, 1120, 1260, null, 260], ['wisp', 2, 600, 1400]]] },
+  // The second crossing is longer, most of its gaps ask for the dash, and two Sporecaps hold the wide ledges.
+  vein6: { name: 'The Pump Hall', w: 2400, theme: 'vein', tune: 'cave', room: 'vein', clear: false, pits: [[280, 2120]],
+    plats: [[340,345,60],[580,345,60],[760,260,120],[1060,260,50],[1230,345,140],[1550,345,60],[1730,260,60],[1930,345,60]], ropes: [],
+    portals: [{ x: 2330, to: 'vein4', tx: 130, door: true }],
+    spawns: [['spore', 1, 800, 840, null, 260], ['spore', 1, 1270, 1330, null, 345], ['wisp', 3, 700, 1900], ['moth', 2, 500, 2000]] },
   vein4: { name: 'The Sump', w: 1400, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[300,345,200],[600,260,200],[900,345,200]], ropes: [],
-    portals: [{ x: 1330, to: 'vein5', tx: 130, door: true }],
-    spawns: [['crag', 1, 700, 900, null, 430, true], ['moth', 3, 500, 1200]] },
+    portals: [{ x: 1330, to: 'vein7', tx: 130, door: true }],
+    spawns: [['crag', 1, 700, 900, null, 430, true], ['moth', 3, 500, 1200]],
+    waves: [[['bulwark', 2, 500, 1200, null, 430], ['cinder', 2, 500, 1200, null, 430], ['salve', 1, 600, 1100]]] },
+  // The last room before the Heart. Two Salve Moths mend the Giant: they go first.
+  vein7: { name: 'The Lode', w: 1500, theme: 'vein', tune: 'cave', room: 'vein',
+    plats: [[300,345,200],[650,260,200],[1000,345,200]], ropes: [],
+    portals: [{ x: 1430, to: 'vein5', tx: 130, door: true }],
+    spawns: [['bulwark', 1, 700, 900, null, 430, true], ['salve', 2, 600, 1200]],
+    waves: [[['cinder', 3, 500, 1300, null, 430], ['wisp', 2, 600, 1200]],
+      [['crag', 4, 500, 1300, null, 430], ['spore', 1, 690, 810, null, 260], ['moth', 3, 500, 1300]]] },
   // The last room has the floor and ledges of Crystal Depths, because the Golem's rite is laid out for them. Its door leads out.
   vein5: { name: 'The Heart of the Vein', w: 1400, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[240,345,220],[940,345,220]], ropes: [],

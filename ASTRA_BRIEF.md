@@ -77,9 +77,6 @@ Each entry says what runs, where the code is and what it needs. Captures go to `
 - Nothing of it is built. You may draw from the list now. Start with what does not wait for geometry:
   the town on rafts (Driftmoor), the backdrop of the Slackwater, the first two monsters (a shelled walker with an `exposed` pose, and a diver) and the wings of level 100.
 - The wings are one pair per path, a look with no stats. The owner said twice that wings attract players. They are the reward at the end of the road.
-- Built already: the level cap is 100, and a dungeon pays stars 5 to 8 at levels 65, 75, 85 and 95.
-  A badge and a name write them as `★5` to `★8` (`starText` in `game.js`). `starMantle` in `effects.js` stops at four plumes, by Fable's hand. Nobody looked at a fan of eight.
-  Decide the mark of stars five to eight on the icon, in the drop label and on the hero.
 - Gear tiers 6, 7 and 8: Fable writes the names. Icons and outfits are yours.
 - Fable builds the maps. Do not add geometry. Write what a theme needs from the geometry in `WORKLOG.md`.
 

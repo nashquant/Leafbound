@@ -517,7 +517,7 @@ function drawDrop(d) {
     const rgb = ['210,215,225', '110,220,120', '110,170,255', '200,130,255'][d.it.r];
     glow(() => { if (d.it.r && still) { rect(x - 2, y - 90, 5, 84, `rgba(${rgb},.22)`); rect(x - 1, y - 90, 3, 84, `rgba(${rgb},.3)`); } halo(x, y - 6, 15, rgb, 0.55 + 0.2 * Math.sin(G.t * 6)); });
     blit(gearArt(d.it.s, d.it.t), x, y);
-    if (d.it.stars) ptxt(starText(d.it.stars),x,y-21,'#fff195',.5);
+    if (d.it.stars) ptxt('★'.repeat(d.it.stars),x,y-21,'#fff195',.5);
   } else blit(itemArt(d.id), x, y);
 }
 // What a rite shows on the floor and in the air: every warning has a shape, so nothing depends on sound.
@@ -624,11 +624,10 @@ function drawSeal(m) {
 function cue(q) {
   if (!q) return 'Jump over the charge. Watch for lightning.';
   if (q.rite) return q.cue || '';
-  if (q.phase === 'open') return G.haz.some(h => h.k === 'bolt' && h.t > 0)
-    ? 'Shield down! Step away from lightning' : 'Shield down! Attack now';
+  if (q.phase === 'open') { const mark = G.haz.find(h => h.k === 'bolt' && h.t > 0); return mark ? mark.art === 'shard' ? 'Shield down! Shards fall: keep moving' : 'Shield down! Step away from lightning' : 'Shield down! Attack now'; }
   if (q.phase === 'quake') {
     if (q.left <= 0.52) return 'Hold ↑ to jump now!';
-    return q.double ? 'Double quake! Prepare to jump twice' : 'Quake! Jump or climb to higher ground';
+    return q.double ? 'Double quake! Prepare to jump twice' : 'Quake! Be in the air when it lands';
   }
   if (q.phase === 'lure') {
     if (onSeal(G.p,q)) return 'Stay here until the mark locks';
@@ -1222,7 +1221,7 @@ function drawRun(h) {
   const color=sealed?'#ffac8f':'#85ffdc';
   const goal=h.done?'Exit open':sealed?left+(left===1?' foe':' foes'):'Door open';
   const time=clock(h.t);
-  const w=Math.max(165,tw(G.map.name)+tw(time)+22);
+  const w=Math.max(G.map.waves?200:165,tw(G.map.name)+tw(time)+22); // a room with waves needs room for their count
   enamel(5,5,w,47,5,'#15192eed','#bb825a');
   ptxt(G.map.name,11,17,'#ffe49f',0,null);
   ptxt(time,w-2,17,'#fff',1,null);
@@ -1234,6 +1233,7 @@ function drawRun(h) {
     const dx=46/count;
     rect(11+i*dx,38,dx-2,4,h.done||i<h.room?'#7fd9c4':i===h.room?'#ffce69':'#555779');
   }
+  if (G.map.waves && sealed) ptxt('Wave '+(h.wave+1)+'/'+(G.map.waves.length+1),62,45,'#ffce69',0,null);
   ptxt('T Leave run',w-2,45,'#d8d9f6',1,null);
   if (h.done) {
     const reward='+'+h.coins+' coins · 1 Crystal';

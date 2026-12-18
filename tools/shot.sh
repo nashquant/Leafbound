@@ -42,6 +42,14 @@ inject = r'''<script>
     newhero() { G.p = null; G.ui = null; create(1, 2); },
     bagshot() { bag(); },
     stats() { for (const id of ['might','might','agility','insight','luck']) train(id,5); attributeMenu(); },
+    gearset() { // a hero with three pieces of one set worn, one of another and spare gear, for the forge and the bag
+      p.scrap = 900; p.crystals = 3; p.coins = 20000;
+      for (const s of ['weapon', 'armor', 'hat']) p.eq[s] = { s, t: 5, r: 2, set: 'warden', stars: 1 };
+      p.eq.charm = { s: 'charm', t: 5, r: 3, set: 'tide', stars: 1 };
+      p.bag.push({ s: 'charm', t: 5, r: 1 }, { s: 'hat', t: 4, r: 0 }, { s: 'armor', t: 5, r: 2, stars: 2 }); calcStats(p);
+    },
+    forge() { F.gearset(); forge(); },
+    sets() { F.gearset(); bag(); },
     forks() {
       for (const sk of CLASSES[p.cls].skills.filter(sk => sk.key)) while (p.skills[sk.id] < 6 && learn(sk.id)) {}
       chooseFork('C',0,'swift'); chooseFork('C',1,'arc'); chooseFork('V',0,'flow'); chooseFork('V',1,'link'); skillTree();

@@ -389,15 +389,16 @@ The lasting reward is a movement skill for water. The proposal: **Tidewalk**, th
 
 ### Progression to level 100
 
-- Built on 2026-12-17: the level cap is 100 and mastery stays at level 60. The wild curve has anchors at 70, 80, 90 and 100, on the line of 40, 50 and 60.
-  Stars 5 to 8 drop in a dungeon at levels 65, 75, 85 and 95, the Drowned Vein included. They are the whole gear path past 60 until the tiers below exist.
-  Each attribute already stops at 25, so 99 points cannot break speed or critical chance.
+- The level cap goes from 60 to 100. Mastery stays at level 60.
 - Level 100 pays a second mastery: wings, one pair per path. They are a look, with no stats.
-- Gear: tiers 6, 7 and 8 at levels 62, 74 and 88, sold in Driftmoor.
+- Gear: tiers 6, 7 and 8 at levels 62, 74 and 88, sold in Driftmoor. Stars 5 to 8 drop only in the two dungeons.
+- The wild curve gets anchors at 70, 80, 90 and 100, on the line of 40, 50 and 60.
+- Each attribute already stops at 25 (`ATTR_MAX`), so 99 points cannot break speed or critical chance.
+- Owner, 2026-12-17: the cap stays at 60 for now. The first world gets more gear, maps, quests and lore first.
 
 ### Order of building
 
-1. The cap, the curves and the stars (built). Then tier 6 gear and the ferry quest.
+1. The cap, the curves and tier 6 gear, with tests. Then the ferry quest. A first version of the cap and the curves is in git history (`ce5e6d6`, reverted).
 2. Driftmoor and the Slackwater, on the art that exists, so the road can be played.
 3. One place per block after that, each with its trap and its two monsters.
 4. The dungeons and Lull last.

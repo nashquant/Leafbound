@@ -81,7 +81,7 @@ function basicAttack(p, finish = false) {
     sfx('shoot');
   }
 }
-const mastery = p => p.path && p.lvl >= MASTERY_LVL ? PATHS[p.path].mastery : null;
+const mastery = p => p.path && p.lvl >= MAX_LVL ? PATHS[p.path].mastery : null;
 const traitLevel = p => p.legacy ? 15 : TRAIT_LVL;
 
 // Night Market outfits are permanent wardrobe unlocks per hero. They never replace an equipped item.
