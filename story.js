@@ -37,7 +37,7 @@ function portalLock(q, p = G.p) {
   const s = p.story;
   if (q.after && p.q.i <= QUESTS.findIndex(o => o.name === q.after)) return 'The miners sealed this door. Finish the quest ' + q.after + ' first.';
   if (q.cleared && !p.runs[q.cleared]) return 'This door opens to a hero who has cleared ' + DUNGEONS[q.cleared].name + '.';
-  if (q.door && runOf() && !G.hunt.done && G.map.clear !== false && roomFoes()) return 'The door is sealed until the room is clear.';
+  if (q.door && runOf() && !G.hunt.done && roomSealed()) return roomFoes() ? 'The door is sealed until the room is clear.' : 'The door is sealed until every beacon burns.';
   if (q.need && !s[q.need]) return q.to === 'landing' ? 'Odo will not row without the handbell.' : q.to === 'chamber' ? 'Wick bars the way.' : q.to === 'hall' ? 'Someone is buried in the drift. Help her first.' : 'This way is not open yet.';
   if (q.branch && s.branch && s.branch !== q.branch && !s.duel) return "Wick's lamp is already down there. Take your own way.";
   if (p.lvl < q.level) return q.to === 'landing' ? 'Odo: Tide would have you. Come back heavier. (Level ' + q.level + ')' : 'This road opens at level ' + q.level + '.';
@@ -511,6 +511,63 @@ RITES.twins = {
     if (!c) return;
     q.caster = c; c.seal.casting = true; c.seal.broken = false; sfx('spit');
     twinStep(q, 'cast', TWINS.cast * (hard ? 0.8 : 1), `${c.d.name} casts ${c.type === 'scald' ? 'Firewalk' : 'Icefall'}. Break it with a heavy hit!`);
+  },
+};
+// Auldcinder, the dragon: three answers, and each is a different move. A clean answer to the first two opens it.
+// Breath: a wall of fire crosses the whole room, floor to roof. Only a dash goes through it. Under half health a second wall comes from the other side.
+// Dive: its shadow follows the hero, locks, and it falls there. Under half health it dives twice.
+// Cinders (under half health): the floor burns, so climb. The dive follows at once, and a ledge is no place to stay.
+// All times are in seconds. lock: how long before the dive the shadow stops. reach: how far from the dive its claws strike. wall: the speed of the fire.
+const DRAGON = { inhale: 1.6, wall: 430, gap: 1.2, rise: 0.6, mark: 1.3, lock: 0.45, dive: 0.16, reach: 125, cinders: 1.7, home: 0.8, rest: 1.1, spent: 4.5, stuck: 3.6 };
+function fireWall(m, side) { G.haz.push({ k: 'wave', art: 'fire', x: side > 0 ? G.map.w : 0, y: GROUND, vx: -side * DRAGON.wall, life: G.map.w / DRAGON.wall, atk: m.d.atk, h: 900, len: 24 }); sfx('boom'); G.shake = 0.2; }
+RITES.dragon = {
+  start(m) { m.y = m.baseY = GROUND; m.face = -1; m.seal = { rite: 'dragon', side: 1, n: 0 }; riteShut(m); ritePhase(m, 'rest', 2.8, 'Auldcinder wakes. Watch its breath.'); },
+  home(m) { // it flies to the side that is farther from the hero
+    const q = m.seal; q.from = m.x; q.side = G.p.x < G.map.w / 2 ? 1 : -1; q.to = q.side > 0 ? G.map.w - 220 : 220;
+    m.bs = 'fly'; m.face = Math.sign(q.to - m.x) || -q.side; ritePhase(m, 'home', DRAGON.home, 'It takes wing.'); sfx('dash');
+  },
+  dive(m, n) { m.seal.dives = n; m.bs = 'fly'; ritePhase(m, 'rise', DRAGON.rise, 'It leaps! Find its shadow'); sfx('dash'); },
+  update(m, dt) {
+    const q = m.seal, p = G.p, hard = m.hp <= m.d.hp / 2, clean = p.hurtN === q.mark;
+    q.left -= dt;
+    const k = 1 - Math.max(0, q.left) / q.duration;
+    if (q.phase === 'home') { m.x = q.from + (q.to - q.from) * k; m.y = GROUND - Math.sin(k * Math.PI) * 150; }
+    else if (q.phase === 'rise') m.y = GROUND - k * 620;
+    else if (q.phase === 'shadow') { if (q.left > DRAGON.lock) q.x = clamp(p.x, 110, G.map.w - 110); }
+    else if (q.phase === 'dive') m.y = GROUND - (1 - k) * 620;
+    else if (q.phase === 'breath') {
+      if (q.second && k >= q.second) { q.second = 0; fireWall(m, -q.side); }
+      if (G.haz.some(h => h.art === 'fire')) return;
+      m.bs = 'walk'; q.left = 0;
+    } else if (q.phase === 'rest') m.face = Math.sign(p.x - m.x) || m.face;
+    if (q.left > 0) return;
+    if (q.phase === 'rest') {
+      const move = (hard ? ['breath', 'cinders', 'dive'] : ['breath', 'dive'])[q.n++ % (hard ? 3 : 2)];
+      riteShut(m); q.mark = p.hurtN;
+      if (move === 'dive') return this.dive(m, hard ? 2 : 1);
+      m.bs = 'tele'; m.face = -q.side; sfx('spit');
+      return move === 'breath' ? ritePhase(m, 'inhale', DRAGON.inhale, hard ? 'It draws breath. Two walls: dash through both!' : 'It draws breath. Dash through the fire!')
+        : ritePhase(m, 'cinders', DRAGON.cinders, 'Cinders cover the floor. Climb!');
+    }
+    if (q.phase === 'inhale') {
+      fireWall(m, q.side); const time = G.map.w / DRAGON.wall + (hard ? DRAGON.gap : 0);
+      q.second = hard ? DRAGON.gap / time : 0;
+      return ritePhase(m, 'breath', time, hard ? 'Two walls of fire! Dash through both' : 'A wall of fire! Dash through it');
+    }
+    if (q.phase === 'breath') { if (!clean) return this.home(m); m.bs = 'daze'; return riteOpen(m, DRAGON.spent, 'It is out of breath! Attack now'); }
+    if (q.phase === 'cinders') { zone(0.05, m.d.atk * 0.9, 'ember', hero => hero.y > GROUND - 8); sfx('boom'); return this.dive(m, 1); }
+    if (q.phase === 'rise') { q.x = clamp(p.x, 110, G.map.w - 110); m.x = q.x; return ritePhase(m, 'shadow', DRAGON.mark, 'Its shadow is on you. Get away!'); }
+    if (q.phase === 'shadow') { m.x = q.x; m.face = Math.sign(p.x - m.x) || m.face; return ritePhase(m, 'dive', DRAGON.dive); }
+    if (q.phase === 'dive') {
+      m.y = GROUND; G.shake = 0.35; sfx('slam'); fx('slam', m.x, m.y, 0.5);
+      if (!safe(p) && Math.abs(p.x - m.x) < DRAGON.reach) hurtPlayer(m.d.atk * 1.2, Math.sign(p.x - m.x) || 1, true);
+      if (!G.mons.includes(m)) return; // the blow ended the try, and the room started again
+      if (--q.dives > 0) return this.dive(m, q.dives);
+      if (p.hurtN !== q.mark) return this.home(m);
+      m.bs = 'daze'; return riteOpen(m, DRAGON.stuck, 'Its claws are stuck! Attack now');
+    }
+    if (q.phase === 'open') { riteShut(m); return this.home(m); }
+    m.y = GROUND; m.bs = 'walk'; ritePhase(m, 'rest', hard ? DRAGON.rest * 0.7 : DRAGON.rest, 'Watch its breath.'); // home
   },
 };
 function otherTier(x, tier) { // a surface near x that is not the one the hero stands on

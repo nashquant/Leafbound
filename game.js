@@ -179,6 +179,10 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
   p.hp -= dmg; p.hurtT = braced ? 0.55 : 1; p.dash = 0; p.rope = null; G.shake = 0.15; sfx(braced ? 'hit' : 'hurt');
   if (!braced && p.cards.armor !== 'knothop') { p.vx = dir * 220; p.vy = -260; p.ground = false; }
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
+  if (p.hp <= 0 && setFull(p, 'ash') && !(p.cdT.ember > 0)) { // Last Ember
+    p.hp = Math.round(p.maxHp * SET_FX.ember); p.cdT.ember = SET_FX.again;
+    floatText(p.x, p.y - 92, 'Last Ember!', '#ffb36b'); burst(p.x, p.y - 30, 24, { k: 1, c: '255,140,80', v0: 80, v1: 260, l0: 0.3, l1: 0.7 }); sfx('quest');
+  }
   if (p.hp <= 0) {
     if (runOf()) return runKnockout(G.hunt);
     const retry = G.hunt ? null : G.map.retry, lost = retry ? 0 : Math.floor(p.coins * 0.1);
@@ -384,7 +388,10 @@ function movePlayer(p, ax, dt) {
       if (p.x > x - 6 && p.x < x + w + 6 && py <= y && y < land) land = y;
     if (p.y >= land) {
       if (land > GROUND) return washed(p);
-      if (p.vy > 380) { dust(p.x, land, 5); p.landing = 0.12; }
+      if (p.vy > 380) {
+        dust(p.x, land, 5); p.landing = 0.12;
+        if (setFull(p, 'gale') && !(p.cdT.gale > 0)) { p.cdT.gale = SET_FX.calm; wave(p.x, land - 25, SET_FX.gust, SET_FX.downdraft, SETS.gale.color); } // Downdraft
+      }
       if (p.landPulse) {
         wave(p.x, land - 25, 166, p.landPulse, '#ffcb70'); p.landPulse = 0;
         fx('slam', p.x, land, 0.5); sfx('slam'); G.shake = 0.22;
@@ -900,7 +907,7 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.bank = trip?.bank || G.entry;
   settle(p, x, y, trip ? trip.ground : true);
   for (const a of hunt?.allies || []) { a.x = x; a.y = y; a.leapT = 0; a.ground = true; } // companions come in with the hero
-  if (hunt) { hunt.foot = [x, y]; hunt.wave = 0; }
+  if (hunt) { hunt.foot = [x, y]; hunt.wave = hunt.lit = 0; }
   questEvent('visit', id); storyEnter(id); save();
 }
 function update(dt) {
@@ -911,6 +918,7 @@ function update(dt) {
   G.t += dt;
   if (runOf() && !G.hunt.done) G.hunt.t += dt;
   updPlayer(dt);
+  if (runOf()) tendBeacons(G.hunt, dt);
   if (G.paused) return; // a menu opened this frame
   for (let i = G.pending.length - 1; i >= 0; i--)
     if ((G.pending[i].t -= dt) <= 0) G.pending.splice(i, 1)[0].run();
