@@ -295,3 +295,109 @@ Every sound above has a visible twin listed in the warning tables. Nothing depen
 - Whether Glass Step ships as movement or as a cosmetic.
 - Level bands, Echo Charm numbers and whether Peal's cousins roam old maps.
 - Whether Wick's rematch opens the Mirror Arena.
+
+## 10. Part two · The Tidereach (levels 60 to 100)
+
+Status. A proposal by Fable, 2026-12-17. Nothing here is built except the Tidewell (section "Tells" below).
+The place list is firm enough to draw from. Numbers are a first pass.
+
+### The idea in one breath
+
+The river Vesper keeps ends in a sea, and the sea has a keeper too. Its name is Lull.
+Lull never called. Its part of the Dusk Count was the pause between the two calls: slack water.
+When the calls stopped, Lull kept the pause. It has held the tide still for ninety winters, waiting for the next call.
+The hero opened the pass. The calls are back. Lull is about to let ninety winters of tide go at once.
+
+The first story ended with a fix. The second begins with what the fix costs downstream.
+
+### History, belief and truth
+
+- **The coast before.** Tide keepers rang buoy bells at slack water, so boats knew when to cross the bar.
+- **Maren.** She was a tide keeper. She walked upriver, heard the dragons and cast her gold bell to their call.
+  That answers the open line of section 2: she joined in because ringing at the pause was her trade.
+- **The long slack.** After the Glassing the sea stopped moving. The coast calls it "the Slack" and believes the sea was always still.
+- **Driftmoor.** The river came wrong for ninety winters: nothing for years, then a flood. The coast stopped trusting ground.
+  The town floats on rafts moored to the old buoy bells. Nobody there has rung one in living memory.
+
+| | Driftmoor believes | The truth |
+| --- | --- | --- |
+| The still sea is | How a sea is | A keeper holding its breath |
+| The buoy bells are | Moorings | The third voice of the count, unused |
+| A rising tide is | A story for children | Coming, within the season |
+
+### Tells in the first world
+
+- **The Tidewell** (built). Under the Sunken Gallery the tide already reaches the valley. Tide Jellies live there. No road leads to it.
+- **Mira's flowerpot** hums in two colours after the ending. Once the hero has seen the Tidewell, a third colour joins on some dusks.
+- **Odo** rows farther each visit after the ending. **Odo** "River's on time again. First time I can say where it goes."
+
+### How the hero gets there
+
+No level gate alone opens it. The hero has to find three things, in any order, after the ending and at level 55 or more.
+
+1. Enter the Tidewell and beat its Giant. It drops a **salt-crusted bell clapper**.
+2. Show the clapper to Mira. She knows the shape: it fits her flowerpot bell.
+3. Bring the bell to Odo at the Grove dock. He rows the hero down to Driftmoor. The ferry then stays open.
+
+### The rival
+
+Wick is already there. She left her scarf on the bell rope and followed the river the same week.
+She wanted one bell silenced. Driftmoor has forty silent bells, and she now thinks silence was the mistake.
+She races the hero for the tide charts and loses on purpose once. One duel on the Wreckline, spared as always.
+
+### Place list
+
+| # | Place | Level | Theme, for the art | What it asks |
+| --- | --- | --- | --- | --- |
+| 1 | Driftmoor | 60, town | Rafts, rope bridges, buoy bells, a market on boats, lanterns on poles | Rest, shops, the board, a dungeon door |
+| 2 | The Slackwater | 60 to 66 | Estuary at dusk, glass-flat water, sandbars, half-sunk hulls | Deep water from the first screen. Three banks, so a fall costs ground twice |
+| 3 | Buoy Line | 64 to 70 | Masts, rigging and hanging bells over open water | A tall map. Ropes go up. The best chest and a portal are at the top |
+| 4 | Kelpwood | 68 to 76 | A drowned forest, kelp as tall as trees, green light | Knee-deep water. The water rises on a clock and falls again |
+| 5 | The Wreckline | 74 to 82 | A graveyard of ships, rust and barnacles | Decks that sink a moment after the hero lands |
+| 6 | The Holds | 78 to 84, hidden | Inside the wrecks, under the water line | Entered by a fall, like the Tidewell. Dark, narrow, aquatic |
+| 7 | Saltglass Pans | 80 to 88 | White salt flats, mirror pools, pink sky | Floes of salt that drift. The hero rides them |
+| 8 | Stormhead | 86 to 94 | Sea stacks in wind and rain | A tall map. Gusts push a hero in the air |
+| 9 | The Long Slack | 92 to 100 | Open sea held still, stars in the water | The last road. Every trap of the world once more |
+| 10 | Lull's Rest | 100, boss | A basin of still water under a ring of buoy bells | The rite of the tide |
+
+Two dungeons give the gear: **The Sunk Light** (a lighthouse, from level 65) and **The Tide Engine** (from level 85).
+Both take the solo and party modes of the Drowned Vein.
+
+### Monsters, by what they ask
+
+| Kind | Working name | Level | What it asks |
+| --- | --- | --- | --- |
+| Walker with a shell | Dune Crab | 61 | A hit from behind, or a stun first |
+| Burster | Foampuff (built) | 63 | Step out of the ring, or kill it among others |
+| Diver | Gullet | 65 | It marks a spot and dives. Move, then strike it on the ground |
+| Leaper from deep water | Glowfin | 68 | A glow under the surface is the warning. Do not stand over it |
+| Lurker | Kelpling | 71 | Looks like kelp until the hero is close |
+| Caller | Buoy Mimic | 75 | It rings and a pack comes. Interrupt the ring |
+| Heavy | Rustguard | 79 | A slow slam with a long wind-up. Interrupt it or leave |
+| Shooter | Salt Wisp | 83 | Shots that leave a slowing patch on the floor |
+| Chain shooter | Storm Jelly | 89 | Its shot jumps to a second target: keep away from companions |
+| Healer | Tide Moth | 93 | Kill it first |
+
+Bosses: the **Harbor Warden** (the Sunk Light, level 70), **Wick** (the Wreckline, level 82, spared) and **Lull** (level 100, a rite, spared).
+
+### Lull, the rite of the tide
+
+Lull does not attack. The tide does. The room fills and empties on the count, and the hero paces it.
+Three buoy bells stand at three heights. Ringing the right bell at slack water opens Lull for a few seconds.
+A wrong ring sends a wave. The fight ends when the hero has rung a full count, not when a health bar is empty.
+The lasting reward is a movement skill for water. The proposal: **Tidewalk**, three steps on the surface of deep water before the hero sinks.
+
+### Progression to level 100
+
+- The level cap goes from 60 to 100. Mastery stays at level 60.
+- Level 100 pays a second mastery: wings, one pair per path. They are a look, with no stats.
+- Gear: tiers 6, 7 and 8 at levels 62, 74 and 88, sold in Driftmoor. Stars 5 to 8 drop only in the two dungeons.
+- The wild curve gets anchors at 70, 80, 90 and 100, on the line of 40, 50 and 60.
+- Open, for Fable: a cap on each attribute. Without one, 99 points in one attribute break speed and critical chance.
+
+### Order of building
+
+1. The cap, the curves, the attribute caps and tier 6 gear, with tests. Then the ferry quest.
+2. Driftmoor and the Slackwater, on the art that exists, so the road can be played.
+3. One place per block after that, each with its trap and its two monsters.
+4. The dungeons and Lull last.

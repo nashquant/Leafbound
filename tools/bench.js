@@ -38,7 +38,7 @@ async function measure(hero, combo) {
     if (combo) {
       // Start every sample with the same resources, even on short maps.
       G.p.mp = G.p.maxMp;
-      G.p.cdT.evade = G.p.cdT[CLASSES[hero].skills.find(sk => sk.key === 'D').id] = 0;
+      G.p.cdT[CLASSES[hero].skills.find(sk => sk.key === 'D').id] = 0;
     }
     key('ArrowRight', true);
     let prev = await nextFrame(), linked = false;

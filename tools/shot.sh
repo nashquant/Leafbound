@@ -110,15 +110,16 @@ inject = r'''<script>
     const [, phase, extra = 0, hp = 1] = fn.split(':'), m = G.mons.find(m => m.seal);
     if (m) { m.hp = Math.floor(m.d.hp * +hp); for (let i = 0; i < 1800 && m.seal.phase !== phase; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } for (let i = 0; i < +extra; i++) advanceFrame(1 / 60); }
   }
-  if (fn.startsWith('run:')) { // run:<room>:<frames>[:world] starts the dungeon whose room this map is, at that room. world opens the map menu there.
+  if (fn.startsWith('run:')) { // run:<room>:<frames>[:world|party|door] starts the dungeon whose room this map is, at that room. world opens the map menu there. party: with companions. door: the menu of the door.
     const [, room, extra, menu] = fn.split(':'), id = MAPS[map].room, spec = DUNGEONS[id];
-    p.q.i = QUESTS.length; startRun(id); G.hunt.room = +room; loadMap(spec.rooms[+room], +x, y ? +y : GROUND, null, G.hunt);
+    p.q.i = QUESTS.length; startRun(id, menu === 'party'); G.hunt.room = +room; loadMap(spec.rooms[+room], +x, y ? +y : GROUND, null, G.hunt);
     for (let i = 0; i < +extra; i++) advanceFrame(1 / 60);
+    if (menu === 'door') runDoor(id);
     if (menu==='clear') {
       const boss=G.mons.find(m=>m.d.boss);
       boss.seal.phase='open'; boss.hp=1; hitMon(boss,1);
       for(let i=0; i<60; i++) advanceFrame(1/60);
-    } else if (menu) world();
+    } else if (menu === 'world') world();
   }
   if (fn.startsWith('album:')) { for (const id in CARDS) p.defeats[id] = cardGoal(id); album(fn.slice(6)); } // album:<slot> shows that tab with every card earned
   else if (F[fn]) F[fn](); else if (SCREENS[fn]) SCREENS[fn]();

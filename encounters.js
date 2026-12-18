@@ -87,23 +87,70 @@ function startHunt(i) {
   say('Hunt started! ' + huntGoal(G.hunt), '#ffd571'); sfx('portal');
   return true;
 }
-// A dungeon is a run of rooms behind a door, alone. It takes the hero's level when the run starts, like a wild place, with a lowest level.
+// A dungeon is a run of rooms behind a door, alone or with a party. It takes the hero's level when the run starts, like a wild place, with a lowest level.
 // A run lives in G.hunt beside the Hunts: { spec, id, room, lives, falls, t, lvl, stars }. spec.rooms tells the two apart.
 // par: seconds for the best rank. T leaves the run, and three knockouts end it.
 const DUNGEONS = { vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein4', 'vein5'], par: 300 } };
 const runOf = () => G.hunt?.spec.rooms ? G.hunt : null;
 const roomFoes = () => G.mons.filter(m => !m.dead && !m.d.prop).length;
 const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
-function startRun(id) {
+// A party run. Until other players can join, the game sends companions: one hero of each other class, at the level of the run, in plain gear of that level.
+// They keep to the hero's footing with a leap, so they cannot fall, and no monster aims at them. Their hits use their own attack.
+// The kill, its loot and its EXP go to the hero. hp: the health of every monster of a party run. rest: how much slower than a player they strike.
+const PARTY = { hp: 1.8, rest: 1.25, gap: 70, sight: 300, leap: 0.32 };
+function companions(p, lvl) {
+  return Object.keys(CLASSES).filter(cls => cls !== p.cls).map(cls => {
+    const a = newPlayer(cls); a.lvl = lvl;
+    for (const s of ['weapon', 'armor']) a.eq[s].t = TIER_LVL.findLastIndex(l => l <= lvl);
+    calcStats(a); a.hp = a.maxHp;
+    return a;
+  });
+}
+function startRun(id, party = false) {
   const spec = DUNGEONS[id], p = G.p, lvl = Math.max(spec.level, p.lvl), best = p.runs[id];
-  loadMap(spec.rooms[0], 130, GROUND, null, { spec, id, room: 0, lives: 3, falls: 0, t: 0, lvl, stars: STAR_LVL.filter(l => l <= lvl).length });
+  loadMap(spec.rooms[0], 130, GROUND, null, { spec, id, room: 0, lives: 3, falls: 0, t: 0, lvl, stars: STAR_LVL.filter(l => l <= lvl).length, allies: party ? companions(p, lvl) : null });
   say(spec.name + (best ? ` · best ${clock(best.best)}, rank ${best.rank}` : '') + '. T leaves the run.', '#ffd571');
+}
+function runDoor(id) { // the door asks how the hero goes in
+  const d = DUNGEONS[id], lvl = Math.max(d.level, G.p.lvl), mates = Object.keys(CLASSES).filter(cls => cls !== G.p.cls).map(cls => CLASSES[cls].name).join(' and a ');
+  show(`<h2>${d.name}</h2><p>${d.rooms.length} rooms at level ${lvl}. Three knockouts end the run.</p>
+    <p>A party run sends a ${mates} of level ${lvl} with you. Its monsters have ${Math.round((PARTY.hp - 1) * 100)}% more health.</p>
+    <div class="btns">${btn('Enter alone', `closeUI();startRun('${id}')`, true, 'go')}${btn('Enter with a party', `closeUI();startRun('${id}',true)`)}</div>`, 'rundoor', 'Not now');
+}
+function updAlly(a, i, dt) {
+  const p = G.p, h = G.hunt, ranged = !closeRange(a);
+  for (const k of ['atkT', 'swing', 'chainT', 'landing']) a[k] -= dt;
+  if (p.ground || !h.foot) h.foot = [p.x, p.ground ? p.y : GROUND];
+  const [fx0, fy] = h.foot, [s0, s1] = spanAt(fx0, fy);
+  // A blade needs a foe on this footing. A bow or a staff aims a little up or down.
+  const foe = G.mons.filter(m => !m.dead && !m.d.prop && Math.abs(m.x - (ranged ? a.x : fx0)) < PARTY.sight &&
+    (ranged ? Math.abs(m.y - m.d.h / 2 - (fy - 26)) < 120 : m.y > fy - 90 && m.y - m.d.h < fy + 10 && m.x > s0 - 40 && m.x < s1 + 40))
+    .sort((m, n) => Math.abs(m.x - a.x) - Math.abs(n.x - a.x))[0];
+  const side = Math.sign(a.x - (foe?.x ?? fx0)) || 1;
+  const tx = clamp(foe && !ranged ? foe.x + side * 48 : fx0 + (i ? -1 : 1) * PARTY.gap, s0, s1);
+  if (a.leapT > 0) {
+    const k = clamp(1 - (a.leapT -= dt) / PARTY.leap, 0, 1);
+    a.x = a.from[0] + (tx - a.from[0]) * k; a.y = a.from[1] + (fy - a.from[1]) * k - Math.sin(k * Math.PI) * 50;
+    a.vy = k < 0.5 ? -1 : 1; a.ground = false;
+    if (k >= 1) { a.y = fy; a.vy = 0; a.ground = true; a.landing = 0.12; }
+  } else if (a.y !== fy || a.x < s0 - 6 || a.x > s1 + 6) { a.leapT = PARTY.leap; a.from = [a.x, a.y]; a.vx = 0; }
+  else {
+    const dx = tx - a.x, go = Math.abs(dx) > 6 && a.swing <= 0;
+    a.vx = go ? Math.sign(dx) * a.spd : 0;
+    if (go) { const step = Math.min(Math.abs(dx), a.spd * 1.1 * dt); a.x += Math.sign(dx) * step; a.stride += step; a.face = Math.sign(dx); }
+    if (foe && a.atkT <= 0 && (ranged || Math.abs(foe.x - a.x) < 70 + foe.d.w / 2)) {
+      a.face = Math.sign(foe.x - a.x) || a.face;
+      const n = G.shots.length;
+      attack(a); a.atkT *= PARTY.rest;
+      for (const s of G.shots.slice(n)) s.y = foe.y - foe.d.h / 2;
+    }
+  }
 }
 function nextRoom(q) { const h = G.hunt; h.room++; loadMap(q.to, q.tx, q.ty, null, h); }
 function runStats(d, h) { // a boss keeps its shape and grows along the wild curve: twice the health and 1.3 times the attack of its own level
-  if (!d.boss) return wildStats(d, h.lvl);
   const from = wildCurve(d.lvl), to = wildCurve(h.lvl), k = i => to[i] / from[i];
-  return { ...d, lvl: h.lvl, gear: TIER_LVL.findLastIndex(l => l <= h.lvl), hp: Math.round(d.hp * k(1) * 2), atk: Math.round(d.atk * k(2) * 1.3), xp: Math.round(d.xp * k(3)) };
+  const s = d.boss ? { ...d, lvl: h.lvl, gear: TIER_LVL.findLastIndex(l => l <= h.lvl), hp: Math.round(d.hp * k(1) * 2), atk: Math.round(d.atk * k(2) * 1.3), xp: Math.round(d.xp * k(3)) } : wildStats(d, h.lvl);
+  return h.allies ? { ...s, hp: Math.round(s.hp * PARTY.hp) } : s;
 }
 function runKnockout(h) { // the room starts again, twice. The third knockout ends the run and costs nothing else
   const p = G.p; p.hp = p.maxHp; p.mp = p.maxMp; sfx('down'); h.falls++;

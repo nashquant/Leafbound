@@ -11,9 +11,9 @@ const DIFF = [
   { name: 'Hard', note: 'Monsters are tougher and hit harder. +25% EXP.', hp: 1.5, atk: 1.5, mob: 3, xp: 1.25 },
 ];
 const WEST_LVL = 15, TRAIT_LVL = 40;
-// A double tap of an arrow dashes. The dash itself never waits; `cd` recharges its dodge: no damage, and a bonus on the X power.
+// A double tap of an arrow dashes. The dash never waits and every dash is a dodge: no damage, and a bonus on the X power.
 // Lion Charge still owns p.dash and all contact damage.
-const EVADE = { time: 0.16, distance: 112, cd: 1.25, window: 0.55, bonus: 0.5, tap: 0.25 };
+const EVADE = { time: 0.16, distance: 112, window: 0.55, bonus: 0.5, tap: 0.25 };
 // A skill's `key` names its slot in saves, forks and paths. KEYS maps a slot to the key that fires it: the fourth power sits on X.
 const ATTACK = 'Space', KEYS = { D: 'KeyX', C: 'KeyC', V: 'KeyV', B: 'KeyB' };
 // One ability per class, outside the skill list. The Knight and the Mage hold CLASS_KEY on the ground (Brace, Gather). The Ranger presses jump again in the air.
@@ -135,6 +135,7 @@ const MON = {
   // mend: every cd seconds, after a wind-up of `time`, it heals `share` of the health of each hurt monster within r.
   bulwark: { name: 'Bulwark Beetle', lvl: 14, hp: 210, atk: 31, xp: 70, coin: [22, 40], spd: 40, w: 62, h: 39, mat: 'shell', gear: 3, shell: 0.25 },
   cinder: { name: 'Cinderpuff', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
+  foam: { name: 'Foampuff', lvl: 19, hp: 215, atk: 42, xp: 122, coin: [38, 64], spd: 70, w: 46, h: 42, mat: 'fuzz', gear: 4, art: 'puff', size: 1.12, hue: [130, 0.9, 0.08], burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
@@ -295,7 +296,7 @@ const MAPS = {
     ropes: [], chests: [{ id: 'flats1', x: 1865, y: 175, t: 4, dash: 1 }],
     portals: [{ x: 70, to: 'thicket', tx: 3040 }, { x: 3330, to: 'bell', tx: 1300, ty: 345 }, { x: 2960, y: 175, to: 'moon', tx: 930, ty: 130 }, { x: 1190, y: 345, to: 'gallery', tx: 2870 }],
     spawns: [['shade', 6, 300, 3100], ['brine', 6, 300, 3100], ['chime', 1, 220, 440, null, 345], ['chime', 1, 1080, 1300, null, 345], ['chime', 1, 1940, 2160, null, 345], ['chime', 1, 2800, 3020, null, 345], ['fox', 4, 400, 3000, null, 430], ['salve', 2, 600, 2800], ['cinder', 3, 500, 2900, null, 430]] },
-  // Crossings. pits: spans of the floor under deep water. A hero who falls in comes back to where they entered the map (game.js: washed).
+  // Crossings. pits: spans of the floor under deep water. A hero who falls in comes back to the last bank they stood on (game.js: washed).
   // Millrace Stones: the first crossing. The low line asks for plain jumps onto narrow stones.
   // The high line asks for a dash, and its last stone for the dash, the jump and the second dash.
   race: { name: 'Millrace Stones', w: 2600, wild: 5, theme: 'meadow', tune: 'meadow', pits: [[300, 2300]],
@@ -306,19 +307,28 @@ const MAPS = {
     spawns: [['beetle', 2, 1220, 1400, null, 345], ['owl', 4, 500, 2100]] }, // the banks stay quiet: a hero who fell needs the breath
   // Sunken Gallery: an old mine between the ridge and the tide, which took its floor. The low line asks for a dash at every other gap.
   // The high line starts from the tallest stone and asks twice for the dash, the jump and the second dash.
-  gallery: { name: 'Sunken Gallery', w: 3000, wild: 18, theme: 'depths', tune: 'cave', pits: [[280, 2720]],
+  // sinks: a span of the deep water that is a way down. A hero who falls in there arrives in another map and pays nothing.
+  gallery: { name: 'Sunken Gallery', w: 3000, wild: 18, theme: 'depths', tune: 'cave', pits: [[280, 2720]], sinks: [{ x0: 660, x1: 760, to: 'tidewell', tx: 160 }],
     plats: [[350,345,70],[600,345,60],[760,260,60],[1010,260,50],[1170,175,60],[1400,260,70],[1590,345,200],[1980,345,60],[2140,260,50],[2380,260,60],[2550,345,60],
       [1640,175,60],[870,90,50],[520,90,60]],
     ropes: [], chests: [{ id: 'gallery1', x: 1670, y: 175, t: 4, dash: 1 }, { id: 'gallery2', x: 550, y: 90, t: 5, dash: 2 }],
     portals: [{ x: 70, to: 'ridge', tx: 1050, ty: 345 }, { x: 2930, to: 'flats', tx: 1190, ty: 345 }],
     spawns: [['crag', 2, 1620, 1760, null, 345], ['moth', 4, 400, 2600], ['wisp', 2, 900, 2300]] },
+  // The Tidewell: the level under the Gallery, where the tide comes in. No road leads here and no map shows it before the hero has found it (hidden).
+  // An island stands between its two waters. The island is quiet. The far bank is not: a Giant keeps the best chest.
+  tidewell: { name: 'The Tidewell', w: 2400, wild: 18, theme: 'depths', tune: 'cave', hidden: true, shade: 'rgba(4,30,72,.3)', pits: [[400, 1000], [1400, 2000]],
+    plats: [[470,345,60],[710,345,60],[870,260,60],[1470,345,60],[1640,260,60],[1890,260,50],
+      [1100,175,60],[2190,175,60]],
+    ropes: [], chests: [{ id: 'tidewell1', x: 1130, y: 175, t: 4, dash: 1 }, { id: 'tidewell2', x: 2220, y: 175, t: 5, dash: 2 }],
+    portals: [{ x: 2330, to: 'gallery', tx: 150 }],
+    spawns: [['shade', 4, 450, 1950], ['brine', 3, 450, 1950], ['foam', 3, 2040, 2300, null, 430], ['brine', 1, 2050, 2330, null, 250, true]] },
   // The Drowned Vein: the rooms of a dungeon (encounters.js: DUNGEONS). room: the dungeon it belongs to. A room is no place on the map and never on the travel list.
   // door: the way on. It is sealed until the room is clear, unless the room says clear: false. Monsters take the level of the run.
   vein1: { name: 'The Adit', w: 1600, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[300,345,220],[640,260,200],[980,345,240],[1260,260,180]], ropes: [],
     portals: [{ x: 1530, to: 'vein2', tx: 130, door: true }],
     spawns: [['crag', 4, 500, 1400, null, 430], ['moth', 3, 500, 1400], ['spore', 1, 660, 820, null, 260], ['bulwark', 2, 600, 1300, null, 430]] },
-  // The crossing room. Its door is open: the water is the lock. A fall goes back to this room's own door.
+  // The crossing room. Its door is open: the water is the lock. A fall goes back to the last bank.
   vein2: { name: 'The Flooded Drift', w: 2200, theme: 'vein', tune: 'cave', room: 'vein', clear: false, pits: [[280, 1920]],
     plats: [[350,345,70],[530,260,60],[780,260,50],[950,345,60],[1120,345,150],[1450,345,50],[1600,260,60],[1790,345,60]], ropes: [],
     portals: [{ x: 2130, to: 'vein3', tx: 130, door: true }],

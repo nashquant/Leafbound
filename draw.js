@@ -1267,9 +1267,9 @@ function drawHud() {
   slots.forEach(([key, sk, pot, own], i) => {
     const x = 318 + i * 33.5, w = own ? 46 : 32, cx = x + w/2, cy = y + 19, dash = key === 'Dash', wide = dash || key === 'Space';
     const locked = sk && !p.skills[sk.id];
-    const left = dash ? p.cdT.evade : pot ? p.cdT[pot] : sk && !locked ? p.cdT[sk.id] : 0;
+    const left = dash ? +p.airDash : pot ? p.cdT[pot] : sk && !locked ? p.cdT[sk.id] : 0;
     const ready = sk?.key === 'D' && p.linkT > 0 && !locked && left <= 0 && p.mp >= skillCost(p, sk);
-    // The dash is always there. Its slot is bright while the dodge is ready and fills a bar while it recharges.
+    // The dash is always there. Its slot dims only while the one air dash of a jump is spent.
     if (own) return abilitySlot(p, own, x, y+4, w);
     const base = locked ? '#1a1a34' : ready ? '#9d5638' : dash ? (left > 0 ? '#27384f' : '#196273') : pot ? '#263d58' : '#3b436a';
     enamel(x, y+4, 32, 31, 4, base, locked ? '#47456a' : ready ? '#ffe47d' : dash ? (left > 0 ? '#4d7f95' : '#5adde2') : '#8187b7');
@@ -1280,7 +1280,6 @@ function drawHud() {
     if (dash) {
       blit(iconArt('evade'),cx,cy-3);
       ptxt('←← →→',cx,cy+12,left > 0 ? '#7fa5b5' : '#c1ffff',.5,null);
-      if (left > 0) rect(x+1,y+31,30*(1-clamp(left/EVADE.cd,0,1)),2,'#7ef4d5');
     } else if (sk) {
       if (locked) ptxt('Lv '+sk.lvl,cx,cy+10,'#aaaacf',.5,null);
       else blit(iconArt(skillIcon(p,sk)),cx+3,cy+2);
@@ -1365,6 +1364,7 @@ function draw() {
   for (const m of G.mons) if (m.seal) drawSeal(m);
   for (const m of G.mons) if (visible(m.x, 114)) drawMon(m);
   for (const o of G.fx) if (behindHero(o)) drawFx(o);
+  for (const [i, a] of (runOf()?.allies || []).entries()) { drawHero(a); ptxt(`Lv${a.lvl} ${CLASSES[a.cls].name}`, X(a.x), Y(a.y) - 50 - i * 9, '#bfe9ff', 0.5); } // two lines: they often share a stone
   if (p) drawHero(p);
   if (flooded()) drawFlood();
   if (G.map.pits) drawPits();

@@ -82,12 +82,12 @@ const skillMult = (sk, lv) => sk.base + sk.per * (lv - 1);
 const className = p => PATHS[p.path]?.name || CLASSES[p.cls].name;
 const canAdvance = p => !p.adv && p.lvl >= ADV_LVL;
 const freeRank = (p, sk) => sk.key === 'C' || (sk.adv && p.adv) || (sk.key === 'D' && p.lvl >= sk.lvl) ? 1 : 0;
-const safe = p => p.hurtT > 0 || p.dash > 0 || (p.evadeT > 0 && p.dodge); // nothing can hurt the hero right now
+const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
   const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
-    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, dodge: false, tap: 0, tapT: 0, downT: null, cdT: { evade: 0, brace: 0 },
+    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { evade: 0, brace: 0 },
     brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0,
     grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0 };
   for (const id in ATTRS) p.attrs[id] = 0;
@@ -210,12 +210,18 @@ function heavy(on, act) {
   G.heavy = on; act(); G.heavy = false;
   if (on) for (const s of G.shots.slice(n)) s.heavy = true;
 }
-function attack() {
-  const p = G.p;
+// A hit belongs to the hero unless a companion acts (see hitMon). Shots born inside `act` remember who loosed them.
+function acting(a, act) {
+  if (a === G.p) return act();
+  const n = G.shots.length;
+  G.by = a; act(); G.by = null;
+  for (const s of G.shots.slice(n)) s.by = a;
+}
+function attack(p = G.p) {
   p.chain = p.chainT > 0 ? ((p.chain || 0) + 1) % 3 : 0; // strike, follow-up, finisher
   const finish = p.chain === 2;
   p.motion = ['atk', 'follow', 'finisher'][p.chain];
-  heavy(finish, () => basicAttack(p, finish));
+  acting(p, () => heavy(finish, () => basicAttack(p, finish)));
   if (finish) p.atkT *= FINISH.rest;
   p.chainT = p.atkT + 0.25;
   p.swing = p.swingDuration = Math.min(SWING, p.atkT);
@@ -314,13 +320,9 @@ function evade(p, ax) {
   p.rope = null; p.downT = null;
   p.evadeT = EVADE.time;
   p.swing = p.landing = 0;
-  // Movement is free. The dodge is not: a chain of dashes would otherwise be permanent safety and a permanent bonus.
-  p.dodge = p.cdT.evade <= 0;
-  if (p.dodge) {
-    p.cdT.evade = EVADE.cd;
-    p.linkT = EVADE.time + EVADE.window;
-    fx('slip', p.x, p.y, EVADE.time + 0.1, { face: p.face, cls: p.cls });
-  } else dust(p.x, p.y, 4);
+  // Every dash is a dodge. The hero cannot strike inside it, and the bonus waits on the cooldown of the X power.
+  p.linkT = EVADE.time + EVADE.window;
+  fx('slip', p.x, p.y, EVADE.time + 0.1, { face: p.face, cls: p.cls });
   sfx('dash');
 }
 function movePlayer(p, ax, dt) {
@@ -331,7 +333,7 @@ function movePlayer(p, ax, dt) {
     const a = p.evadeT / EVADE.time;
     p.evadeT = p.evadeT - dt < 1e-9 ? 0 : p.evadeT - dt;
     const b = p.evadeT / EVADE.time;
-    if (p.dodge && Math.ceil(a * 3) !== Math.ceil(b * 3)) fx('afterimage', px, py, 0.16, { face: p.face });
+    if (Math.ceil(a * 3) !== Math.ceil(b * 3)) fx('afterimage', px, py, 0.16, { face: p.face });
     p.vx = p.face * EVADE.distance * (a - b) * (0.5 + (a + b) / 2) / dt;
     if (p.jumpBuffer > 0 && (grounded || p.grace > 0)) jump(p);
   } else if (p.dash > 0) {
@@ -371,6 +373,7 @@ function movePlayer(p, ax, dt) {
         fx('slam', p.x, land, 0.5); sfx('slam'); G.shake = 0.22;
       }
       p.y = land; p.vy = 0; p.ground = true; p.jumping = p.hop = p.airDash = false;
+      if (land === GROUND && G.map.pits) G.bank = [bankX(p.x), GROUND];
       if (p.jumpBuffer > 0 && p.dash <= 0 && p.hurtT < 0.75) jump(p);
     }
   }
@@ -485,7 +488,7 @@ function updPlayer(dt) {
     const chest = (map.chests || []).find(c => !p.chests.includes(c.id) && Math.abs(c.x - p.x) < 34 && c.y === p.y);
     const lock = portal && portalLock(portal);
     if (lock) say(lock, '#ffd583');
-    else if (portal) { sfx('portal'); if (portal.dungeon) startRun(portal.dungeon); else if (portal.door && runOf() && MAPS[portal.to].room) nextRoom(portal); else loadMap(portal.to, portal.tx, portal.ty); }
+    else if (portal) { sfx('portal'); if (portal.dungeon) runDoor(portal.dungeon); else if (portal.door && runOf() && MAPS[portal.to].room) nextRoom(portal); else loadMap(portal.to, portal.tx, portal.ty); }
     else if (G.returnTrip && Math.abs(p.x - map.start) < 42 && p.y === GROUND) townPortal();
     else if (chest) openChest(chest);
     else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : npc.id === 'elder' ? talk : () => talkTo(npc))(); // menus live in ui.js
@@ -547,7 +550,7 @@ function questComplete() {
 // A hit on a monster's back deals more, and a chasing monster takes a moment to turn around.
 // So the back is earned: dodge a rush, stun it, dash through it or jump over it. Monsters notice the hero as early as ever.
 const BACK = 0.25;
-const behind = m => (G.p.x - m.x) * m.face < 0; // the hero stands at its back
+const behind = (m, p = G.p) => (p.x - m.x) * m.face < 0; // the hero stands at its back
 const backBonus = p => BACK + (p.cards.weapon === 'rime' ? 0.25 : 0);
 const turnTime = d => clamp(26 / d.spd, 0.25, 0.65); // slow monsters turn slowly
 function spawnMon(type, x0, x1, at, giant) { // at: the surface a walker stands on, or the height a flyer keeps. giant: always the big one
@@ -698,7 +701,7 @@ function updMon(m, dt) {
 // Only the finishing blow chooses a defeat animation. Keep delayed damage tied to its own source.
 function hitMon(m, mult, element = null, dir = 0) {
   if (m.dead) return;
-  const p = G.p, back = !m.d.prop && behind(m), crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0);
+  const p = G.by || G.p, back = !m.d.prop && behind(m, p), crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0);
   m.lurk = false;
   const shield = m.seal && m.seal.phase !== 'open';
   if (shield && m.hp <= m.seal.floor) return;
@@ -718,7 +721,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   m.hitDir = dir || Math.sign(m.x - p.x) || p.face;
   m.heavyHit = crit || back;
   m.impact = element || (m.ice > 0 ? 'water' : m.lift > 0 ? 'wind' : null);
-  m.hp -= dmg; m.hitT = MON_HIT_TIME; m.aggro = 6; sfx('hit'); G.freeze = crit ? 0.07 : 0.04;
+  m.hp -= dmg; m.hitT = MON_HIT_TIME; m.aggro = 6; sfx('hit'); if (!G.by) G.freeze = crit ? 0.07 : 0.04; // a companion's hit never stops the hero's clock
   fx('hit', m.x + rnd(-6, 6), m.y - m.d.h * 0.5 + rnd(-6, 6), 0.18, { crit });
   burst(m.x, m.y - m.d.h * 0.5, crit ? 10 : 5, { k: crit ? 1 : 0, c: crit ? '255,215,90' : '255,255,255', v0: 90, v1: 260, l0: 0.15, l1: 0.35, r0: 1.5, r1: crit ? 4 : 2.8 });
   if (!m.d.boss && !m.d.prop) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160) * (G.heavy ? FINISH.push : 1);
@@ -788,7 +791,7 @@ function townPortal() {
     loadMap(trip.id, trip.x, trip.y, trip);
     p.hurtT = 0.7;
   } else {
-    const field = { id: G.mapId, x: p.x, y: p.y, ground: p.ground, entry: G.entry, hunt: G.hunt, mons: G.mons, drops: G.drops, respawns: G.respawns };
+    const field = { id: G.mapId, x: p.x, y: p.y, ground: p.ground, entry: G.entry, bank: G.bank, hunt: G.hunt, mons: G.mons, drops: G.drops, respawns: G.respawns };
     loadMap(p.home, MAPS[p.home].start);
     G.returnTrip = field;
     say('Press T to return to ' + MAPS[field.id].name + '.', '#ffdf8d');
@@ -798,7 +801,7 @@ function townPortal() {
 // Travel leaves from a town and reaches any place the hero has entered before. The hero arrives where a road enters it.
 function arrival(id) {
   if (MAPS[id].hub) return [MAPS[id].start];
-  for (const m of Object.values(MAPS)) for (const q of m.portals) if (q.to === id) return [q.tx, q.ty];
+  for (const m of Object.values(MAPS)) for (const q of [...m.portals, ...(m.sinks || [])]) if (q.to === id) return [q.tx, q.ty];
 }
 function travel(id) {
   if (!G.map.hub || id === G.mapId || !G.p.seen.includes(id)) return false;
@@ -819,18 +822,34 @@ function settle(p, x, y, ground = true) { // the hero at rest at a place, with t
   p.jumpBuffer = p.grace = p.landing = p.stride = p.dropT = p.dash = 0;
   G.cam = clamp(p.x - W / 2, 0, G.map.w - W); G.aimY = p.y; G.camY = viewY(p); G.irisT = G.t;
 }
-// Deep water (a map's pits: [x0, x1] spans of the floor) carries the hero back to where they came into the map.
-// It costs a tenth of their health and never knocks them out: the way back is the price.
+// Deep water (a map's pits: [x0, x1] spans of the floor) carries the hero back to the last bank they stood on: the floor outside the water.
+// Until they stand on one, that is the way in. The fall takes half of the health they have, so it never knocks them out.
 const pitAt = x => !!G.map.pits && G.map.pits.some(([a, b]) => x > a && x < b);
+function spanAt(x, y) { // the ends of the surface under a footing: a stone, or the floor between two waters
+  if (y < GROUND) { const q = G.map.plats.find(([a, b, w]) => b === y && x > a - 6 && x < a + w + 6); return q ? [q[0], q[0] + q[2]] : [x, x]; }
+  let a = 20, b = G.map.w - 20;
+  for (const [p0, p1] of G.map.pits || []) { if (p1 <= x) a = Math.max(a, p1); if (p0 >= x) b = Math.min(b, p0); }
+  return [a, b];
+}
+function bankX(x) { // well away from the brink of the bank that holds x: a held arrow must not walk the hero straight back in
+  const [a, b] = spanAt(x, GROUND);
+  return b - a < 200 ? (a + b) / 2 : clamp(x, a + 100, b - 100);
+}
 function washed(p) {
-  const cost = Math.min(p.hp - 1, Math.round(p.maxHp * 0.1));
+  const sink = G.map.sinks?.find(s => p.x > s.x0 && p.x < s.x1);
+  if (sink) { // this water is a way down
+    loadMap(sink.to, sink.tx, sink.ty); sfx('portal');
+    fx('splash', p.x, p.y, 0.52); p.hurtT = 0.7;
+    return say(`The water pulls you down to ${G.map.name}.`, '#9fe8ff');
+  }
+  const cost = Math.floor(p.hp / 2);
   burst(p.x, GROUND, 14, { c: '190,245,255', dir: -1.57, spread: 0.8, v0: 90, v1: 250, l0: 0.3, l1: 0.6, r0: 2, r1: 4 });
   const from = p.x;
   fx('splash',from,GROUND,0.52);
-  p.hp -= cost; settle(p, ...G.entry);
+  p.hp -= cost; settle(p, ...G.bank);
   fx('wash',p.x,p.y,0.62,{ face: Math.sign(from-p.x) || 1 }); p.hurtT = 0.7; sfx('hurt');
   if (cost > 0) floatText(p.x, p.y - 70, `-${cost}`, '#ff7a8a');
-  say('The deep water carries you back to where you came in.', '#9fe8ff');
+  say('The deep water carries you back to the bank.', '#9fe8ff');
 }
 function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.hunt = hunt;
@@ -844,7 +863,10 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   if (G.map.hub) { p.home = id; if (id === 'bell') p.bellVisited = true; }
   if (!G.map.room && !p.seen.includes(id)) p.seen.push(id);
   G.entry = trip?.entry || [x, y]; // a return portal is no new way in
+  G.bank = trip?.bank || G.entry;
   settle(p, x, y, trip ? trip.ground : true);
+  for (const a of hunt?.allies || []) { a.x = x; a.y = y; a.leapT = 0; a.ground = true; } // companions come in with the hero
+  if (hunt) hunt.foot = [x, y];
   questEvent('visit', id); storyEnter(id); save();
 }
 function update(dt) {
@@ -858,6 +880,9 @@ function update(dt) {
   for (let i = G.pending.length - 1; i >= 0; i--)
     if ((G.pending[i].t -= dt) <= 0) G.pending.splice(i, 1)[0].run();
   storyTick(dt);
+  for (const [i, a] of (runOf()?.allies || []).entries()) updAlly(a, i, dt);
+  // The one tell of a way down: bubbles rise from it.
+  for (const s of G.map.sinks || []) if (Math.random() < dt * 7) burst(rnd(s.x0 + 8, s.x1 - 8), GROUND - 2, 1, { c: '215,250,255', dir: -1.57, spread: 0.25, v0: 30, v1: 75, g: 0, l0: 0.6, l1: 1.1, r0: 2, r1: 3.5 });
   const here = G.mons; // a knockout loads another map in the middle of these loops
   for (const m of here) {
     if (!m.dead) updMon(m, dt);
@@ -871,7 +896,7 @@ function update(dt) {
       const pad = s.k === 'comet' ? 26 : s.k === 'wind' ? 17 : 4;
       if (m.dead || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
       const bonus = s.k === 'comet' && p.trait === 'pierce' ? Math.min(s.hit.size, 4) * 0.15 : 0;
-      s.hit.add(m); G.heavy = !!s.heavy; hitMon(m, s.mult * (1 + bonus), s.k === 'wind' ? 'wind' : null, Math.sign(s.vx)); G.heavy = false;
+      s.hit.add(m); G.heavy = !!s.heavy; G.by = s.by; hitMon(m, s.mult * (1 + bonus), s.k === 'wind' ? 'wind' : null, Math.sign(s.vx)); G.heavy = false; G.by = null;
       if (s.k === 'star') m.markUntil = G.t + 3;
       if (s.split) forkShot(s, m);
       if (--s.pierce <= 0) { s.life = 0; break; }

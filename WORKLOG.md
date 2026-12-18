@@ -3,6 +3,43 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**The owner's decisions: a dash that always protects, the last bank, a way down, party runs and the design of the second world**
+
+- The owner answered the open decisions. In their words, translated: "every dash protects", "back to the last bank with 50% of the life",
+  "no marking is needed, routes that only the Ranger can do are bad", "some map can be opened by falling into the water, with aquatic monsters",
+  "both modes; while there is no multiplayer you spawn players that you command; they have to be at the level of the dungeon", "start" (the second world) and "everything in English, always".
+- Dash. The dodge has no recharge (`evade` in `game.js`). `EVADE.cd`, `p.dodge` and `p.cdT.evade` as a clock are gone. `safe` is true for the whole dash.
+  The bonus on X still waits on the cooldown of X, so it did not become permanent. Footwork had recharged the dodge. It now returns the air dash on a cast, with the same id in saves.
+  The dash slot of the HUD dims while the air dash is spent. Boss duels give the same counts as before: normal 30, 30, 24; hard 0, 0, 0; ignore 0, 0, 0; react 30, 30, 30.
+  Not measured: a player who chains dashes on purpose. The duel bots do not.
+- Deep water. A fall returns the hero to the last bank: the last floor outside the water they stood on, or the way in until then (`G.bank`, `bankX`, `washed`).
+  The hero comes back 100 units from the brink. At 60 a held arrow walked them into the water again within a third of a second, found by the test.
+  The fall takes half of the health the hero has. Decision: half of the current health. Half of the maximum would leave a hurt hero at 1, and a fixed 50% would heal one.
+  A knockout in a dungeon room still starts at the room's door (`G.entry`).
+- A way down. `sinks` on a map names a span of deep water, a place and where the hero arrives. A fall there costs nothing and loads the place.
+  The Sunken Gallery has one, between its third and fourth stones, where most falls of the low line and of the high chest end. Bubbles are its only tell (plain particles).
+  It leads to the Tidewell: a level-synced place (18+) with two waters and an island between them, Moon and Tide Jellies, a Giant Tide Jelly over the far bank and two chests.
+  The island is quiet and the far bank is not. The way out is a portal to the Gallery's near bank. `hidden` keeps the place off the travel list and the world map before the first visit.
+  `arrival` and the reach test take a way down as a way in. The reach test holds the two chests to their marks.
+- Foampuff (`foam`), a new monster of the Tidewell: a palette cousin of the Bumblepuff with the blast of the Cinderpuff. It has no painter of its own yet.
+- Party runs. The door of the dungeon opens a menu: alone or with a party (`runDoor`). A party run makes one hero of each other class with `newPlayer`, at the level of the run, with plain gear of that level (`companions`).
+  `updAlly` keeps them on the hero's footing. They walk on it and leap to another one, so they cannot fall, and no monster aims at them.
+  They strike with `attack`, which takes the attacker now. `G.by` names who strikes while a hit resolves, and a shot remembers who loosed it (`acting`, the same pattern as `heavy`).
+  So a companion's hit uses its own attack, its third strike interrupts, and the kill still pays the hero. A companion's hit does not stop the hero's clock.
+  A bow or a staff aims at the height of its target. A blade needs a foe on the same footing. Party rooms have 1.8 times the health (`PARTY`).
+  Decisions, all open: companions cannot be hurt, they use the basic chain only, and one record covers both modes.
+  Not measured: the pace of a party run against a solo run. The estimate is about equal.
+- The second world. `LORE.md` section 10 is its design: the premise, the quest that opens it (the Tidewell is its first step), ten places, ten monsters, three bosses and the progression to level 100.
+  No code. The cap stays at 60 until the gear path and a cap per attribute exist: 99 free points in one attribute would break speed and critical chance.
+- `ASTRA_BRIEF.md` is the third handoff: the dash slot, the way down and the Tidewell, the door menu and the companions, the second world, and the standing review request.
+- History. The author e-mail of every commit on `main` and `next` was rewritten to the GitHub noreply address (`git filter-branch --env-filter`). Trees are identical and hashes are new: `next` is `60539c3` before this block.
+  The old tips are kept in `refs/original/`. The force push was refused by the permission system, so `origin/main` (`1615f7d`) and `origin/next` (`412c314`) still hold the old history, with the combat block and Astra's art.
+  The owner has to run `git push --force-with-lease origin main next`. The pull request from `next` to `main` waits for that.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus` (it now opens the door menu and starts a party run for each class),
+  `node tools/bench.js --story`, `node tools/bench.js` (38 maps, 3,420 frames, draw median 0.9 ms, p95 1.4 ms, no slow frame), `node tools/balance.js --duels` and `git diff --check` pass.
+  Captures looked at: the Tidewell at both ends, the world map with its mark, the bubbles, a party run in the first room and in the crossing, and the door menu.
+- Not checked: nothing was played by hand. No Safari. The Foampuff's hue was seen in one fight only.
+
 **Art and playability review of the December 17 handoff**
 
 - Based on `5b0528d`. The local `astra-art` branch uses a separate checkout. All new drawings use the game's own paint kit or Canvas.

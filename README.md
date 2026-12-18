@@ -71,6 +71,7 @@ Three monsters ask for a specific answer. Each is a palette cousin of an older m
 | Salve Moth | Keeps its distance. Every 5 seconds it winds up and heals a fifth of the health of each hurt monster near it. | Kill it first, or interrupt the wind-up. |
 
 They live on the side roads, in the dungeon and, in small numbers, in Stormridge, Amberwood and Moonfall.
+Foampuff, a cousin of the Cinderpuff, lives in one place only.
 
 ## Dash and follow-up attacks
 
@@ -78,9 +79,8 @@ Tap ← or → twice within 0.25 seconds to dash, from level 1. A dash travels 1
 The dash never waits on the ground, and a jump can start inside it. In the air you get one dash per jump.
 The dash deals no damage. After a hit, a dash stops horizontal knockback. You still take the hit.
 
-A dash is also a **dodge** once every 1.25 seconds: it leaves afterimages and you pass through enemies safely until it ends.
-A dash before the dodge recharges still moves you, but it does not protect you. The dash slot of the HUD shows the recharge.
-The dodge has a separate clock from the Knight’s charge.
+Every dash is also a **dodge**: it leaves afterimages and you pass through enemies safely until it ends.
+You cannot strike inside a dash. The dash slot of the HUD dims while the air dash of a jump is spent.
 
 Level 15 grants the first rank of the **X** power for free, including on returning heroes.
 You can use X on its own. For 50% extra damage, press X during a dodge or within 0.55 seconds after it.
@@ -90,8 +90,8 @@ The slot glows gold while the bonus is available. A queued attack fires once the
 - **Ranger · Crosswind** sends a piercing wind blade in each direction. A foe caught between them takes one hit.
 - **Mage · Frost Seal** freezes a group around the closest enemy for 1.25 seconds. Bosses take damage and keep moving.
 
-Both paths keep their class skill. At rank 6, Footwork recharges the dodge when you cast X.
-You still need to land between air dashes. Storm adds a delayed blast instead.
+Both paths keep their class skill. At rank 6, Footwork returns the air dash when you cast X in the air.
+Storm adds a delayed blast instead.
 
 ## Building a hero
 
@@ -192,8 +192,9 @@ Nine more fields branch off the main roads. Their monsters take your level, with
 Most of their chests ask for a dash in the air. The best ones ask for a dash on the ground, a jump inside it and a second dash in the air.
 The test suite holds every chest and every marked way out to the skill named here.
 
-Two of them are crossings. Deep water lies under their stones, and a hero who falls in comes back to where they entered the map.
-The fall costs a tenth of their health and never knocks them out. Loot that would fall in the water flies to the hero. The banks hold no monsters.
+Two of them are crossings. Deep water lies under their stones, and a hero who falls in comes back to the last bank they stood on.
+The fall takes half of the health they have and never knocks them out.
+One span of deep water somewhere is a way down. It costs nothing, and no map shows the place under it before you have been there. Loot that would fall in the water flies to the hero. The banks hold no monsters.
 
 | Place | Lowest level | Gate | What it asks |
 | --- | --- | --- | --- |
@@ -209,14 +210,19 @@ The fall costs a tenth of their health and never knocks them out. Loot that woul
 
 ## Dungeons
 
-A dungeon is a run of rooms behind a door. You go in alone, and the rooms start over when you leave.
+A dungeon is a run of rooms behind a door. The rooms start over when you leave.
+The door asks how you go in: alone, or with a party.
+
+A party run sends two companions with you, one hero of each other class, at the level of the run and in plain gear of that level.
+The game plays them until other players can join. They keep to your footing, strike what comes near and cannot be hurt.
+Their hits use their own attack. The kill, its loot and its EXP are yours. The monsters of a party run have 80% more health.
 
 **The Drowned Vein** is behind a sealed door on the east ledge of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
 The Hunt board in town says where the door is and keeps your best time and rank.
 
 - Monsters take your level when the run starts, and never stand below level 15.
 - There are five rooms. A door stays sealed until its room is clear.
-- The second room is a crossing over deep water. Its door is open, and a fall returns you to that room's own door.
+- The second room is a crossing over deep water. Its door is open, and a fall returns you to the last bank.
 - The fourth room holds a Giant. The last holds the Crystal Golem, grown to your level with twice the health and 1.3 times the attack.
 - A knockout starts the room again. The third knockout ends the run and costs nothing else.
 - **T** leaves the run. There is no way back in to the same run.
@@ -269,7 +275,7 @@ What it does not do yet:
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 32 maps, 23 regular monster types, 6 bosses, level cap 60. Three maps are tall. Ten keep their monsters at the hero's level. Two are crossings over deep water.
+- 33 maps, 24 regular monster types, 6 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
@@ -279,7 +285,7 @@ What it does not do yet:
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
-- One dungeon of five rooms, with a clock, three tries and its own gear star.
+- One dungeon of five rooms, alone or with two companions, with a clock, three tries and its own gear star.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 
@@ -315,8 +321,9 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 
 - `node test.js` checks gameplay, both western gates, return portals, trait effects, saves, jump height and dash distance at 30, 60, 90, 120 and 144 simulated frames per second.
   It walks every level-synced map with the real jump and dash physics, from each way in: every portal and platform must be reachable, and each chest and marked portal must need exactly the skill its `dash` mark names.
-  It checks deep water: the fall and its price, the return portal, loot, and that no way in, way out or walking monster stands in it.
+  It checks deep water: the fall and its price, the last bank, the return portal, loot, the way down, and that no way in, way out or walking monster stands in it.
   It checks the dungeon: the quest that opens the door, the level of a run, sealed doors, knockouts, T, the reward, the record in a save, and that every room's door can be reached.
+  It checks a party run: the class and level of the companions, the health of its monsters, that they follow the hero, and that their kill pays the hero.
   It checks the class abilities: the deflect window and its rest, a braced hit from the front and from the back, mana and the Surge of a gathering Mage, and the Ranger's second jump.
   It checks the chain of three strikes, which hits interrupt which wind-ups, the shell, the blast and the heal of the three new monsters.
   It checks travel, level-synced monsters and the view of a tall map.
@@ -325,7 +332,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 - `node server/test.js` starts the account server on a spare port. It checks which files are public, account rules, stored hashes, the save routes, the size limit, the origin check and the rate limit.
   It also runs the real `account.js` as two browsers that share one account.
 - `node tools/accounts.js` plays the account flow in headless Chrome against a throwaway server: guest hero, sign-up, sync, sign-out, wrong password, sign-in and a reload.
-- `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, travel by the map and by the list, hunts and saved heroes in disposable Chrome profiles.
+- `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, travel by the map and by the list, hunts, the dungeon door with a party run and saved heroes in disposable Chrome profiles.
 - `node tools/bench.js --story` reads story lines in Chrome and checks that every line and the world map fit their boxes.
 - `node dungeons/test.js` checks eight distinct, uncropped frames for each cast sprite and the special combat and dialogue poses.
 - `node tools/balance.js --duels` compares seeded combat scripts. `--explore` follows a Ranger to level 30.
@@ -346,7 +353,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh nums knight,meadow,700,,20,,30,nums` for a normal hit, a back attack and a critical hit side by side.
   Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
   Use `tools/shot.sh travel ranger,town,680,,30,,30,places,,5,,,seenall` for the travel list with every place, and `tools/shot.sh watch ranger,watch,620,-590,30,,60,,,5` for the top of the tall map.
-  Use `tools/shot.sh room knight,vein5,300,,34,,0,run:4:60` for a dungeon run at its fifth room.
+  Use `tools/shot.sh room knight,vein5,300,,34,,0,run:4:60` for a dungeon run at its fifth room. End it with `:party` for a party run or `:door` for the menu of the door.
   The thirteenth field sets story flags, for example `dusk+handbell`. `tools/cast.sh` draws a sheet of cast poses.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 

@@ -147,7 +147,7 @@ const FORKS = {
   ],
   D: [
     [['swift','Rapid','-20% cooldown'], ['force','Force','+20% damage']],
-    [['reset','Footwork','Recharge the dodge on cast'], ['storm','Storm','Blast around you after 0.5s']],
+    [['reset','Footwork','Return the air dash on cast'], ['storm','Storm','Blast around you after 0.5s']],
   ],
 };
 const FORK_RANKS = [3,6];
@@ -169,7 +169,7 @@ function triggerFork(p, key, mult) {
   if (effect === 'link') {
     for (const sk of CLASSES[p.cls].skills) if (sk.key === 'C' || (key === 'B' && sk.key === 'V')) p.cdT[sk.id] = 0;
   }
-  if (effect === 'reset') p.cdT.evade = 0;
+  if (effect === 'reset') p.airDash = false;
   if (effect === 'ward') raiseGuard(p, 0.45, 1, mult * 0.4);
   if (effect === 'arc') later(0.23, () => {
     const m = targets(p.x,p.y-25,320)[0];

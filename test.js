@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, startRun, PARTY, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -127,9 +127,9 @@ for (const fps of [30,60,90,120,144]) {
   tap('ArrowLeft');
   assert(!p.evadeT, 'a tap each way is a turn');
   tap('ArrowLeft');
-  assert(p.evadeT > 0 && p.face === -1 && p.dodge, 'the second tap sets the direction');
+  assert(p.evadeT > 0 && p.face === -1 && g.safe(p), 'the second tap sets the direction');
   step(.17); const x = p.x; dash(-1); step(.17);
-  assert(Math.abs(x - p.x - g.EVADE.distance) < 1e-6 && !p.dodge && p.cdT.evade > 0, 'a second dash needs no wait and has no dodge');
+  assert(Math.abs(x - p.x - g.EVADE.distance) < 1e-6 && p.linkT > 0, 'a second dash needs no wait');
 }
 {
   const p = runner('town', 660);
@@ -140,10 +140,10 @@ for (const fps of [30,60,90,120,144]) {
   dash(1);
   assert(!p.evadeT, 'one air dash per jump');
   step(.45); release(); assert(p.ground && !p.airDash);
-  p.cdT.evade = 0; p.x = 30; dash(-1); step(.17);
+  p.x = 30; dash(-1); step(.17);
   assert.strictEqual(p.x,20,'dash stops at the world edge');
   step(1.3); dash(1); g.loadMap('town',660);
-  assert(!p.evadeT && !p.linkT && p.cdT.evade > 0, 'travel clears movement and the bonus but the dodge keeps recharging');
+  assert(!p.evadeT && !p.linkT, 'travel clears movement and the bonus');
   dash(1); step(.03); keys.ArrowUp = pressed.ArrowUp = true; step(.05);
   assert(!p.ground && p.evadeT > 0, 'a jump starts inside a ground dash');
   release(); step(.8);
@@ -166,12 +166,12 @@ for (const fps of [30,60,90,120,144]) {
   dash(1); step(.17);
   const wall = g.spawnMon('beetle',650,650,GROUND);
   wall.rushT=9; dash(1); step(.1);
-  assert(!third.dodge && third.hurtN === 1, 'a dash before the dodge recharges takes the hit');
+  assert(g.safe(third) && third.hurtN === 0, 'a second dash protects as well');
 }
 {
   const p = runner('town',600);
   p.lvl=30; g.advance('paladin'); dash(1); step(.2);
-  assert(p.guardT <= 0 && p.dash <= 0 && p.cdT.evade > 0, 'a dash never grants the Paladin charge guard');
+  assert(p.guardT <= 0 && p.dash <= 0, 'a dash never grants the Paladin charge guard');
 }
 {
   const p = runner('town', 590);
@@ -181,7 +181,7 @@ for (const fps of [30,60,90,120,144]) {
   dash(1);
   assert(p.evadeT > 0 && p.vx > 0 && p.vy < 0, 'dash out of knockback without cancelling the vertical arc');
   step(.2);
-  assert(p.hurtN === 1 && p.hp < p.maxHp && p.hurtT < .8 && p.cdT.evade > 0, 'recovery spends the dodge and preserves the hit');
+  assert(p.hurtN === 1 && p.hp < p.maxHp && p.hurtT < .8, 'recovery preserves the hit');
 }
 // The fourth power lives in slot D of saves and forks. Its key is X.
 for (const cls of Object.keys(g.CLASSES)) {
@@ -203,7 +203,13 @@ for (const cls of Object.keys(g.CLASSES)) {
   assert(g.chooseFork('D',0,'force') && g.chooseFork('D',1,'reset'));
   g.save(); assert.deepStrictEqual(g.loadSave().forks.D,['force','reset']);
   tap('ArrowRight'); pressed.ArrowRight = pressed.KeyX = true; step(.2);
-  assert(p.motion==='finisher' && p.cdT.evade<=0 && p.cdT[sk.id]>0, 'X queues inside a dash and Footwork readies the dodge');
+  assert(p.motion==='finisher' && p.cdT[sk.id]>0, 'X queues inside a dash');
+  release(); step(1.2); p.cdT[sk.id] = 0; p.mp = p.maxMp;
+  keys.ArrowUp = pressed.ArrowUp = true; step(.1); dash(1); step(.03);
+  assert(!p.ground && p.airDash, 'the jump spends its air dash');
+  pressed.KeyX = true; step(.25);
+  assert(!p.ground && !p.airDash && p.cdT[sk.id] > 0, 'Footwork returns the air dash on cast');
+  release(); step(1);
   assert(g.refundBuild() && p.skills[sk.id]===1 && !p.forks.D.length && p.sp===14, 'the X power refunds only purchased ranks');
   const hit = linked => {
     const p=G.p=g.newPlayer(cls); p.lvl=15; g.calcStats(p); p.mp=p.maxMp;
@@ -1062,7 +1068,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   // dash 1 needs a dash in the air, dash 2 needs the dash, the jump and the second dash. A chest with no mark needs neither, and a way out with no mark needs one dash at most.
   for (const [id, m] of Object.entries(g.MAPS)) if (m.wild) {
     runner();
-    const ways = [...new Set(Object.values(g.MAPS).flatMap(o => o.portals.filter(q => q.to === id).map(q => q.tx + ',' + (q.ty || GROUND))))].map(w => w.split(',').map(Number));
+    const ways = [...new Set(Object.values(g.MAPS).flatMap(o => [...o.portals, ...(o.sinks || [])].filter(q => q.to === id).map(q => q.tx + ',' + (q.ty || GROUND))))].map(w => w.split(',').map(Number));
     const most = Math.max(1, ...[...(m.chests || []), ...m.portals].map(c => c.dash || 0));
     const can = ways.map(w => Array.from({ length: most + 1 }, (_, level) => reach(id, ...w, level)));
     const some = (level, x, y) => can.some(c => c[level](x, y));
@@ -1085,12 +1091,13 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     for (const o of Object.values(g.MAPS)) for (const q of o.portals) if (q.to === id) assert(q.ty < GROUND || !wet(q.tx), `${id}: the way in from ${o.name} stands on a bank`);
     for (const [type, , x0, x1, , at] of m.spawns) assert(g.MON[type].fly || at < GROUND || (at === GROUND && !wet(x0) && !wet(x1) && !m.pits.some(([a]) => a > x0 && a < x1)), `${id}: ${type} keeps to a bank or a stone`);
   }
-  { // A fall carries the hero back to where they came in, for a tenth of their health and never a knockout. Nothing else in the map changes.
+  { // A fall carries the hero back to the last bank they stood on, for half of their health and never a knockout. Nothing else in the map changes.
     const p = runner('race', 130), owl = g.spawnMon('owl', 2000, 2000, 100), fall = () => { p.x = 620; p.y = 300; p.ground = false; step(1); };
-    const paid = () => Math.abs(p.hp - p.maxHp * 0.9) < 1; // health comes back slowly while the hero stands
-    fall(); assert(p.x === 130 && p.y === GROUND && p.ground && paid() && G.mons.includes(owl) && G.mapId === 'race', 'a fall into deep water carries the hero back to the way in');
+    const paid = () => Math.abs(p.hp - p.maxHp * 0.5) < 2; // health comes back slowly while the hero stands
+    fall(); assert(p.x === 130 && p.y === GROUND && p.ground && paid() && G.mons.includes(owl) && G.mapId === 'race', 'a fall into deep water carries the hero back to the bank');
     p.hp = 1; fall(); assert(p.x === 130 && p.hp >= 1 && p.hp < 2, 'deep water never knocks the hero out');
-    p.hp = p.maxHp; keys.ArrowRight = true; step(1.2); release(); assert(p.x < 300 && paid(), 'walking off the bank is a fall too');
+    p.hp = p.maxHp; keys.ArrowRight = true; step(1.2); release(); assert(p.x >= 200 && p.x < 300 && paid(), 'walking off the bank is a fall too, and the hero comes back away from the brink');
+    p.x = 2400; p.y = GROUND; p.ground = true; step(0.1); fall(); assert(Math.abs(p.x - 2400) < 10, 'the far bank is the bank of a hero who crossed');
     g.loadMap('race', 2470); G.mons.length = 0; fall(); assert(p.x === 2470, 'the far bank is the way in for a hero who came from there');
     p.x = 1300; p.y = 345; p.ground = true; step(0.1); pressed.KeyT = true; frame(1 / 60); assert(G.mapId === 'town', 'a return portal opens from a stone');
     pressed.KeyT = true; frame(1 / 60); assert(G.mapId === 'race' && p.x === 1300 && p.y === 345, 'and brings the hero back to it');
@@ -1101,6 +1108,14 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(puff.x <= 300, 'a walker on the bank does not follow the hero over deep water');
     g.loadMap('meadow', 130); G.mons.length = 0; const free = g.spawnMon('puff', 200, 200, GROUND); p.x = 520; free.aggro = 9; step(3);
     assert(free.x > 300, 'on a whole floor it still does');
+  }
+  { // One span of the Gallery's water is a way down. It costs nothing, and the place under it is on no list until the hero has been there.
+    for (const m of Object.values(g.MAPS)) for (const s of m.sinks || []) assert(g.MAPS[s.to].hidden && m.pits.some(([a, b]) => s.x0 >= a && s.x1 <= b) && !m.plats.some(([x, , w]) => x < s.x1 && x + w > s.x0), `${m.name}: a way down is open water over a hidden place`);
+    const p = runner('gallery', 130); G.mons.length = 0;
+    assert(!p.seen.includes('tidewell') && !Object.values(g.MAPS).some(m => m.portals.some(q => q.to === 'tidewell')), 'no road leads to the hidden place');
+    p.x = 710; p.y = 300; p.ground = false; step(1);
+    assert(G.mapId === 'tidewell' && p.hp === p.maxHp && p.ground && p.seen.includes('tidewell'), 'the way down costs nothing');
+    assert(g.arrival('tidewell')[0] === 160, 'travel knows the way back there');
   }
   // The dungeon. A quest opens its door. The run takes the hero's level, each room keeps its rule, and a room is no place on the map.
   for (const [id, m] of Object.entries(g.MAPS)) if (m.room) {
@@ -1115,7 +1130,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   {
     const p = runner('cave', 2080, 260), door = g.MAPS.cave.portals.find(q => q.dungeon), spec = g.DUNGEONS[door.dungeon], quest = g.QUESTS.findIndex(q => q.name === door.after);
     const use = () => { pressed.KeyE = true; frame(1 / 60); }, at = x => { p.x = x; p.y = GROUND; p.ground = true; p.vx = p.vy = 0; };
-    const enter = lvl => { p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; g.loadMap('cave', 2080, 260); G.mons.length = 0; use(); return G.hunt; };
+    // The open door asks how the hero goes in (ui.js: a menu, checked in tools/menus.js). Here the answer is given straight away.
+    const enter = (lvl, party) => { p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; g.loadMap('cave', 2080, 260); G.mons.length = 0; if (g.portalLock(door, p)) use(); else g.startRun(door.dungeon, party); return G.hunt; };
     const toBoss = h => { h.room = spec.rooms.length - 1; g.loadMap(spec.rooms.at(-1), 130, GROUND, null, h); return G.mons.find(m => m.d.boss); };
     const fell = m => { m.seal.phase = 'open'; m.hp = 1; g.hitMon(m, 1e6); };
     assert(quest >= 0 && spec.rooms.length === 5 && g.portalLock(door, p) && !enter(34) && G.mapId === 'cave', 'the door is sealed before its quest');
@@ -1151,7 +1167,16 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(g.itemLevel(top) === g.STAR_LVL[3] && g.gearStat(top) > g.gearStat({ ...top, stars: 3 }), 'the fourth star drops only here, past the Hunts');
     p.bag.push(top); G.slot = 0; g.save(); const saved = g.loadSave();
     assert(saved.bag.at(-1).stars === 4 && saved.runs.vein.clears === 2 && saved.runs.vein.rank === 'S' && !saved.seen.some(id => g.MAPS[id].room), 'a save keeps the record and the gear');
-    h = enter(5); assert(h.lvl === spec.level && h.stars === 0 && G.mons.every(m => m.d.lvl === spec.level), 'a low hero meets the lowest level of the dungeon');
+    h = enter(5); assert(h.lvl === spec.level && h.stars === 0 && !h.allies && G.mons.every(m => m.d.lvl === spec.level), 'a low hero meets the lowest level of the dungeon');
+    // A party run: one companion of each other class at the level of the run. Their hits are their own, the kills are the hero's, and the foes are tougher.
+    const alone = G.mons[0]; h = enter(5, true); const mates = h.allies, same = G.mons.find(m => m.type === alone.type);
+    assert(mates.length === 2 && mates[0].cls !== mates[1].cls && mates.every(a => a.cls !== p.cls && a.lvl === spec.level && a.atk > g.newPlayer(a.cls).atk), 'a party run sends a hero of each other class at its level');
+    assert(same.d.hp === Math.round(alone.d.hp * g.PARTY.hp) && same.d.atk === alone.d.atk, 'its foes have more health and hit the same');
+    G.mons.length = 0; step(0.5); assert(mates.every(a => a.y === GROUND && Math.abs(a.x - p.x) < 100), 'the companions stand by the hero');
+    p.x = 400; p.y = 345; p.ground = true; step(0.6); assert(mates.every(a => a.y === 345 && a.x >= 300 && a.x <= 520 && a.ground), "they leap to the hero's footing");
+    const prey = g.spawnMon('moth', p.x + 150, p.x + 150, 300), hurt = p.hurtN; prey.hp = 1; p.xp = 0; p.atkT = 9; step(2);
+    assert(prey.dead && p.xp > 0 && p.hurtN === hurt && !G.freeze, 'a companion strikes with its own hand, and the kill is the hero’s');
+    g.hurtPlayer(1e6, 1); assert(G.hunt === h && mates.every(a => Math.abs(a.x - p.x) < 100), 'a knockout starts the room again for the whole party');
     g.loadMap('town', 680);
   }
   for (const [id, m] of Object.entries(g.MAPS)) if (m.top) {

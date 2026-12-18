@@ -45,9 +45,13 @@ Fable's proposal:
 - Smallest first slice: one dungeon, five rooms, solo, free entry, three knockouts, star gear one step above the Hunts, an existing boss shape. No new art.
 - A second kind for later: a tower of floors with rising levels and a best-floor record per account.
 
+Answered by the owner, 2026-12-17: both modes. Until multiplayer exists the game plays the other party members, at the level of the dungeon.
+Built the same day: the door asks, and a party run sends one companion of each other class (`PARTY`, `companions` and `updAlly` in `encounters.js`).
+Fable's choices, open to change: companions cannot be hurt and no monster aims at them, they only use the basic chain, and a party room has 80% more health.
+One record covers both modes. Ideas not built: companions that use a power, a companion that can fall and be revived, a record per mode.
+
 Open questions for the owner:
 
-- Solo first, or wait for parties?
 - Free entry, a key that drops in the fields nearby, or a daily limit?
 - Limited knockouts, or restart the room without limit?
 - Are dungeons the main gear source past level 60?
@@ -78,11 +82,16 @@ Open questions for the owner:
 - Fable: gear is the blocker. Shop gear stops at level 26 and Hunt gear at level 50. Armor is the hero's only defence, so monsters past level 60 would outgrow every hero.
   The second world needs a gear source first. Dungeons can be that source, which makes these two entries one block of work.
 - Fable: the maps of the second world can use deep water from their first screen. The two crossings of 2026-12-17 are the vocabulary.
+- Owner, 2026-12-17: start it. Started with the design: `LORE.md` section 10 has the premise, the quest that opens it, ten places, ten monsters, three bosses and the progression to level 100.
+  No code yet. Next: the level cap, the curves, a cap per attribute and tier 6 gear, then the ferry quest, the town and the first field on the art that exists.
 
 ### New places open through quests
 
 - Discovery of a new place should come from a quest, not only from a level gate.
 - The owner wants to refine this later. The gates of today stay as they are until then.
+- Owner, 2026-12-17: a map may open through a fall into the water, with aquatic monsters.
+  Built: one span of the Sunken Gallery's water is a way down to the Tidewell (`sinks` in `data.js`). Bubbles are its only tell. The place is on no list before the first visit.
+  Fable: the second world reuses the pattern (the Holds in `LORE.md` section 10), and the Tidewell is the first step of the quest that opens that world.
 
 ### Harder platforming, now that the dash exists
 
@@ -94,7 +103,12 @@ Open questions for the owner:
 - Fable: `test.js` holds a route to a skill. A chest or a portal with `dash: 1` must need a dash in the air, and `dash: 2` a dash, a jump inside it and a second dash.
 - Fable: more traps that fit the same test, each a small piece of physics: a stone that falls a moment after the hero lands, a stone that moves,
   a gust that pushes the hero in the storm maps, and water that rises on a clock. None is built.
-- Open: should a story map get deep water too? Today a new player never meets it on the main road.
+- Owner, 2026-12-17: yes, a story map may get deep water. Not built.
+- Owner, 2026-12-17: a fall returns the hero to the last bank with 50% of their life. Built: the last floor outside the water the hero stood on, and half of the health they have.
+  Fable read "50%" as half of the current health. A cost of half the maximum would leave a hurt hero at 1. Setting health to 50% would heal a hurt hero.
+- Owner, 2026-12-17: no route may be for the Ranger alone, and no mark is needed. The reach test of `test.js` walks every route with a Knight, who has no second jump.
+- Owner, 2026-12-17: every dash protects. Built: the dodge has no recharge (`evade` in `game.js`). Footwork now returns the air dash on a cast of X.
+  Risk for the numbers: a chain of dashes is safe for 0.16 of every 0.25 seconds or so. The hero cannot strike inside a dash, which is the price. Boss duels did not change.
 
 ### One ability per class, on Z
 
