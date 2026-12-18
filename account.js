@@ -47,19 +47,32 @@ async function accountInit() {
     if (user) await accountEnter(user);
   } catch { /* a host with no account server: local saves only */ }
 }
-const accountLine = () => !ACCOUNT.online ? ''
-  : ACCOUNT.user ? `<p class="account">Signed in as <b>${ACCOUNT.user}</b>. Your heroes are saved to your account. ${btn('Sign out', 'accountLeave()')}</p>`
-  : `<p class="account">Playing as a guest. Heroes stay in this browser. ${btn('Sign in', "accountForm('login')")}${btn('Create account', "accountForm('register')")}</p>`;
+function accountLine() {
+  if (!ACCOUNT.online) return '';
+  const user = ACCOUNT.user;
+  const actions = user ? btn('Sign out', 'accountLeave()') :
+    btn('Sign in', "accountForm('login')") + btn('Create account', "accountForm('register')");
+  return `<div class="account strip"><div><b>${user?'Signed in as '+user:'Playing as a guest'}</b>
+    <small>${user?'Heroes save to this account.':'Heroes stay in this browser.'}</small></div>
+    <div class="btns">${actions}</div></div>`;
+}
 function accountForm(mode, note = '') {
-  const fresh = mode === 'register';
-  show(`<h2>${fresh ? 'Create account' : 'Sign in'}</h2>
+  const fresh = mode === 'register', action = fresh ? 'Create account' : 'Sign in';
+  show(`<h2>${action}</h2>
+    <p class="sub">${fresh?'Bring your guest heroes to a new account.':'Load your saved heroes on this device.'}</p>
     <form class="account" onsubmit="accountSubmit('${mode}'); return false">
-      <label>Name<input id="accName" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-      <label>Password<input id="accPass" type="password" minlength="8" maxlength="200" autocomplete="${fresh ? 'new-password' : 'current-password'}" required></label>
-      <p class="sub">${note || (fresh ? '3 to 20 letters, digits or underscores. At least 8 characters for the password. The heroes in this browser go with you.' : 'Your heroes come with you to this browser.')}</p>
-      <div class="btns mid">${btn(fresh ? 'Create account' : 'Sign in', '', true, 'go')}<button type="button" onclick="title()">Back</button></div>
+      <label>Name<input id="accName" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        ${fresh?'<small>3–20 letters, digits or underscores</small>':''}</label>
+      <label>Password<input id="accPass" type="password" minlength="8" maxlength="200" autocomplete="${fresh ? 'new-password' : 'current-password'}" required>
+        ${fresh?'<small>At least 8 characters</small>':''}</label>
+      <small class="down" role="alert" hidden></small>
+      <div class="btns mid">${btn(action, '', true, 'go')}<button type="button" onclick="title()">Back</button></div>
     </form>
-    <p class="sub">There is no password reset: the server stores no e-mail address.</p>`, 'account', '');
+    <small>Keep your password safe. Password reset is unavailable.</small>`, 'account', '');
+  if (note) {
+    const error = document.querySelector('form.account [role=alert]');
+    error.hidden = false; error.textContent = note;
+  }
   document.getElementById('accName').focus();
 }
 async function accountSubmit(mode) {

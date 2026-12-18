@@ -61,11 +61,19 @@
   .portrait b {margin-top:.28em;font-size:1.16em;}
   .portrait small {color:#ffe4a1}
   .book .points {color:var(--gold);margin:0; padding:.46em 0;}
-  #ui[data-screen=skills] .book section {display:grid;gap:.28em}
-  #ui[data-screen=skills] .lesson {padding:.14em .64em}
-  #ui[data-screen=skills] .lesson .pic {margin:0}
+  #ui[data-screen=skills] .book section {display:grid;gap:.25em}
+  #ui[data-screen=skills] .foot small {flex:1;text-align:left}
+  #ui[data-screen=skills] .lesson {padding:.1em .64em}
+  #ui[data-screen=skills] .lesson .pic {padding:.12em;margin:0}
+  #ui[data-screen=skills] h2 {margin-bottom:.23em}
+  #ui[data-screen=skills] .foot {padding-top:.45em}
   #ui[data-screen=skills] .book aside {gap:.26em}
   #ui[data-screen=skills] .book .points {padding:.26em 0}
+  #ui[data-screen=skills] .lesson.innate {background:linear-gradient(105deg,#255364,#263457);border-color:#568993}
+  .innate b {color:var(--mint)}
+  .card .innate {display:flex;align-items:center;justify-content:center;font-weight:750;gap:.34em;color:var(--gold);
+    background:#191e3e99;border-top:1px solid #717699;border-radius:.45em;width:100%}
+  .card .innate kbd {margin-left:.1em}
   .dashHelp {font-size:.9em;color:#bfcbe8;line-height:1.25;margin-top:.22em}
   .dashHelp b {color:var(--mint)}
   #ui[data-screen=skillTree] .tree {grid-template-columns:repeat(4,minmax(0,1fr));gap:.56em}
@@ -77,7 +85,7 @@
   .lesson b {font-size:1.08em}
   .lesson small {display:block;line-height:1.19;}
   .lesson .effect {color:var(--mint);font-weight:600;}
-  .lesson kbd {margin-left:.72em;border-radius:.3em;background:#191e3e;color:#ffe194;font:750 .82em system-ui;padding:.08em .45em;border:.08em solid #83756c;}
+  .lesson kbd,.innate kbd {margin-left:.72em;border-radius:.3em;background:#191e3e;color:#ffe194;font:750 .82em system-ui;padding:.08em .45em;border:.08em solid #83756c;}
   .lesson .level {text-align:center;color:#feebba;font-weight:650;font-size:.93em}
   .lesson .ranks {gap:.16em;margin:.4em 0 0}
   .lesson .ranks i {height:.68em;width:.47em;background:#1a1e3a;box-shadow:0 .08em #505479;border-radius:.11em}
@@ -187,14 +195,18 @@
   #ui[data-screen=create] .card {padding:1em .8em; border:.12em solid #626892;box-shadow:inset 0 -.22em #242142;}
   #ui[data-screen=create] .card:is(:focus,:hover) {border-color:var(--gold); background:radial-gradient(ellipse at top,#3d7783,#242343)}
   #ui[data-screen=create] .card b {font: bold 1.4em Georgia,serif; color:var(--gold)}
-  #ui[data-screen=create] .card i {margin-top:auto; color:var(--mint)}
-  #ui:is([data-screen=skills],[data-screen=talents],[data-screen=hunts],[data-screen=armory],[data-screen=paths]) .panel {width:calc(524*var(--u))}
+  #ui[data-screen=create] .card i {margin-top:auto; color:var(--mint); font-size:.88em}
+  #ui[data-screen=skills] .panel {width:calc(567*var(--u))}
+  #ui:is([data-screen=talents],[data-screen=hunts],[data-screen=armory],[data-screen=paths]) .panel {width:calc(524*var(--u))}
   #ui:is([data-screen=market],[data-screen=bag],[data-screen=shop],[data-screen=skillTree],[data-screen=album]) .panel {width:calc(561*var(--u))}
   #ui[data-screen=bag] .book {grid-template-columns:14em 1fr}
   .grid,.equipped {display:grid;grid-template-columns:1fr 1fr; column-gap:.55em}
   .grid {background:#181c39; padding:.66em .85em; gap:.3em;grid-template-columns:1fr auto;text-align:left; border-radius:.77em}
   .grid b {text-align:right} .grid span,.marketTip {color:var(--muted)}
   .chips {flex-wrap:wrap} .chip {gap:.35em; padding-right:.45em}
+  .starGear {position:relative;flex:none}
+  .starGear i {position:absolute;left:50%;transform:translateX(-50%);bottom:-.12em;padding:0 .25em;
+    color:#ffeb89;background:#34223f;box-shadow:0 0 0 1px #eaad55;border-radius:.4em;font-size:.76em;white-space:nowrap}
   .equipped .row {margin:.24em 0; gap:.54em; padding:.4em}
   .equipped .row span {font-size:.96em}
   #ui[data-screen=bag] h3 {margin-top:.72em}
@@ -228,6 +240,9 @@
   .bounty .scene {border-radius:.7em;width:11.2em;text-align:center; background:radial-gradient(ellipse at bottom,#56cacc,#1a2741 78%)}
   .bounty .hunt1 {background:radial-gradient(ellipse at bottom,#9674db,#242041 73%)}
   .bounty .hunt2 {background:radial-gradient(ellipse at bottom,#ffae64,#642553 76%)}
+  .bounty.dungeon {background:linear-gradient(105deg,#23565e,#282d50);border-color:#418487}
+  .bounty.dungeon .scene {background:radial-gradient(ellipse at bottom,#469980,#17283d)}
+  #ui[data-screen=hunts] .bounty {padding-block:.27em;margin:.36em 0}
   .bounty .contract {flex:1}
   .bounty .contract b {font-size:1.13em;color:#ffebbf}
   .bounty .gold {display:block; text-align:center} .bounty .gold+br {display:none}
@@ -265,8 +280,16 @@
   #ui[data-screen=bag] .book section {min-width:0}
   #ui[data-screen=bag] .book .btns {flex-wrap:wrap;}
   /* Accounts: the line under the hero slots and the sign-in form. */
-  .panel p.account {margin:.9em 0 0} .panel p.account button {margin-left:.5em}
-  .panel form.account {display:grid; gap:.7em; justify-items:center; margin:1em 0}
-  .panel form.account label {display:grid; gap:.25em; text-align:left; font-weight:700}
-  .panel form.account input {font:inherit; width:16em; padding:.5em .6em; border-radius:.45em; border:.1em solid #8187b7; background:#15172f; color:#f9f5ff}
+  .panel .account {background:linear-gradient(105deg,#25375a,#201d39);
+    border:.09em solid #79709b;box-shadow:inset 0 .12em #484665,0 .15em #171529;border-radius:.88em}
+  .panel .account.strip {display:flex;align-items:center;justify-content:space-between;text-align:left;
+    margin:.7em auto .15em;padding:.55em .9em;gap:1em}
+  .account.strip b {color:var(--mint)}
+  .account.strip small {display:block}
+  #ui[data-screen=account] .panel {width:calc(302*var(--u))}
+  #ui[data-screen=account] h2::before,#ui[data-screen=account] h2::after {width:2.4em}
+  .panel form.account {display:grid;gap:1.1em;padding:1em 1.4em;margin:1em .8em .64em}
+  .panel form.account label {display:grid;gap:.3em;text-align:left;font-weight:750;color:var(--gold)}
+  .panel form.account input {font:inherit;min-width:0;padding:.6em .72em;border-radius:.55em;
+    border:.1em solid #666f9d;background:#13162e;box-shadow:inset 0 .18em #101028;color:#fcfaff}
   .panel form.account input:focus-visible {outline:.13em solid #fff5b0; outline-offset:.045em}

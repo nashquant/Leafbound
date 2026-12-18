@@ -114,10 +114,11 @@ function runKnockout(h) { // the room starts again, twice. The third knockout en
 const runRank = h => h.falls === 0 && h.t <= h.spec.par ? 'S' : h.falls <= 1 && h.t <= h.spec.par * 1.5 ? 'A' : 'B';
 function finishRun(h) {
   const p = G.p, rank = runRank(h), old = p.runs[h.id], coins = Math.round(wildCurve(h.lvl)[4] * 40 * { S: 2, A: 1.5, B: 1 }[rank]);
-  h.done = true; h.rank = rank; p.coins += coins; p.crystals++;
+  h.done = true; h.rank = rank; h.coins = coins; p.coins += coins; p.crystals++;
   p.runs[h.id] = { clears: (old?.clears || 0) + 1, best: Math.min(old?.best || 1e6, Math.round(h.t)), rank: old && 'SAB'.indexOf(old.rank) < 'SAB'.indexOf(rank) ? old.rank : rank };
   if (!old) { // the first clear always pays the best rarity
     const it = { s: SLOTS[ri(0, 3)], t: TIER_LVL.findLastIndex(l => l <= h.lvl), r: 3, ...(h.stars && { stars: h.stars }) };
+    h.prize = it.s;
     p.bag.push(it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
   }
   say(`Dungeon clear! Rank ${rank} in ${clock(h.t)}. +${coins} coins and a Crystal.`, '#96ffbf'); sfx('quest'); save();

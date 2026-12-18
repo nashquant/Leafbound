@@ -2,7 +2,8 @@
 # Screenshot of a game scene in headless Chrome, for checking art changes. Output: tools/out/<name>.png (default SIZE=1280,754 DPR=1).
 # usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look,flags(+)>
 #   flags: story flags set before the map loads, e.g. dusk+handbell+stair. seenall: every place is on the travel list. fn talk: speak to the nearest resident (the Elder, a shop and the market open their menus). fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
-#   fn: recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
+#   fn: thirds (last strike of the basic combo by path)
+#   fn: cue:<action>:<frames> (deflect, block, leap, break, hurt, release, fall) | recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
 python3 - "$T/.." "$O" <<'PY'
@@ -27,6 +28,11 @@ inject = r'''<script>
   const near = () => G.mons.filter(m => Math.abs(m.x - p.x) < 300)[0];
   const sheet = (list, n = 6, dx = 52, dy = 58, y0 = 56, scale = 2) => { draw = () => { ctx.fillStyle = '#7fb6e6'; ctx.fillRect(0, 0, LW, LH); ctx.save(); ctx.scale(scale, scale); list.forEach((s, i) => blit(s, dx / 2 + (i % n) * dx, y0 + Math.floor(i / n) * dy)); ctx.restore(); }; };
   const F = {
+    guest() { ACCOUNT.online=true; G.p=null; title(); },
+    login() { accountForm('login'); },
+    register() { accountForm('register'); },
+    signed() { ACCOUNT.online=true; ACCOUNT.user='Player'; G.p=null; title(); },
+    record() { p.q.i = QUESTS.length; p.runs.vein = { rank:'S', best:123, clears:12 }; hunts(); },
     recall() { townPortal(); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     empty() { for (let i = 0; i < HEROES; i++) localStorage.removeItem(slotKey(i)); G.p = null; title(); },
     kill() { const m = near(); if (m) { m.x = p.x + 70; m.y = GROUND; hitMon(m, 9999); for (let i = 0; i < 9; i++) advanceFrame(1 / 60); } },
@@ -64,10 +70,28 @@ inject = r'''<script>
     mons() { sheet(Object.keys(MON).filter(t => !MON[t].boss && !MON[t].cast).flatMap(t => [mon(t, 0), mon(t, 2)])); },
     ripple() { fx('ripple',0,0,1,{ tone:'gold' }); for(let i=0;i<23;i++) advanceFrame(1/60); },
     materials() { sheet(['nectar','chimebit','rimefang'].map(itemArt), 3, 35, 40, 36, 6); },
+    thirds() {
+      const paths = ['', ...Object.keys(PATHS).filter(id => PATHS[id].cls===cls)];
+      sheet(paths.flatMap(path => Array.from({length:6},(_,i)=>hero(cls,'third',i,4,path,4))),6,104,100,92,1);
+    },
     hues() { sheet(Object.keys(MON).filter(t => MON[t].hue).flatMap(t => [mon(MON[t].art, 0), mon(t, 0), mon(t, 2)]), 6, 104, 88, 86, 1); },
     talk(skip = 0) { const n = (G.map.npcs || []).filter(shown).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (n) (n.id === 'market' ? market : n.id === 'shop' ? shop : n.id === 'elder' ? talk : () => talkTo(n))(); for (let i = 1; i <= skip && SPEECH; i++) speak(SPEECH, Math.min(i, SPEECH.lines.length - 1)); },
     talk2() { F.talk(1); }, talk3() { F.talk(2); },
   };
+  if (fn.startsWith('stars:')) {
+    const [, count, menu] = fn.split(':');
+    for (const [i,s] of SLOTS.entries()) p.eq[s]={ s, t:5, r:3, stars:menu?i+1:+count };
+    if (menu) bag();
+  }
+  if (fn.startsWith('cue:')) { // Advance from the first input to a second event, then capture its response.
+    const [, action, extra] = fn.split(':');
+    if (action === 'leap') pressed.ArrowUp = true;
+    if (action === 'break') keys.ArrowRight = true;
+    if (action === 'release') keys.KeyZ = false;
+    if (action === 'fall') { p.x = G.map.pits[0][0] + 65; p.y = GROUND - 1; p.ground = false; p.vy = 340; }
+    if (['deflect','block','hurt'].includes(action)) hurtPlayer(50, -p.face);
+    for (let i=0; i<+extra; i++) advanceFrame(1/60);
+  }
   if (fn.startsWith('cast:')) {
     const [, key, count] = fn.split(':');
     if (key === 'V') learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
@@ -90,7 +114,11 @@ inject = r'''<script>
     const [, room, extra, menu] = fn.split(':'), id = MAPS[map].room, spec = DUNGEONS[id];
     p.q.i = QUESTS.length; startRun(id); G.hunt.room = +room; loadMap(spec.rooms[+room], +x, y ? +y : GROUND, null, G.hunt);
     for (let i = 0; i < +extra; i++) advanceFrame(1 / 60);
-    if (menu) world();
+    if (menu==='clear') {
+      const boss=G.mons.find(m=>m.d.boss);
+      boss.seal.phase='open'; boss.hp=1; hitMon(boss,1);
+      for(let i=0; i<60; i++) advanceFrame(1/60);
+    } else if (menu) world();
   }
   if (fn.startsWith('album:')) { for (const id in CARDS) p.defeats[id] = cardGoal(id); album(fn.slice(6)); } // album:<slot> shows that tab with every card earned
   else if (F[fn]) F[fn](); else if (SCREENS[fn]) SCREENS[fn]();

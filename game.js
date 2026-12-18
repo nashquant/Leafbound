@@ -170,6 +170,7 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
   const dmg = Math.max(1, Math.round((atk - p.def) * reduction * (braced ? 1 - BRACE.cut : 1) * rnd(0.85, 1.15)));
   if (p.guardT > 0) return block(p);
   if (braced && p.deflectT > 0) return deflect(p, src);
+  if (braced) fx('shieldHit', p.x, p.y, 0.24, { face: p.face });
   p.landPulse = 0; p.jumping = false; p.grace = p.jumpBuffer = 0; p.hurtN++; // rites read hurtN to tell a clean dodge
   p.evadeT = p.linkT = 0; p.downT = p.action = null;
   p.hp -= dmg; p.hurtT = braced ? 0.55 : 1; p.dash = 0; p.rope = null; G.shake = 0.15; sfx(braced ? 'hit' : 'hurt');
@@ -189,8 +190,8 @@ const teach = p => { if (!G.taught) { G.taught = true; say(ABILITY[p.cls].tip, '
 function deflect(p, src) {
   p.deflectT = 0; p.hurtT = 0.4; p.riposteT = BRACE.riposte; G.freeze = 0.07; sfx('slam');
   if (src && !src.d.boss) { src.stun = Math.max(src.stun || 0, BRACE.stun); src.plan = null; }
-  floatText(p.x, p.y - 73, 'Deflect!', '#ffe788'); fx('link', p.x, p.y - 31, 0.32);
-  if (!G.deflectTold) { G.deflectTold = true; say(`Deflect! The attacker is stunned and your hits deal ${BRACE.bonus * 100}% more for a moment.`, '#ffe788'); }
+  floatText(p.x, p.y - 73, 'Deflect!', '#ffe788'); fx('deflect', p.x, p.y, 0.38, { face: p.face });
+  if (!G.deflectTold) { G.deflectTold = true; say(`Deflect! +${BRACE.bonus * 100}% damage for ${BRACE.riposte}s. Direct contact stuns normal foes.`, '#ffe788'); }
 }
 
 // ---------- attacks ----------
@@ -411,13 +412,16 @@ function updPlayer(dt) {
   if (!brace && p.brace) { p.cdT.brace = BRACE.rest; p.deflectT = 0; }
   p.brace = brace;
   p.gather = hold && p.cls === 'mage' && !ax;
-  if (!p.gather) p.gatherT = 0;
+  if (!p.gather) {
+    if (p.gatherT > 0) fx('scatter', p.x, p.y, 0.35, { charge: p.gatherT / GATHER.time });
+    p.gatherT = 0;
+  }
   else {
     teach(p);
     p.mp = Math.min(p.maxMp, p.mp + p.maxMp * GATHER.mp * dt);
     if ((p.gatherT += dt) >= GATHER.time) {
       p.gatherT = 0; p.surgeT = GATHER.surge; sfx('skill');
-      floatText(p.x, p.y - 73, 'Surge!', '#d2b6ff'); fx('pulse', p.x, p.y - 30, 0.4, { radius: 70, color: '#b48cff' });
+      floatText(p.x, p.y - 73, 'Surge!', '#d2b6ff'); fx('surge', p.x, p.y, 0.52);
     }
   }
   // Two taps of one arrow dash that way. A tap the other way starts a new count.
@@ -821,7 +825,10 @@ const pitAt = x => !!G.map.pits && G.map.pits.some(([a, b]) => x > a && x < b);
 function washed(p) {
   const cost = Math.min(p.hp - 1, Math.round(p.maxHp * 0.1));
   burst(p.x, GROUND, 14, { c: '190,245,255', dir: -1.57, spread: 0.8, v0: 90, v1: 250, l0: 0.3, l1: 0.6, r0: 2, r1: 4 });
-  p.hp -= cost; settle(p, ...G.entry); p.hurtT = 0.7; sfx('hurt');
+  const from = p.x;
+  fx('splash',from,GROUND,0.52);
+  p.hp -= cost; settle(p, ...G.entry);
+  fx('wash',p.x,p.y,0.62,{ face: Math.sign(from-p.x) || 1 }); p.hurtT = 0.7; sfx('hurt');
   if (cost > 0) floatText(p.x, p.y - 70, `-${cost}`, '#ff7a8a');
   say('The deep water carries you back to where you came in.', '#9fe8ff');
 }

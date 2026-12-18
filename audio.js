@@ -27,6 +27,7 @@ const AMBIENT = {
   cave: { air: [160, 0.03], ev: ['drip', 3] }, depths: { air: [140, 0.04], ev: ['drip', 2] }, ridge: { air: [520, 0.09], ev: ['gust', 6] }, peak: { air: [2400, 0.07], ev: ['thunder', 11] },
 };
 AMBIENT.watch = AMBIENT.meadow;
+AMBIENT.vein = AMBIENT.depths;
 const MU = { id: null, step: 0, next: 0, evAt: 0, bus: null };
 
 function audioOn() { // browsers only allow sound after a key press or a click

@@ -830,11 +830,11 @@ for (const cls of Object.keys(g.CLASSES)) {
   }
   assert.strictEqual(looks.size, outfits.length);
   assert(g.advance());
-  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
+  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, third: 6, climb: 2, hurt: 1 })) {
     for (let f = 0; f < n; f++) {
       withinBounds(g.hero(cls,state,f,5,true,5));
       if (state === 'run' || state === 'jump') withinBounds(g.actors.footwork(cls,state,f,5,true,5));
-      if (['atk','follow','cast','lift','finisher'].includes(state)) {
+      if (['atk','follow','cast','lift','finisher','third'].includes(state)) {
         withinBounds(g.hero(cls,state,f,5,true,5,true));
         withinBounds(g.actors.footwork(cls,'strike',f,5,true,5));
       }
@@ -848,7 +848,7 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   }
   // Exercise the same layered sprites as drawPose, including wide cosmetic wings.
   const special = id === 'lord' ? 'ride' : 'signature';
-  for (const state of ['cast','lift',special]) {
+  for (const state of ['cast','lift','third',special]) {
     const poses = new Set(), n = state === 'ride' ? 8 : 6;
     for (let f=0; f<n; f++) {
       const upper = state !== special || spec.cls !== 'knight';
@@ -860,7 +860,7 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   }
   const sprite = g.hero(spec.cls, 'idle', 0, 3, id, 3);
   assert.notStrictEqual(fingerprint(sprite), fingerprint(g.hero(spec.cls, 'idle', 0, 3, false, 3)));
-  for (const [state,n] of Object.entries({ idle: 8, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
+  for (const [state,n] of Object.entries({ idle: 8, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, third: 6, climb: 2, hurt: 1 })) {
     for (let f = 0; f < n; f++) withinBounds(g.hero(spec.cls, state, f, 5, id, 5));
   }
 }
@@ -1138,6 +1138,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     at(1330); use(); assert(G.mapId === 'vein5', 'the last door is sealed too');
     h.t = 100; fell(boss); const prize = p.bag.at(-1);
     assert(boss.dead && h.done && h.rank === 'S' && p.crystals === crystals + 1 && p.coins > coins, 'the boss ends the run, and the run pays');
+    assert(h.coins > 0 && h.prize === prize.s); g.draw();
     assert.deepStrictEqual(p.runs.vein, { clears: 1, best: 100, rank: 'S' });
     assert(p.bag.length === bag + 1 && prize.r === 3 && prize.t === 5 && prize.stars === 1 && g.itemLevel(prize) === 30, 'the first clear pays the best rarity, with the star of its level');
     assert(G.drops.some(d => d.k === 'gear' && d.it.stars === 1), 'the boss drops star gear');
@@ -1196,13 +1197,15 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   let p = hero('knight');
   const full = blow - p.def, foe = g.spawnMon('puff', 640, 640); foe.face = -1; foe.hp = 1e6;
   hold(); assert(p.brace && p.deflectT > 0, 'the shield goes up with a short deflect window');
-  g.hurtPlayer(blow, -1, false, foe);
+  g.draw(); g.hurtPlayer(blow, -1, false, foe);
+  assert(G.fx.some(o => o.k === 'deflect')); g.draw();
   assert(p.hp === p.maxHp && p.ground && foe.stun >= BRACE.stun && p.riposteT > 0, 'a deflect costs nothing and stuns the attacker');
   let hp = foe.hp; g.hitMon(foe, 1); const strong = hp - foe.hp;
   step(BRACE.riposte + 0.1); foe.stun = 9; foe.face = -1; hp = foe.hp; g.hitMon(foe, 1);
   assert.strictEqual(strong, Math.round((hp - foe.hp) * (1 + BRACE.bonus)), 'hits after a deflect deal more for a moment');
   G.mons.length = 0; step(0.4); assert(p.brace && p.deflectT <= 0, 'the deflect window closes while the shield stays up');
   g.hurtPlayer(blow, -1);
+  assert(G.fx.some(o => o.k === 'shieldHit')); g.draw();
   assert.strictEqual(p.maxHp - p.hp, Math.round(full * (1 - BRACE.cut)), 'a braced hit from the front loses most of its damage');
   assert(p.ground && p.vy === 0 && p.hurtT < 0.75, 'and it does not push the Knight');
   keys.ArrowRight = true; keys.Space = true; step(0.5);
@@ -1217,16 +1220,20 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p = hero('mage'); p.mp = 0; hold(); assert(p.gather && !p.brace, 'only the Knight braces');
   step(1); assert(p.mp > p.maxMp * GATHER.mp && p.mp < p.maxMp * (GATHER.mp + 0.05), 'gathering restores mana fast');
   const spell = g.CLASSES.mage.skills[0].id; p.skills[spell] = 1; keys.KeyC = true; step(0.3); keys.KeyC = false; assert(!(p.cdT[spell] > 0) && p.swing <= 0, 'no casting while gathering');
+  g.draw();
   keys.ArrowRight = true; frame(1 / 60); assert(!p.gather && p.gatherT === 0, 'a step ends the charge'); keys.ArrowRight = false;
+  assert(G.fx.some(o => o.k === 'scatter')); g.draw();
   step(0.3); hold(); step(1); g.hurtPlayer(10, 1); frame(1 / 60); assert(!p.gather && p.gatherT === 0 && p.surgeT <= 0, 'a hit ends the charge');
   keys.KeyZ = false; step(1.5); assert(p.ground); hold(); step(GATHER.time - 0.2); assert(p.surgeT <= 0); step(0.4); assert(p.surgeT > 0, 'a full charge starts a Surge');
   keys.KeyZ = false; frame(1 / 60);
+  assert(G.fx.some(o => o.k === 'surge')); g.draw();
   const dummy = g.spawnMon('puff', 640, 640); dummy.face = -1; dummy.stun = 99; dummy.hp = 1e6; hp = dummy.hp; g.hitMon(dummy, 1); const surged = hp - dummy.hp;
   p.surgeT = 0; dummy.face = -1; hp = dummy.hp; g.hitMon(dummy, 1);
   assert.strictEqual(surged, Math.round((hp - dummy.hp) * (1 + GATHER.bonus)), 'a Surge adds damage');
 
   p = hero('ranger'); keys.ArrowUp = pressed.ArrowUp = true; step(0.3); assert(!p.ground);
   tap('ArrowUp'); assert(p.hop === 1 && p.vy < -500, 'a Ranger jumps again in the air');
+  assert(G.fx.some(o => o.k === 'skyhop')); g.draw();
   let vy = p.vy; tap('ArrowUp'); assert(p.vy > vy, 'once per jump');
   let top = GROUND; for (let i = 0; i < 180 && !p.ground; i++) { top = Math.min(top, p.y); frame(1 / 60); }
   assert(p.ground && !p.hop && GROUND - top > 170, 'the second jump clears two tiers');
@@ -1301,6 +1308,21 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   for (const [adv,{cls}] of Object.entries(g.PATHS)) {
     inbox.onmessage({data:{player:{cls, tier:4, adv, armor:4}}});
     const prefix = g.actors.outfit(cls,4,adv,4);
+    const poses = { knight: ['shield','march'], mage: ['gather'], ranger: ['skyhop'] };
+    for (const state of poses[cls]) {
+      const n = state === 'skyhop' ? 1 : 8, frames = new Set();
+      for (let f=0; f<n; f++) {
+        assert(made.includes(prefix + state + '/' + f), adv + ' preloads ' + state);
+        const sprite = g.hero(cls,state,f,5,adv,8);
+        withinBounds(sprite); frames.add(fingerprint(sprite));
+      }
+      assert.strictEqual(frames.size,n,adv+' distinct '+state+' frames');
+    }
+    for (let f=0; f<6; f++) {
+      assert(made.includes(prefix+'third/'+f+'/upper'),adv+' preloads the third strike');
+      const body = state => fingerprint(g.hero(cls,state,f,4,adv,4,true));
+      assert.notStrictEqual(body('third'),body('finisher'),adv+' keeps X distinct');
+    }
     const special = adv === 'lord' ? 'ride/7' : adv === 'paladin' ? 'signature/5' : 'signature/5/upper';
     assert(made.includes(prefix + 'lift/5/upper') && made.includes(prefix + special), 'preload both skills for ' + adv);
   }
@@ -1308,6 +1330,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   for (const [type,d] of Object.entries(g.MON)) if (!d.boss && !d.prop) {
     const poses=['hurt'];
     if (!d.cast) poses.push('blink');
+    if (d.shell) poses.push('exposed');
     if (d.shot || g.RUSH[type]) poses.push('brace');
     for (const elite of [false,true]) for (const pose of poses) {
       const s=g.mon(type,0,pose,elite);
@@ -1316,6 +1339,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
       assert(made.includes('m'+type+'0'+pose+(elite?'e':'')),type+' preloaded '+pose);
     }
   }
+  for (const id of ['mineDoor/false','mineDoor/true','mine/false','mine/true']) assert(made.includes(id),id+' preloaded');
   assert(made.includes('mflame0') && made.includes('mwick0daze') && made.includes('mvesper7'), 'story bosses arrive with their poses');
   assert.doesNotThrow(() => structuredClone(g.MAPS), 'map data can be sent to the worker');
   for (const id in g.ITEMS) assert(g.itemArt(id).d.some(v => v >>> 24), `${id}: item art`);

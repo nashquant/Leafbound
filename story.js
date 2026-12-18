@@ -244,7 +244,7 @@ function glassStep(p) {
   if (p.hop >= hops(p) || p.ground || p.rope || p.grace > 0 || p.hurtT >= 0.75) return false;
   const own = p.cls === 'ranger' && !p.hop;
   p.hop = (p.hop || 0) + 1; p.vy = -540; p.jumping = true; p.jumpBuffer = 0;
-  if (own) { dust(p.x, p.y, 6); teach(p); } else fx('pane', p.x, p.y, 0.4);
+  if (own) { fx('skyhop', p.x, p.y, 0.46); teach(p); } else fx('pane', p.x, p.y, 0.4);
   sfx('jump');
   return true;
 }

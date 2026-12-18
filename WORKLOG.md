@@ -3,6 +3,22 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Art and playability review of the December 17 handoff**
+
+- Based on `5b0528d`. The local `astra-art` branch uses a separate checkout. All new drawings use the game's own paint kit or Canvas.
+- Brace has a raised shield and a shorter marching stride for all three outfits. A white glint and DEFLECT mark the timing window. Gold sparks mark a reduced hit. The old general stun claim was wrong for bosses and indirect hits. The new hint names direct contact with normal foes. The cooldown bar distinguishes a lowered shield from a ready deflect.
+- Gather has a floating pose and three filling stones. They fall apart on release, movement or damage. The completed charge orbits the hero. Skyhop leaves feathers and shows USED until landing. Its indicator tracks the class jump independently of any later extra jump.
+- The old SKYHOP and GATHER labels touched their borders. Each ability has an icon, wider slot, key and description on the Skills screen, plus an introduction on the class card. Moving mastery into the footer restored room for the dash help.
+- Thin landings were hard to distinguish from decorative grass. Their tops stay clear. Flowing water, cave reflections, foam at the banks and a directional return effect distinguish an unsafe gap from a floor. A long fall can put the splash off camera, so the arrival carries its own cue.
+- All five dungeon rooms share a flooded mine backdrop. A barred gate and a lit passage distinguish sealed and open exits. The board and the run display separate rooms, enemy count, tries and elapsed time. The result shows rank, knockouts and actual rewards. No changes to rewards, thresholds or map geometry.
+- Each star adds one mark on the icon. The hero wears one plume per star on the highest-rated equipped piece. Using the maximum keeps the silhouette readable with several pieces.
+- Added landmarks on all nine side roads and continuous sky and rock layers on both tall climbs. The original tracker covered an elite enemy's health bar at the summit. It now sits beside the minimap on tall maps. The atlas distinguishes climbs, crossings and other roads.
+- The title now distinguishes guest and account saves. The account forms keep the original field IDs and button actions. Damage, healing and critical hits use drawn digits with a shared outline.
+- The updated handoff also calls for a third swing separate from X, three enemy silhouettes, an exposed visor, a glance, a burning fuse, an explosion, a healing wind-up and links, and a broken warning ring. The art is here. The simulation changes are still local to Fable's checkout. The combined build exercises their events without changing combat values.
+- The heal label overlapped enemy names and could exceed the HP actually restored. The combined build raises it and shows the actual gain. The shell and interrupt labels also clear the nameplate. Automated inputs covered the three abilities, a fall, a dungeon clear, the three enemy responses and an interrupt. Inspected Chrome captures of the changed screens, environments, combat events and pose sheets.
+- Still open for playtesting by hand are deflect timing, jump readability while moving, crowded fights and difficulty. No Safari or mobile playtest. The dungeon boss still needs a mechanic and approval. World two and traps await designs.
+- Checks on the combined build passed with Node and headless Chrome. Ran `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, both menu and story benchmarks, and the timing benchmark. Across 37 maps and 3,330 frames the median frame interval was 16.7 ms. Drawing took 1.1 ms at the median and 1.5 ms at p95. Four intervals exceeded 25 ms, reaching 150 ms. There were no measured draws over 8.5 ms after initial map draws. An earlier run without the new combat had one 300 ms interval. The source of the stalls is unconfirmed.
+
 **A third strike, interrupts and three monsters that ask for an answer**
 
 - The owner liked the three ideas for combat depth, asked that Astra review Fable's work too, and asked for a push.

@@ -25,9 +25,12 @@ const FINISH = { mult: 1.5, reach: 1.25, rest: 1.3, push: 1.8 };
 // A heavy hit that lands on a wind-up (a rush, a shot or a heal about to happen) cancels it and stuns.
 const INTERRUPT = { stun: 1.2 };
 const ABILITY = {
-  knight: { name: 'Brace', key: 'Z', icon: 'ironskin', tip: 'Brace: hits from the front lose 70%. Raise the shield just before a hit to deflect it.', desc: 'Hold Z to brace behind the shield: hits from the front lose 70% and do not push you. Brace just before a hit to deflect it: no damage, a stunned attacker and 50% more damage for a moment.' },
-  ranger: { name: 'Skyhop', key: '↑↑', icon: 'fleet', tip: 'Skyhop: one more jump in the air, once per jump.', desc: 'Press jump again in the air for a second jump.' },
-  mage: { name: 'Gather', key: 'Z', icon: 'well', tip: 'Gather: mana returns fast. Three seconds without a step or a hit start a Surge.', desc: 'Hold Z and stand still to gather mana fast. Three seconds of it give a Surge: 35% more damage for 8 seconds.' },
+  knight: { name: 'Brace', key: 'Z', icon: 'brace', tip: 'Hold Z to block front hits. Raise the shield just before impact to deflect.',
+    desc: `Hold Z to cut front damage by ${BRACE.cut*100}% and stop knockback. Deflect just before impact to take no damage and deal ${BRACE.bonus*100}% more for ${BRACE.riposte}s.` },
+  ranger: { name: 'Skyhop', key: '↑↑', icon: 'skyhop', tip: 'Press ↑ again in midair to jump once more.',
+    desc: 'Press ↑ again in midair for a second jump. Land to use Skyhop again.' },
+  mage: { name: 'Gather', key: 'Z', icon: 'gather', tip: 'Hold Z while standing still. Moving or taking a hit breaks the charge.',
+    desc: `Hold Z and stand still to restore MP. After ${GATHER.time}s, Surge boosts damage by ${GATHER.bonus*100}% for ${GATHER.surge}s. Moving or taking a hit interrupts the charge.` },
 };
 const keyName = sk => KEYS[sk.key].slice(3);
 const FINISHER_LVL = 15;
@@ -127,12 +130,12 @@ const MON = {
   floe: { name: 'Floe', lvl: 44, hp: 540, atk: 102, xp: 560, coin: [88, 140], spd: 68, w: 44, h: 48, fly: true, shot: { k: 'gust', cd: 3, v: 285, aim: true, range: 410 }, mat: 'rimefang', gear: 5, cast: 0.95 },
   sleet: { name: 'Sleet Wisp', lvl: 45, hp: 500, atk: 104, xp: 580, coin: [90, 144], spd: 80, w: 46, h: 48, fly: true, shot: { k: 'gust', cd: 3.2, v: 300, aim: true, range: 410 }, mat: 'feather', gear: 5, art: 'wisp', hue: [60, 0.7, 0.1] },
   glasscrag: { name: 'Glass Crag', lvl: 47, hp: 820, atk: 110, xp: 660, coin: [100, 160], spd: 46, w: 66, h: 64, mat: 'ore', gear: 5, art: 'crag', size: 1.18, hue: [-20, 1.8, 0.16] },
-  // Monsters that ask for an answer. shell: the share of a hit from the front that gets through, unless the monster is stunned, frozen or lifted.
+  // Monsters that ask for an answer, each with a painter of its own in sprites.js. shell: the share of a hit from the front that gets through, unless the monster is stunned, frozen or lifted.
   // burst: after the death, a ring of radius r fills for t seconds and then blasts the hero (atk times the monster's attack) and every monster inside.
   // mend: every cd seconds, after a wind-up of `time`, it heals `share` of the health of each hurt monster within r.
-  bulwark: { name: 'Bulwark Beetle', lvl: 14, hp: 210, atk: 31, xp: 70, coin: [22, 40], spd: 40, w: 62, h: 39, mat: 'shell', gear: 3, art: 'beetle', size: 1.15, hue: [100, 0.45, 0], shell: 0.25 },
-  cinder: { name: 'Cinderpuff', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, art: 'puff', size: 1.1, hue: [-40, 1.25, -0.02], burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
-  salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, art: 'moth', hue: [95, 0.9, 0], mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
+  bulwark: { name: 'Bulwark Beetle', lvl: 14, hp: 210, atk: 31, xp: 70, coin: [22, 40], spd: 40, w: 62, h: 39, mat: 'shell', gear: 3, shell: 0.25 },
+  cinder: { name: 'Cinderpuff', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
+  salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
 
@@ -311,25 +314,25 @@ const MAPS = {
     spawns: [['crag', 2, 1620, 1760, null, 345], ['moth', 4, 400, 2600], ['wisp', 2, 900, 2300]] },
   // The Drowned Vein: the rooms of a dungeon (encounters.js: DUNGEONS). room: the dungeon it belongs to. A room is no place on the map and never on the travel list.
   // door: the way on. It is sealed until the room is clear, unless the room says clear: false. Monsters take the level of the run.
-  vein1: { name: 'The Adit', w: 1600, theme: 'cave', tune: 'cave', room: 'vein',
+  vein1: { name: 'The Adit', w: 1600, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[300,345,220],[640,260,200],[980,345,240],[1260,260,180]], ropes: [],
     portals: [{ x: 1530, to: 'vein2', tx: 130, door: true }],
     spawns: [['crag', 4, 500, 1400, null, 430], ['moth', 3, 500, 1400], ['spore', 1, 660, 820, null, 260], ['bulwark', 2, 600, 1300, null, 430]] },
   // The crossing room. Its door is open: the water is the lock. A fall goes back to this room's own door.
-  vein2: { name: 'The Flooded Drift', w: 2200, theme: 'depths', tune: 'cave', room: 'vein', clear: false, pits: [[280, 1920]],
+  vein2: { name: 'The Flooded Drift', w: 2200, theme: 'vein', tune: 'cave', room: 'vein', clear: false, pits: [[280, 1920]],
     plats: [[350,345,70],[530,260,60],[780,260,50],[950,345,60],[1120,345,150],[1450,345,50],[1600,260,60],[1790,345,60]], ropes: [],
     portals: [{ x: 2130, to: 'vein3', tx: 130, door: true }],
     spawns: [['wisp', 2, 700, 1700], ['moth', 2, 500, 1800]] },
-  vein3: { name: 'The Crystal Gallery', w: 1700, theme: 'cave', tune: 'cave', room: 'vein',
+  vein3: { name: 'The Crystal Gallery', w: 1700, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[280,345,200],[560,260,180],[820,175,200],[1100,260,180],[1360,345,200]], ropes: [],
     portals: [{ x: 1630, to: 'vein4', tx: 130, door: true }],
     spawns: [['spore', 1, 580, 720, null, 260], ['spore', 1, 840, 1000, null, 175], ['spore', 1, 1120, 1260, null, 260], ['crag', 4, 500, 1500, null, 430], ['wisp', 2, 600, 1400], ['salve', 1, 700, 1300], ['cinder', 2, 600, 1400, null, 430]] },
-  vein4: { name: 'The Sump', w: 1400, theme: 'depths', tune: 'cave', room: 'vein',
+  vein4: { name: 'The Sump', w: 1400, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[300,345,200],[600,260,200],[900,345,200]], ropes: [],
     portals: [{ x: 1330, to: 'vein5', tx: 130, door: true }],
     spawns: [['crag', 1, 700, 900, null, 430, true], ['moth', 3, 500, 1200]] },
   // The last room has the floor and ledges of Crystal Depths, because the Golem's rite is laid out for them. Its door leads out.
-  vein5: { name: 'The Heart of the Vein', w: 1400, theme: 'depths', tune: 'cave', room: 'vein',
+  vein5: { name: 'The Heart of the Vein', w: 1400, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[240,345,220],[940,345,220]], ropes: [],
     portals: [{ x: 1330, to: 'cave', tx: 2080, ty: 260, door: true }],
     spawns: [['golem', 1, 800, 1000], ['crag', 2, 400, 1300]] },
@@ -344,6 +347,7 @@ const THEMES = {
   meadow: { sky: ['#409be1', '#98def2', '#fff5cd'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#83ccaa', midCol: '#93ce69', fog: '226,246,255', tree: 'leaf', leaf: ['#5ba95b', '#82bd51', '#389c70'], trunk: '#9a6638', tile: 'earth', grass: '#58bf3c', dirt: '#b07a48', stone: '#c9b9a0', ambient: 'petal', flowers: true },
   wood: { sky: ['#1c5560', '#4a9682', '#c4ebbd'], sun: '240,255,210', far: 'forest', farCol: '#3f8a6a', midCol: '#2c6a52', fog: '190,236,200', tree: 'giant', leaf: ['#2b6a4a', '#34805a', '#245a41'], trunk: '#4d3828', tile: 'earth', grass: '#3f9a45', dirt: '#6f4e37', stone: '#8f937c', ambient: 'firefly', flowers: true },
   cave: { sky: ['#120d24', '#241a42', '#3a2a5c'], far: 'cave', farCol: '#211839', midCol: '#2c2249', fog: '70,50,120', tree: 'crystal', roof: '#1b1432', tile: 'stone', grass: '#6b7ba0', dirt: '#3d3557', stone: '#585279', ambient: 'mote' },
+  vein: { sky: ['#091328','#09333c','#197377'], far: 'cave', farCol: '#112836', midCol: '#16444b', fog: '39,123,120', tree: 'crystal', roof: '#0b1928', tile: 'stone', grass: '#bd8959', dirt: '#2e2b3e', stone: '#755155', ambient: 'mote' },
   depths: { sky: ['#08131f', '#0f2a3a', '#17384c'], far: 'cave', farCol: '#0f2836', midCol: '#173a4d', fog: '30,90,110', tree: 'crystal', roof: '#0b1c28', tile: 'stone', grass: '#5a9aac', dirt: '#243f52', stone: '#34586c', ambient: 'mote' },
   ridge: { sky: ['#d5583c', '#f6a355', '#ffe3ad'], sun: '255,240,200', cloud: '#ffe6cf', far: 'peaks', farCol: '#bfa6c2', midCol: '#8c7a9b', fog: '255,220,180', tree: 'pine', leaf: ['#3f5a4a', '#4e6b58', '#35503f'], trunk: '#5e4d43', tile: 'earth', grass: '#9aa85a', dirt: '#7a6658', stone: '#9a8c84', ambient: 'wind' },
   peak: { sky: ['#141a2b', '#2d3650', '#6b7590'], moon: true, cloud: '#3a4058', far: 'peaks', farCol: '#59627d', midCol: '#444c66', fog: '110,120,150', tree: 'rock', tile: 'stone', grass: '#96a0b8', dirt: '#4a4f5f', stone: '#5d6478', ambient: 'rain' },

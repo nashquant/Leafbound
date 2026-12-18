@@ -24,6 +24,10 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       w = 112; h = 85; cv.width = w * 2; cv.height = h * 2;
       g.translate(w, 156); g.scale(1.19,1.19);
       g.drawImage(s.cv, -s.ax*s.k, -s.ay*s.k);
+    } else if (kind === 'door') {
+      const s = mineDoor(id === 'sealed');
+      w = 32; h = 35; cv.width = w*2; cv.height = h*2;
+      g.drawImage(s.cv, 0, 0, cv.width, cv.height);
     } else if (kind === 'boss') {
       const s = mon(id);
       w = 44; h = 46; cv.width = w * 2; cv.height = h * 2;
@@ -58,6 +62,8 @@ function show(html, kind, close = 'Close', extra = '') { // close: label of the 
 function closeUI() {
   if (!G.ui || G.ui === 'title') return;
   if (G.ui === 'create' || G.ui === 'account') return title();
+  const key = document.getElementById('classKey');
+  if (key && G.p) key.textContent = ABILITY[G.p.cls].key;
   document.getElementById('ui').hidden = true; G.ui = null; G.paused = false;
   const scene = SPEECH; SPEECH = null;
   scene?.then?.(); save();
@@ -76,8 +82,11 @@ function speak(scene, i = 0) {
 }
 
 
-const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')} · ${ABILITY[id].name}</i></button>`).join('')}</div>`;
+const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')}</i>
+  <span class="innate"><canvas data-pic="icon:${ABILITY[id].icon}"></canvas>${ABILITY[id].name}<kbd>${ABILITY[id].key}</kbd></span></button>`).join('')}</div>`;
 function title() {
+  const key = document.getElementById('classKey');
+  if (key) key.textContent = 'Z / ↑↑';
   const saves = Array.from({ length: HEROES }, (_, i) => loadSave(i));
   const slots = saves.map((s, i) => {
     const cls = s?.cls || Object.keys(CLASSES)[i];
@@ -112,7 +121,9 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
 // ---------- gear rows shared by bag and shop ----------
 function gearRow(it, button = '') {
   const p = G.p, cur = p.eq[it.s], diff = cur && cur !== it ? gearStat(it) - gearStat(cur) : 0, low = p.lvl < itemLevel(it);
-  return `<div class="row">${pic(it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color)}<span><span style="--tone:${RARITY[it.r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>
+  const icon = pic(it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color);
+  const badge = it.stars ? `<div class="starGear" aria-hidden="true">${icon}<i>${'★'.repeat(it.stars)}</i></div>` : icon;
+  return `<div class="row">${badge}<span><span style="--tone:${RARITY[it.r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>
     <small>${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small></span>${button}</div>`;
 }
 const btn = (label, act, ok = true, cls = '') => `<button class="${cls}" ${ok ? '' : 'disabled'} onclick="${act}">${label}</button>`;
@@ -152,14 +163,17 @@ function skills() {
       '<div class="level">' + lv + ' / ' + SKILL_MAX + '<div class="ranks">' + marks + '</div></div>' +
       btn(lv===SKILL_MAX?'Max':'+1', "act(learn,'" + sk.id + "')", open && p.sp>0 && lv<SKILL_MAX) + '</div>';
   }).join('');
+  const own = ABILITY[p.cls];
+  const technique = `<div class="lesson innate">${pic('icon:' + own.icon)}
+    <div class="ability"><b>${own.name}</b><kbd>${own.key}</kbd><small>${own.desc}</small></div></div>`;
   show('<h2>Skills</h2><div class="book"><aside><div class="portrait"><canvas data-pic="hero:"></canvas>' +
     '<b>' + className(p) + '</b><small>Level ' + p.lvl + '</small></div>' +
     '<strong class="points">✦ &nbsp;' + p.sp + ' skill points</strong>' +
     btn(label,'paths()',true,'go') + btn('Skill tree','skillTree()') + btn('Passive tree','talents()') +
     btn('Attributes · ' + pointsLeft(p),'attributeMenu()') +
-    '<div class="dashHelp" title="Dodge every ' + EVADE.cd + 's. ' + ABILITY[p.cls].desc + '"><b>Double tap ← or → · Dash</b><br>X after a dodge · +' + EVADE.bonus * 100 + '%<br>' +
-    '<b>' + ABILITY[p.cls].key + ' · ' + ABILITY[p.cls].name + '</b></div></aside><section>' + list + '</section></div>' +
-    (path ? '<p class="' + (mastery(p)?'up':'sub') + '">★ ' + path.mastery[0] + ' · Lv ' + MAX_LVL + ' · ' + path.mastery[1] + '</p>' : ''), 'skills');
+    `<div class="dashHelp"><b>Dash · ← ← or → →</b><br>Dodge every ${EVADE.cd}s<br>X after a dodge · +${EVADE.bonus*100}%</div>
+    </aside><section>${technique}${list}</section></div>`, 'skills', 'Close',
+    path ? `<small class="${mastery(p)?'up':'sub'}">★ ${path.mastery[0]} · Lv ${MAX_LVL} · ${path.mastery[1]}</small>` : '');
 }
 function paths() {
   const p = G.p, path = PATHS[p.path], canSwitch = G.map.hub;
@@ -319,11 +333,15 @@ function hunts() {
   }).join('');
   const doors = Object.keys(DUNGEONS).map(id => { // a dungeon is entered on foot: the board only says where its door is
     const d = DUNGEONS[id], m = Object.values(MAPS).find(m => m.portals.some(q => q.dungeon === id)), r = p.runs[id];
-    if (portalLock(m.portals.find(q => q.dungeon === id))) return `<p>A sealed door waits in ${m.name}.</p>`;
-    return `<p>Dungeon · <b>${d.name}</b> · Lv ${d.level}+ · the door is in ${m.name}${r ? ` · best ${clock(r.best)}, rank ${r.rank}, cleared ${r.clears}×` : ''}</p>`;
+    const gate = m.portals.find(q => q.dungeon === id), locked = portalLock(gate);
+    const record = r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot';
+    return `<div class="bounty dungeon"><div class="scene"><canvas data-pic="door:${locked?'sealed':'open'}"></canvas></div>
+      <div class="contract"><b>${d.name}</b> · Lv ${d.level}+<br>
+      <small>${locked ? 'Finish '+gate.after+' to open the door' : 'Dungeon · '+d.rooms.length+' rooms'} in ${m.name}</small></div>
+      <strong class="${locked?'gold':'up'}">${locked?'Sealed':record}</strong></div>`;
   }).join('');
   show(`<h2>Hunt board</h2><p>Clear the field goal, then press N to face the boss.</p>
-    ${cards}${doors}<p>Each star adds 15% to the gear stat. Hunts are repeatable. The fourth star drops only in a dungeon, from level ${STAR_LVL[3]}.</p>
+    ${cards}${doors}<p>Each star adds 15% to a gear stat. Only dungeons drop ★★★★ gear at level ${STAR_LVL[3]}+.</p>
     <p class="sub">${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'Leaving through a field gate ends the hunt. T lets you take a break.'}</p>`,
     'hunts', 'Close', btn('Map (N)', 'world()'));
 }
@@ -392,7 +410,7 @@ function paintAtlas() {
   const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || (MAPS[id].room ? 'cave' : id); // a dungeon room stands under the place that holds its door
   for (const z in far) points[z] = flag(seenFlag(z)) ? [...far[z], mon(ZONES[z][1]), 0.62] : [...far[z], null]; // unknown until then: a mark with no name
   // Side roads hang off the main map as small marks. Their names are in the hint line and in the travel list.
-  const side = { downs: [264, 152], hollow: [363, 152], shafts: [460, 152], steps: [254, 108], crags: [368, 22], thicket: [178, 150], flats: [152, 116], race: [323, 141], gallery: [214, 122] };
+  const side = { downs: [264, 152], hollow: [363, 152], shafts: [460, 152], steps: [247, 107], crags: [368, 22], thicket: [178, 150], flats: [152, 116], race: [317, 145], gallery: [206, 117] };
   for (const id in side) points[id] = [...side[id], null];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);
   sky.addColorStop(0, '#131831'); sky.addColorStop(1, '#315979'); rect(0, 0, 480, 210, sky);
@@ -430,7 +448,15 @@ function paintAtlas() {
       ctx.fillStyle = here ? '#ffc951' : seen ? '#8acdc9' : '#202242'; ctx.fill();
       ctx.strokeStyle = here ? '#fff1ac' : seen ? '#e2fff8' : '#8d90b5'; ctx.lineWidth = 1.15; ctx.stroke();
       if (ZONES[id]) ptxt('?', x, y + 4, '#8d90b5', 0.5, null);
-      else if (here) ptxt('▲', x, y + 17, color, 0.5);
+      else {
+        const line=seen||here?'#152c48':'#9cacc4';
+        if (MAPS[id].top) {
+          pline(x-3,y+2,x,y-2,line); pline(x,y-2,x+3,y+2,line);
+        } else if (MAPS[id].pits || MAPS[id].flood) {
+          for (const dy of [-1,1]) rect(x-2.5,y+dy,5,1,line);
+        } else flashPoint(x,y,3.3,line);
+        if (here) ptxt('▲', x, y - 8, color, 0.5);
+      }
       points[id][4] = 20;
       continue;
     }

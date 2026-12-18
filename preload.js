@@ -30,6 +30,9 @@ function paintWorker() {
         frames(4, i => scene.propArt(id, i));
         if (th.leaf) frames(3, i => scene.bushArt(id, i));
       }
+      if (map === 'race') scene.millArt(true);
+      if (id === 'vein') { scene.mineArt(false); scene.mineArt(true); }
+      if (maps[map].portals.some(q => q.door || q.dungeon)) { scene.mineDoor(true); scene.mineDoor(false); }
       scene.groundArt(id);
       for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
       for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
@@ -65,6 +68,7 @@ function paintWorker() {
           prepared.add('mob/'+type);
           for (const elite of [false,true]) {
             actors.mon(type,0,'hurt',elite);
+            if (d.shell) actors.mon(type,0,'exposed',elite);
             if (!d.cast) actors.mon(type,0,'blink',elite);
             if (d.shot || d.mend || rushes[type]) actors.mon(type,0,'brace',elite);
           }
@@ -92,7 +96,10 @@ function paintWorker() {
         actors.hero(cls, 'lift', i, tier, adv, armor, true);
         if (adv && adv !== 'lord') actors.hero(cls, 'signature', i, tier, adv, armor, cls !== 'knight');
         actors.hero(cls, 'finisher', i, tier, adv, armor, true);
+        actors.hero(cls, 'third', i, tier, adv, armor, true);
       });
+      const poses = cls === 'knight' ? ['shield','march'] : cls === 'mage' ? ['gather'] : ['skyhop'];
+      for (const pose of poses) frames(pose === 'skyhop' ? 1 : actors.IDLE_F, i => actors.hero(cls, pose, i, tier, adv, armor));
       if (adv === 'assassin') actors.hero(cls, 'cast', actors.SWING_F >> 1, tier, adv, armor);
       if (adv === 'lord') {
         frames(8, i => {

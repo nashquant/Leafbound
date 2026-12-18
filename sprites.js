@@ -30,6 +30,98 @@ const folk = (kind, frame) => cast.frame(kind, frame);
 
 // ---------- monsters ----------
 const MONART = {
+  bulwark(f, pose) {
+    const down = pose === 'exposed', step = [0,1,0,-1][f], rim = '#ffe19a', dark = '#292c51';
+    for (const x of [-13,-6,1,8]) {
+      const dx = x % 2 ? step*2 : -step*2;
+      L(x,-6,x+dx,-1,dark,3);
+      D(x+dx-1,-2,'#e67447',3,1);
+    }
+    at(0,down ? 1 : -Math.abs(step),0,() => {
+      // Three overlapping plates, with a warm, unarmoured belly facing the player when stunned.
+      fill(E(-3,-9,14,6),'#bf593b');
+      for (const i of [0,1,2]) {
+        const x = -18+i*7, y = -13-i*3;
+        fill(Q(x,-5,[x,y,x+9,y-3],[x+16,y-1],[x+8,-5]), ['#505382','#56769a','#73a0c1'][i], { in: () => {
+          L(x+1,-6,x+7,-6,rim,2);
+          C(x+1,-10,x+3,y-2,x+9,y-2,'#daf7ff',1.4);
+          fill(E(x+5,-9,1.3),dark,off);
+        } });
+      }
+      fill(E(11,-10,8,7),down ? '#ff9e55' : dark);
+      for (const side of [-1,1]) {
+        const x = 13+side*3;
+        if (!squint(x,-11,down ? 'hurt' : pose,side,dark)) fill(E(x,-11,1.2,2),'#ffde5e',off);
+      }
+      // The visor swings off the face, leaving the eyes and jaw exposed.
+      at(down ? 6 : 11,down ? -11 : -13,down ? -1.18 : pose === 'brace' ? .27 : 0,() => {
+        fill(Q(-9,-6,[-3,-13,6,-7],[9,-2],[1,-3],[-1,4],[-6,5]),'#6596c1',{in:()=>{
+          L(-6,-8,7,-5,'#d5f7ff',2);
+          L(-4,-2,-3,3,'#ffcf63',2);
+        }});
+        fill(P([0,-6,7,-10,11,-15,10,-8,6,-4]),rim);
+        if (!down) fill(P([-3,6,6,5,10,3,8,8,1,12,-4,10]),'#91bdd5');
+      });
+    });
+  },
+  cinder(f, pose) {
+    const hop = [0,-2,-4,-1][f], dark = '#34223e', hot = '#ff6530';
+    at(0,hop,0,() => {
+      for (const s of [-1,1]) {
+        fill(E(s*6,-2,3,2),'#ab3e37');
+        at(s*7,-15,s*(pose==='hurt' ? 1.4 : .57+.24*hop),() => {
+          fill(Q(0,0,[-6,-6,-2,-12],[3,-9,2,0]),'#ffa33e');
+          L(0,-2,-1,-8,'#fff290',1.6);
+        });
+      }
+      fill(E(0,-12,13,11),dark,{ in:()=>{
+        for (const i of [0,1]) {
+          const x=-11+i*5;
+          fill(P([x,-22,x+3,-14,x+1,-12,x+5,-5,x+4,-11,x+6,-14]),hot,off);
+        }
+        C(-6,-20,-2,-23,4,-20,'#9c6b95',2);
+        C(-6,-4,4,-1,12,-8,hot,1.5);
+      }});
+      for(const side of [-1,1]) {
+        const x=5+side*3;
+        if (!squint(x,-13,pose,side,'#ffdb59')) fill(E(x,-13,1.5,2.4),'#ffeb7c',off);
+      }
+      fill(E(6,-8,1.6),hot,off);
+      fill(R(-4,-25,8,4,1),'#a34f41');
+      C(0,-25,0,-30,-5,-29,dark,2.2);
+      const x=-5+Math.sin(f*1.57);
+      fill(Q(x,-27,[x-7,-29,x-4,-35],[x-2,-32],[x+2,-37],[x+1,-34,x+4,-32],[x+5,-28,x,-27]),hot);
+      fill(E(x,-30,2,2.5),'#fff071',off);
+    });
+  },
+  salve(f, pose) {
+    const beat = pose === 'brace' ? -.34 : pose === 'hurt' ? .85 : [0,.31,.5,.2][f];
+    const leaf = '#149789', light = '#a8ffc3', snow = '#ffffde';
+    for (const s of [-1,1]) {
+      at(0,-14,-s*beat,() => {
+        fill(Q(0,0,[s*19,-5,s*15,5],[s*13,13,s*6,8]),leaf);
+        fill(E(s*11,4,2.6,2.3),'#ffe468',off);
+      });
+      at(0,-14,s*beat,() => {
+        fill(Q(0,-2,[s*9,-19,s*19,-16],[s*24,-6,s*16,0],[s*12,5,0,1]),light,{in:()=>{
+          fill(E(s*13,-7,6.5,6.5),leaf,off);
+          D(s*13-4,-8,snow,8,2); D(s*13-1,-11,snow,2,8);
+        }});
+      });
+      C(0,-19,s*2,-26,s*8,-26,'#336254',1.6);
+      fill(E(s*8,-26,2),'#ffd866');
+    }
+    fill(Q(-4,-13,[0,-17,5,-13],[6,-4,0,-1],[-6,-5,-4,-13]),leaf);
+    fill(E(0,-7,2.2,3.2),'#c9ff87',off);
+    fill(E(1,-16,6.5,6),snow);
+    for (const s of [-1,1]) {
+      const x=2+s*3;
+      if (pose === 'brace') C(x-1,-16,x,-14,x+1,-16,'#115962',1.3);
+      else eye(x-1,-18,3.6,pose,s);
+      blush(x-1,-13);
+    }
+    fill(P([-2,-22,1,-26,4,-22,1,-20]),'#69efa7');
+  },
   fox(f, pose) {
     const step = [0, 1, 0, -1][f], coat = '#ef6a27', cream = '#fff0bf', dark = '#612940';
     at(-5, -8, pose === 'brace' ? -.52 : pose === 'hurt' ? .39 : -.23*step, () => {
