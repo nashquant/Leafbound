@@ -567,6 +567,7 @@ function drawMon(m) {
   }
   if (m.ice > 0) drawIceShell(x,y,wpx(d.w),wpx(d.h),Math.min(1,m.ice*5));
   if (m.plan?.warn > 0 || m.cast > 0) drawWarning(m,x,y,top);
+  if (m.mendT > 0) { const k = 1 - m.mendT / m.d.mend.time; glow(() => halo(x, y - wpx(m.d.h) / 2, 14 + 26 * k, '120,255,150', 0.25 + 0.4 * k)); } // placeholder: a heal about to happen
   if (m.stun > 0 && m.ice <= 0) drawDizzy(x,top+1);
   if ((m.hp < d.hp || d.elite) && !d.boss) {
     const bw = d.elite ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
@@ -952,6 +953,13 @@ function drawHaz(h) {
     ctx.restore();
   }
   else if (h.k === 'wave') { glow(() => halo(x, Y(h.y) - 10, 30, '127,227,255', 0.45)); blit(waveArt(), x, Y(h.y) + 1, h.vx < 0); }
+  else if (h.k === 'burst') { // placeholder: a ring that fills while the fuse burns. The blast itself is the `boom` effect.
+    if (h.t > 0) {
+      const k = 1 - h.t / h.t0, y = Y(h.y), r = wpx(h.r);
+      glow(() => halo(x, y, r * (0.35 + 0.65 * k), '255,140,60', 0.2 + 0.4 * k));
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(255,200,120,${0.45 + 0.55 * k})`; ctx.stroke();
+    }
+  }
   else if (h.k === 'zone') {
     const a = Math.max(0, Math.min(1, (h.t + 0.3) / 0.3));
     if (h.art === 'ring') for (const [px, py, pw] of G.map.plats) glow(() => { rect(X(px), Y(py) - 60, wpx(pw), 62, `rgba(114,255,244,${0.5 * a})`); halo(X(px + pw / 2), Y(py) - 26, wpx(pw) * 0.7, '114,255,244', 0.7 * a); });

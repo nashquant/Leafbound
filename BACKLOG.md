@@ -121,12 +121,21 @@ Not done:
 ### Combat depth, after the class abilities
 
 - The owner, 2026-12-17: "I think the combat is still too simple."
-- Fable's reading of the state: a fight is one held attack key, four powers on cooldown and one dodge. Monsters walk at the hero, rush or shoot. No monster asks for a specific answer.
-- Fable's candidates, none built. Each is small and uses art that exists:
-  1. A third hit. The basic attack alternates two strikes today. A third strike that hits harder and pushes would give Space a rhythm.
-  2. Monsters that ask for an answer. A shelled monster that only a hit from behind hurts in full. A monster that explodes when it dies. A monster that heals its pack.
-  3. Interrupts. A hit during a wind-up cancels the attack and stuns. It rewards reading the telegraph with offence, not only with a dodge.
-- Open: which of the three the owner wants first, and whether the complaint is about the hero's moves or about the monsters.
+- Fable's reading of the state: a fight was one held attack key, four powers on cooldown and one dodge. Monsters walked at the hero, rushed or shot. No monster asked for a specific answer.
+- Fable proposed three layers. The owner liked all three, and all three are built. `README.md` section "Chains, interrupts and monsters that ask for an answer" has the rules.
+  1. A third strike. Space is now a chain of three, and the third is a finisher.
+  2. Monsters that ask for an answer: Bulwark Beetle (shell), Cinderpuff (blast on death), Salve Moth (heals its pack).
+  3. Interrupts. A finisher or the X power on a wind-up cancels it and stuns.
+- Fable's choices, all open to the owner:
+  - Only a heavy hit interrupts. If every hit did, a Ranger's Volley would cancel half the attacks in the game by chance and the fields would get easier.
+  - The finisher recovers 30% longer and skills wait for it. That is the price of the push. `FINISH.rest` in `data.js` is the number.
+  - A Cinderpuff's blast also hits monsters, so its death can be used against its own pack.
+  - The three monsters also stand in Stormridge, Amberwood and Moonfall, two or three each. The first fields of the story are unchanged.
+- Not done: no boss uses the new rules. No monster punishes a braced Knight or a gathering Mage in particular. The story quests never ask for one of the three.
+- Ideas that follow from this, none built:
+  - A monster that grabs, so a brace does not answer everything.
+  - A monster with a shield that only a deflect or an interrupt opens.
+  - Finishers per weapon form: the Swift form could end on a flurry, the Heavy form on a launch.
 
 ## Parked earlier
 

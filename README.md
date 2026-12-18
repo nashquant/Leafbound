@@ -20,7 +20,7 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 | ↑ ↓ at a rope | Stand still and press ↑ at the base or ↓ at the top. Climb with ↑ ↓ and jump off with ← or →. |
 | ← ← or → → | Tap an arrow twice to dash that way. No wait on the ground, once per jump in the air. |
 | E | Enter a portal, talk, read a sign or open a chest |
-| Space | Tap to attack or hold to alternate two attack animations |
+| Space | Tap to attack or hold for a chain of three strikes. The third hits harder and pushes. |
 | X, C, V, B | Class skills. C from the start, V from level 8, X at level 15 and B on advancement at level 30. |
 | Z | Class ability: the Knight braces, the Mage gathers. The Ranger's ability is a second press of ↑ in the air. |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
@@ -53,6 +53,24 @@ Walking over loot picks it up, so Z no longer reaches for loot.
   Three seconds without a step or a hit start a **Surge**: 35% more damage for 8 seconds. Gathering again refreshes it.
 
 The last slot of the HUD shows the ability. The first use explains it in one line.
+
+## Chains, interrupts and monsters that ask for an answer
+
+Hold Space for a chain of three strikes. The third is a **finisher**: 50% more damage, a longer reach, two more targets and a hard push.
+It takes 30% longer to recover from, and a skill waits for that too. A pause of a quarter of a second starts the chain again.
+
+A **heavy hit** is a finisher or the X power. A heavy hit on a monster that is winding up **interrupts** it:
+the rush, the shot or the heal is cancelled and the monster is stunned for 1.2 seconds. A plain hit does not interrupt. Bosses cannot be interrupted.
+
+Three monsters ask for a specific answer. Each is a palette cousin of an older monster.
+
+| Monster | What it does | Answers |
+| --- | --- | --- |
+| Bulwark Beetle | Its shell lets only a quarter of a hit from the front through. | Strike its back: dash through it, jump over it or wait for it to turn. Or stun, freeze or interrupt it: a monster that cannot act has no shell. |
+| Cinderpuff | Fast and frail. When it dies a ring fills for 0.75 seconds and then blasts everything inside. | Kill it from a distance, or step, dash or brace out of the blast. The blast also hits its own pack. |
+| Salve Moth | Keeps its distance. Every 5 seconds it winds up and heals a fifth of the health of each hurt monster near it. | Kill it first, or interrupt the wind-up. |
+
+They live on the side roads, in the dungeon and, in small numbers, in Stormridge, Amberwood and Moonfall.
 
 ## Dash and follow-up attacks
 
@@ -251,8 +269,9 @@ What it does not do yet:
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 32 maps, 20 regular monster types, 6 bosses, level cap 60. Three maps are tall. Ten keep their monsters at the hero's level. Two are crossings over deep water.
-- Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery.
+- 32 maps, 23 regular monster types, 6 bosses, level cap 60. Three maps are tall. Ten keep their monsters at the hero's level. Two are crossings over deep water.
+- Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
+- Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
@@ -299,6 +318,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   It checks deep water: the fall and its price, the return portal, loot, and that no way in, way out or walking monster stands in it.
   It checks the dungeon: the quest that opens the door, the level of a run, sealed doors, knockouts, T, the reward, the record in a save, and that every room's door can be reached.
   It checks the class abilities: the deflect window and its rest, a braced hit from the front and from the back, mana and the Surge of a gathering Mage, and the Ranger's second jump.
+  It checks the chain of three strikes, which hits interrupt which wind-ups, the shell, the blast and the heal of the three new monsters.
   It checks travel, level-synced monsters and the view of a tall map.
   It also plays the second story from the first dusk to the scenes after the ending, and checks back attacks and cards.
   It fails when `tools/trial.html` or `tools/balance.js` stop loading a game file that `index.html` loads.

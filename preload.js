@@ -66,7 +66,7 @@ function paintWorker() {
           for (const elite of [false,true]) {
             actors.mon(type,0,'hurt',elite);
             if (!d.cast) actors.mon(type,0,'blink',elite);
-            if (d.shot || rushes[type]) actors.mon(type,0,'brace',elite);
+            if (d.shot || d.mend || rushes[type]) actors.mon(type,0,'brace',elite);
           }
           if (d.shot) frames(2, i => scene.shotArt(d.shot.k,i));
         }

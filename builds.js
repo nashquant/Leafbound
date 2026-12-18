@@ -60,21 +60,21 @@ const FORM_STATS = [
   { label: 'Heavy', delay: 1.5, damage: 1.45, reach: 1.3, life: 0.9, icon: 'slam' },
 ];
 const formCooldown = (p, form) => (p.path === 'assassin' ? 0.24 : CLASSES[p.cls].cd) * form.delay / (1 + p.attrs.agility / 100);
-function basicAttack(p) {
+function basicAttack(p, finish = false) {
   const fists = p.path === 'assassin', reach = p.path === 'lord' ? 126 : fists ? 80 : 78;
   const fast = p.form === 1, heavy = p.form === 2;
   const form = FORM_STATS[p.form];
   p.atkT = formCooldown(p, form);
-  const mult = (fists ? 0.78 : 1) * form.damage;
+  const mult = (fists ? 0.78 : 1) * form.damage * (finish ? FINISH.mult : 1);
   if (closeRange(p)) {
-    melee(p, reach * form.reach, fast ? 1 : heavy ? 5 : 2, mult);
+    melee(p, reach * form.reach * (finish ? FINISH.reach : 1), (fast ? 1 : heavy ? 5 : 2) + (finish ? 2 : 0), mult);
     if (fists || p.path === 'lord') {
       fx(fists ? 'talons' : 'thrust', p.x, p.y - 28, Math.min(p.atkT, 0.22),
         { face: p.face, reach: reach * form.reach, reverse: p.motion === 'follow' });
-    } else fx('slash', p.x + p.face * 40, p.y - 34, 0.2, { face: p.face, big: heavy, reverse: p.motion === 'follow' });
+    } else fx('slash', p.x + p.face * 40, p.y - 34, 0.2, { face: p.face, big: heavy || finish, reverse: p.motion === 'follow' });
     sfx('swing');
   } else {
-    shoot(p, p.cls === 'ranger' ? 'arrow' : 'bolt', 1, mult, heavy ? 5 : 1);
+    shoot(p, p.cls === 'ranger' ? 'arrow' : 'bolt', 1, mult, (heavy ? 5 : 1) + (finish ? 2 : 0));
     G.shots.at(-1).life = form.life;
     fx(p.cls === 'ranger' ? 'loose' : 'sigil', p.x + p.face * 32, p.y - 28, 0.24,
       { face: p.face, reverse: p.motion === 'follow' });

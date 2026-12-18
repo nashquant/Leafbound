@@ -11,7 +11,7 @@ const g = new Function(`${src}
   return { G, keys, pressed, EVADE, safe, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
-    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, setCtx: c => { ctx = c; } };`)();
+    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
 Math.random = () => 0.5; // deterministic rolls: no crit, coin drops, no rare drops
@@ -221,7 +221,7 @@ for (const cls of Object.keys(g.CLASSES)) {
   const h=G.p=g.newPlayer(cls); g.loadMap('town',640);
   keys.Space=true; step(g.CLASSES[cls].cd+.06);
   assert.strictEqual(h.motion,'follow', 'held attacks alternate poses'); release();
-  h.lvl=15; g.calcStats(h); h.mp=h.maxMp; h.atkT=0;
+  h.lvl=15; g.calcStats(h); h.mp=h.maxMp; h.atkT=h.chainT=0; // a fresh chain: a finisher recovers longer and would outlast this window
   dash(1); keys.Space=true; step(.17); tap('KeyX'); step(.52); release();
   assert(h.motion==='finisher' && h.cdT[sk.id]>0 && h.linkT<=0, 'X takes priority over a held attack after a dodge');
 }
@@ -1233,6 +1233,63 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   release(); p.story.hoarfang = true; keys.ArrowUp = pressed.ArrowUp = true; step(0.3); tap('ArrowUp'); step(0.2); tap('ArrowUp');
   assert.strictEqual(p.hop, 2, 'Glass Step gives a Ranger one more'); vy = p.vy; tap('ArrowUp'); assert(p.vy > vy);
   release(); for (const cls in g.CLASSES) assert(g.ABILITY[cls].desc && g.ABILITY[cls].icon, cls + ' has a class ability');
+}
+
+// Combat depth: a third strike, interrupts, and three monsters that ask for an answer.
+{
+  const { FINISH, INTERRUPT } = g;
+  const hero = cls => { release(); const p = G.p = g.newPlayer(cls); p.lvl = 20; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; g.loadMap('meadow', 600); G.mons.length = 0; G.haz.length = 0; p.face = 1; return p; };
+  const dummy = (type, x, y = GROUND) => { const m = g.spawnMon(type, x, x, y); m.hp = 1e6; m.face = -1; m.stun = 99; return m; };
+  const dealt = (m, act) => { const hp = m.hp; act(); return hp - m.hp; };
+  let p = hero('knight'), foe = dummy('crag', 650);
+  const hits = []; let hp = foe.hp, rest = 0; keys.Space = true;
+  for (let i = 0; i < 300 && hits.length < 4; i++) { frame(1 / 60); if (foe.hp < hp) { hits.push([hp - foe.hp, p.motion]); hp = foe.hp; if (hits.length === 3) rest = p.atkT; } }
+  release();
+  assert.deepStrictEqual(hits.map(h => h[1]), ['atk', 'follow', 'finisher', 'atk'], 'a held attack is a chain of three strikes');
+  assert(Math.abs(hits[2][0] - hits[0][0] * FINISH.mult) <= 1 && hits[1][0] === hits[0][0], 'the third strike hits harder');
+  assert(Math.abs(rest - g.CLASSES.knight.cd * FINISH.rest) < 0.03, 'and takes longer to recover from');
+  step(1.2); keys.Space = true; step(0.1); release(); assert.strictEqual(p.motion, 'atk', 'a pause starts the chain again');
+
+  // A heavy hit on a wind-up interrupts. A plain hit does not.
+  const windup = () => ({ x: 600, y: GROUND, fromX: 660, fromY: GROUND, warn: 0.5, windup: 0.6, progress: 0 });
+  p = hero('knight'); let boar = g.spawnMon('boar', 660, 660, GROUND); boar.hp = 1e6; boar.face = -1; boar.plan = windup();
+  g.hitMon(boar, 1); assert(boar.plan && !(boar.stun > 0), 'a plain hit does not stop a wind-up');
+  p.chain = 1; p.chainT = 1; p.atkT = 0; tap('Space');
+  assert(!boar.plan && boar.stun > INTERRUPT.stun - 0.05 && p.motion === 'finisher', 'the third strike interrupts a rush that is winding up'); // the monster's own frame already ran
+  step(INTERRUPT.stun + 0.3); assert(!boar.plan, 'and the monster does not rush again at once');
+  p = hero('knight'); const power = g.CLASSES.knight.skills.find(k => k.key === 'D'); p.skills[power.id] = 1;
+  const thorn = g.spawnMon('thorn', 660, 660, GROUND); thorn.hp = 1e6; thorn.cast = 0.4; thorn.aimX = p.x; thorn.aimY = p.y;
+  tap('KeyX'); assert(thorn.cast === 0 && thorn.stun > INTERRUPT.stun - 0.05 && !G.haz.length, 'the X power interrupts a shot');
+  p = hero('ranger'); p.x = 300; boar = g.spawnMon('boar', 520, 520, GROUND); boar.hp = 1e6; boar.face = -1; boar.plan = { ...windup(), warn: 5, windup: 5 };
+  p.chain = 1; p.chainT = 1; p.atkT = 0; tap('Space'); assert(G.shots.at(-1)?.heavy && boar.plan, 'a ranged third strike carries the mark');
+  for (let i = 0; i < 60 && boar.plan; i++) frame(1 / 60); assert(!boar.plan && boar.stun > 0, 'and interrupts when it lands');
+  const golem = g.spawnMon('golem', 900, 900); G.heavy = true; golem.cast = 0.4; g.hitMon(golem, 1); G.heavy = false; assert(!(golem.stun > 0), 'a boss is not interrupted');
+
+  // Bulwark Beetle: the shell covers the front until the monster cannot act.
+  p = hero('knight'); const shell = dummy('bulwark', 650); shell.stun = 0;
+  assert.strictEqual(dealt(shell, () => g.hitMon(shell, 1)), Math.round(p.atk * g.MON.bulwark.shell), 'a hit from the front loses most of its damage on a shell');
+  shell.face = 1; assert.strictEqual(dealt(shell, () => g.hitMon(shell, 1)), Math.round(p.atk * (1 + g.backBonus(p))), 'a hit on its back lands in full');
+  shell.face = -1; shell.stun = 1; assert.strictEqual(dealt(shell, () => g.hitMon(shell, 1)), p.atk, 'a stunned monster has no shell');
+
+  // Cinderpuff: its death leaves a blast for the hero and for its own pack.
+  p = hero('knight'); let puff = g.spawnMon('cinder', 650, 650, GROUND); const mate = dummy('crag', 700);
+  g.hitMon(puff, 1e6); assert(puff.dead && G.haz.some(h => h.k === 'burst'), 'a dying Cinderpuff lights a fuse');
+  let hurt = p.hurtN; step(g.MON.cinder.burst.t - 0.15); assert(p.hurtN === hurt && mate.hp === 1e6, 'the fuse gives time to leave');
+  step(0.3); assert(p.hurtN === hurt + 1 && mate.hp < 1e6, 'the blast hits the hero and the monsters around it');
+  p = hero('knight'); puff = g.spawnMon('cinder', 650, 650, GROUND); g.hitMon(puff, 1e6); p.x = 400; hurt = p.hurtN; step(1.2);
+  assert.strictEqual(p.hurtN, hurt, 'a hero who steps back takes nothing');
+
+  // Salve Moth: it heals the hurt monsters near it, and a heavy hit on the wind-up stops the heal.
+  p = hero('knight'); p.x = 200; const hurtOne = dummy('crag', 900), moth = g.spawnMon('salve', 900, 900, 400);
+  const half = hurtOne.hp = Math.round(hurtOne.d.hp / 2), share = Math.round(hurtOne.d.hp * g.MON.salve.mend.share);
+  moth.shotT = 0; frame(1 / 60); assert(moth.mendT > 0, 'a Salve Moth winds up when a monster near it is hurt');
+  step(g.MON.salve.mend.time + 0.1); assert.strictEqual(hurtOne.hp, half + share, 'and heals it');
+  hurtOne.hp = half; moth.shotT = 0; frame(1 / 60); assert(moth.mendT > 0);
+  G.heavy = true; g.hitMon(moth, 0.01); G.heavy = false; assert(moth.mendT === 0 && moth.stun >= INTERRUPT.stun, 'a heavy hit stops the heal');
+  step(1); assert.strictEqual(hurtOne.hp, half, 'no heal after an interrupt');
+  moth.stun = 0; moth.shotT = 0; hurtOne.hp = hurtOne.d.hp; step(0.3); assert(!(moth.mendT > 0), 'nothing to heal, no wind-up');
+  for (const type of ['bulwark', 'cinder', 'salve']) assert(Object.values(g.MAPS).some(m => m.spawns?.some(e => e[0] === type)), type + ' lives on a map');
+  release();
 }
 
 // The paint worker gets only its own source: it must paint every map without a global from the page.

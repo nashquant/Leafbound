@@ -203,10 +203,19 @@ function melee(p, reach, max, mult) {
 function shoot(p, k, n, mult, pierce) {
   for (let i = 0; i < n; i++) G.shots.push({ k, volley: k === 'arrow' && n > 1, x: p.x + p.face * 20, y: p.y - 26 + (i - (n - 1) / 2) * 11, vx: p.face * (k === 'arrow' ? 720 : 520), life: 0.62, mult, pierce, hit: new Set() });
 }
+// A heavy hit can interrupt a wind-up (see hitMon). Shots born inside `act` carry the mark to their target.
+function heavy(on, act) {
+  const n = G.shots.length;
+  G.heavy = on; act(); G.heavy = false;
+  if (on) for (const s of G.shots.slice(n)) s.heavy = true;
+}
 function attack() {
   const p = G.p;
-  p.motion = p.chainT > 0 && p.motion === 'atk' ? 'follow' : 'atk';
-  basicAttack(p);
+  p.chain = p.chainT > 0 ? ((p.chain || 0) + 1) % 3 : 0; // strike, follow-up, finisher
+  const finish = p.chain === 2;
+  p.motion = ['atk', 'follow', 'finisher'][p.chain];
+  heavy(finish, () => basicAttack(p, finish));
+  if (finish) p.atkT *= FINISH.rest;
   p.chainT = p.atkT + 0.25;
   p.swing = p.swingDuration = Math.min(SWING, p.atkT);
 }
@@ -288,7 +297,7 @@ function cast(sk, queuedLink = false) {
     fx('link', p.x, p.y - 31, 0.32);
     sfx('pick');
   }
-  castSkill(p, sk, mult); triggerFork(p, sk.key, mult); echoCast(p, sk, mult); sfx('skill');
+  heavy(sk.key === 'D', () => castSkill(p, sk, mult)); triggerFork(p, sk.key, mult); echoCast(p, sk, mult); sfx('skill');
 }
 
 // ---------- player update ----------
@@ -550,7 +559,7 @@ function spawnMon(type, x0, x1, at, giant) { // at: the surface a walker stands 
   let lo = x0, hi = x1;
   if (!d.fly && y !== GROUND) { const q = G.map.plats.find(q => q[1] === y && x > q[0] && x < q[0] + q[2]); lo = q[0] + d.w / 2; hi = q[0] + q[2] - d.w / 2; }
   const m = { type, d, x, y, baseY: y, hov: y, lo, hi, zone: [x0, x1, at], face: Math.random() < 0.5 ? -1 : 1, hp: d.hp, hitT: 0, aggro: 0, kbv: 0, stun: 0,
-    thinkT: rnd(0, 2), dir: 0, turn: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3, cast: 0, shotT: rnd(1, 3), rushT: rnd(0.4, 1.6), recover: 0, lift: 0, ice: 0, listen: 0, lurk: !!d.lurk };
+    thinkT: rnd(0, 2), dir: 0, turn: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3, cast: 0, mendT: 0, shotT: rnd(1, 3), rushT: rnd(0.4, 1.6), recover: 0, lift: 0, ice: 0, listen: 0, lurk: !!d.lurk };
   if (RITES[d.ai]) beginRite(m);
   else if (d.boss) { beginSeal(m, true); m.behavior = updateSeal; }
   G.mons.push(m);
@@ -579,8 +588,23 @@ function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire.
   }
   return false;
 }
+// A mender stops, glows for a moment, then heals every hurt monster near it. True while winding up.
+function mend(m, dt) {
+  const q = m.d.mend, near = o => !o.dead && !o.d.boss && !o.d.prop && o.hp < o.d.hp && Math.hypot(o.x - m.x, o.y - m.y) < q.r;
+  if (m.mendT > 0) { // its own clock: m.cast belongs to shooters, and the draw code reads a shot from it
+    m.moving = false;
+    if ((m.mendT -= dt) <= 0) {
+      for (const o of G.mons.filter(near)) { const n = Math.round(o.d.hp * q.share); o.hp = Math.min(o.d.hp, o.hp + n); floatText(o.x, o.y - o.d.h - 14, '+' + n, '#8dff9a'); }
+      fx('pulse', m.x, m.y - m.d.h / 2, 0.45, { radius: q.r, color: '#8dff9a' }); sfx('pick');
+    }
+    return true;
+  }
+  if ((m.shotT -= dt) > 0 || !G.mons.some(o => o !== m && near(o))) return false;
+  m.mendT = q.time; m.shotT = q.cd;
+  return true;
+}
 // A rush commits to the marked spot. Recovery leaves time for a counter.
-const RUSH = { beetle: 170, boar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190 };
+const RUSH = { beetle: 170, boar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190, bulwark: 170 };
 function rushArc(type, progress) {
   return type === 'fox' || type === 'pip' || type === 'chime' ? Math.sin(progress*Math.PI)*31 : 0;
 }
@@ -628,7 +652,7 @@ function updMon(m, dt) {
     m.lurk = false; m.emerge = .28; m.aggro = 3; dust(m.x, m.y, 6); sfx('spit');
   }
   if (m.stun > 0 || m.lift > 0) {
-    m.cast = 0; m.plan = null; m.moving = false;
+    m.cast = m.mendT = 0; m.plan = null; m.moving = false;
     if (m.lift > 0) {
       m.lift = Math.max(0, m.lift - dt);
       const free = roams(m);
@@ -642,13 +666,13 @@ function updMon(m, dt) {
     return;
   }
   if (d.boss) { m.behavior(m, dt); if (m.seal) return; }
-  else if (!(d.shot && monShot(m, dt)) && !rush(m, dt)) {
+  else if (!(d.shot && monShot(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
     if (dist < (d.shot ? d.shot.range : m.type === 'puff' ? 108 : 255) &&
         Math.abs(p.y - m.y) < (d.fly || d.shot?.lob ? 190 : 60)) m.aggro = Math.max(m.aggro, 1.4);
     const hot = m.aggro > 0;
     let dir;
     if (hot) {
-      if (d.shot) dir = dist < 115 ? -Math.sign(dx) : dist > 225 ? Math.sign(dx) : 0;
+      if (d.shot || d.mend) dir = dist < 115 ? -Math.sign(dx) : dist > 225 ? Math.sign(dx) : 0;
       else dir = dist > 10 ? Math.sign(dx) : 0;
     }
     else if (m.x < m.lo || m.x > m.hi) dir = m.x < m.lo ? 1 : -1; // walk home after a chase
@@ -681,6 +705,8 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (!p.ground && !p.rope) mult *= 1 + a.air * 0.09 + (p.cards.hat === 'owl' ? 0.15 : 0);
   if (m.seal && !shield) mult *= 1 + a.break * 0.1 + (p.cards.weapon === 'ram' ? 0.25 : 0);
   if (back) mult *= 1 + backBonus(p);
+  const shelled = m.d.shell && !back && !(m.stun > 0 || m.ice > 0 || m.lift > 0); // a shell covers the front of a monster that can still act
+  if (shelled) mult *= m.d.shell;
   if (p.riposteT > 0) mult *= 1 + BRACE.bonus;
   if (p.surgeT > 0) mult *= 1 + GATHER.bonus;
   let dmg = Math.max(1, Math.round(p.atk * mult * rnd(0.85, 1.15) * (crit ? 1.5 + a.power * 0.1 : 1)));
@@ -691,7 +717,16 @@ function hitMon(m, mult, element = null, dir = 0) {
   m.hp -= dmg; m.hitT = MON_HIT_TIME; m.aggro = 6; sfx('hit'); G.freeze = crit ? 0.07 : 0.04;
   fx('hit', m.x + rnd(-6, 6), m.y - m.d.h * 0.5 + rnd(-6, 6), 0.18, { crit });
   burst(m.x, m.y - m.d.h * 0.5, crit ? 10 : 5, { k: crit ? 1 : 0, c: crit ? '255,215,90' : '255,255,255', v0: 90, v1: 260, l0: 0.15, l1: 0.35, r0: 1.5, r1: crit ? 4 : 2.8 });
-  if (!m.d.boss && !m.d.prop) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160);
+  if (!m.d.boss && !m.d.prop) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160) * (G.heavy ? FINISH.push : 1);
+  if (G.heavy && !m.d.boss && !m.d.prop && (m.cast > 0 || m.mendT > 0 || m.plan?.warn > 0)) { // caught while winding up
+    m.cast = m.mendT = 0; m.plan = null; m.rushT = rnd(2.4, 4.6); m.stun = Math.max(m.stun, INTERRUPT.stun);
+    floatText(m.x, m.y - m.d.h - 30, 'Interrupt!', '#ffffff', '#ffb347');
+    if (!G.interruptTold) { G.interruptTold = true; say('Interrupt! A third strike or the X power stops an attack that is winding up.', '#ffcf8a'); }
+  }
+  if (shelled && G.t >= (G.shellT || 0)) { // one label for a burst of hits
+    G.shellT = G.t + 0.8; floatText(m.x, m.y - m.d.h - 30, 'Shell', '#c8d4e6', '#7f8da6');
+    if (!G.shellTold) { G.shellTold = true; say('Its shell stops most of a hit from the front. Strike its back, or stun it first.', '#c8d4e6'); }
+  }
   // The hotter the number, the harder the hit: yellow, orange from behind, red for a critical.
   // Clear the name and health bar on a surviving enemy.
   const labelY = m.y - m.d.h - (m.hp > 0 && !m.d.boss && !m.d.prop ? 48 : 14);
@@ -720,6 +755,7 @@ function killMon(m) {
   if (Math.random() < 0.05) drop({ k: 'item', id: 'mp' });
   if (d.boss || d.elite || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, ...(G.hunt && d.boss && {stars: G.hunt.stars}), r: d.elite ? Math.max(1, rollRarity(false)) : rollRarity(d.boss) } });
   if (!d.spare) fx('die', m.x, m.y, d.boss ? .86 : .62, { m });
+  if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult });
   burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: d.spare ? 2 : 0, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
   if (p.talents.rhythm) {
     const id = CLASSES[p.cls].skills.find(sk => sk.key === 'V').id;
@@ -828,7 +864,7 @@ function update(dt) {
       const pad = s.k === 'comet' ? 26 : s.k === 'wind' ? 17 : 4;
       if (m.dead || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
       const bonus = s.k === 'comet' && p.trait === 'pierce' ? Math.min(s.hit.size, 4) * 0.15 : 0;
-      s.hit.add(m); hitMon(m, s.mult * (1 + bonus), s.k === 'wind' ? 'wind' : null, Math.sign(s.vx));
+      s.hit.add(m); G.heavy = !!s.heavy; hitMon(m, s.mult * (1 + bonus), s.k === 'wind' ? 'wind' : null, Math.sign(s.vx)); G.heavy = false;
       if (s.k === 'star') m.markUntil = G.t + 3;
       if (s.split) forkShot(s, m);
       if (--s.pierce <= 0) { s.life = 0; break; }
@@ -844,6 +880,13 @@ function update(dt) {
     } else if (h.k === 'wave') {
       h.x += h.vx * dt; h.life -= dt; // len and h widen a wave into a ring, a tide or a swell too long to jump
       if (!safe(p) && Math.abs(p.x - h.x) < (h.len || 26) && p.y > h.y - (h.h || 30) && p.y <= h.y + 2) hurtPlayer(h.atk, Math.sign(h.vx), true);
+    } else if (h.k === 'burst') { // a ring fills where the monster died, then blasts the hero and every monster inside
+      const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;
+      if (armed && h.t <= 0) {
+        G.shake = 0.25; sfx('boom'); fx('boom', h.x, h.y + 20, 0.45);
+        if (!safe(p) && Math.hypot(p.x - h.x, p.y - 24 - h.y) < h.r) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1);
+        for (const m of targets(h.x, h.y, h.r)) hitMon(m, h.mult, 'fire');
+      }
     } else if (h.k === 'zone') { // a marked area that strikes once: hit(p) says whether the hero stands in it
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;
       if (armed && h.t <= 0) { G.shake = 0.2; if (!safe(p) && h.hit(p)) hurtPlayer(h.atk, -p.face, true); }

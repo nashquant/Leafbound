@@ -3,6 +3,30 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**A third strike, interrupts and three monsters that ask for an answer**
+
+- The owner liked the three ideas for combat depth, asked that Astra review Fable's work too, and asked for a push.
+- Pushed: `5b0528d` on `next`, four commits ahead of `main`. `git ls-remote` shows `next` at that commit and `main` still at `1615f7d`. No pull request was opened.
+- Astra works in this same checkout at the same time, on entry 1 of `ASTRA_BRIEF.md` (ability poses, icons, a `cue:` capture). Found when a capture showed HUD icons Fable had not drawn.
+  The two sets of changes share `data.js`, `game.js`, `draw.js`, `story.js`, `preload.js`, `ui.js` and `test.js`. Nothing of this block is committed. A commit has to stage by hunk. The brief now says so to Astra.
+- Third strike. Space is a chain of three (`attack` in `game.js`, `p.chain`). The third is a finisher: 1.5 times the damage, 1.25 times the reach, two more targets and 1.8 times the push (`FINISH` in `data.js`). It reuses the pose of the X power.
+  It recovers 30% longer and skills wait for it. Decision: keep one attack timer. A second timer that delays only the next strike would remove the price of the push.
+- Interrupts. A heavy hit is a finisher or the X power (`heavy` in `game.js` marks the hit, and a shot born inside carries the mark). A heavy hit on a wind-up cancels it and stuns for 1.2 seconds (`INTERRUPT`).
+  Decision: plain hits do not interrupt. Reason: a Volley on cooldown would cancel about half of all wind-ups by chance, and the owner already finds the fields too easy.
+- Three monsters, each a palette cousin so no new sprite was needed:
+  - Bulwark Beetle (`shell: 0.25`): a quarter of a hit from the front gets through, unless the monster is stunned, frozen or lifted. It rushes like the Clover Beetle, so its wind-up can be interrupted.
+  - Cinderpuff (`burst`): fast and frail. Its death leaves a hazard of kind `burst`: a ring fills for 0.75 seconds, then the blast hurts the hero and hits every monster inside with twice the hero's attack.
+  - Salve Moth (`mend`): keeps the distance of a shooter. Every 5 seconds it winds up for 0.9 seconds and heals a fifth of the health of each hurt monster within 240. It never starts for itself alone.
+    Its wind-up has its own clock, `m.mendT`. `m.cast` belongs to shooters and Astra's draw code reads a shot from it.
+- Placed on five side roads (Windmill Downs, Lantern Hollow, Glimmer Shafts, Ember Thicket, Tidewater Flats), in two dungeon rooms and in Stormridge, Amberwood and Moonfall. The first fields of the story are unchanged.
+- The old test of a queued X power now starts from a fresh chain. A finisher's longer recovery outlasted its window for the Ranger. The rule it tests is unchanged.
+- Passed `node test.js` (new block: the chain, four interrupt cases, the shell, the blast, the heal), `node dungeons/test.js`, `node tools/bench.js --menus` and `--story`, and `git diff --check`. All ran on the shared tree, with Astra's unfinished art in it.
+  `node tools/bench.js`: 3,330 frames, no slow frame, draw median 1.2 ms and p95 1.6 ms. `node tools/balance.js --duels` gives the same success counts as the pushed commit, run from an export of it.
+- Inspected captures: the sheet of the three cousins beside their parents, a blast in Ember Thicket and a fight in Glimmer Shafts.
+- Not checked: any of it played by hand. No capture shows the `Shell` or `Interrupt!` label or the heal. A Giant Cinderpuff took 129 of 340 health from a level 20 Knight who stood in the blast: that number is a first guess.
+- Placeholders painted by Fable, listed for Astra in entry 11 of the brief: the ring of the fuse and the green halo of the heal.
+- State: not committed.
+
 **Class abilities on Z and a drawing list for Astra**
 
 - The owner asked to record what Astra has to draw and said that map creation and game strategy continue on Fable's side. In the same turn: "I think the combat is still too simple."
@@ -28,6 +52,7 @@ Newest first, one entry per day.
 - `BACKLOG.md` has three further candidates for combat depth (a third hit, monsters that ask for an answer, interrupts). None is built. The owner has not said whether the complaint is about the hero or the monsters.
 - The owner then asked that Astra review Fable's work too. Entry 10 of `ASTRA_BRIEF.md` is that request: every placeholder and label Fable made, and a designer's read of whether each new mechanic shows on screen.
 - The owner asked for a push. The dungeon and this block go out as one commit on `next`: the two share nine files, and a split by hunk would be the only gain.
+- State: committed as `5b0528d` and pushed.
 
 **The Drowned Vein, a first dungeon**
 
@@ -45,7 +70,7 @@ Newest first, one entry per day.
 - Passed `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus` and `--story`, `node tools/balance.js --duels` and `git diff --check`. `node tools/bench.js` drew 3,330 frames over 37 maps with no slow frame.
 - Inspected captures of the door, rooms one, two and five, the world map inside a room and the Hunt board.
 - Not checked: a whole run played by hand. The par time, the boss numbers and the coin reward are estimates. Not built: a pool of rooms, difficulty ranks, the daily double, parties, a new boss.
-- State: the dungeon is not committed.
+- State: committed as `5b0528d` and pushed.
 
 **Accounts on a small server, deep water, two crossings and a harder Gale Steps**
 

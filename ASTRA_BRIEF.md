@@ -18,12 +18,14 @@ Translated from Portuguese. The order is the order in which it was said.
 - 2026-12-17: "Record what Astra has to draw. Map creation and game strategy continue here." Here means Fable's side.
 - 2026-12-17, about combat: "I think the combat is still too simple." The class abilities of entry 1 are the first answer. More combat changes may follow.
 - 2026-12-17, after reading this list: "Ask him to review your work too." Entry 10 is that request.
+- Same message: the owner liked Fable's three ideas for combat depth. Entry 11 lists what they need.
 
 ## State of the repository
 
-- Branch `next` is three commits ahead of `main` (`1615f7d`): `7607386` (contribution rules), `a8d7c1e` (your monster animations) and `9054dde` (accounts, the double-tap dash, nine side roads, deep water). Nothing is pushed.
-- Uncommitted on top of `next`: the first dungeon and the class abilities. Ask the owner for a commit before you start. Your art then lands in its own commit.
-- The owner has not played the crossings, the dungeon or the class abilities yet. Numbers and rules may change. The shapes named below are stable enough to draw.
+- Branch `next` is pushed at `5b0528d`, four commits ahead of `main` (`1615f7d`). It holds the dungeon, the class abilities and this list.
+- Two agents share this checkout. Since the push, Fable has uncommitted combat work in `data.js`, `game.js`, `builds.js`, `draw.js`, `monsters.js`, `preload.js`, `test.js` and the documents (entry 11).
+  Your uncommitted art for entry 1 sits in some of the same files. Stage only your own hunks, and do not revert a hunk you did not write. Fable does the same.
+- The owner has not played the crossings, the dungeon, the class abilities or the new combat rules yet. Numbers and rules may change. The shapes named below are stable enough to draw.
 - `WORKLOG.md` has the details, newest first. `BACKLOG.md` holds the ideas that are not scheduled. `README.md` sections Code, Checks and Art describe the files and the paint pipeline.
 
 ## The list
@@ -147,6 +149,24 @@ The owner asked for this review. Fable is not an artist and judged none of it by
   - Deep water: can a player tell water from floor before the first fall? Do the thin stones of a crossing read as places to stand?
   - The dungeon: does a sealed door read as sealed? Does the run line (`Room 2/5 · 3 foes · 3 tries · 1:23`) read at a glance?
 - Text. Fable wrote every label, hint and menu line of these features. Flag any that is too long for its box or reads badly beside your lettering.
+
+### 11. Combat depth: a third strike, interrupts and three monsters
+
+Built after this list was first written. `README.md` section "Chains, interrupts and monsters that ask for an answer" has the rules.
+
+- Three monsters are palette cousins (`art`, `size`, `hue` in `MON`): Bulwark Beetle from the Clover Beetle, Cinderpuff from the Bumblepuff, Salve Moth from the Lantern Moth.
+  - Wanted: a silhouette of its own for each, because each asks the player for a different answer on sight. The beetle's shell must read as armour on the front. The Cinderpuff must read as about to burst. The moth must read as a healer.
+  - See all three beside their parents: `tools/shot.sh hues knight,meadow,600,,1,,1,hues`.
+- The shell. A hit from the front shows a small number and the grey label `Shell` (`hitMon` in `game.js`). Nothing is drawn on the monster.
+  - Wanted: a glance of the hit off the shell, and a way to see the shell is down while the monster is stunned.
+- The blast. A dying Cinderpuff leaves a ring that fills for 0.75 seconds: the `burst` branch of `drawHaz` in `draw.js`, a circle and a halo. The blast itself borrows the `boom` effect of the meteor.
+  - Wanted: a fuse on the spot and a blast of its own.
+- The heal. A Salve Moth winds up for 0.9 seconds with a green halo (`drawMon` in `draw.js`) and its `brace` pose. The heal borrows the `pulse` effect and green numbers.
+  - Wanted: a wind-up that reads as a heal, not as an attack, and a link to the monsters it heals.
+- The finisher. The third strike of a chain reuses the hero's `finisher` pose, the pose of the X power, with the big slash.
+  - Wanted: a third-strike pose per class and path, so the X power keeps its own.
+- The interrupt. It is the white and orange label `Interrupt!` and the common stun wobble.
+  - Wanted: a break effect on the monster at the moment the wind-up is cancelled.
 
 ## Rules the checks enforce
 

@@ -20,6 +20,10 @@ const ATTACK = 'Space', KEYS = { D: 'KeyX', C: 'KeyC', V: 'KeyV', B: 'KeyB' };
 const CLASS_KEY = 'KeyZ';
 const BRACE = { cut: 0.7, slow: 0.4, deflect: 0.22, rest: 0.6, stun: 1.2, riposte: 1.5, bonus: 0.5 }; // deflect: seconds after the shield goes up; rest: seconds the shield must stay down before the next deflect
 const GATHER = { time: 3, mp: 0.15, surge: 8, bonus: 0.35 }; // mp: share of max MP per second
+// The third strike of a chain hits harder and wider, pushes, and takes longer to recover from. It is a heavy hit, like the X power.
+const FINISH = { mult: 1.5, reach: 1.25, rest: 1.3, push: 1.8 };
+// A heavy hit that lands on a wind-up (a rush, a shot or a heal about to happen) cancels it and stuns.
+const INTERRUPT = { stun: 1.2 };
 const ABILITY = {
   knight: { name: 'Brace', key: 'Z', icon: 'ironskin', tip: 'Brace: hits from the front lose 70%. Raise the shield just before a hit to deflect it.', desc: 'Hold Z to brace behind the shield: hits from the front lose 70% and do not push you. Brace just before a hit to deflect it: no damage, a stunned attacker and 50% more damage for a moment.' },
   ranger: { name: 'Skyhop', key: '↑↑', icon: 'fleet', tip: 'Skyhop: one more jump in the air, once per jump.', desc: 'Press jump again in the air for a second jump.' },
@@ -123,6 +127,12 @@ const MON = {
   floe: { name: 'Floe', lvl: 44, hp: 540, atk: 102, xp: 560, coin: [88, 140], spd: 68, w: 44, h: 48, fly: true, shot: { k: 'gust', cd: 3, v: 285, aim: true, range: 410 }, mat: 'rimefang', gear: 5, cast: 0.95 },
   sleet: { name: 'Sleet Wisp', lvl: 45, hp: 500, atk: 104, xp: 580, coin: [90, 144], spd: 80, w: 46, h: 48, fly: true, shot: { k: 'gust', cd: 3.2, v: 300, aim: true, range: 410 }, mat: 'feather', gear: 5, art: 'wisp', hue: [60, 0.7, 0.1] },
   glasscrag: { name: 'Glass Crag', lvl: 47, hp: 820, atk: 110, xp: 660, coin: [100, 160], spd: 46, w: 66, h: 64, mat: 'ore', gear: 5, art: 'crag', size: 1.18, hue: [-20, 1.8, 0.16] },
+  // Monsters that ask for an answer. shell: the share of a hit from the front that gets through, unless the monster is stunned, frozen or lifted.
+  // burst: after the death, a ring of radius r fills for t seconds and then blasts the hero (atk times the monster's attack) and every monster inside.
+  // mend: every cd seconds, after a wind-up of `time`, it heals `share` of the health of each hurt monster within r.
+  bulwark: { name: 'Bulwark Beetle', lvl: 14, hp: 210, atk: 31, xp: 70, coin: [22, 40], spd: 40, w: 62, h: 39, mat: 'shell', gear: 3, art: 'beetle', size: 1.15, hue: [100, 0.45, 0], shell: 0.25 },
+  cinder: { name: 'Cinderpuff', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, art: 'puff', size: 1.1, hue: [-40, 1.25, -0.02], burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
+  salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, art: 'moth', hue: [95, 0.9, 0], mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
 
@@ -152,12 +162,12 @@ const MAPS = {
   ridge: { name: 'Stormridge', w: 2800, theme: 'ridge',
     plats: [[300, 345, 220], [600, 260, 240], [940, 345, 240], [1300, 260, 240], [1640, 345, 300], [2000, 260, 240], [2040, 130, 200], [2340, 345, 260]], ropes: [[2120, 130, 260]], chests: [{ id: 'ridge1', x: 2200, y: 130, t: 4 }],
     npcs: [{ id: 'tally2', x: 2150, y: 130, if: 'vesper' }, { id: 'wick', x: 2470, y: 345, if: 'ending', not: 'walk1' }],
-    portals: [{ x: 1710, y: 345, to: 'moon', tx: 170, level: WEST_LVL }, { x: 60, to: 'cave', tx: 2650 }, { x: 2740, to: 'peak', tx: 130 }, { x: 2070, y: 130, to: 'rise', tx: 130, if: 'vesper', level: 36 }, { x: 1050, y: 345, to: 'gallery', tx: 130 }], spawns: [['wisp', 9, 180, 1500], ['boar', 7, 1400, 2650]] },
+    portals: [{ x: 1710, y: 345, to: 'moon', tx: 170, level: WEST_LVL }, { x: 60, to: 'cave', tx: 2650 }, { x: 2740, to: 'peak', tx: 130 }, { x: 2070, y: 130, to: 'rise', tx: 130, if: 'vesper', level: 36 }, { x: 1050, y: 345, to: 'gallery', tx: 130 }], spawns: [['wisp', 9, 180, 1500], ['boar', 7, 1400, 2650], ['salve', 2, 600, 2400]] },
   amber: { name: 'Amberwood', w: 2200, theme: 'amber',
     plats: [[230,345,320],[370,260,305],[445,130,190],[800,345,300],[1030,260,360],[1140,130,245],[1430,345,320],[1690,260,240],[1870,345,210]],
     ropes: [[505,130,260],[1180,130,260]], chests: [{ id: 'amber1', x: 597, y: 130, t: 3 }],
     portals: [{ x: 75, to: 'bell', tx: 1490 }, { x: 1310, y: 130, to: 'moon', tx: 930, ty: 130 }, { x: 2130, to: 'town', tx: 175 }, { x: 470, y: 130, to: 'thicket', tx: 150, ty: 175 }],
-    spawns: [['fox', 6, 230, 1900], ['crag', 3, 340, 1570], ['wisp', 2, 760, 1850]] },
+    spawns: [['fox', 6, 230, 1900], ['crag', 3, 340, 1570], ['wisp', 2, 760, 1850], ['cinder', 3, 400, 1800, null, 430]] },
   bell: { name: 'Bellhaven', hub: true, start: 850, w: 1650, theme: 'bell',
     plats: [[280,345,220],[1200,345,200]], ropes: [],
     npcs: [{ id: 'market', x: 336 }, { id: 'shop', x: 602 }, { id: 'neri', x: 735, not: 'handbell' }, { id: 'neri', x: 735, if: 'vesper', not: 'ending' }, { id: 'wick', x: 898, not: 'dusk' }, { id: 'rope', x: 898, if: 'ending' }, { id: 'elder', x: 1070 }],
@@ -166,7 +176,7 @@ const MAPS = {
     plats: [[220,345,260],[360,260,300],[490,130,190],[790,260,350],[890,130,250],[1100,345,290],[1460,345,320],[1610,260,290],[1650,130,200]],
     ropes: [[570,130,260],[1060,130,260],[1800,130,260]], chests: [{ id: 'moon1', x: 1690, y: 130, t: 4 }],
     portals: [{ x: 70, to: 'ridge', tx: 1810, ty: 345 }, { x: 985, y: 130, to: 'amber', tx: 1250, ty: 130 }, { x: 2080, to: 'bell', tx: 175 }, { x: 640, y: 130, to: 'landing', tx: 1230, if: 'vesper' }],
-    spawns: [['shade', 5, 220, 1930], ['fox', 4, 250, 1380], ['boar', 3, 1390, 1900]] },
+    spawns: [['shade', 5, 220, 1930], ['fox', 4, 250, 1380], ['boar', 3, 1390, 1900], ['bulwark', 2, 500, 1800, null, 430]] },
   peak: { name: 'Thunder Peak', w: 1400, theme: 'peak', plats: [[240, 345, 200], [960, 345, 200]], ropes: [],
     portals: [{ x: 60, to: 'ridge', tx: 2650 }, { x: 1060, y: 345, to: 'crags', tx: 130, level: 50 }], spawns: [['ram', 1, 800, 1000]] },
   // Beyond Bellhaven. if / not: a story flag that shows or hides a portal or a resident. need: a flag that unlocks a portal.
@@ -241,19 +251,19 @@ const MAPS = {
     plats: [[240,345,260],[560,260,220],[900,345,300],[1240,260,260],[1560,175,200],[1950,175,140],[2290,175,140],[1820,345,280],[2460,345,280],[2800,260,260],[3160,345,260],[3480,260,260],[3520,130,200],[3780,345,160]],
     ropes: [[3570,130,260]], chests: [{ id: 'downs1', x: 2385, y: 175, t: 2, dash: 1 }],
     portals: [{ x: 70, to: 'town', tx: 1400, ty: 345 }, { x: 3930, to: 'hollow', tx: 130 }, { x: 3670, y: 130, to: 'steps', tx: 150, level: 15 }, { x: 1000, y: 345, to: 'race', tx: 130 }],
-    spawns: [['puff', 10, 200, 1500], ['beetle', 10, 1300, 3000], ['thorn', 1, 1260, 1480, null, 260], ['thorn', 1, 2820, 3040, null, 260], ['owl', 5, 2600, 3850], ['beetle', 3, 3000, 3850]] },
+    spawns: [['puff', 10, 200, 1500], ['beetle', 10, 1300, 3000], ['thorn', 1, 1260, 1480, null, 260], ['thorn', 1, 2820, 3040, null, 260], ['owl', 5, 2600, 3850], ['beetle', 3, 3000, 3850], ['bulwark', 2, 1500, 2800, null, 430]] },
   // Lantern Hollow: three great trees. The nest hangs where only a dash from the second crown lands.
   hollow: { name: 'Lantern Hollow', w: 3400, wild: 8, theme: 'wood', tune: 'wood',
     plats: [[220,345,240],[520,260,260],[560,90,200],[900,345,260],[1240,260,240],[1560,345,240],[1640,175,180],[1660,90,200],[2080,175,120],[1960,345,260],[2420,260,220],[2460,90,200],[2740,345,240],[3060,260,220]],
     ropes: [[700,90,260],[1700,175,345],[2540,90,260]], chests: [{ id: 'hollow1', x: 2150, y: 175, t: 3, dash: 1 }],
     portals: [{ x: 70, to: 'downs', tx: 3850 }, { x: 600, y: 90, to: 'wood', tx: 650, ty: 130 }, { x: 2500, y: 90, to: 'shafts', tx: 350, ty: 90 }, { x: 3330, to: 'shafts', tx: 130 }, { x: 1620, y: 345, to: 'race', tx: 2470 }],
-    spawns: [['thorn', 5, 200, 1500], ['thorn', 1, 540, 760, null, 260], ['thorn', 1, 1660, 1800, null, 175], ['thorn', 1, 2440, 2620, null, 260], ['moth', 7, 400, 3200], ['knothop', 5, 900, 3200, null, 430], ['owl', 4, 1800, 3300]] },
+    spawns: [['thorn', 5, 200, 1500], ['thorn', 1, 540, 760, null, 260], ['thorn', 1, 1660, 1800, null, 175], ['thorn', 1, 2440, 2620, null, 260], ['moth', 7, 400, 3200], ['knothop', 5, 900, 3200, null, 430], ['owl', 4, 1800, 3300], ['salve', 3, 700, 3100]] },
   // Glimmer Shafts: the high ledge on the left has no way up from inside. Its chest belongs to whoever comes in from the Hollow's third crown.
   shafts: { name: 'Glimmer Shafts', w: 2400, wild: 12, theme: 'cave', tune: 'cave',
     plats: [[220,90,180],[600,90,110],[910,90,110],[260,345,200],[540,260,180],[820,345,220],[1120,260,180],[1300,175,120],[1400,345,180],[1500,90,140],[1660,260,160],[1700,175,120],[1900,345,200],[1900,90,140],[2080,260,160]],
     ropes: [[1740,175,260]], chests: [{ id: 'shafts1', x: 270, y: 90, t: 3 }, { id: 'shafts2', x: 965, y: 90, t: 3, dash: 1 }],
     portals: [{ x: 70, to: 'hollow', tx: 3240 }, { x: 2330, to: 'cave', tx: 1760, ty: 345 }],
-    spawns: [['moth', 8, 200, 2200], ['spore', 1, 560, 700, null, 260], ['spore', 1, 1140, 1280, null, 260], ['spore', 1, 1680, 1800, null, 260], ['spore', 1, 2100, 2220, null, 260], ['crag', 7, 300, 2200, null, 430]] },
+    spawns: [['moth', 8, 200, 2200], ['spore', 1, 560, 700, null, 260], ['spore', 1, 1140, 1280, null, 260], ['spore', 1, 1680, 1800, null, 260], ['spore', 1, 2100, 2220, null, 260], ['crag', 7, 300, 2200, null, 430], ['bulwark', 3, 400, 2100, null, 430], ['cinder', 2, 500, 2000, null, 430]] },
   // Gale Steps: the second climb. The lower half is a stair. From the seventh ledge up every step is a gap, and a miss costs the climb back from far below.
   // The road to Stormridge asks for the dash. The summit, with the door to Thunder Peak, asks for the dash, the jump and the second dash. Neither way out has a way back.
   steps: { name: 'Gale Steps', w: 1600, top: -915, wild: 17, theme: 'ridge', tune: 'ridge', retry: ['steps', 150],
@@ -275,13 +285,13 @@ const MAPS = {
     plats: [[60,175,220],[60,345,240],[360,175,160],[600,175,140],[840,175,140],[1090,175,140],[1350,175,140],[1620,175,160],[700,345,260],[1280,345,260],[1900,345,260],[2220,260,240],[2540,345,260],[2620,175,120],[2900,260,200]],
     ropes: [[110,175,345]], chests: [{ id: 'thicket1', x: 1720, y: 175, t: 4 }, { id: 'thicket2', x: 2680, y: 175, t: 4, dash: 1 }],
     portals: [{ x: 190, y: 175, to: 'amber', tx: 470, ty: 130 }, { x: 3130, to: 'flats', tx: 130 }],
-    spawns: [['fox', 9, 300, 3000, null, 430], ['crag', 4, 600, 2900, null, 430], ['wisp', 4, 400, 1800, null, 150], ['fox', 1, 2240, 2440, null, 260], ['wisp', 2, 2000, 3000]] },
+    spawns: [['fox', 9, 300, 3000, null, 430], ['crag', 4, 600, 2900, null, 430], ['wisp', 4, 400, 1800, null, 150], ['fox', 1, 2240, 2440, null, 260], ['wisp', 2, 2000, 3000], ['cinder', 5, 500, 2900, null, 430], ['bulwark', 2, 900, 2600, null, 430]] },
   // Tidewater Flats: the water is always in. Wading is slow under fire, and a dash jump from island to island keeps the hero dry.
   flats: { name: 'Tidewater Flats', w: 3400, wild: 20, theme: 'moon', tune: 'cave', flood: 'always',
     plats: [[200,345,260],[650,345,220],[1060,345,260],[1510,345,220],[1920,345,260],[2370,345,220],[2780,345,260],[1500,260,150],[1810,175,110],[2800,260,180],[2840,175,180]],
     ropes: [], chests: [{ id: 'flats1', x: 1865, y: 175, t: 4, dash: 1 }],
     portals: [{ x: 70, to: 'thicket', tx: 3040 }, { x: 3330, to: 'bell', tx: 1300, ty: 345 }, { x: 2960, y: 175, to: 'moon', tx: 930, ty: 130 }, { x: 1190, y: 345, to: 'gallery', tx: 2870 }],
-    spawns: [['shade', 6, 300, 3100], ['brine', 6, 300, 3100], ['chime', 1, 220, 440, null, 345], ['chime', 1, 1080, 1300, null, 345], ['chime', 1, 1940, 2160, null, 345], ['chime', 1, 2800, 3020, null, 345], ['fox', 4, 400, 3000, null, 430]] },
+    spawns: [['shade', 6, 300, 3100], ['brine', 6, 300, 3100], ['chime', 1, 220, 440, null, 345], ['chime', 1, 1080, 1300, null, 345], ['chime', 1, 1940, 2160, null, 345], ['chime', 1, 2800, 3020, null, 345], ['fox', 4, 400, 3000, null, 430], ['salve', 2, 600, 2800], ['cinder', 3, 500, 2900, null, 430]] },
   // Crossings. pits: spans of the floor under deep water. A hero who falls in comes back to where they entered the map (game.js: washed).
   // Millrace Stones: the first crossing. The low line asks for plain jumps onto narrow stones.
   // The high line asks for a dash, and its last stone for the dash, the jump and the second dash.
@@ -304,7 +314,7 @@ const MAPS = {
   vein1: { name: 'The Adit', w: 1600, theme: 'cave', tune: 'cave', room: 'vein',
     plats: [[300,345,220],[640,260,200],[980,345,240],[1260,260,180]], ropes: [],
     portals: [{ x: 1530, to: 'vein2', tx: 130, door: true }],
-    spawns: [['crag', 4, 500, 1400, null, 430], ['moth', 3, 500, 1400], ['spore', 1, 660, 820, null, 260]] },
+    spawns: [['crag', 4, 500, 1400, null, 430], ['moth', 3, 500, 1400], ['spore', 1, 660, 820, null, 260], ['bulwark', 2, 600, 1300, null, 430]] },
   // The crossing room. Its door is open: the water is the lock. A fall goes back to this room's own door.
   vein2: { name: 'The Flooded Drift', w: 2200, theme: 'depths', tune: 'cave', room: 'vein', clear: false, pits: [[280, 1920]],
     plats: [[350,345,70],[530,260,60],[780,260,50],[950,345,60],[1120,345,150],[1450,345,50],[1600,260,60],[1790,345,60]], ropes: [],
@@ -313,7 +323,7 @@ const MAPS = {
   vein3: { name: 'The Crystal Gallery', w: 1700, theme: 'cave', tune: 'cave', room: 'vein',
     plats: [[280,345,200],[560,260,180],[820,175,200],[1100,260,180],[1360,345,200]], ropes: [],
     portals: [{ x: 1630, to: 'vein4', tx: 130, door: true }],
-    spawns: [['spore', 1, 580, 720, null, 260], ['spore', 1, 840, 1000, null, 175], ['spore', 1, 1120, 1260, null, 260], ['crag', 4, 500, 1500, null, 430], ['wisp', 2, 600, 1400]] },
+    spawns: [['spore', 1, 580, 720, null, 260], ['spore', 1, 840, 1000, null, 175], ['spore', 1, 1120, 1260, null, 260], ['crag', 4, 500, 1500, null, 430], ['wisp', 2, 600, 1400], ['salve', 1, 700, 1300], ['cinder', 2, 600, 1400, null, 430]] },
   vein4: { name: 'The Sump', w: 1400, theme: 'depths', tune: 'cave', room: 'vein',
     plats: [[300,345,200],[600,260,200],[900,345,200]], ropes: [],
     portals: [{ x: 1330, to: 'vein5', tx: 130, door: true }],
