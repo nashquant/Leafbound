@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, DIVER, PEAL, DEEP, deepKey, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, DIVER, PEAL, DEEP, deepKey, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -1908,5 +1908,87 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   G.slot = 0; g.save();
   const s = g.loadSave();
   assert(s.side.clover?.i === 1 && s.fam === 'cinder' && s.party[0] === 'sable' && s.party[1] === 'corvus', 'save preserves side contracts, party selection and familiar');
+}
+
+// 3-Element Reuse Pilot: Poison (Venom DoT + Venom Burst), Earth (+35% vs shell + Stone Tremor), Holy (Solar Brand + heal), 7 elemental monsters, 9 gear pieces & Aspect persistence.
+{
+  release(); const p = G.p = g.newPlayer('knight'); p.lvl = 30; p.sp = 29; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
+  g.loadMap('town', 500);
+  // 1. Aspect switching & save persistence.
+  assert(g.setElement('poison') && p.elem === 'poison', 'can switch Elemental Aspect in town');
+  G.slot = 0; g.save();
+  assert.strictEqual(g.loadSave().elem, 'poison', 'Elemental Aspect persists across save/load');
+  g.loadMap('meadow', 400); G.mons.length = 0;
+  assert(!g.setElement('earth'), 'cannot switch Elemental Aspect outside town');
+
+  // 2. Poison stacking (up to 3), DoT ticks, and Venom Burst on death.
+  const skC = g.CLASSES.knight.skills.find(sk => sk.key === 'C');
+  const m1 = g.spawnMon('venompuff', 440, 440, GROUND); m1.hp = 5000; m1.stun = 99;
+  const m2 = g.spawnMon('terracrag', 500, 500, GROUND); m2.hp = 5000; m2.stun = 99;
+  p.face = 1;
+  g.cast(skC); p.cdT[skC.id] = 0; p.mp = p.maxMp;
+  assert.strictEqual(m1.poisonStacks, 1, 'Poison aspect skill applies 1 stack of Venom');
+  g.cast(skC); p.cdT[skC.id] = 0; p.mp = p.maxMp;
+  g.cast(skC); p.cdT[skC.id] = 0; p.mp = p.maxMp;
+  g.cast(skC); p.cdT[skC.id] = 0; p.mp = p.maxMp;
+  assert.strictEqual(m1.poisonStacks, 3, 'Venom caps cleanly at 3 stacks');
+  const beforeDot = m1.hp;
+  step(0.6);
+  assert(m1.hp < beforeDot, 'Venom deals periodic DoT ticks');
+  m2.poisonStacks = 0; m2.poisonT = 0;
+  m1.hp = 1; g.hitMon(m1, 2);
+  assert(m2.poisonStacks >= 1 && G.fx.some(o => o.k === 'poisonBurst'), 'Venom Burst spreads Poison on poisoned death');
+
+  // 3. Earth: +35% damage vs shelled foes & Stone Tremor splash on heavy hits.
+  g.loadMap('town', 500); assert(g.setElement('earth'));
+  g.loadMap('meadow', 400); G.mons.length = 0; p.face = 1;
+  const shellA = g.spawnMon('mirebeetle', 460, 460, GROUND); shellA.hp = 5000; shellA.face = -1;
+  const shellB = g.spawnMon('shaleboar', 460, 460, GROUND); shellB.hp = 5000; shellB.face = -1;
+  const near = g.spawnMon('blightspore', 520, 520, GROUND); near.hp = 5000; near.stun = 99;
+  p.crit = 0;
+  const origRnd = Math.random; Math.random = () => 0.5;
+  try {
+    g.hitMon(shellA, 1, null);
+    const baseDmg = 5000 - shellA.hp;
+    g.heavy(true, () => g.hitMon(shellB, 1, 'earth'));
+    const earthDmg = 5000 - shellB.hp;
+    assert(earthDmg > baseDmg * 1.25, 'Earth deals bonus damage through front shells');
+    assert(near.hp < 5000 && G.fx.some(o => o.k === 'earthTremor'), 'Heavy Earth hit triggers Stone Tremor splash');
+  } finally { Math.random = origRnd; }
+
+  // 4. Holy: Solar Brand marks foe, next hit detonates for +22% damage & heals 2% max HP on 2s cooldown.
+  g.loadMap('town', 500); assert(g.setElement('holy'));
+  g.loadMap('meadow', 400); G.mons.length = 0; p.face = 1; p.crit = 0; p.cdT.holy = 0;
+  const hFoe = g.spawnMon('solmoth', 460, 460, GROUND); hFoe.hp = 5000; hFoe.stun = 99;
+  Math.random = () => 0.5;
+  try {
+    g.heavy(true, () => g.hitMon(hFoe, 1));
+    assert(hFoe.holyMark > 3, 'Holy heavy hit applies Solar Brand');
+    const hpAfterMark = hFoe.hp;
+    p.hp = Math.floor(p.maxHp * 0.5);
+    const prevPlayerHp = p.hp;
+    g.hitMon(hFoe, 1);
+    const detonateDmg = hpAfterMark - hFoe.hp;
+    assert.strictEqual(hFoe.holyMark, 0, 'Next hit consumes Solar Brand');
+    assert(detonateDmg > (5000 - hpAfterMark) * 1.15, 'Solar Brand detonation deals +22% bonus damage');
+    assert(p.hp > prevPlayerHp && p.cdT.holy > 1.5 && G.fx.some(o => o.k === 'holyBrand'), 'Solar Brand heals hero and starts cooldown');
+  } finally { Math.random = origRnd; }
+
+  // 5. All 7 elemental monsters, 9 elemental gear pieces, Venomweave 4pc set & looks 17..19 render cleanly.
+  for (const id of ['venompuff', 'blightspore', 'mirebeetle', 'terracrag', 'shaleboar', 'solmoth', 'dawnwisp']) {
+    assert(g.MON[id], 'elemental monster defined: ' + id);
+    assert(g.mon(id, 0), 'elemental monster renders: ' + id);
+  }
+  for (const id of ['venom_fang', 'earth_maul', 'earth_plate', 'holy_blade', 'craft_venom_weapon', 'craft_venom_armor', 'craft_venom_hat', 'craft_venom_charm', 'craft_holy_mantle']) {
+    assert(g.GEAR_CATALOG[id], 'elemental gear defined: ' + id);
+    const it = g.makeGear(id, { r: 2, ilvl: 25 });
+    assert(g.gearArt(it.s, it.t, it.id), 'elemental gear icon renders: ' + id);
+  }
+  p.eq.weapon = g.makeGear('craft_venom_weapon', { r: 2, ilvl: 25 });
+  p.eq.armor = g.makeGear('craft_venom_armor', { r: 2, ilvl: 25 });
+  p.eq.hat = g.makeGear('craft_venom_hat', { r: 2, ilvl: 25 });
+  p.eq.charm = g.makeGear('craft_venom_charm', { r: 2, ilvl: 25 });
+  assert(g.setFull(p, 'venom') && g.visibleArmor(p) === 17, 'Venomweave 4pc active with armor look 17');
+  for (const look of [17, 18, 19]) assert(g.hero('knight', 'idle', 0, 2, false, look), 'hero renders with elemental armor look ' + look);
 }
 console.log('ok');

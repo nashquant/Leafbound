@@ -102,6 +102,7 @@ const SETS = {
   ash: { name: 'Hearthguard', color: '#ff7a5c', two: ['dmgPct', 10, '+10% damage'], four: ['Last Ember', 'A blow that would knock you out leaves you at 30% health, once every 90 seconds.'] },
   gale: { name: 'Galefall', color: '#c6f0a0', two: ['critPct', 8, '+8% critical chance'], four: ['Downdraft', 'Landing from a jump strikes every foe around you, once a second.'] },
   bellsmith: { name: 'Bellsmith', color: '#f6c453', craftOnly: true, two: ['skillPct', 10, '+10% skill damage'], four: ['Resonance', 'Casting a skill restores 8% max MP and rings a golden pulse.'] },
+  venom: { name: 'Venomweave', color: '#7ef248', craftOnly: true, two: ['dmgPct', 8, '+8% damage'], four: ['Plaguebloom', 'Every hit stacks Poison; poisoned foes burst in toxic mist on death.'] },
 };
 // backdraft: the share of a hit that the burst deals to the foes around, within `flare`. snap: seconds a foe stays frozen. thaw: seconds before the same foe can freeze again.
 // ember: the share of health Last Ember leaves. again: its rest in seconds. downdraft: the damage of a landing, within `gust`. calm: its rest.
@@ -177,6 +178,14 @@ const MON = {
   // The dragon of The First Hearth. See RITES.dragon in story.js.
   dragon: { name: 'Auldcinder', lvl: 50, hp: 10000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
+  // 3-Element Reuse Pilot variants (Poison, Earth, Holy) built on existing sprites via hue + regionalMarks.
+  venompuff: { name: 'Venompuff', lvl: 10, hp: 112, atk: 24, xp: 46, coin: [14, 28], spd: 64, w: 43, h: 39, mat: 'fuzz', gear: 2, art: 'puff', size: 1.08, hue: [74, 1.35, -0.05], burst: { r: 100, t: 0.75, atk: 1.5, mult: 1.8 } },
+  blightspore: { name: 'Blightspore', lvl: 16, hp: 205, atk: 34, xp: 88, coin: [26, 48], spd: 32, w: 49, h: 49, mat: 'dust', gear: 3, art: 'spore', size: 1.06, hue: [-65, 1.3, -0.04], shot: { k: 'poison', cd: 3.1, v: 245, lob: true, range: 380 } },
+  mirebeetle: { name: 'Mire Beetle', lvl: 22, hp: 410, atk: 54, xp: 168, coin: [48, 84], spd: 46, w: 60, h: 38, mat: 'shell', gear: 4, art: 'beetle', size: 1.12, hue: [48, 1.25, -0.07], shell: 0.35 },
+  terracrag: { name: 'Terracrag', lvl: 19, hp: 330, atk: 46, xp: 132, coin: [38, 68], spd: 42, w: 62, h: 59, mat: 'ore', gear: 4, art: 'crag', size: 1.1, hue: [-165, 1.35, 0.04] },
+  shaleboar: { name: 'Shaleboar', lvl: 25, hp: 510, atk: 64, xp: 220, coin: [56, 98], spd: 66, w: 78, h: 54, mat: 'bristle', gear: 4, art: 'boar', size: 1.08, hue: [22, 1.15, -0.06], shell: 0.35 },
+  solmoth: { name: 'Solmoth', lvl: 18, hp: 235, atk: 38, xp: 112, coin: [34, 58], spd: 64, w: 50, h: 48, mat: 'dust', gear: 4, fly: true, art: 'moth', size: 1.08, hue: [-12, 1.35, 0.18], mend: { r: 220, share: 0.16, cd: 5.5, time: 0.9 } },
+  dawnwisp: { name: 'Dawn Wisp', lvl: 27, hp: 430, atk: 68, xp: 245, coin: [60, 102], spd: 78, w: 50, h: 52, mat: 'feather', gear: 5, fly: true, art: 'wisp', size: 1.08, hue: [-130, 1.3, 0.12], shot: { k: 'holy', cd: 3.0, v: 295, aim: true, range: 410 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
 
@@ -219,7 +228,7 @@ const MAPS = {
     spawns: [['thorn', 3, 310, 1850, null, 430], ['thorn', 2, 700, 1180, null, 260], ['thorn', 2, 1180, 1910, null, -120], ['thorn', 2, 2110, 2840, null, 260],
       ['owl', 4, 1700, 3620, null, 352], ['owl', 2, 800, 2170, null, 70], ['owl', 1, 2200, 3100, null, -145], ['thorn', 3, 4000, 5103, null, 430],
       ['owl', 2, 3900, 4432, null, 345], ['thorn', 2, 4010, 5058, null, 130], ['thorn', 3, 5463, 6567, null, 430], ['thorn', 2, 5368, 5800, null, 345],
-      ['owl', 2, 5785, 6512, null, 90], ['thorn', 3, 6927, 8030, null, 430], ['owl', 2, 6837, 7229, null, 345], ['thorn', 1, 7809, 8095, null, 175]] },
+      ['owl', 2, 5785, 6512, null, 90], ['thorn', 3, 6927, 8030, null, 430], ['owl', 2, 6837, 7229, null, 345], ['thorn', 1, 7809, 8095, null, 175], ['venompuff', 2, 1950, 2900, null, 430]] },
   // The two mine entrances sit on different levels below a vaulted upper gallery.
   cave: { name: 'Glowcave', w: 8400, top: -340, theme: 'cave',
     plats: [[220,345,440], [720,260,670], [1480,345,420], [1950,260,880], [2920,345,610], [470,130,540], [1110,130,590], [1840,45,700], [2620,130,780],
@@ -255,7 +264,8 @@ const MAPS = {
     spawns: [['wisp', 4, 240, 1980, null, 360], ['wisp', 3, 700, 2420, null, 80], ['wisp', 2, 2000, 3470, null, -85], ['boar', 4, 1430, 3620, null, 430],
       ['boar', 1, 2160, 2560, null, 260], ['boar', 2, 3200, 3600, null, -40], ['salve', 2, 840, 3300, null, 285], ['boar', 3, 4000, 5103, null, 430],
       ['wisp', 2, 3930, 4372, null, 345], ['boar', 1, 4347, 4722, null, 175], ['boar', 3, 5463, 6567, null, 430], ['boar', 2, 5373, 5765, null, 345],
-      ['wisp', 1, 6345, 6632, null, 175], ['boar', 3, 6927, 8030, null, 430], ['wisp', 2, 6832, 7264, null, 345], ['boar', 2, 7249, 7975, null, 90]] },
+      ['wisp', 1, 6345, 6632, null, 175], ['boar', 3, 6927, 8030, null, 430], ['wisp', 2, 6832, 7264, null, 345], ['boar', 2, 7249, 7975, null, 90],
+      ['terracrag', 2, 1800, 3400, null, 430], ['shaleboar', 2, 4200, 5100, null, 430]] },
   amber: { name: 'Amberwood', w: 6600, top: -280, theme: 'amber',
     plats: [[180,345,470], [720,260,580], [1380,345,480], [1950,260,650], [2670,345,350], [270,130,510], [870,130,730], [1670,45,680], [2430,-40,550],
       [3165,345,608], [3838,260,315], [4223,175,502], [4820,345,658], [5658,345,692], [5323,175,505]],
@@ -265,7 +275,7 @@ const MAPS = {
       { x: 470, y: 130, to: 'thicket', tx: 150, ty: 175 }],
     spawns: [['fox', 4, 240, 2700, null, 430], ['fox', 2, 1790, 2290, null, 45], ['crag', 2, 830, 1210, null, 260], ['crag', 1, 2080, 2480, null, 260],
       ['wisp', 2, 860, 2770, null, 180], ['cinder', 3, 400, 2840, null, 430], ['fox', 3, 3320, 4595, null, 430], ['wisp', 2, 3230, 3708, null, 345],
-      ['cinder', 1, 4288, 4660, null, 175], ['fox', 3, 4955, 6230, null, 430], ['cinder', 2, 4885, 5413, null, 345], ['wisp', 1, 5388, 5763, null, 175]] },
+      ['cinder', 1, 4288, 4660, null, 175], ['fox', 3, 4955, 6230, null, 430], ['cinder', 2, 4885, 5413, null, 345], ['wisp', 1, 5388, 5763, null, 175], ['solmoth', 2, 1100, 2600, null, 200]] },
   bell: { name: 'Bellhaven', hub: true, start: 850, w: 4950, theme: 'bell',
     plats: [[190,345,340], [1190,345,580], [1510,260,350], [2070,345,508], [2648,260,662], [2433,90,802], [3430,345,468], [3963,260,315], [4348,175,362]],
     ropes: [[2823,90,260], [4595,175,430]],
@@ -411,7 +421,7 @@ const MAPS = {
       ['moth', 1, 4020, 4140, null, -340], ['thorn', 1, 3510, 3600, null, -165], ['beetle', 1, 3640, 3780, null, -250],
       ['beetle', 2, 2740, 3300, null, -250], ['beetle', 1, 3350, 3500, null, -335], ['wisp', 2, 3060, 3480, null, -470],
       ['moth', 2, 2740, 2980, null, -480], ['beetle', 3, 290, 1075, null, 430], ['owl', 2, 220, 503, null, 345], ['thorn', 1, 478, 853, null, 175],
-      ['beetle', 3, 1435, 2220, null, 430], ['thorn', 2, 1340, 1613, null, 345], ['owl', 2, 1598, 2165, null, 90]] },
+      ['beetle', 3, 1435, 2220, null, 430], ['thorn', 2, 1340, 1613, null, 345], ['owl', 2, 1598, 2165, null, 90], ['solmoth', 2, 3200, 3800, null, -200]] },
   // Side roads. Each one is wild, so it stays worth a visit, and each asks for something of its own.
   // A jump crosses about 150 on one level and 110 up a tier. A dash in the air adds about 80.
   // `dash` in a chest: 1 needs a dash in the air, 2 needs a dash on the ground, a jump inside it and a second dash. test.js holds each chest to its mark.
@@ -443,7 +453,8 @@ const MAPS = {
       ['knothop', 3, 4390, 5480, null, 430], ['moth', 2, 4295, 4720, null, 345], ['thorn', 2, 4705, 5425, null, 90],
       ['knothop', 3, 5840, 6930, null, 430], ['thorn', 2, 5770, 6205, null, 345], ['moth', 1, 6180, 6555, null, 175],
       ['knothop', 3, 7290, 8380, null, 430], ['moth', 2, 7190, 7715, null, 345], ['thorn', 2, 7300, 8335, null, 130],
-      ['knothop', 3, 8740, 9830, null, 430], ['thorn', 2, 8650, 9035, null, 345], ['moth', 1, 9615, 9895, null, 175]] },
+      ['knothop', 3, 8740, 9830, null, 430], ['thorn', 2, 8650, 9035, null, 345], ['moth', 1, 9615, 9895, null, 175],
+      ['venompuff', 3, 1200, 2900, null, 430], ['blightspore', 2, 5800, 6800, null, 430]] },
   // Glimmer Shafts: the high ledge on the left has no way up from inside. Its chest belongs to whoever comes in from the Hollow's third crown.
   shafts: { name: 'Glimmer Shafts', w: 7200, wild: 12, theme: 'cave', tune: 'cave',
     plats: [[100,90,300], [600,90,110], [910,90,110], [140,345,350], [540,260,320], [850,345,300], [1110,260,370], [1300,175,170], [1300,345,290],
@@ -456,7 +467,7 @@ const MAPS = {
       ['spore', 1, 2100, 2220, null, 260], ['crag', 7, 300, 2860, null, 430], ['bulwark', 3, 400, 2790, null, 430], ['cinder', 2, 500, 2000, null, 430],
       ['crag', 3, 3240, 4197, null, 430], ['spore', 2, 3140, 3599, null, 345], ['moth', 2, 3250, 4152, null, 130], ['crag', 3, 4557, 5513, null, 430],
       ['moth', 2, 4462, 4820, null, 345], ['spore', 2, 4805, 5458, null, 90], ['crag', 3, 5873, 6830, null, 430], ['spore', 2, 5803, 6172, null, 345],
-      ['moth', 1, 6147, 6522, null, 175]] },
+      ['moth', 1, 6147, 6522, null, 175], ['terracrag', 2, 1000, 2600, null, 430]] },
   // Gale Steps: the second climb. The lower half is a stair. From the seventh ledge up every step is a gap, and a miss costs the climb back from far below.
   // The road to Stormridge asks for the dash. The summit, with the door to Thunder Peak, asks for the dash, the jump and the second dash. Neither way out has a way back.
   steps: { name: 'Gale Steps', w: 4800, top: -915, wild: 17, theme: 'ridge', tune: 'ridge', retry: ['steps', 150],
@@ -470,7 +481,8 @@ const MAPS = {
     spawns: [['boar', 1, 3670, 3910, null, 175, true], ['boar', 2, 3090, 4290, null, 430], ['boar', 1, 3910, 4170, null, 90],
       ['boar', 1, 3870, 4090, null, -80], ['boar', 1, 3590, 3830, null, -165], ['wisp', 2, 3690, 4240, null, 40], ['wisp', 2, 3090, 3790, null, -300],
       ['wisp', 2, 3090, 3690, null, -560], ['owl', 2, 2890, 3390, null, -380], ['boar', 3, 290, 1130, null, 430], ['wisp', 2, 190, 590, null, 345],
-      ['boar', 2, 300, 1085, null, 130], ['boar', 3, 1490, 2330, null, 430], ['boar', 2, 1400, 1660, null, 345], ['wisp', 1, 2240, 2395, null, 175]] },
+      ['boar', 2, 300, 1085, null, 130], ['boar', 3, 1490, 2330, null, 430], ['boar', 2, 1400, 1660, null, 345], ['wisp', 1, 2240, 2395, null, 175],
+      ['shaleboar', 2, 3200, 4100, null, 430], ['dawnwisp', 2, 3100, 3900, null, -180]] },
   // Starfall Crags: the last climb, for a hero who has seen the pass. The way up itself asks for the dash. The far chest asks for a dash, a jump and a dash.
   crags: { name: 'Starfall Crags', w: 4500, top: -1000, wild: 50, theme: 'peak', tune: 'ridge', retry: ['crags', 130],
     plats: [[2680,345,410], [3080,260,430], [3400,175,430], [3530,90,610], [3730,5,660], [3380,-80,200], [3100,-165,230], [2775,-250,275], [2590,-335,235],
@@ -483,7 +495,7 @@ const MAPS = {
       ['rime', 1, 3130, 3310, null, -165], ['rime', 1, 2810, 3010, null, -250], ['glasscrag', 1, 3330, 3510, null, -590],
       ['sleet', 2, 3150, 3950, null, 30], ['floe', 2, 2750, 3450, null, -200], ['sleet', 2, 2850, 3650, null, -460],
       ['floe', 2, 3250, 3950, null, -700], ['rime', 3, 290, 1010, null, 430], ['floe', 2, 195, 435, null, 345], ['glasscrag', 2, 420, 955, null, 90],
-      ['rime', 3, 1370, 2090, null, 430], ['glasscrag', 2, 1300, 1550, null, 345], ['floe', 1, 1525, 1900, null, 175]] },
+      ['rime', 3, 1370, 2090, null, 430], ['glasscrag', 2, 1300, 1550, null, 345], ['floe', 1, 1525, 1900, null, 175], ['dawnwisp', 2, 2900, 3800, null, -120]] },
   // Ember Thicket: the hero arrives high. Six jumps in a row, each a little wider, lead to the first chest. A miss means the long walk back to the rope.
   thicket: { name: 'Ember Thicket', w: 9600, wild: 16, theme: 'amber', tune: 'wood',
     plats: [[60,175,220], [60,345,420], [360,175,160], [600,175,140], [840,175,140], [1090,175,140], [1350,175,140], [1620,175,280], [620,345,560],
@@ -496,7 +508,8 @@ const MAPS = {
     spawns: [['fox', 9, 300, 3900, null, 430], ['crag', 4, 600, 2900, null, 430], ['wisp', 4, 400, 1800, null, 150], ['fox', 1, 2240, 2440, null, 260],
       ['wisp', 2, 2000, 3900], ['cinder', 5, 500, 3810, null, 430], ['bulwark', 2, 900, 2600, null, 430], ['fox', 3, 4320, 5717, null, 430],
       ['wisp', 2, 4230, 4769, null, 345], ['cinder', 1, 5349, 5782, null, 175], ['fox', 3, 6077, 7473, null, 430], ['cinder', 2, 5982, 6560, null, 345],
-      ['wisp', 2, 6545, 7418, null, 90], ['fox', 3, 7833, 9230, null, 430], ['wisp', 2, 7733, 8412, null, 345], ['cinder', 2, 7843, 9185, null, 130]] },
+      ['wisp', 2, 6545, 7418, null, 90], ['fox', 3, 7833, 9230, null, 430], ['wisp', 2, 7733, 8412, null, 345], ['cinder', 2, 7843, 9185, null, 130],
+      ['blightspore', 2, 1000, 2600, null, 430], ['mirebeetle', 2, 4500, 5600, null, 430]] },
   // Tidewater Flats: the water is always in. Wading is slow under fire, and a dash jump from island to island keeps the hero dry.
   flats: { name: 'Tidewater Flats', w: 10200, wild: 20, theme: 'moon', tune: 'cave', flood: 'always',
     plats: [[140,345,320], [650,345,220], [1060,345,260], [1510,345,220], [1920,345,260], [2370,345,220], [2780,345,540], [3510,345,530], [1500,260,150],
@@ -511,7 +524,7 @@ const MAPS = {
       ['cinder', 3, 500, 2900, null, 430], ['fox', 3, 4420, 5503, null, 430], ['shade', 2, 4350, 4782, null, 345], ['chime', 1, 4757, 5132, null, 175],
       ['fox', 3, 5863, 6945, null, 430], ['chime', 2, 5763, 6284, null, 345], ['shade', 2, 5873, 6900, null, 130], ['fox', 3, 7305, 8388, null, 430],
       ['shade', 2, 7210, 7632, null, 345], ['chime', 2, 7617, 8333, null, 90], ['fox', 3, 8748, 9830, null, 430], ['chime', 2, 8658, 9039, null, 345],
-      ['shade', 1, 9619, 9895, null, 175]] },
+      ['shade', 1, 9619, 9895, null, 175], ['mirebeetle', 3, 600, 3200, null, 430]] },
   // Crossings. pits: spans of the floor under deep water. A hero who falls in comes back to the last bank they stood on (game.js: washed).
   // Millrace Stones: the first crossing. The low line asks for plain jumps onto narrow stones.
   // The high line asks for a dash, and its last stone for the dash, the jump and the second dash.

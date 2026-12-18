@@ -349,6 +349,7 @@
   .insignia.ash::after {clip-path:polygon(50% 0,85% 42%,68% 100%,32% 100%,15% 42%)}
   .insignia.gale::after {clip-path:polygon(50% 0,100% 38%,76% 100%,50% 72%,24% 100%,0 38%)}
   .insignia.bellsmith::after {clip-path:polygon(50% 0,80% 25%,92% 82%,100% 96%,0 96%,8% 82%,20% 25%)}
+  .insignia.venom::after {clip-path:polygon(50% 0,86% 52%,74% 88%,50% 100%,26% 88%,14% 52%)}
   .setList {display:grid;gap:.32em;margin:.36em 0 .1em}
   .setCard {text-align:left;padding:.38em .65em;border-radius:.68em;background:linear-gradient(105deg,#1d2948,#191d3a);
     border:1px solid color-mix(in srgb,var(--set) 45%,#4b537a);border-left:.26em solid var(--set)}

@@ -615,21 +615,24 @@ const MONART = {
     if (b === 0) { D(-5, -1, D2, 3, 1); D(3, -1, D2, 3, 1); }
   },
   beetle(f, pose) {
-    const s = f & 1, G1 = '#52c25c';
+    const s = f & 1, G1 = '#52c25c', exp = pose === 'exposed';
     [-10, -3, 4].forEach((x, i) => { const o = (i ^ s) & 1 ? 1 : -1; L(x, -4, x + o, -1, '#26372f', 2); });
-    const antenna = pose === 'hurt' ? -3 : pose === 'brace' ? 5 : [0,2,1,-1][f];
+    const antenna = pose === 'hurt' || exp ? -3 : pose === 'brace' ? 5 : [0,2,1,-1][f];
     fill(E(12, -7, 6, 6), '#3d7256', { sh: 2 });
-    for (const x of [11, 15]) { eye(x, -10, 3, pose, x === 11 ? -1 : 1); }
+    for (const x of [11, 15]) { eye(x, -10, 3, exp ? 'hurt' : pose, x === 11 ? -1 : 1); }
     D(13, -5, '#26372f', 2, 1);
     for (const x of [12,15]) {
       const y = x-30+antenna;
       C(x,-12,x+2,y-2,x+6,y,'#26372f',1.2);
       fill(E(x+6,y,1.5),'#a7ed68',{ol:'#26372f'});
     }
-    fill(AND(E(-3, -3, 15, 15), R(-20, -20, 40, 17)), G1, { sh: 3, in: () => {
-      L(-3, -18, -3, -3, dk(G1, 0.3)); fill(R(-20, -5, 40, 2), dk(G1, 0.28), off);
-      for (const [x, y] of [[-10, -10], [4, -11]]) { for (const [i, j] of [[-2, 0], [2, 0], [0, -2]]) fill(E(x + i, y + j, 2), lt(G1, 0.5), off); D(x, y, '#ffffff'); }
-    } });
+    if (exp) fill(E(-2, -6, 12, 6), '#c8f09c', { sh: 1 });
+    at(0, exp ? -3 : 0, exp ? -0.22 : 0, () => {
+      fill(AND(E(-3, -3, 15, 15), R(-20, -20, 40, 17)), G1, { sh: 3, in: () => {
+        L(-3, -18, -3, -3, dk(G1, 0.3)); fill(R(-20, -5, 40, 2), dk(G1, 0.28), off);
+        for (const [x, y] of [[-10, -10], [4, -11]]) { for (const [i, j] of [[-2, 0], [2, 0], [0, -2]]) fill(E(x + i, y + j, 2), lt(G1, 0.5), off); D(x, y, '#ffffff'); }
+      } });
+    });
   },
   thorn(f, pose) {
     const b = f & 1, G1 = '#5cba5a';
@@ -744,19 +747,24 @@ const MONART = {
     L(2, -22, 6, -20, EYE); L(9, -20, 13, -22, EYE); D(7, -11, EYE, 2, 2);
   },
   boar(f, pose) {
-    const s = f & 1, B1 = '#8f6f5c', IR = '#a3acbb';
+    const s = f & 1, B1 = '#8f6f5c', IR = '#a3acbb', exp = pose === 'exposed';
     [-15, -8, 6, 13].forEach((x, i) => { const u = (i ^ s) & 1; fill(R(x, -7 - u, 4, 7), '#4a3a34'); D(x, -1 - u, '#2a2020', 4, 1); });
     C(-20,-19,-26,-23,-24,-16+[0,4,1,-3][f],'#4a3a34',2);
     for (let i = 0; i < 6; i++) fill(P([-14 + i * 5, -27, -12 + i * 5, -34, -9 + i * 5, -27]), '#4a3a34', { sh: 0 });
     fill(E(-2, -17, 20, 13), B1, { sh: 4, in: () => fill(E(0, -8, 14, 4), lt(B1, 0.25), off) });
-    fill(P([-18, -22, -12, -30, 5, -31, 10, -24, 6, -19, -15, -18]), IR, { sh: 2, hi: 1, in: () => { for (const [x, y] of [[-12, -25], [-3, -27], [5, -25], [-8, -21], [2, -21]]) D(x, y, dk(IR, 0.45), 2, 2); } });
-    at(9,-14,pose === 'brace' ? .27 : pose === 'hurt' ? -.39 : [0,.08,0,-.08][f],() => {
+    at(0, exp ? -3 : 0, exp ? -0.16 : 0, () => {
+      fill(P([-18, -22, -12, -30, 5, -31, 10, -24, 6, -19, -15, -18]), IR, { sh: 2, hi: 1, in: () => {
+        for (const [x, y] of [[-12, -25], [-3, -27], [5, -25], [-8, -21], [2, -21]]) D(x, y, dk(IR, 0.45), 2, 2);
+        if (exp) { L(-6, -30, -2, -21, '#2b1c24', 1.4); L(-2, -21, 3, -27, '#2b1c24', 1.2); }
+      } });
+    });
+    at(9,-14,pose === 'brace' ? .27 : pose === 'hurt' || exp ? -.39 : [0,.08,0,-.08][f],() => {
       tr(-9,14);
       fill(P([9, -22, 8, -30, 15, -24]), dk(B1, 0.25));
       fill(E(15, -14, 10, 10), lt(B1, 0.1), { sh: 3 });
       fill(R(21, -14, 7, 8, 3), '#dfa690', { sh: 1 }); D(25, -12, '#6b3a34', 1, 2); D(25, -9, '#6b3a34', 1, 2);
       fill(P([18, -6, 21, -13, 23, -6]), '#fff8e8', { sh: 0 });
-      eye(14, -18, 3, pose, -1); L(12, -21, 17, -19, EYE);
+      eye(14, -18, 3, exp ? 'hurt' : pose, -1); L(12, -21, 17, -19, EYE);
     });
   },
   ram(f, pose) {
@@ -928,6 +936,41 @@ function regionalMarks(type, f) {
     crystal(7,-28+(f&1),.71,1.16); crystal(-5,-8,-.12,.9);
     for(const x of [4,10]) fill(E(x,-20+(f&1),1.65),'#68fffe',off);
   }
+  // 3-Element Reuse Pilot silhouettes: acid bubbles, ore seams, and solar halos.
+  if (type === 'venompuff') at(0, [0, -1, -2, -1][f], 0, () => {
+    fill(E(-5, -20, 3.2), '#8cf652', { ol: '#254a1a', in: () => D(-6, -21, '#f0ffd0') });
+    fill(E(5, -19, 2.5), '#b86cff', { ol: '#381e54', in: () => D(4, -20, '#f4dcff') });
+    fill(E(1, -24 - (f & 1), 2), '#9cff62', { ol: '#254a1a' });
+  });
+  if (type === 'blightspore') at(0, b, 0, () => {
+    for (const [x, y, r, c] of [[-7, -23, 2.4, '#8ef552'], [0, -27 - (f & 1), 2.8, '#b86eff'], [8, -22, 2.2, '#8ef552']]) {
+      fill(E(x, y, r), c, { ol: '#24471d', in: () => D(x - 1, y - 1, '#eeffc8') });
+    }
+  });
+  if (type === 'mirebeetle') at(0, b, 0, () => {
+    fill(P([11, -11, 20, -19, 17, -11, 22, -12, 13, -7]), '#8ef552', { ol: '#254b1b' });
+    for (const [x, y] of [[-8, -17], [0, -19], [6, -16]]) fill(E(x, y, 2), '#b86eff', { ol: '#2d1c44' });
+  });
+  if (type === 'terracrag') at(0, f & 1, 0, () => {
+    for (const [x, y, a, s] of [[-8, -25, -0.45, 1.1], [2, -28, 0.25, 1.3], [9, -23, 0.65, 0.9]]) {
+      at(x, y, a, () => { sc(s); fill(P([-3, 0, -4, -6, 0, -11, 4, -5, 3, 0]), '#d99246', { ol: '#47281a', in: () => L(-1, -4, 0, -9, '#ffe29c', 1.2) }); });
+    }
+    L(-6, -15, 2, -11, '#ffcf70', 1.4); L(2, -11, 8, -16, '#d99246', 1.2);
+  });
+  if (type === 'shaleboar') at(0, b, 0, () => {
+    for (const [x, y, h] of [[-12, -21, 8], [-4, -23, 10], [4, -22, 9], [11, -20, 7]]) {
+      fill(P([x - 3.5, y, x, y - h, x + 3.5, y]), '#c47b3a', { ol: '#3e2318', in: () => L(x, y - h + 1, x + 1, y - 1, '#ffe0a0', 1) });
+    }
+  });
+  if (type === 'solmoth') at(0, b, 0, () => {
+    fill(E(0, -29, 7, 2.2), '#ffe87a', { ol: '#a86a18', in: () => fill(E(0, -29, 4.2, 1), '#fffbe0', off) });
+    for (const s of [-1, 1]) D(s * 9, -29, '#fff9c4', 2, 2);
+  });
+  if (type === 'dawnwisp') at(0, b, 0, () => {
+    at(0, -27, f * 0.2, () => {
+      fill(P([0, -8, 2, -2, 8, 0, 2, 2, 0, 8, -2, 2, -8, 0, -2, -2]), '#ffe87a', { ol: '#a86a18', in: () => fill(E(0, 0, 2), '#ffffff', off) });
+    });
+  });
 }
 // mon(type, f, pose, big): f 0..3, or 0..7 for the cast; pose is '' | 'tele' | 'charge' (bosses) or a cast pose; big paints the elite size
 function mon(type, f = 0, pose = '', big = false) {

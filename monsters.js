@@ -209,7 +209,7 @@ function drawDizzy(x,y) {
   ctx.restore();
 }
 
-const IMPACT_HUE = {fire:'#ff892b',wind:'#42eab9',water:'#83e8ff',spark:'#6dbaff',shadow:'#db76ff'};
+const IMPACT_HUE = {fire:'#ff892b',wind:'#42eab9',water:'#83e8ff',spark:'#6dbaff',shadow:'#db76ff',poison:'#7ef248',earth:'#d99246',holy:'#ffe87a'};
 function hitAccent(m,x,y,w) {
   const f = 1-m.hitT/MON_HIT_TIME, r = w*.53;
   ctx.save(); ctx.translate(x,y); ctx.scale(m.hitDir,1); ctx.globalAlpha = 1-f*f;

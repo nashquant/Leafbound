@@ -1074,6 +1074,30 @@ function drawMon(m) {
     }
     ctx.restore();
   }
+  if (m.poisonStacks > 0) {
+    const cy = y - wpx(d.h) * 0.55;
+    for (let i = 0; i < m.poisonStacks; i++) {
+      const u = (G.t * 1.5 + i / 3) % 1, bx = x + Math.sin(G.t * 3.6 + i * 2.1) * (wpx(d.w) * 0.34), by = cy + 6 - u * 22;
+      ctx.beginPath(); ctx.arc(bx, by, 2.2 * (1 - u * 0.4), 0, 6.284);
+      finishShape('#94ff5c', '#26591a', 0.9);
+    }
+    for (let i = 0; i < m.poisonStacks; i++) {
+      const px = x - (m.poisonStacks - 1) * 3 + i * 6, py = top - 2;
+      ctx.beginPath(); ctx.arc(px, py, 2, 0, 6.284);
+      finishShape('#7ef248', '#204819', 0.8);
+    }
+  }
+  if (m.holyMark > 0) {
+    const hy = top - 8 + Math.sin(G.t * 6) * 1.5;
+    glow(() => halo(x, hy, 12, '255,232,122', 0.45));
+    ctx.save(); ctx.translate(x, hy); ctx.rotate(G.t * 2.2);
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(0, -1.6); ctx.lineTo(6.5, 0); ctx.lineTo(0, 1.6);
+      finishShape('#fff8c4', '#c98a1c', 0.8);
+    }
+    ctx.restore();
+  }
   if (m.ice > 0) drawIceShell(x,y,wpx(d.w),wpx(d.h),Math.min(1,m.ice*5));
   if (m.plan?.warn > 0 || m.cast > 0) drawWarning(m,x,y,top);
   if (m.mendT > 0) gatherSalve(x,y-wpx(d.h)/2,1-m.mendT/d.mend.time);
@@ -1782,7 +1806,7 @@ function drawHaz(h) {
   }
   else if (h.k === 'wave') { glow(() => halo(x, Y(h.y) - 10, 30, '127,227,255', 0.45)); blit(waveArt(), x, Y(h.y) + 1, h.vx < 0); }
   else if (h.k === 'burst') {
-    if (h.t > 0) burnFuse(x,Y(h.y),wpx(h.r),1-h.t/h.t0,h.water);
+    if (h.t > 0) burnFuse(x,Y(h.y),wpx(h.r),1-h.t/h.t0,h.water,h.poison);
   }
   else if (h.k === 'zone') {
     const a = Math.max(0, Math.min(1, (h.t + 0.3) / 0.3));

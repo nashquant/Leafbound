@@ -3,6 +3,27 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**3-Element Reuse Pilot: Poison (lead), Earth, and Holy across combat, monsters, gear, and skills (`elemental-pilot`)**
+
+- Built on isolated branch `elemental-pilot` (branched from `astra-art` at `1d39593`) in `~/projects/maple-story-art`; `astra-art` stays untouched at `1d39593` and `~/projects/maple-story` stays untouched.
+- **3-Element combat mechanics & VFX (`builds.js`, `game.js`, `monsters.js`, `effects.js`, `draw.js`, `scene.js`)**:
+  - **Poison (`poison`)**: Stacking Venom DoT (up to 3 stacks, 4.0s duration, 0.5s ticks with green floating acid numbers, bubbling droplets & stack pips on affected monsters) plus **Venom Burst** (`poisonBurst`) splashing nearby foes with toxic mist when a poisoned monster dies.
+  - **Earth (`earth`)**: **+35% bonus damage** against front-shelled (`m.d.shell`) and warded foes, plus **Stone Tremor** (`earthTremor`) jagged rock-spike ground shockwave splashing 35% Earth damage on heavy or critical hits.
+  - **Holy (`holy`)**: **Solar Brand** (`m.holyMark = 4s`, golden 4-point halo above target) detonated by the next hit for **+22% radiant damage**, **2% max HP heal** (2s internal cooldown via `p.cdT.holy`), and an 8-point golden sunburst (`holyBrand`).
+  - Added `poison`, `earth`, and `holy` impact tints in `IMPACT_HUE`, toxic acid fuse/detonation support (`burnFuse`/`detonate`), and `poison` / `holy` enemy projectile art (`shotArt`).
+- **7 Elemental Monster Variants via Art Reuse (`data.js`, `sprites.js`)**:
+  - Added 7 elemental variants built on existing `MONART` sprites using `art` + `hue` + `regionalMarks` silhouette overlays, placed across dry open-world and side-road maps (`wood`, `hollow`, `thicket`, `flats`, `shafts`, `ridge`, `steps`, `amber`, `watch`, `crags`):
+    - **Poison**: `venompuff` (Lv 10, toxic burst on death), `blightspore` (Lv 16, lobbed poison orb), `mirebeetle` (Lv 22, front shell + `exposed` pose).
+    - **Earth**: `terracrag` (Lv 19, amber ore crystals & glowing seams), `shaleboar` (Lv 25, dorsal shale ridges, front shell + `exposed` pose).
+    - **Holy**: `solmoth` (Lv 18, sunlit gold-ivory mender with solar halo), `dawnwisp` (Lv 27, aimed radiant star-bolt with star crown).
+  - Added distinct `exposed` poses to `MONART.beetle` and `MONART.boar` so shelled cousins pass preload & silhouette checks cleanly.
+- **Elemental Gear, Passives, `Venomweave` 4pc Pilot Set & Armory Aspect UI (`gear.js`, `data.js`, `heroes.js`, `effects.js`, `ui.js`, `assets/menus.css`)**:
+  - Added 3 elemental gear passives (`venomCoat`, `earthBreak`, `holyMark`), 3 new hero armor palettes (`ARMOR[17..19]`: Venomweave, Terraplate, Sunwarden), and 9 named catalog items reusing existing icon `style`s (`venom_fang`, `earth_maul`, `earth_plate`, `holy_blade`, `craft_holy_mantle`, and the craft-only 4-piece **Venomweave** set `craft_venom_*` with `.insignia.venom` badge and bespoke acid-vine 4pc wings in `setMantle`).
+  - Added **Elemental Aspect (`None · Poison · Earth · Holy`)** selector inside `Bag -> Forms` (`armory()` in `ui.js`), persisted in `save()`/`loadSave()` (`p.elem`), infusing skills (`skillCast`) and 3rd-chain finishers for all 3 classes without disturbing `skillTree()` or `paths()`.
+- **Checks**: `git diff --check`, `node test.js` (including new assertions for Poison stacking/DoT/Venom Burst, Earth shell bonus/Stone Tremor, Holy Solar Brand/heal/cooldown, Aspect persistence, all 7 monsters, all 9 gear items, Venomweave 4pc & looks `17..19`), `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (4,500 frames, draw median 1.1 ms / p95 1.6 ms, frame median 16.7 ms / p95 16.7 ms, zero `slowDraws`) all passed.
+- **Captures inspected in headless Chrome**: 7 elemental monsters + `exposed` poses + `poison`/`holy` shots (`ep_mons.png`), 9 elemental gear icons + 3 new hero armor palettes (`ep_gear.png`), live elemental combat FX & status markers (`ep_fx.png`), Armory Elemental Aspect UI (`ep_armory.png`), and all 8 full-set hero wings including Venomweave (`ep_wings.png`).
+- **Not checked by hand**: live keyboard playtest feel of Poison DoT ticks / Earth shell-breaking / Holy Brand heal cadence across Ranger and Mage paths, Safari, and mobile viewports.
+
 **Full-set hero wings/mantles (all 7 sets), 4 Biome Alpha Hunt bosses, Resonance Pylon, and boss overhaul VFX (Astra round on `astra-art`)**
 
 - Pure art & VFX round on `astra-art` (`~/projects/maple-story-art`), zero rule, stat, hitbox, geometry, or story changes.

@@ -90,9 +90,9 @@ const freeRank = (p, sk) => sk.key === 'C' || (sk.adv && p.adv) || (sk.key === '
 const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], side: {}, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], side: {}, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
-    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0 }, scrap: 0,
+    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0, holy: 0 }, scrap: 0,
     brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0,
     grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0 };
   for (const id in ATTRS) p.attrs[id] = 0;
@@ -225,6 +225,12 @@ function heavy(on, act) {
   G.heavy = on; act(); G.heavy = false;
   if (on) for (const s of G.shots.slice(n)) s.heavy = true;
 }
+function skillCast(act) {
+  const n = G.shots.length;
+  G.skillHit = true;
+  try { act(); } finally { G.skillHit = false; }
+  for (const s of G.shots.slice(n)) s.skill = true;
+}
 // A hit belongs to the hero unless a companion acts (see hitMon). Shots born inside `act` remember who loosed them.
 function acting(a, act) {
   if (a === G.p) return act();
@@ -301,7 +307,9 @@ const SKILLFX = {
 };
 function meteorHit(o) { // the meteor lands a moment after the cast
   o.hit = true; G.shake = 0.35; sfx('boom'); fx('boom', o.x, o.y, 0.45);
-  for (const m of G.mons) if (!m.dead && Math.hypot(m.x - o.x, m.y - m.d.h / 2 - (o.y - 30)) < 140 + m.d.w / 2) hitMon(m, o.mult, o.element || 'fire');
+  skillCast(() => {
+    for (const m of G.mons) if (!m.dead && Math.hypot(m.x - o.x, m.y - m.d.h / 2 - (o.y - 30)) < 140 + m.d.w / 2) hitMon(m, o.mult, o.element || 'fire');
+  });
   infuse(o.x, o.y - 30, true, o.mult);
   burst(o.x, o.y - 4, 16, { k: 3, c: '120,80,60', dir: -1.57, spread: 1.2, v0: 180, v1: 420, g: 900, l0: 0.5, l1: 0.9, r0: 2.5, r1: 5, rx: 40 });
   burst(o.x, o.y - 20, 18, { k: 1, c: '255,170,80', v0: 120, v1: 340, g: 100, l0: 0.3, l1: 0.7, r0: 2, r1: 4.5 });
@@ -323,7 +331,7 @@ function cast(sk, queuedLink = false) {
     fx('link', p.x, p.y - 31, 0.32);
     sfx('pick');
   }
-  heavy(sk.key === 'D', () => castSkill(p, sk, mult)); triggerFork(p, sk.key, mult); echoCast(p, sk, mult); sfx('skill');
+  heavy(sk.key === 'D', () => skillCast(() => castSkill(p, sk, mult))); triggerFork(p, sk.key, mult); echoCast(p, sk, mult); sfx('skill');
   if (setFull(p, 'bellsmith') && !(p.cdT.resonance > 0)) { // Resonance: Craft-only Bellsmith 4pc
     p.cdT.resonance = SET_FX.resCd;
     const mpGain = Math.max(1, Math.round(p.maxMp * SET_FX.resMp));
@@ -719,6 +727,7 @@ function spawnMon(type, x0, x1, at, giant) { // at: the surface a walker stands 
   let lo = x0, hi = x1;
   if (!d.fly && y !== GROUND) { const q = G.map.plats.find(q => q[1] === y && x > q[0] && x < q[0] + q[2]); lo = q[0] + d.w / 2; hi = q[0] + q[2] - d.w / 2; }
   const m = { type, d, giant: !!giant, x, y, baseY: y, hov: y, lo, hi, zone: [x0, x1, at], face: Math.random() < 0.5 ? -1 : 1, hp: d.hp, hitT: 0, aggro: 0, kbv: 0, stun: 0,
+    poisonT: 0, poisonTick: 0, poisonStacks: 0, poisonDps: 0, holyMark: 0,
     thinkT: rnd(0, 2), dir: 0, turn: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3, cast: 0, mendT: 0, shotT: rnd(1, 3), rushT: rnd(0.4, 1.6), recover: 0, lift: 0, ice: 0, listen: 0, lurk: !!d.lurk };
   if (RITES[d.ai]) beginRite(m);
   else if (d.boss) { beginSeal(m, true); m.behavior = updateSeal; }
@@ -766,7 +775,7 @@ function mend(m, dt) {
   return true;
 }
 // A rush commits to the marked spot. Recovery leaves time for a counter.
-const RUSH = { beetle: 170, boar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190, bulwark: 170, dunecrab: 180, gullet: 270 };
+const RUSH = { beetle: 170, mirebeetle: 170, boar: 275, shaleboar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190, bulwark: 170, dunecrab: 180, gullet: 270 };
 function rushArc(type, progress) {
   return type === 'fox' || type === 'pip' || type === 'chime' ? Math.sin(progress*Math.PI)*31 : 0;
 }
@@ -802,10 +811,36 @@ function rush(m, dt) {
   }
   return true;
 }
+function applyPoison(m, baseAtk) {
+  if (!m || m.dead || m.d.prop) return;
+  m.poisonT = 4;
+  m.poisonStacks = Math.min(3, (m.poisonStacks || 0) + 1);
+  m.poisonDps = Math.max(m.poisonDps || 0, Math.max(2, Math.round(baseAtk * 0.28)));
+  if (!(m.poisonTick > 0)) m.poisonTick = 0.5;
+}
 function updMon(m, dt) {
   const d = m.d, p = G.p, dx = p.x - m.x, dist = Math.abs(dx);
   if (m.ice > 0 && m.ice <= dt) fx('thaw',m.x,m.y,.32,{ w:d.w, h:d.h });
   m.hitT -= dt; m.aggro -= dt; m.ice -= dt; m.ph += dt;
+  if (m.holyMark > 0) m.holyMark = Math.max(0, m.holyMark - dt);
+  if (m.poisonT > 0 && !d.prop) {
+    m.poisonT -= dt;
+    m.poisonTick -= dt;
+    while (m.poisonTick <= 0 && m.poisonStacks > 0 && !m.dead) {
+      m.poisonTick += 0.5;
+      const shield = m.seal && m.seal.phase !== 'open';
+      let tick = Math.max(1, Math.round((m.poisonDps || 2) * m.poisonStacks * 0.5));
+      if (shield) tick = Math.max(0, Math.min(tick, m.hp - m.seal.floor));
+      if (tick > 0) {
+        m.hp -= tick;
+        const py = m.y - d.h - (m.hp > 0 && !d.boss ? 42 : 14);
+        floatText(m.x + rnd(-10, 10), py, String(tick), '#8eff5e', '#3a8f28');
+        burst(m.x, m.y - d.h * 0.5, 4, { k: 0, c: '132,244,82', v0: 25, v1: 95, g: -60, l0: 0.22, l1: 0.45, r0: 1.5, r1: 3 });
+        if (m.hp <= 0 && !(d.ai?.startsWith('twin') && twinFalls(m))) { killMon(m); return; }
+      }
+    }
+    if (m.poisonT <= 0) { m.poisonT = 0; m.poisonStacks = 0; m.poisonDps = 0; }
+  }
   if (m.recoil > 0) m.recoil -= dt;
   if (m.emerge > 0) m.emerge -= dt;
   if (d.prop) return;
@@ -830,7 +865,7 @@ function updMon(m, dt) {
   }
   if (d.boss) { m.behavior(m, dt); if (m.seal) return; }
   else if (!(d.shot && monShot(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
-    if (dist < (d.shot ? d.shot.range : m.type === 'puff' ? 108 : 255) &&
+    if (dist < (d.shot ? d.shot.range : m.type === 'puff' || m.type === 'venompuff' ? 108 : 255) &&
         Math.abs(p.y - m.y) < (d.fly || d.shot?.lob ? 190 : 60)) m.aggro = Math.max(m.aggro, 1.4);
     const hot = m.aggro > 0;
     let dir;
@@ -875,14 +910,33 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (back) mult *= 1 + backBonus(p);
   const shelled = m.d.shell && !back && !(m.stun > 0 || m.ice > 0 || m.lift > 0); // a shell covers the front of a monster that can still act
   if (shelled) mult *= m.d.shell;
+  const infuseElem = !G.by && (G.heavy || G.skillHit) ? p.elem : null;
+  const effElem = (element && Object.hasOwn(ELEMENTS, element)) ? element : infuseElem;
+  const doPoison = !m.d.prop && (effElem === 'poison' || hasGearPassive(p, 'venomCoat') || setFull(p, 'venom'));
+  const doEarth = effElem === 'earth' || hasGearPassive(p, 'earthBreak');
+  const doHoly = !m.d.prop && (effElem === 'holy' || hasGearPassive(p, 'holyMark'));
+  if (doEarth && (shelled || shield)) mult *= 1.35; // Earth shatters armor and boss wards
+  let brandPopped = false;
+  if (m.holyMark > 0 && !m.d.prop) { // Solar Brand detonation
+    brandPopped = true; m.holyMark = 0; mult *= 1.22;
+    fx('holyBrand', m.x, m.y - m.d.h / 2, 0.36);
+    floatText(m.x, m.y - m.d.h - 46, 'Radiant!', '#fff6a6', '#d89b28');
+    if (!G.by && !(p.cdT.holy > 0)) {
+      const heal = Math.max(2, Math.round(p.maxHp * 0.02));
+      p.hp = Math.min(p.maxHp, p.hp + heal); p.cdT.holy = 2;
+      floatText(p.x, p.y - 72, `+${heal}`, '#ffe87a');
+    }
+  }
   if (p.riposteT > 0) mult *= 1 + BRACE.bonus;
   if (p.surgeT > 0) mult *= 1 + GATHER.bonus;
   let dmg = Math.max(1, Math.round(p.atk * mult * rnd(0.85, 1.15) * (crit ? 1.5 + a.power * 0.1 : 1)));
   if (shield) dmg = Math.min(dmg, m.hp - m.seal.floor);
   m.hitDir = dir || Math.sign(m.x - p.x) || p.face;
   m.heavyHit = crit || back;
-  m.impact = element || (m.ice > 0 ? 'water' : m.lift > 0 ? 'wind' : null);
+  m.impact = effElem || element || (doPoison ? 'poison' : doEarth ? 'earth' : doHoly ? 'holy' : m.ice > 0 ? 'water' : m.lift > 0 ? 'wind' : null);
   m.hp -= dmg; m.hitT = MON_HIT_TIME; m.aggro = 6; sfx('hit'); if (!G.by) G.freeze = crit ? 0.07 : 0.04; // a companion's hit never stops the hero's clock
+  if (doPoison) applyPoison(m, p.atk);
+  if (doHoly && !brandPopped && m.hp > 0) m.holyMark = 4;
   fx('hit', m.x + rnd(-6, 6), m.y - m.d.h * 0.5 + rnd(-6, 6), 0.18, { crit });
   burst(m.x, m.y - m.d.h * 0.5, crit ? 10 : 5, { k: crit ? 1 : 0, c: crit ? '255,215,90' : '255,255,255', v0: 90, v1: 260, l0: 0.15, l1: 0.35, r0: 1.5, r1: crit ? 4 : 2.8 });
   if (!m.d.boss && !m.d.prop) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160) * (G.heavy ? FINISH.push : 1);
@@ -917,6 +971,11 @@ function hitMon(m, mult, element = null, dir = 0) {
     for (const o of targets(m.x, m.y - m.d.h / 2, SET_FX.flare)) if (o !== m) hitMon(o, mult * SET_FX.backdraft, 'fire');
     G.flare = false;
   }
+  if (doEarth && (G.heavy || crit) && !G.tremor) { // Stone Tremor shockwave on heavy or critical Earth hits
+    G.tremor = true; fx('earthTremor', m.x, m.y, 0.36, { radius: 92 });
+    for (const o of targets(m.x, m.y - m.d.h / 2, 92)) if (o !== m) hitMon(o, mult * 0.35, 'earth');
+    G.tremor = false;
+  }
 }
 function floorAt(x, y) { // nearest surface at or below y
   let f = GROUND;
@@ -941,7 +1000,13 @@ function killMon(m) {
   }
   else if (runOf() && (d.elite || Math.random() < 0.08)) drop({ k: 'gear', it: rollDungeonGear(runOf(), false) });
   else if (!runOf() && (d.elite || Math.random() < 0.06)) drop({ k: 'gear', it: rollWorldGear(m, p) });
-  if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult, water: m.type === 'foam' });
+  if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult, water: m.type === 'foam', poison: m.type === 'venompuff' });
+  if (m.poisonStacks > 0 && !G.venomPop) { // Venom Burst: poisoned foes splash nearby enemies with toxic mist on death
+    G.venomPop = true;
+    fx('poisonBurst', m.x, m.y - d.h / 2, 0.42, { radius: 105 });
+    for (const o of targets(m.x, m.y - d.h / 2, 105)) if (o !== m) { applyPoison(o, p.atk); hitMon(o, 0.45, 'poison'); }
+    G.venomPop = false;
+  }
   if (d.ai === 'dragon') {
     // Keep the sleeping figure out of targeting and collision lists.
     G.sleeping = { x: m.x, y: m.y, face: m.face, since: G.t };
@@ -1109,7 +1174,7 @@ function update(dt) {
       const pad = s.k === 'comet' ? 26 : s.k === 'wind' ? 17 : 4;
       if (!activeFoe(m) || s.hit.has(m) || Math.abs(s.x - m.x) > m.d.w / 2 + 10 || s.y > m.y + pad || s.y < m.y - m.d.h - pad) continue;
       const bonus = s.k === 'comet' && p.trait === 'pierce' ? Math.min(s.hit.size, 4) * 0.15 : 0;
-      s.hit.add(m); G.heavy = !!s.heavy; G.by = s.by; hitMon(m, s.mult * (1 + bonus), s.k === 'wind' ? 'wind' : null, Math.sign(s.vx)); G.heavy = false; G.by = null;
+      s.hit.add(m); G.heavy = !!s.heavy; G.skillHit = !!s.skill; G.by = s.by; hitMon(m, s.mult * (1 + bonus), s.k === 'wind' ? 'wind' : null, Math.sign(s.vx)); G.heavy = false; G.skillHit = false; G.by = null;
       if (s.k === 'star') m.markUntil = G.t + 3;
       if (s.split) forkShot(s, m);
       if (--s.pierce <= 0) { s.life = 0; break; }
@@ -1130,9 +1195,9 @@ function update(dt) {
     } else if (h.k === 'burst') { // a ring fills where the monster died, then blasts the hero and every monster inside
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;
       if (armed && h.t <= 0) {
-        G.shake = 0.25; sfx('boom'); fx('detonate', h.x, h.y, 0.38, { radius: h.r, water: h.water });
+        G.shake = 0.25; sfx('boom'); fx('detonate', h.x, h.y, 0.38, { radius: h.r, water: h.water, poison: h.poison });
         if (!safe(p) && Math.hypot(p.x - h.x, p.y - 24 - h.y) < h.r) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1);
-        for (const m of targets(h.x, h.y, h.r)) hitMon(m, h.mult, h.water ? 'water' : 'fire');
+        for (const m of targets(h.x, h.y, h.r)) hitMon(m, h.mult, h.poison ? 'poison' : h.water ? 'water' : 'fire');
       }
     } else if (h.k === 'zone') { // a marked area that strikes once: hit(p) says whether the hero stands in it
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;
@@ -1246,7 +1311,7 @@ function save() {
     if (ACCOUNT.user) accountPush(G.slot);
     localStorage.setItem(slotKey(G.slot), JSON.stringify({
       cls: p.cls, diff: p.diff, lvl: p.lvl, xp: p.xp, coins: p.coins, sp: p.sp,
-      adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form,
+      adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form, elem: p.elem,
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
       defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, codex: p.codex,
       side: p.side, party: p.party, fam: p.fam,
@@ -1277,6 +1342,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     p.legacy = s.adv === true && p.lvl >= 10 && (s.legacy === true || !Object.hasOwn(s, 'legacy'));
     p.adv = s.adv === true && (p.legacy || p.lvl >= ADV_LVL);
     p.form = int(s.form, 0, 2);
+    if (typeof s.elem === 'string' && Object.hasOwn(ELEMENTS, s.elem)) p.elem = s.elem;
     if (p.adv) {
       const paths = pathsFor(p.cls);
       p.path = paths.includes(s.path) ? s.path : paths[0];

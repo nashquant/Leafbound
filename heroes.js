@@ -36,6 +36,9 @@ const ARMOR = [
   { cape: '#2d4d66', plate: '#8fa2b8', edge: '#324259', trim: '#7fe3ff', gem: '#6cf2ff' }, // 14: Quakebound Bulwark (Golem Boss)
   { cape: '#4a2678', plate: '#6e52c9', edge: '#23194a', trim: '#ffe68c', gem: '#ffe16b' }, // 15: Starfall Aegis / Smuggler Velvet
   { cape: '#2a407a', plate: '#d4f2ff', edge: '#334d8a', trim: '#ffd666', gem: '#94f2ff' }, // 16: Glacierguard / Roostwarden
+  { cape: '#341e54', plate: '#2d5c38', edge: '#1e342b', trim: '#7ef248', gem: '#b86eff' }, // 17: Venomweave (Poison Pilot Set)
+  { cape: '#5c3424', plate: '#8f6548', edge: '#40261d', trim: '#d99246', gem: '#ffcf70' }, // 18: Terraplate (Earth Armor)
+  { cape: '#a86b24', plate: '#fff3d4', edge: '#8a5926', trim: '#ffe87a', gem: '#fffbe0' }, // 19: Sunwarden (Holy Mantle)
 ];
 const CLOTH = {
   knight: ARMOR[0],

@@ -151,7 +151,7 @@ inject = r'''<script>
       for (let i = 0; i < 8; i++) advanceFrame(1 / 60);
     },
     set_wings() {
-      const sets = Object.keys(SETS), lookFor = { warden: 9, tide: 10, kiln: 11, cold: 12, ash: 11, gale: 10, bellsmith: 13 };
+      const sets = Object.keys(SETS), lookFor = { warden: 9, tide: 10, kiln: 11, cold: 12, ash: 11, gale: 10, bellsmith: 13, venom: 17 };
       draw = () => {
         ctx.fillStyle = '#16182c'; ctx.fillRect(0, 0, LW, LH);
         sets.forEach((id, i) => {
@@ -164,6 +164,59 @@ inject = r'''<script>
           blit(hero(cls, 'idle', 0, 5, '', lookFor[id]), 0, 0);
           ctx.restore();
           ptxt(SETS[id].name, x, y + 14, SETS[id].color, 0.5, INK);
+        });
+      };
+    },
+    elem_mons() {
+      const list = [
+        ['Venompuff', mon('venompuff', 0)], ['Blightspore', mon('blightspore', 0)], ['Mire Beetle', mon('mirebeetle', 0)], ['Mire · exp', mon('mirebeetle', 0, 'exposed')],
+        ['Terracrag', mon('terracrag', 0)], ['Shaleboar', mon('shaleboar', 0)], ['Shale · exp', mon('shaleboar', 0, 'exposed')],
+        ['Solmoth', mon('solmoth', 0)], ['Dawn Wisp', mon('dawnwisp', 0)], ['Poison Shot', shotArt('poison', 0)], ['Holy Shot', shotArt('holy', 0)],
+      ];
+      draw = () => {
+        ctx.fillStyle = '#16192e'; ctx.fillRect(0, 0, LW, LH);
+        list.forEach(([label, s], i) => {
+          const x = 80 + (i % 4) * 160, y = 104 + Math.floor(i / 4) * 114;
+          ctx.fillStyle = '#232846'; ctx.fillRect(x - 72, y - 82, 144, 98);
+          ctx.save(); ctx.translate(x, y - 8); ctx.scale(1.35, 1.35);
+          blit(s, 0, 0); ctx.restore();
+          ptxt(label, x, y + 10, '#ffeab8', 0.5, INK);
+        });
+      };
+    },
+    elem_fx() {
+      p.x = 520; G.mons = []; G.cam = 180;
+      p.eq.weapon = makeGear('craft_venom_weapon', { r: 2, ilvl: 25 });
+      p.eq.armor = makeGear('craft_venom_armor', { r: 2, ilvl: 25 });
+      p.eq.hat = makeGear('craft_venom_hat', { r: 2, ilvl: 25 });
+      p.eq.charm = makeGear('craft_venom_charm', { r: 2, ilvl: 25 });
+      calcStats(p);
+      const m1 = spawnMon('mirebeetle', 640, 640, GROUND); m1.poisonStacks = 3; m1.poisonT = 3.5; m1.hp = Math.round(m1.d.hp * 0.65);
+      const m2 = spawnMon('terracrag', 760, 760, GROUND); m2.holyMark = 3.5; m2.hp = Math.round(m2.d.hp * 0.72);
+      const m3 = spawnMon('dawnwisp', 850, 850, 320); m3.poisonStacks = 2; m3.poisonT = 3; m3.hp = Math.round(m3.d.hp * 0.8);
+      fx('poisonBurst', 640, GROUND - 26, 0.42, { radius: 105 });
+      fx('earthTremor', 760, GROUND, 0.36, { radius: 92 });
+      fx('holyBrand', 850, 310, 0.36);
+      for (let i = 0; i < 6; i++) advanceFrame(1 / 60);
+    },
+    elem_armory() { setElement('poison'); armory(); },
+    elem_gear() {
+      const ids = ['venom_fang', 'earth_maul', 'earth_plate', 'holy_blade', 'craft_venom_weapon', 'craft_venom_armor', 'craft_venom_hat', 'craft_venom_charm', 'craft_holy_mantle'];
+      draw = () => {
+        ctx.fillStyle = '#16192e'; ctx.fillRect(0, 0, LW, LH);
+        ids.forEach((id, i) => {
+          const d = GEAR_CATALOG[id], x = 112 + (i % 3) * 208, y = 78 + Math.floor(i / 3) * 86;
+          ctx.fillStyle = '#242947'; ctx.fillRect(x - 94, y - 34, 188, 72);
+          ctx.save(); ctx.translate(x - 62, y); ctx.scale(1.6, 1.6);
+          blit(gearArt(d.s, 3, id), 0, 0); ctx.restore();
+          ptxt(d.name, x + 16, y - 6, d.pal[0], 0.5, INK);
+          ptxt(d.set ? 'Set: Venomweave' : d.passive ? GEAR_PASSIVES[d.passive].name : d.src, x + 16, y + 12, '#d8e4ff', 0.5, INK);
+        });
+        [17, 18, 19].forEach((look, i) => {
+          const x = 160 + i * 160, y = 338;
+          ctx.save(); ctx.translate(x, y); ctx.scale(1.4, 1.4);
+          blit(hero('knight', 'idle', 0, 3, '', look), 0, 0); ctx.restore();
+          ptxt(['Venomweave', 'Terraplate', 'Sunwarden'][i], x, y + 14, ['#7ef248', '#d99246', '#ffe87a'][i], 0.5, INK);
         });
       };
     },

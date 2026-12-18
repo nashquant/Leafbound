@@ -186,6 +186,25 @@ function setMantle(p) {
       }
       ctx.restore();
     }
+  } else if (id === 'venom') { // Venomweave: drifting acid-green & dark plum thorny vine-wings + toxic spores
+    glow(() => halo(0, -6, 36, '126,242,72', 0.25 + 0.06 * beat));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.08);
+      for (const [len, ang, col] of [[32, -0.56, '#7ef248'], [26, -0.1, '#a6ff6e'], [20, 0.34, '#9c44d6']]) {
+        ctx.save(); ctx.translate(6, -2); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(0, -3); ctx.quadraticCurveTo(len * 0.55, -7, len, -1);
+        ctx.quadraticCurveTo(len * 0.6, 6, 0, 3);
+        finishShape(col, '#28183c', 1.1);
+        pline(3, 0, len - 5, -0.5, '#e8ffd0', 1);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 0.8 + i / 4) % 1;
+      ctx.beginPath(); ctx.arc(Math.sin(t * 2.5 + i * 2) * 24, 6 - u * 34, 2.2 * (1 - u * 0.5), 0, 6.284);
+      finishShape(i % 2 ? '#a8ff6e' : '#c07aff', '#234a1c', 0.8);
+    }
   }
   ctx.restore();
 }
@@ -466,28 +485,28 @@ function surgeAura(p) {
 }
 
 // Keep the entire damage boundary visible while the lit tip travels down the fuse (or swells for a Foampuff).
-function burnFuse(x,y,r,k,water = false) {
+function burnFuse(x,y,r,k,water = false,poison = false) {
   ctx.save(); ctx.translate(x,y);
   const tau = 2*Math.PI, a = k*tau-Math.PI/2;
-  if (water) {
+  if (water || poison) {
     const swell = 8 + 7 * ease(k) + Math.sin(G.t * 36) * k * 1.4;
     ctx.beginPath(); ctx.arc(0,0,r,0,tau);
-    ctx.fillStyle = 'rgba(28,176,214,'+(.10+.17*k)+')'; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#154969'; ctx.stroke();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = '#6fe8f5'; ctx.stroke();
+    ctx.fillStyle = (poison ? 'rgba(98,214,48,' : 'rgba(28,176,214,')+(.10+.17*k)+')'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = poison ? '#244d1e' : '#154969'; ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = poison ? '#8cf656' : '#6fe8f5'; ctx.stroke();
     if (k>0) {
       ctx.beginPath(); ctx.arc(0,0,r,-Math.PI/2,a);
-      ctx.strokeStyle = '#e4ffff'; ctx.lineWidth = 2.6; ctx.stroke();
-      flashPoint(Math.cos(a)*r,Math.sin(a)*r,5,'#dfffff');
+      ctx.strokeStyle = poison ? '#e6ffbe' : '#e4ffff'; ctx.lineWidth = 2.6; ctx.stroke();
+      flashPoint(Math.cos(a)*r,Math.sin(a)*r,5,poison ? '#d8ffa8' : '#dfffff');
     }
-    glow(()=>halo(0,0,swell*2.1,'78,236,255',.52+.35*k));
-    ctx.beginPath(); ctx.arc(0,0,swell,0,tau); finishShape('rgba(104,232,248,.68)','#e8ffff',2);
+    glow(()=>halo(0,0,swell*2.1,poison ? '126,242,72' : '78,236,255',.52+.35*k));
+    ctx.beginPath(); ctx.arc(0,0,swell,0,tau); finishShape(poison ? 'rgba(130,242,76,.74)' : 'rgba(104,232,248,.68)',poison ? '#eeffd2' : '#e8ffff',2);
     ctx.beginPath(); ctx.ellipse(-swell*.32,-swell*.32,swell*.32,swell*.18,-.5,0,tau);
     finishShape('#ffffff');
     for (let i=0;i<5;i++) {
       const ang = G.t*4 + i*tau/5, d = swell + 4 + (1-k)*12;
       ctx.beginPath(); ctx.arc(Math.cos(ang)*d,Math.sin(ang)*d,1.8+k,0,tau);
-      finishShape('#c8ffff','#1f7fa3',.9);
+      finishShape(poison ? '#c8ff8c' : '#c8ffff',poison ? '#397c1e' : '#1f7fa3',.9);
     }
     ctx.restore();
     return;
@@ -545,17 +564,17 @@ function drawCombatEffect(o,f) {
     }
   } else if (o.k==='detonate') {
     const r = wpx(o.radius), reach = (.19+.81*k)*r;
-    if (o.water) {
-      glow(()=>halo(0,0,reach*1.22,'58,220,255',1-f));
+    if (o.water || o.poison) {
+      glow(()=>halo(0,0,reach*1.22,o.poison ? '126,242,72' : '58,220,255',1-f));
       for (let i=0;i<12;i++) {
         const a = i*Math.PI/6, d = reach*(.68+.28*hash(i));
         ctx.save(); ctx.rotate(a);
         ctx.beginPath(); ctx.ellipse(d*.82,0,Math.max(2,d*.26*(1-f*.5)),3.5*(1-f*.4),0,0,6.284);
-        finishShape(i%2 ? '#72f0ff' : '#dffeff','#1c7fa8',1.3);
-        flashPoint(d+2,0,3.6*(1-f),'#e8ffff'); ctx.restore();
+        finishShape(o.poison ? (i%2 ? '#8ef552' : '#c678ff') : (i%2 ? '#72f0ff' : '#dffeff'),o.poison ? '#2b5e1c' : '#1c7fa8',1.3);
+        flashPoint(d+2,0,3.6*(1-f),o.poison ? '#e6ffc0' : '#e8ffff'); ctx.restore();
       }
-      for (let i=0;i<3;i++) lightArc(reach,reach,i*2.094+f*1.4,2.15,3,'#48d2f0');
-      flashPoint(0,0,reach*.85*(1-f),'#ebffff');
+      for (let i=0;i<3;i++) lightArc(reach,reach,i*2.094+f*1.4,2.15,3,o.poison ? '#7ef248' : '#48d2f0');
+      flashPoint(0,0,reach*.85*(1-f),o.poison ? '#f0ffd6' : '#ebffff');
     } else {
       glow(()=>halo(0,0,reach*1.27,'255,90,19',1-f));
       for (let i=0;i<12;i++) {
@@ -828,6 +847,47 @@ function drawClassEffect(o,f) {
       finishShape('#ffe07d', '#2b1b2e', .8);
     }
     ctx.restore();
+  } else if (o.k === 'poisonBurst') { // Venom Burst: bubbling acid-green & violet toxic mist ring on poisoned death
+    const r = wpx(o.radius || 105) * (.22 + .78 * expand);
+    glow(() => halo(0, 0, r * 1.1, '126,242,72', .58 * (1 - f)));
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.284);
+    ctx.strokeStyle = '#7ef248'; ctx.lineWidth = 3.4 * (1 - f) + .6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * .72, 0, 6.284);
+    ctx.strokeStyle = '#b96eff'; ctx.lineWidth = 2 * (1 - f) + .4; ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = i * .785 + f * .8, dist = r * (.45 + .52 * f);
+      ctx.beginPath(); ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist - f * 8, (4.2 - f * 2.4) * (i % 2 ? 1 : .75), 0, 6.284);
+      finishShape(i % 2 ? '#9cff5e' : '#c07aff', '#274d1c', 1);
+    }
+  } else if (o.k === 'earthTremor') { // Earth Stone Tremor: jagged amber-stone ground spikes & dust shockwave
+    const r = wpx(o.radius || 92) * (.26 + .74 * expand);
+    glow(() => halo(0, -6, r * .88, '217,146,70', .44 * (1 - f)));
+    ctx.beginPath(); ctx.ellipse(0, -2, r, r * .22, 0, 0, 6.284);
+    ctx.strokeStyle = '#d99246'; ctx.lineWidth = 3.2 * (1 - f) + .6; ctx.stroke();
+    ctx.strokeStyle = '#ffe2a8'; ctx.lineWidth = 1.4 * (1 - f) + .3; ctx.stroke();
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const u = clamp(f * 1.55 - i * .13, 0, 1);
+      if (u <= 0 || u >= 1) continue;
+      const sx = side * (16 + i * 20), h = (24 - i * 4) * Math.sin(Math.PI * Math.sqrt(u));
+      ctx.beginPath(); ctx.moveTo(sx - 6, 0); ctx.lineTo(sx - 1, -h * .72); ctx.lineTo(sx + side * 3, -h); ctx.lineTo(sx + 6, 0);
+      finishShape(i % 2 ? '#c47b3a' : '#8a624a', '#3d241c', 1.2);
+      ctx.beginPath(); ctx.moveTo(sx - 1, -h * .72); ctx.lineTo(sx + side * 3, -h); ctx.lineTo(sx + 3, 0);
+      finishShape('#f6d28a');
+    }
+  } else if (o.k === 'holyBrand') { // Holy Solar Brand detonation: radiant 8-point gold sunburst & rising light motes
+    const r = 16 + expand * 34;
+    glow(() => halo(0, 0, r * 1.35, '255,232,122', .74 * (1 - f)));
+    ctx.beginPath(); ctx.arc(0, 0, r * .85, 0, 6.284);
+    ctx.strokeStyle = '#ffe87a'; ctx.lineWidth = 2.6 * (1 - f) + .5; ctx.stroke();
+    ctx.save(); ctx.rotate(f * .7);
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      const len = r * (i % 2 ? .72 : 1.15);
+      ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(2.4, -len * .6); ctx.lineTo(0, -len); ctx.lineTo(-2.4, -len * .6);
+      finishShape('#fffbe0', '#e09d2c', .9);
+    }
+    ctx.restore();
+    flashPoint(0, 0, 13 * (1 - f), '#ffffff');
   }
   else if (o.k === 'pact') drawPact(o);
   else if (o.k === 'hex' || o.k === 'sunburst') {

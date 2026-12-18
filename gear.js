@@ -27,6 +27,9 @@ const GEAR_PASSIVES = {
   thorns:      { name: 'Spiked Guard',  desc: 'Taking or blocking a hit strikes back for 80% ATK.' },
   execute:     { name: 'Finisher',      desc: '+22% damage vs foes below 35% HP.' },
   swiftCast:   { name: 'Spellweaver',   desc: '+12% skill damage.' },
+  venomCoat:   { name: 'Venom Coat',    desc: 'Hits stack Poison (3x DoT; toxic burst on death).' },
+  earthBreak:  { name: 'Stonebreaker',  desc: '+35% damage vs shells/wards; heavy & crit hits cause Stone Tremor.' },
+  holyMark:    { name: 'Solar Brand',   desc: 'Hits brand foes (+22% next hit & heal 2% HP, 2s CD).' },
 };
 
 // Rolled secondary stats on Fine+ gear. Values scale linearly with snapshot ilvl and rarity.
@@ -70,6 +73,12 @@ const GEAR_CATALOG = {
   firefly_jar:       { s: 'charm',  src: 'world', minLvl: 8,  maxLvl: 26, name: 'Firefly Lantern',     style: 'lantern',      pal: ['#d8ff7a', '#4a7a38', '#fffce0'], biomes: ['wood', 'hollow', 'grove', 'watch'], mat: 'dust', power: 1.03 },
   crag_shard:        { s: 'charm',  src: 'world', minLvl: 12, maxLvl: 36, name: 'Crag Crystal Shard',  style: 'crystal',      pal: ['#7fe3ff', '#3c4c7a', '#e6ffff'], biomes: ['cave', 'shafts', 'moon', 'gallery', 'tidewell'], mat: 'ore', power: 1.04 },
   storm_brooch:      { s: 'charm',  src: 'world', minLvl: 18, maxLvl: 60, name: 'Stormfeather Brooch', style: 'brooch',       pal: ['#8fe3df', '#3b5880', '#ffea94'], biomes: ['ridge', 'steps', 'flats', 'thicket', 'stair', 'nave', 'rise', 'packrun', 'glass', 'crags'], mat: 'feather', power: 1.05 },
+
+  // 3-Element Reuse Pilot field drops (Poison, Earth, Holy) reusing existing gear icon silhouettes.
+  venom_fang:        { s: 'weapon', src: 'world', minLvl: 10, maxLvl: 32, name: 'Venomthorn Fang',     style: 'thornblade',   pal: ['#7ef248', '#3a2254', '#d8ff96'], biomes: ['wood', 'hollow', 'thicket', 'flats'], passive: 'venomCoat', mat: 'thornbit', power: 1.06 },
+  earth_maul:        { s: 'weapon', src: 'world', minLvl: 16, maxLvl: 42, name: 'Terracrag Breaker',   style: 'crystalblade', pal: ['#d99246', '#4a2b1c', '#ffe29c'], biomes: ['shafts', 'ridge', 'steps'], passive: 'earthBreak', mat: 'ore', power: 1.07 },
+  earth_plate:       { s: 'armor',  src: 'world', minLvl: 18, maxLvl: 46, name: 'Shalebound Plate',    style: 'crystalplate', pal: ['#9a6c4c', '#45291c', '#d99246'], look: 18, biomes: ['shafts', 'ridge', 'steps'], passive: 'ironWill', mat: 'bristle', power: 1.07 },
+  holy_blade:        { s: 'weapon', src: 'world', minLvl: 18, maxLvl: 52, name: 'Dawncrest Sabre',     style: 'sunblade',     pal: ['#ffe87a', '#9c601c', '#ffffff'], biomes: ['amber', 'watch', 'steps', 'crags'], passive: 'holyMark', mat: 'feather', power: 1.08 },
 
   // ---------- BOSS-ONLY DROPS (18 pieces across all 9 bosses — NEVER drop from mobs, chests, or shop) ----------
   golem_cleaver:     { s: 'weapon', src: 'boss', boss: 'golem',    minLvl: 15, name: 'Crystalheart Cleaver', style: 'crystalblade', pal: ['#7cf0ff', '#2c5478', '#ffffff'], passive: 'chillBane', mat: 'ore', power: 1.12 },
@@ -193,6 +202,18 @@ const GEAR_CATALOG = {
     recipe: { scrap: 260, coins: 9500, crystals: 2, horns: 2, items: { voidcore: 4, mythicshard: 1 } } },
   craft_eternity:    { s: 'charm',  src: 'craft', minLvl: 54, craftR: 4, name: 'Eternity Pendulum',        style: 'compass',     pal: ['#ffe169', '#4a2678', '#98ffff'], passive: 'skillHaste', mat: 'rimefang', power: 1.18,
     recipe: { scrap: 320, coins: 12000, crystals: 3, horns: 2, items: { voidcore: 5, mythicshard: 2 } } },
+
+  // Craft-Only 4pc Pilot Set: Venomweave (Poison) + Holy Sunwarden Mantle
+  craft_venom_weapon: { s: 'weapon', src: 'craft', set: 'venom', minLvl: 18, craftR: 2, name: 'Venomweave Fangblade', style: 'thornblade', pal: ['#7ef248', '#381e54', '#d8ff96'], mat: 'thornbit', power: 1.10,
+    recipe: { scrap: 48, coins: 900, items: { emberdust: 4, thornbit: 4, dust: 3 } } },
+  craft_venom_armor:  { s: 'armor',  src: 'craft', set: 'venom', minLvl: 18, craftR: 2, name: 'Venomweave Scale',     style: 'scale',      pal: ['#6be342', '#321c4c', '#c8ff8c'], look: 17, mat: 'shell', power: 1.10,
+    recipe: { scrap: 48, coins: 900, items: { emberdust: 4, shell: 4, dust: 3 } } },
+  craft_venom_hat:    { s: 'hat',    src: 'craft', set: 'venom', minLvl: 18, craftR: 2, name: 'Venomweave Hood',      style: 'hood',       pal: ['#7ef248', '#381e54', '#b86eff'], mat: 'dust', power: 1.10,
+    recipe: { scrap: 42, coins: 750, items: { emberdust: 3, dust: 4, fuzz: 4 } } },
+  craft_venom_charm:  { s: 'charm',  src: 'craft', set: 'venom', minLvl: 18, craftR: 2, name: 'Venomweave Vial',      style: 'lantern',    pal: ['#8ef552', '#3c205c', '#e6ffc0'], mat: 'dust', power: 1.10,
+    recipe: { scrap: 42, coins: 750, items: { emberdust: 3, thornbit: 3, dust: 3 } } },
+  craft_holy_mantle:  { s: 'armor',  src: 'craft', minLvl: 24, craftR: 3, name: 'Sunwarden Mantle', style: 'robe', pal: ['#fff3c4', '#9e621c', '#ffe87a'], look: 19, passive: 'holyMark', mat: 'feather', power: 1.12,
+    recipe: { scrap: 75, coins: 1400, crystals: 1, items: { runespark: 2, feather: 4, dust: 4 } } },
 };
 
 const GEAR_IDS = Object.keys(GEAR_CATALOG);
