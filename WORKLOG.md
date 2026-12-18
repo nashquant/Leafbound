@@ -3,6 +3,14 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**The Tidereach and Buoy Line**
+
+- Fast-forwarded local and remote `next` from `c0913f0` to `87f8f33`, including the ferry quest in `19feb93`. The owner asked to continue the second world. Kept the cap at 60 and the two coastal fields at level 55 or higher.
+- Added Buoy Line behind the upper gate on the last Slackwater deck. The lower gate still leads to Driftmoor. The climb spans 5,420 units and rises 1,190 across 24 decks, nine ropes and two channels. The summit has a home gate, a note from Wick and an optional dash to the better chest. The next planned stop is Kelpwood.
+- Painted the moon, fleet, masts, stays and sails in code. The horizon drops as the hero climbs. Three silent bells warn of wind gusts on the boards. Dune Crabs defend their fronts and Gullets commit to a marked dive, then rest on the deck. Added regional labels, directions and travel after discovery.
+- Checked all three classes against every deck with the route simulator. Reduced the summit gap from 270 to 200 after the first dash fell short. Added regression checks for the gates, travel, saves, gusts and dives.
+- Passed the game, sprite, server, duel, Chrome story and menu checks. Twelve viewpoints froze on pause and moved again on resume. Chrome measured 4,770 frames across 53 maps with a 16.7 ms median and 95th percentile and no interval above 25 ms. Manual play and Safari remain unverified.
+
 **The Salt Bell scenery and animation**
 
 - Followed the quest in `19feb93` with a hand-drawn ferry, cabin, rigging, sail, lanterns and moving bell at both docks. Boarding rings the bell and brings the hull alongside without delaying input. A town recall leaves it moored.

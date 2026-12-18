@@ -194,7 +194,89 @@ const coastArt = (() => {
       layer();
     },s);
   }
+  // The horizon drops as the hero climbs. The reflected moon stays in line with the real one.
+  function moonSea() {
+    rect(0,0,LW,340,ramp(0,340,'#101637','#162c62','#36549a','#9a78b4','#fa9e9d','#ffe0a7'));
+    rect(0,340,LW,190,ramp(340,530,'#fec394','#a87b9c','#496699','#275480','#112548'));
+    for(let i=0;i<320;i++) {
+      const x=hash(i)*LW, y=hash(i+51)*272;
+      oval(x,y,.3+.55*hash(i+782),.58,i%3?'#f4f5ffc4':'#ffeda8');
+    }
+    for (let i=0;i<85;i++) {
+      const y = 225+hash(i)*113;
+      oval(hash(i+50)*LW,y,3+hash(i+891)*53,.25+hash(i+80), '#ffe8b645');
+    }
+    rect(0,340,LW,1,cream);
+  }
+  function compassMoon() {
+    halo(0,0,105,'123,225,255',.52);
+    for (const r of [40,45,59]) oval(0,0,r,r,null,'#d0ffff77',.7);
+    for (let i=0;i<32;i++) at(0,0,()=>{
+      if (i%4) line(0,-49,0,-46,'#fdf5cead',.9);
+      else path('M-3 -47 L0 -63 3 -47 0 -42Z','#ffffd9c4');
+    },1,i*Math.PI/16);
+    oval(0,0,32,32,ramp(-32,32,'#fffddd','#b9fffa','#83d4f5'),'#fffce0',1.3);
+    path('M-2 -31 A32 32 0 0 0 -4 31 Q-25 18 -18 1 Q-1 -19 13 -17 L21 -24 Q10 -32 -2 -31Z','#fffef1aa');
+    for (const [x,y,r] of [[-8,-4,5],[13,12,8],[3,21,3],[20,-5,3],[-11,12,2]])
+      oval(x,y,r,r,'#569ad838','#fffff766',.8);
+    path('M-37 -3 Q-87 21 1 9 Q82 -2 35 -13',null,'#f7ffffad',1.6);
+  }
+  function fleet() {
+    for (const [x,h,masts] of [[48,49,2],[119,29,1],[247,80,3],[390,28,1],[610,58,2],[756,37,1],[845,73,2]]) {
+      at(x,153,()=>{
+        const hull=h>55?'#604775':'#956287';
+        path('M-65 -24 L-23 -15 Q15 -9 41 -20 L37 -25 H52 L39 -3 Q19 0 -32 -2Z', hull);
+        path('M-51 -19 Q4 -4 43 -16',null,'#e99887',1.5);
+        for (let j=0;j<8;j++) rect(-29+j*9,-9,3,2,j%3?'#ffc597':hull);
+        for (let j=0;j<masts;j++) {
+          const a=(j-(masts-1)/2)*30, b=-117+Math.abs(j-1)*23;
+          line(a,-13,a,b,hull,2);
+          line(a,b,49,-20,hull,.9);
+          line(a,b,-61,-23,hull,.9);
+          path(`M${a} ${b} l-27 4 9 3 -13 6 31 -3Z`,hull);
+          for (let v=b+14;v<-42;v+=27) {
+            line(a-17,v,a+15,v,hull,1.5);
+            path(`M${a-16} ${v} q-6 15 0 24 q14 -5 30 0 q-7 -11 0 -24Z`,hull);
+          }
+        }
+        path('M-19 -58 L-49 -26 -21 -21Z',hull);
+      },h/130);
+    }
+  }
+  function openSea(cam) {
+    const t=G.t, climb=clamp(G.camY/G.map.top,0,1), sea=173+167*climb;
+    const moon=494-cam*.052, altitude=73+24*climb;
+    stamp('moonSea',0,sea-340,LW,530,moonSea);
+    stamp('compassMoon',moon-106,altitude-106,212,212,()=>at(106,106,compassMoon));
+    for(let i=0;i<25;i++) {
+      const x=wrap(hash(i+93)*LW-cam*.011,LW), y=hash(i+146)*(sea-46);
+      flashPoint(x,y,1.85+1.28*Math.sin(2*t+i),'#fff4ce');
+    }
+    const drift=hpx(wrap(t*3-cam*.076,960));
+    for (const x of [drift-960,drift]) stamp('clouds',x,sea-145,960,174,clouds);
+    const offset=hpx(wrap(-cam*.17,920));
+    for (const x of [offset-920,offset]) {
+      stamp('fleet',x,sea-145,920,154,fleet);
+      ctx.save(); ctx.translate(0,sea+9); ctx.scale(1,-.48); ctx.globalAlpha=.24;
+      stamp('fleet',x,-154,920,154,fleet); ctx.restore();
+    }
+    for(let i=0;i<166;i++) {
+      const d=hash(122+i)**1.45*142, y=sea+d+2;
+      if(y>LH) continue;
+      const u=hash(i+111), glint=Math.sin(t*2+i);
+      const x=(i%3 ? wrap(u*720-cam*(.18+d*.002),720)-40 : moon+(u-.5)*(58+d))+4*glint;
+      oval(x,y,(1+hash(i+5)*17)*(1+glint*.28),.35+d*.005,
+        i%3 ? '#ffdfbf63' : '#fffbd59c');
+    }
+    for(let i=0; i<6; i++) {
+      const x=wrap(i*261-cam*.25+t*14,960)-38, y=sea-54-42*hash(i)+6*Math.sin(i+t);
+      const flap=4*Math.cos(4*t+i);
+      path(`M${x-9} ${y+flap} q6 -1 9 ${2-flap} q4 ${flap-5} 9 ${flap-2} q-5 0 -9 ${4-flap}Z`,'#343258');
+    }
+  }
+
   function estuary(cam) {
+    if (G.mapId === 'buoyline') return openSea(cam);
     const t = G.t, port = G.map.hub, sun = port ? 318 : 418;
     ctx.save();
     stamp(port?'sunPort':'sunSlack',0,0,LW,LH,() => sunset(sun,port));
@@ -662,6 +744,123 @@ const coastArt = (() => {
     }
     sunkenHull();
   }
+  // Blue stays recede behind the platforms. Gold ropes are always climbable.
+  function topsail() {
+    path('M-100 9 Q-139 112 -90 174 Q0 134 94 166 Q63 92 103 9Z',
+      ramp(8,178,'#41527d','#477f9b','#427991','#324975'),'#31365b',2);
+    path('M-92 11 Q-130 108 -87 165 Q-85 135 -69 128 Q-93 77 -75 11Z','#6696a8');
+    path('M79 10 Q39 80 66 149 L89 161 Q56 85 99 10Z','#303c64');
+    for(let i=-2;i<=2;i++) path(`M${i*31} 10 q-28 79 0 ${134+Math.abs(i)*4}`,null,'#263e685e',1.1);
+    path('M-102 146 Q-19 108 86 142 M-100 16 L99 16',null,'#fac99399',3);
+    path('M-16 39 L-9 69 17 77 -10 84 -18 110 -26 84 -52 77 -25 69Z','#fde6aeab');
+    oval(-17,76,23,23,null,'#f9e7b9a6',2);
+    path('M-87 161 L-91 147 -78 159 -69 145 -68 156 -52 145 -47 152Z','#354971');
+  }
+  const masts = [[638,99,1],[1420,53,-1],[2110,-86,1],[2860,-449,-1],[3780,-883,1],[4470,-975,-1],[5180,-631,1]];
+  function mast(x,top,side,phase) {
+    if(x<-198 || x>LW+198 || top>CAMY+LH+50) return;
+    const floor=Math.min(GY,CAMY+LH+50);
+    box(x-8,top,16,floor-top,'#50364b',ink,3,2);
+    rect(x-6,top,3,floor-top,'#af6559');
+    rect(x+3,top,3,floor-top,'#362940');
+    for(let y=top+14;y<floor;y+=77) {
+      box(x-10,y,20,9,'#355473',ink,2,1.5);
+      line(x-8,y+2,x+7,y+2,'#eeb470',1.5);
+      for(const dx of [-5,4]) oval(x+dx,y+5,1.35,1.35,brass);
+    }
+    if(top+279<CAMY) return;
+    at(x,top,()=>{
+      ctx.scale(side,1);
+      stamp('topsail',-125,50,243,178,()=>at(125,0,topsail));
+      beam(-115,56,115,56,6);
+      for(const s of [-1,1]) {
+        line(0,10,s*108,54,ink,1.7);
+        for(let i=0;i<4;i++) line(s*(94+i*3),51,s*(95+i*3),61,'#d38f60',2);
+        lantern(s*109,67,.91,phase+s);
+      }
+      path('M-28 28 H28 L19 41 H-19Z','#874042',ink,2);
+      for(let i=-2;i<=2;i++) line(i*9,29,i*7,39,'#d5804c',2.5);
+      box(-31,24,62,6,brass,ink,2,1.5);
+      windFlag(0,-12,1.65,'#e24a47',G.t+phase);
+      oval(0,-14,5,5,brass,ink,1.6);
+    });
+  }
+  function windBell(x,y,offset) {
+    const age=gustAge(offset), r=wpx(GUST.radius);
+    const warn=Math.max(0,1-(GUST.period-age)/GUST.warn), strike=Math.max(0,1-age/.44);
+    const swing=.11*Math.sin(age*6*Math.PI/GUST.period)+.7*(warn*warn+strike*strike*Math.cos(age*16));
+    for(const side of [-1,1]) {
+      const u=x+side*(r+13);
+      beam(u,y,u,y-105,6);
+      beam(u,y-78,u-side*23,y-100,4);
+      for(let i=0;i<3;i++) line(u-5,y-106+i*3,u+5,y-106+i*3,'#ffc075',2);
+      box(u-6,y-12,12,12,'#426278',ink,2,1.5);
+      windFlag(u,y-110,.71,'#20a79e',G.t+side*.4);
+    }
+    beam(x-r-23,y-100,x+r+23,y-100,6);
+    line(x,y-100,x,y-88,ink,4); line(x,y-98,x,y-88,brass,1.4);
+    if(warn || strike) glow(()=>halo(x,y-63,49,'255,110,39',.64*(warn+strike)));
+    gildedBell(x,y-89,1.68,swing,false);
+    if(warn) {
+      oval(x,y-34,7.5,7.5,'#93223b',cream,1);
+      ptxt('!',x,y-30,cream,.5,null);
+      const h=wpx(GUST.height), color=warn>.68?'#ff3420':'#ff7543';
+      rect(x-r,y-h,2*r,h,ramp(y-h,y,'#ff594100','#b00a27e6'));
+      rect(x-r,y-5,2*r,5,'#571d35');
+      rect(x-r,y-4,2*r,4,color);
+      rect(x-r*warn,y-2,2*r*warn,2,cream);
+      for(let i=-2;i<=2;i++) at(x+i*r*.39,y-7-5*warn,()=>{
+        path('M-5 2 L0 -3 5 2',null,ink,3.5);
+        path('M-5 2 L0 -3 5 2',null,cream,1.8);
+      });
+    }
+    if(strike) {
+      ctx.save(); ctx.globalAlpha=strike;
+      for(let i=0;i<3;i++) oval(x,y-3-i*6,r*(1-.36*strike),5+i,null,i===0?cream:'#bafaff',2.4*strike);
+      ctx.restore();
+    }
+  }
+  function rigging() {
+    for(const [x,y,s] of masts) mast(X(x),Y(y),s,x*.002);
+    // Tie each yard to a mast above it. Every stay ends at an actual fitting.
+    for(const [x,y,w] of G.map.plats) {
+      const a=X(x), b=X(x+w), v=Y(y);
+      if(v<CAMY || v>CAMY+LH+163) continue;
+      const center=x+w/2;
+      let pole;
+      for(const m of masts) if(m[1]<y-100 && (!pole || Math.abs(m[0]-center)<Math.abs(pole[0]-center))) pole=m;
+      const u=X(pole[0]), h=Math.max(Y(pole[1])+27,v-134);
+      if(Math.min(u,a)>LW || Math.max(u,b)<0) continue;
+      for(const end of [a+12,b-12]) {
+        line(end,v,u,h,'#352748',1.9);
+        line(end+1,v,u+1,h,'#8b7496',.72);
+      }
+      box(u-10,h-3,20,6,'#9f5844',ink,1.6);
+      oval(u,h,3,3,brass,ink,1);
+    }
+    // Mark the turns where the ascent doubles back across a channel.
+    for(const [x,y,d] of [[2850,345,1],[4830,175,-1],[2390,-250,1],[4480,-760,-1]]) {
+      if (!visible(x,52) || Y(y)<CAMY || Y(y)>CAMY+LH+39) continue;
+      at(X(x),Y(y),()=>{
+        ctx.scale(d,1);
+        beam(0,0,0,-29,4);
+        path('M-17 -31 H10 L19 -22 10 -13 H-17Z','#12596c',ink,1.8);
+        path('M-15 -29 H9 L16 -22 9 -15 H-15Z',null,brass,1);
+        path('M-8 -22 L7 -22 M2 -26 L7 -22 2 -18',null,'#fff6bc',2.3);
+      });
+    }
+    // A chart tied under the yard of the eastern mast.
+    const note=G.map.npcs.find(n=>n.id==='rope');
+    if(visible(note.x,580)) {
+      const x=X(note.x), y=Y(note.y)-96;
+      line(X(4470),Y(-975)+10,x+18,y,ink,2);
+      beam(X(4470),y,x+25,y,5);
+      lantern(x+17,y+10,1.13,1);
+    }
+    for(const [x,y,phase] of G.map.bells)
+      if(visible(x,170) && Y(y)>CAMY && Y(y)<CAMY+LH+126) windBell(X(x),Y(y),phase);
+  }
+
   function wrecks() {
     for (let i=Math.floor(G.cam/68);i*68<G.cam+W+68;i++) {
       const x=i*68+hash(i)*24+17;
@@ -784,19 +983,25 @@ const coastArt = (() => {
   }
 
   function mapLabel(map,guide) {
-    const w = Math.max(tw(map.name)+43,tw(guide)+44);
+    const coast = map.theme === 'coast';
+    const w = Math.max(tw(map.name)+43+(coast?tw(COAST_NAME)+19:0),tw(guide)+44);
     enamel(5,5,w,30,6,'#15213df2','#e5ae67');
     oval(21,20,11.6,11.6,'#166273','#ffcf75',1);
     gildedBell(21,10,.72,.06*Math.sin(G.t*1.9),true);
     ptxt(map.name,37,17,'#fff3ca',0,null);
+    if (coast) {
+      const x=46+tw(map.name);
+      flashPoint(x,13,2.9,brass);
+      ptxt(COAST_NAME,x+8,17,'#e5ae67',0,null);
+    }
     ptxt(guide,37,29,'#9ee8ee',0,null);
     const age = G.t-G.landedT;
     if (age>2.55 || G.hunt || age<.2) return;
-    if (Y(G.p.y)<98 || G.texts.some(o => Y(o.y)<62 && Math.abs(X(o.x)-LW/2)<132)) return;
+    if (Y(G.p.y)-CAMY<98 || G.texts.some(o => Y(o.y)-CAMY<62 && Math.abs(X(o.x)-LW/2)<132)) return;
     const k = clamp(Math.min((age-.2)*2.8,(2.55-age)*2),0,1);
     const name = map.name, half = tw(name)+40;
     ctx.save(); ctx.globalAlpha=k;
-    at(LW/2,23-8*(1-ease(k)),() => {
+    at(LW/2,(map.top?56:23)-8*(1-ease(k)),() => {
       const shade = ctx.createLinearGradient(-half,0,half,0);
       shade.addColorStop(0,'#141b3700'); shade.addColorStop(.24,'#181c3bcc');
       shade.addColorStop(.76,'#181c3bcc'); shade.addColorStop(1,'#141b3700');
@@ -813,5 +1018,5 @@ const coastArt = (() => {
     });
     ctx.restore();
   }
-  return { estuary, ferry, mooring, mapLabel, harbor, deck, wrecks, tidewell };
+  return { estuary, ferry, mooring, mapLabel, harbor, deck, wrecks, rigging, tidewell };
 })();

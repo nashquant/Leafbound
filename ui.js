@@ -513,9 +513,14 @@ function world() {
   const hunt = G.hunt;
   const board = btn('Travel list', 'places()', true, G.map.hub ? 'go' : '') + (G.map.hub ? btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
     : hunt && !hunt.spec.rooms && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '');
-  show(`<h2>World map</h2><p>${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
+  const coastTip = {
+    driftmoor: 'Head east through the Slackwater. Take the upper gate on the far bank to climb Buoy Line.',
+    slackwater: 'The high gate on the last deck leads to Buoy Line. The lower gate leads home.',
+    buoyline: 'Follow the gold ropes to the home gate. Jump when the boards under a bell flash red.'
+  }[G.mapId];
+  show(`<h2>World map</h2><p>${coastTip ? COAST_NAME + ' · ' : ''}${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
     <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
-    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : storyGoal(p) ? '◆ ' + storyGoal(p) : 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
+    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : storyGoal(p) ? '◆ ' + storyGoal(p) : coastTip || 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
     <p id="atlasTip">${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
   const atlas = document.getElementById('atlas'), main = ctx;
   let points = {};
@@ -570,6 +575,7 @@ function paintAtlas() {
   const side = { downs: [264, 152], hollow: [363, 152], shafts: [460, 152], steps: [247, 107], crags: [368, 22], thicket: [178, 150], flats: [152, 116], race: [317, 145], gallery: [206, 117] };
   if (G.p.seen.includes('driftmoor')) points.driftmoor = [52, 47, houseArt(1), 0.21];
   if (G.p.seen.includes('slackwater')) side.slackwater = [78, 25];
+  if (G.p.seen.includes('buoyline')) side.buoyline = [24, 20];
   if (G.p.seen.includes('tidewell')) side.tidewell = [206, 133]; // a hidden place has no mark until the hero has been there
   for (const id in side) points[id] = [...side[id], null];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);

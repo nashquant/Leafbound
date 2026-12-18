@@ -156,6 +156,65 @@ const MONART = {
       }
     });
   },
+  dunecrab(f, pose) {
+    const soft = pose === 'exposed', step = [0,1,0,-1][f], coral = '#ff6954', claw = '#ed493e';
+    const ivory = '#ffefb2', dark = '#38233e', turquoise = '#45b7b1';
+    for (let i=0; i<6; i++) {
+      const x = -14+i*5, foot = x+(i<3?-4:4)+step*(i%2?2:-2);
+      fill(P([x-3,-9,foot-2,-5,foot,-1,foot+2,-4,x+4,-8]),i%2 ? coral : '#cc3648');
+    }
+    at(-3,soft ? 1 : -Math.abs(step),0,() => {
+      fill(E(-2,-13,15,10),coral);
+      fill(E(2,-10,11,5),ivory,off);
+      // A weathered spiral shell, with two barnacles along the rim.
+      fill(Q(-17,-9,[-22,-24,-10,-27],[4,-31,8,-16],[1,-11],[-9,-9]),'#28748b',{ in:()=>{
+        C(-18,-12,-17,-30,-5,-25,turquoise,5);
+        C(-16,-13,-13,-24,-6,-21,ivory,1.6);
+        C(-6,-21,0,-15,-9,-14,ivory,1.6);
+        C(-9,-14,-12,-16,-8,-18,ivory,1.6);
+      } });
+      for (const [x,y] of [[-16,-23],[-12,-26]]) {
+        fill(E(x,y,2.8,2.6),ivory); fill(E(x,y-1,1.4,1),dark,off);
+      }
+      for (const side of [-1,1]) {
+        const x=8+side*4, y=soft ? -14 : -23+side*step;
+        L(x,-11,x,y,dark,4); L(x,-11,x,y,coral,2);
+        fill(E(x,y,4,4.5),ivory); eye(x,y-2,4,soft?'hurt':pose,side);
+      }
+      // The large forward pincer folds clear of the belly when the crab is stunned.
+      at(14,-8,soft ? 1.37 : pose==='brace' ? -.36 : .12+.07*step,() => {
+        fill(Q(-3,1,[-8,-9,0,-15],[2,-9],[7,-17],[14,-11,10,-3],[6,3,-3,1]),claw,{ in:()=>{
+          C(-3,-3,-5,-7,0,-13,'#ffab5d',3);
+          L(3,-8,8,-16,ivory,2); L(-1,0,9,-3,'#a12547',2);
+        } });
+        fill(E(6,-6,1.6),'#ffbd66',off);
+      });
+    });
+  },
+  gullet(f, pose) {
+    const white='#fff6dc', dusk='#384067', blue='#4a92ba', gold='#ffbd43';
+    const folded=pose==='hurt', flap=folded ? -.38 : pose==='brace' ? 1.1 : [.28,.98,.25,-.55][f];
+    const wing = (x,y,a,back) => at(x,y,a,() => {
+      fill(Q(1,2,[-10,6,-18,-1],[-13,-2],[-22,-5],[-16,-6],[-25,-12],[-11,-11,0,-5]),back?dusk:blue,{in:()=>{
+        L(-22,-10,-8,-8,dusk,3);
+        C(-13,-8,-6,-6,-3,-4,white,2);
+        L(-16,-4,-8,-3,'#99e2e0',1.7);
+      }});
+    });
+    wing(5,-16,flap+.35,true);
+    fill(P([-7,-11,-24,-17,-21,-10,-24,-7,-11,-7]),dusk);
+    for (const x of [-8,0]) fill(P([x,-8,x+2,-1,x+7,-1,x+4,-7]),gold);
+    fill(E(-2,-12,14,10),white,{in:()=>C(-15,-11,-4,-2,7,-8,'#8fc6de',4)});
+    wing(-4,-15,flap,false);
+    at(8,folded ? -10 : -19,pose==='brace' ? .26 : 0,() => {
+      fill(Q(-8,3,[-12,-5,-16,-8],[-8,-7],[-11,-12],[-2,-10],[10,-9,10,3],[3,11,-8,3]),white);
+      fill(Q(-8,-6,[-1,-11,7,-6],[9,-2],[2,-5,-8,-2]),dusk,off);
+      fill(Q(-1,4,[5,17,14,5],[8,4]),'#ff7c40');
+      fill(Q(1,2,[9,-1,17,5],[15,9],[13,6],[3,6,-1,4]),gold);
+      L(5,3,11,4,'#ffeba0',1.4);
+      eye(-2,-3,5,pose,-1); blush(-5,3);
+    });
+  },
   bulwark(f, pose) {
     const down = pose === 'exposed', step = [0,1,0,-1][f], rim = '#ffe19a', dark = '#292c51';
     for (const x of [-13,-6,1,8]) {

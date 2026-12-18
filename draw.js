@@ -660,7 +660,7 @@ function drawPortal(q) {
   const high = top < 120 || byMap;
   const lx = byMap ? Math.min(x-half-34,LW-154-half) :
     high ? x + (x < LW/2 ? 1 : -1)*(half+34) : clamp(x,half+4,LW-half-4);
-  const ly = high ? Math.max(CAMY+38, y-60) : y-(oneWay ? 107 : 96);
+  const ly = high ? Math.max(CAMY+38, y-(G.map.theme==='coast' ? 82 : 60)) : y-(oneWay ? 107 : 96);
   if (oneWay) {
     if (!locked) for(const offset of [0,6]) {
       const h=y-12-offset-2*Math.sin(G.t*3);
@@ -2162,6 +2162,7 @@ function draw() {
   if (G.mapId === 'driftmoor') coastArt.harbor();
   else strip(groundArt(id), 1, GY - 8);
   if (G.mapId === 'slackwater') coastArt.wrecks();
+  if (G.mapId === 'buoyline') coastArt.rigging();
   for (const [x,y,w] of G.map.plats) {
     if (x > G.cam + W + 20 || x + w < G.cam - 20) continue;
     if (id === 'coast') coastArt.deck(X(x),Y(y),wpx(w));

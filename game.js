@@ -53,6 +53,7 @@ const SFX = { hit: ['square', 220, 90, 0.08, 0.07], swing: ['triangle', 320, 130
   buy: ['square', 660, 990, 0.1, 0.045], portal: ['sine', 300, 900, 0.3, 0.07], down: ['sawtooth', 300, 40, 0.6, 0.08],
   quest: ['triangle', 520, 1040, 0.4, 0.08], slam: ['sawtooth', 110, 35, 0.35, 0.1], spit: ['triangle', 520, 190, 0.12, 0.05],
   dash: ['sawtooth', 260, 880, 0.2, 0.05], boom: ['sawtooth', 170, 28, 0.55, 0.11],
+  gust: ['sine', 155, 52, .53, .13],
   bellGold: ['sine', 784, 778, 1.7, 0.07], bellTeal: ['sine', 523, 519, 2.3, 0.08], bellWhite: ['triangle', 1175, 1168, 1.9, 0.04] }; // three bells, each a fifth apart
 let AC = null;
 function sfx(name) {
@@ -764,25 +765,26 @@ function mend(m, dt) {
   return true;
 }
 // A rush commits to the marked spot. Recovery leaves time for a counter.
-const RUSH = { beetle: 170, boar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190, bulwark: 170 };
+const RUSH = { beetle: 170, boar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190, bulwark: 170, dunecrab: 180, gullet: 270 };
 function rushArc(type, progress) {
   return type === 'fox' || type === 'pip' || type === 'chime' ? Math.sin(progress*Math.PI)*31 : 0;
 }
 function rush(m, dt) {
-  const p = G.p, range = RUSH[m.type], fly = m.d.fly;
+  const p = G.p, range = RUSH[m.type], { fly, dive } = m.d;
   if (!range) return false;
   if (m.recover > 0) { m.recover = Math.max(0, m.recover - dt); m.moving = false; return true; }
   if (!m.plan) {
     const dx = p.x - m.x, dy = p.y - m.y;
     m.rushT -= dt;
-    if (m.rushT > 0 || G.t < G.nextRush || Math.abs(dx) < 62 || Math.abs(dx) > range ||
-        Math.abs(dy) > (fly ? 168 : 46)) return false;
+    if (m.rushT > 0 || G.t < G.nextRush || Math.abs(dx) > range || Math.abs(dy) > (fly ? 168 : 46)) return false;
+    // A Gullet can dive straight down, but must see the hero's feet on a deck before committing.
+    if (dive ? !p.ground || dy < 56 : Math.abs(dx) < 62) return false;
     const free = roams(m);
-    const x = clamp(p.x + Math.sign(dx) * 32, free ? 30 : m.lo, free ? G.map.w - 30 : m.hi);
-    if (Math.abs(x - m.x) < 55) return false;
-    const windup = m.type === 'fox' || m.type === 'rime' ? 0.43 : 0.62;
-    m.plan = { x, y: fly ? p.y - 6 : m.y, fromX: m.x, fromY: m.y, warn: windup, windup, progress: 0 };
-    m.face = Math.sign(dx); m.moving = false; m.kbv = 0;
+    const x = dive ? p.x : clamp(p.x + Math.sign(dx) * 32, free ? 30 : m.lo, free ? G.map.w - 30 : m.hi);
+    if (!dive && Math.abs(x - m.x) < 55) return false;
+    const windup = dive ? 0.8 : m.type === 'fox' || m.type === 'rime' ? 0.43 : 0.62;
+    m.plan = { x, y: dive ? p.y : fly ? p.y - 6 : m.y, fromX: m.x, fromY: m.y, warn: windup, windup, progress: 0 };
+    m.face = Math.sign(dx) || m.face; m.moving = false; m.kbv = 0;
     G.nextRush = G.t + 1.12;
   }
   const q = m.plan;
@@ -794,8 +796,8 @@ function rush(m, dt) {
   m.y -= rushArc(m.type,q.progress);
   m.moving = true;
   if (q.progress === 1) {
-    m.plan = null; m.recover = rnd(0.5, 0.9); m.rushT = rnd(2.4, 4.6);
-    if (!fly) dust(m.x, m.y, 4);
+    m.plan = null; m.recover = dive ? 1.25 : rnd(0.5, 0.9); m.rushT = rnd(2.4, 4.6);
+    if (!fly || dive) dust(m.x, m.y, 4);
   }
   return true;
 }
@@ -846,7 +848,7 @@ function updMon(m, dt) {
     m.x = clamp(m.x, free ? 30 : Math.min(m.lo, x0), free ? G.map.w - 30 : Math.max(m.hi, x0));
     m.moving = !!dir;
     if (!hot && (m.x <= m.lo && dir < 0 || m.x >= m.hi && dir > 0)) m.dir = -dir;
-    if (d.fly) { m.hov += clamp((hot ? p.y - (d.shot ? 100 : 4) : m.baseY) - m.hov, -80 * dt, 80 * dt); m.y = m.hov + Math.sin(m.ph * 2.2) * 8; }
+    if (d.fly) { m.hov += clamp((hot ? p.y - (d.shot || d.dive ? 100 : 4) : m.baseY) - m.hov, -80 * dt, 80 * dt); m.y = m.hov + Math.sin(m.ph * 2.2) * 8; }
   }
   if (!m.recover && !safe(p) && Math.abs(p.x - m.x) < d.w / 2 + 10 && p.y > m.y - d.h && p.y - 44 < m.y)
     hurtPlayer(d.atk * (m.bs === 'charge' ? 1.5 : 1), Math.sign(p.x - m.x) || 1, false, m);
@@ -1057,6 +1059,18 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   if (!hunt && p) calcStats(p);
   questEvent('visit', id); storyEnter(id); save();
 }
+// The wind pulls on the rigging. One impact per cycle, even during hit stop.
+const GUST = { period: 3.6, warn: 1, radius: 87, height: 30 };
+const gustAge = offset => (G.t - G.landedT + offset) % GUST.period;
+function windGusts(dt) {
+  const p = G.p;
+  for (const [x, y, offset] of G.map.bells) {
+    if (gustAge(offset) >= dt || Math.abs(p.x - x) > W / 2 || Math.abs(p.y - y) > 235) continue;
+    sfx('gust');
+    if (!safe(p) && Math.abs(p.x - x) <= GUST.radius && p.y > y - GUST.height && p.y <= y + 3)
+      return hurtPlayer(121, Math.sign(p.x - x) || 1);
+  }
+}
 function update(dt) {
   const p = G.p;
   G.shake -= dt;
@@ -1070,6 +1084,7 @@ function update(dt) {
   for (let i = G.pending.length - 1; i >= 0; i--)
     if ((G.pending[i].t -= dt) <= 0) G.pending.splice(i, 1)[0].run();
   storyTick(dt);
+  if (G.map.bells) windGusts(dt);
   if (p.fam) {
     const f = G.fam || (G.fam = { x: p.x - p.face * 42, y: p.y, face: p.face, ph: 0 });
     const spec = FAMILIARS.find(o => o.id === p.fam), fly = MON[spec?.art]?.fly;

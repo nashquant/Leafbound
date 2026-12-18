@@ -49,7 +49,7 @@ This file holds no story spoilers.
 ### Difficulty and size
 
 - The game is far too easy and is mostly "go there and kill the monsters". The difficulty is not calibrated. That is fine while the owner tests, and it becomes work later.
-- Keep the level cap at 60 for now. The second world waits.
+- Keep the level cap at 60 for now. Continue the second world within that limit.
 - The game needs much more gear, many more maps, quests and lore.
 
 ## From the owner, 2026-12-17
@@ -131,7 +131,8 @@ Open questions for the owner:
   The second world needs a gear source first. Dungeons can be that source, which makes these two entries one block of work.
 - Fable: the maps of the second world can use deep water from their first screen. The two crossings of 2026-12-17 are the vocabulary.
 - Owner, 2026-12-17: start it. Started with the design: `LORE.md` section 10 has the premise, the quest that opens it, ten places, ten monsters, three bosses and the progression to level 100.
-  No code yet. Owner, later the same day: keep the cap at 60 for now. When it resumes: the level cap, the curves and tier 6 gear, then the ferry quest, the town and the first field on the art that exists.
+  Owner, later the same day, kept the cap at 60. On 2026-12-18 the owner asked to start the second world.
+  The Salt Bell, Driftmoor, the Slackwater and Buoy Line are playable. Next is Kelpwood and its changing water level.
   A cap per attribute already exists (`ATTR_MAX`).
 
 ### New places open through quests

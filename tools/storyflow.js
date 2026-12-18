@@ -78,7 +78,12 @@ module.exports = async function () {
   await useGate('driftmoor');
   check(loadSave().home === 'driftmoor', 'The new town is saved as home');
   await useGate('slackwater');
+  await useGate('buoyline');
+  await useGate('slackwater');
+  check(p.y === 260, 'The lower gate returns to the high deck');
+  await useGate('buoyline');
   await useGate('driftmoor');
+  check(loadSave().seen.includes('buoyline'), 'The climb stays on the map');
   press('KeyN'); check(G.ui === 'world' && fits(), 'The map fits with the discovered coast'); press('Escape');
   await useGate('grove');
   console.log('LEAFBENCH ' + JSON.stringify({ story: 'ok', linesRead: seen.size, longestLine: longest }));

@@ -9,7 +9,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { G, DIVER, PEAL, DEEP, deepKey, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
-    FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
+    GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
@@ -1102,6 +1102,45 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   portal('driftmoor'); assert(G.mapId === 'driftmoor' && g.travel('slackwater'));
   p = G.p = g.loadSave();
   assert(p.story.coastPass && p.home === 'driftmoor' && p.seen.includes('slackwater'));
+  portal('buoyline'); assert(G.mapId === 'buoyline');
+  portal('slackwater'); assert(G.mapId === 'slackwater' && p.y === 260, 'back on the high deck');
+  portal('buoyline'); portal('driftmoor');
+  assert(G.mapId === 'driftmoor' && g.loadSave().seen.includes('buoyline'));
+  assert(g.travel('buoyline') && p.x === 150 && p.y === GROUND, 'travel starts at the foot of the climb');
+  const old = JSON.parse(store[g.SAVE_KEY]); delete old.story.coastPass;
+  store[g.SAVE_KEY] = JSON.stringify(old);
+  assert(!g.loadSave().seen.includes('buoyline'), 'an old travel list cannot bypass the ferry');
+}
+
+// The wind strikes once at the end of the warning. The dive stays on its original deck.
+{
+  const { bells, plats } = g.MAPS.buoyline;
+  for (const [x,y] of bells)
+    assert(plats.some(([a,b,w]) => b === y && a < x-g.GUST.radius && x+g.GUST.radius < a+w), 'room for a safe landing on either side');
+  const [x, y, offset] = bells[0];
+  const prepare = () => {
+    const p = runner('buoyline', x, y);
+    p.lvl = 55; g.calcStats(p); p.hp = p.maxHp;
+    G.t += g.GUST.period - g.gustAge(offset) - .18;
+    return p;
+  };
+  let p = prepare();
+  step(.15); g.draw(); assert(!p.hurtN, 'the marked boards are safe throughout the warning');
+  step(.1); assert(p.hurtN === 1, 'the gust hits a standing hero');
+  p = prepare(); keys.ArrowUp = pressed.ArrowUp = true;
+  step(.3); assert(!p.hurtN && p.y < y - g.GUST.height, 'a jump clears the gust');
+  release(); p = prepare(); p.x += g.GUST.radius + 1;
+  step(.3); assert(!p.hurtN, 'outside the marked boards is safe');
+  const bird = g.spawnMon('gullet', p.x, p.x, y - 100);
+  bird.rushT = 0; step(.1);
+  assert(bird.plan?.x === p.x && bird.plan.y === y && bird.face, 'a Gullet can dive straight down');
+  g.draw(); const mark = p.x; p.x += 95; step(1.2);
+  assert(bird.x === mark && bird.y === y && bird.recover > 1 && !p.hurtN, 'the bird misses and stays down');
+  p.x = mark; step(.4); assert(!p.hurtN, 'a grounded Gullet is safe to approach');
+  p = prepare();
+  const hit = g.spawnMon('gullet', x - 130, x - 130, y - 100);
+  hit.rushT = 0; G.landedT = G.t; step(1.35);
+  assert(p.hurtN === 1 && hit.recover > 0, 'ignoring the dive costs a hit');
 }
 
 // Travel: a town leads to every place the hero has entered. A save from before the list gets the places its progress proves.

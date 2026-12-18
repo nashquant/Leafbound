@@ -4,10 +4,11 @@
 
 const FLAGS = ['bellSeen', 'wick1', 'dusk', 'handbell', 'neriDock', 'race', 'fork', 'ladder', 'duel', 'chamber', 'vesper', 'tally2', 'wickLit', 'hallSeen', 'hoarfang', 'ending', 'walk1', 'walk2', 'walk3',
   'seenGrove', 'seenBelfry', 'seenRise', 'seenPass'];
+const COAST_NAME = 'The Tidereach';
 const COAST_FLAGS = ['tideLead', 'tideClapper', 'saltBell', 'coastPass'];
 const SALT_BELL = 'The Salt Bell';
 const coastReady = p => p.lvl >= COAST_LVL && p.story.ending;
-const coastMap = id => id === 'driftmoor' || id === 'slackwater';
+const coastMap = id => MAPS[id]?.theme === 'coast';
 const BRANCHES = ['stair', 'nave'];
 const FERRY_LVL = 26, NORTH_LVL = 36;
 const WALK = ['ridge', 'cave', 'wood', 'meadow']; // after the ending Wick walks home the long way, one old road at a time
@@ -156,7 +157,7 @@ const SCENES = {
   odo(s, map) {
     if (map === 'driftmoor') return { lines: [
       ['odo', 'Welcome to Driftmoor. The town rises on rafts when the river comes in.'],
-      ['odo', 'Follow the mooring bells east to the Slackwater. Wait for a good footing before you cross.']] };
+      ['odo', 'Follow the mooring bells east to the Slackwater. Take the high gate on the far shore for Buoy Line.']] };
     if (map === 'grove') {
       if (s.coastPass) return { lines: [['odo', 'Driftmoor or the Belfry? The west berth goes to the coast.']] };
       if (s.saltBell) return { mark: true, then: () => setFlag('coastPass', 'The ferry to Driftmoor is open.'), lines: [
@@ -200,11 +201,17 @@ const SCENES = {
   gauge: s => ({ lines: [[N, s.vesper ? 'The water sits well below the lowest mark. The stone there has never been dry before.' : 'Ninety marks, one for each winter. The water stands above every one of them.']] }),
   wall: () => ({ lines: [[N, 'Ninety years of names and tallies. Every dusk, a keeper made a mark.'], [N, "Hale's column is the longest. Thirty years. It has no gaps."]] }),
   shelf: () => ({ lines: [[N, 'Lanterns. Wooden toys. One small shoe. Each carried out of the flood and set down dry.'], [N, 'Something large and careful has been keeping them.']] }),
-  buoy: () => ({ lines: [[N, 'The buoy is bolted to a mooring post. A brass slot where its clapper once hung is polished smooth.'], ['odo', 'We keep the posts on the rafts. Even if the sandbars shift, we know the way home.']] }),
+  buoy: (s, map) => map === 'buoyline' ? { lines: [
+    [N, 'The bell has no clapper. A gust pulls the rope taut. The whole deck shudders.'],
+    [N, 'When the boards flash red, jump! Follow the gold ropes up to the home gate.']
+  ] } : ({ lines: [[N, 'The buoy is bolted to a mooring post. A brass slot where its clapper once hung is polished smooth.'], ['odo', 'We keep the posts on the rafts. Even if the sandbars shift, we know the way home.']] }),
   pot: s => coastMiraScene() || ({ lines: [[N, 'A cracked bell with flowers growing in it. ' + (s.hoarfang ? 'It hums in two colours now.' : 'At dusk it hums, very quietly.')], ['mira', 'My grandmother carried it uphill. She never said from where.'], ['mira', 'One for the town and one for the deep. Count them both or lose your sleep.']] }),
   vent: () => ({ lines: [[N, 'Warm air rises from the vent. Foxes sleep in a ring around it.'], [N, 'Old prints in the ice lead north. The foxes used to carry embers up this road.']] }),
   icewall: s => ({ lines: [[N, s.hoarfang ? 'The wall is clear and still. Far off, the hall is empty and the wind sings through it.' : 'Through the clear ice a vast shape folds its wings, far off. Its horns flash once.'], [N, s.hoarfang ? '' : 'It folds before it moves. Remember that.']].filter(l => l[1]) }),
-  rope: s => ({ lines: [[N, 'A red scarf is tied to the idle bell rope. Nobody has taken it down.'], [N, 'A note is pinned under it: Gone to see ' + MAPS[walkStop(s)].name + '. Do not ring. W']] }),
+  rope: (s, map) => map === 'buoyline' ? { lines: [
+    [N, 'A strand of red wool holds a scrap of tide chart to the rope. The ink is still wet.'],
+    [N, 'Forty bells. They took every last clapper. I saw the cart tracks leading into Kelpwood. W']
+  ] } : ({ lines: [[N, 'A red scarf is tied to the idle bell rope. Nobody has taken it down.'], [N, 'A note is pinned under it: Gone to see ' + MAPS[walkStop(s)].name + '. Do not ring. W']] }),
   count: s => ({ lines: [[N, 'A post stands at the top of the hill, worn smooth at shoulder height.'], [N, 'Tally marks cover it, always in pairs. One for the town and one for the deep.'],
     [N, s.ending ? 'The newest row has three marks. Whoever keeps this count has started over.' : s.bellSeen ? 'The newest row has one mark. Whoever keeps this count was here tonight.' : 'The lowest pairs sit at the height of a child.']] }),
 };
