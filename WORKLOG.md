@@ -14,7 +14,7 @@ Newest first, one entry per day.
   The text of the edits is still in the thread "Leafbound creative". The owner is checking whether the new agent can restore them.
 - Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass. The bench drew 4,050 frames, none over 25 ms.
 - Captures inspected: the Forge with four sets, the door menu of The Bellfoundry, the Foundry Twins and the Golem's room. Not checked: play by hand, Safari, the twins with a party.
-- Not pushed. The local history was rewritten without the personal e-mail, so it needs a force push, and the GitHub rule "Protect main" blocks one on `main`.
+- Pushed by the owner with a force push on `next` and `main`: the remote history no longer holds the personal e-mail. The GitHub rule "Protect main" was bypassed with admin rights and stays active.
 
 ## 2026-12-17
 **Art, UI, and playability pass for the third handoff, sets, Forge, and Golem Shardfall (Astra round on `astra-art`)**
