@@ -118,6 +118,10 @@ inject = r'''<script>
       };
     },
     boss() { sheet([mon('golem', 0), mon('golem', 1, 'tele'), mon('ram', 0), mon('ram', 1, 'tele'), mon('ram', 0, 'charge')], 3, 104, 88, 86); },
+    diver_poses() { sheet([mon('diver', 0, ''), mon('diver', 1, 'tele'), mon('diver', 0, 'open'), mon('diver', 1, 'open'), mon('diver', 2, 'open'), mon('diver', 3, 'open')], 3, 140, 128, 114, 1); },
+    deep_door() { p.q.i = QUESTS.length; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; runDoor('vein', true); },
+    deep_room() { p.q.i = QUESTS.length; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; startRun('vein', true, true); loadMap('vein1', 700, GROUND, null, G.hunt); for (let i = 0; i < 30; i++) advanceFrame(1 / 60); },
+    roost_fx() { p.x = 600; G.mons = []; fx('lastember', 460, GROUND - 28, 0.55); fx('downdraft', 620, GROUND, 0.36, { radius: SET_FX.gust }); fx('resonance', 790, GROUND - 28, 0.42, { radius: SET_FX.resRadius }); for (let i = 0; i < 8; i++) advanceFrame(1 / 60); },
     twins_poses() { sheet(['', 'tele', 'open', 'down', 'rise'].flatMap(ps => [mon('scald', 1, ps), mon('quench', 1, ps)]), 5, 118, 124, 114, 1); },
     twins_ward() { p.q.i = QUESTS.length; p.runs.vein = { clears: 1, best: 300, rank: 'A' }; startRun('foundry'); G.hunt.room = 4; loadMap('forge5', 600, GROUND, null, G.hunt); for (let i = 0; i < 150; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } },
     twins_open() { F.twins_ward(); const s = G.mons.find(m => m.type === 'scald'), q = G.mons.find(m => m.type === 'quench'); if (s && q) { for (let i = 0; i < 400 && !s.seal.casting && !q.seal.casting; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } const c = s.seal.casting ? s : q; p.x = c.x + (c === s ? 45 : -45); G.heavy = true; hitMon(c, 1); G.heavy = false; for (let i = 0; i < 10; i++) advanceFrame(1 / 60); } },

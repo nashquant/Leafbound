@@ -8,6 +8,9 @@ function monSprite(m) {
     const q = m.seal;
     pose = q.phase === 'down' ? (q.downT <= 1.2 ? 'rise' : 'down') : q.phase === 'open' ? 'open' : q.casting ? 'tele' : '';
     frame = Math.floor(m.ph * (pose === 'tele' ? 8 : pose === 'rise' ? 6 : 5)) % 4;
+  } else if (m.seal?.rite === 'diver') {
+    pose = m.seal.phase === 'open' ? 'open' : m.bs === 'walk' ? '' : m.bs;
+    frame = Math.floor(m.ph * (pose === 'tele' ? 8 : pose === 'open' ? 5 : 4)) % 4;
   } else if (d.boss || d.prop) {
     pose = m.seal?.casting ? 'tele' : m.bs === 'walk' ? '' : m.bs;
     frame = Math.floor(m.ph * (m.bs === 'charge' ? 17 : 5)) % (d.cast ? 8 : 4);
@@ -133,6 +136,21 @@ function chargeShot(m,x,y) {
 
 function bossMotion(m) {
   const q = m.seal;
+  if (q?.rite === 'diver') {
+    if (q.phase === 'open') { // tangled in chain / gasping air bubbles out of his brass helmet
+      ctx.translate(Math.sin(G.t * 18) * 1.1, 0);
+      for (let i = 0; i < 4; i++) {
+        const u = (G.t * 1.4 + i / 4) % 1;
+        const bx = -10 + Math.sin(G.t * 5 + i * 2.1) * 9, by = -44 - u * 34;
+        ctx.save(); ctx.globalAlpha = .75 * (1 - u);
+        ctx.beginPath(); ctx.arc(bx, by, 2.4 * (1 - u * .4), 0, 6.284);
+        ctx.fillStyle = 'rgba(130,245,255,.35)'; ctx.fill();
+        ctx.strokeStyle = '#dfffff'; ctx.lineWidth = .9; ctx.stroke();
+        ctx.restore();
+      }
+    }
+    return;
+  }
   if (q?.rite === 'twins') {
     if (q.phase === 'open') ctx.translate(Math.sin(G.t * 34) * 1.2, 0);
     else if (q.phase === 'down' && q.downT <= 1.2) { // rising back up: ember or frost wisps lift around her

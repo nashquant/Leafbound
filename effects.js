@@ -590,6 +590,56 @@ function drawClassEffect(o,f) {
       flashPoint(Math.cos(a) * r, Math.sin(a) * r, 3.4 * (1 - f), '#ffffff');
     }
     flashPoint(0, 0, 10 * (1 - f), '#ffffff');
+  } else if (o.k === 'lastember') { // Hearthguard 4pc: phoenix-ember wing flare & glowing rebirth shield ring
+    const r = 18 + expand * 44;
+    glow(() => halo(0, -4, r * 1.35, '255,122,92', .74 * (1 - f)));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1);
+      for (let i = 0; i < 3; i++) {
+        const spread = 14 + expand * (26 + i * 11), rise = -6 - i * 11 - expand * 18;
+        ctx.beginPath(); ctx.moveTo(4, -2); ctx.quadraticCurveTo(spread * .65, rise - 10, spread, rise);
+        ctx.quadraticCurveTo(spread * .55, rise + 12, 4, 8 - i * 2); ctx.closePath();
+        finishShape(i === 0 ? '#ff6446' : i === 1 ? '#ff9e48' : '#ffe892', '#fff7cc', 1);
+      }
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0, -4, r, 0, 6.284);
+    ctx.strokeStyle = '#ff8a5c'; ctx.lineWidth = 3.2 * (1 - f) + .6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -4, r * .72, 0, 6.284);
+    ctx.strokeStyle = '#fff0b2'; ctx.lineWidth = 1.6 * (1 - f) + .4; ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = i * .785 + f * 1.2;
+      flashPoint(Math.cos(a) * r * .92, -4 + Math.sin(a) * r * .92 - f * 14, 3.8 * (1 - f), i % 2 ? '#ffe699' : '#ff7a5c');
+    }
+  } else if (o.k === 'downdraft') { // Galefall 4pc: downward wind-shear shockwave & sweeping mint gale blades
+    const r = wpx(o.radius) * (.22 + .78 * expand);
+    glow(() => halo(0, -6, r * .88, '198,240,160', .44 * (1 - f)));
+    ctx.beginPath(); ctx.ellipse(0, -2, r, r * .2, 0, 0, 6.284);
+    ctx.strokeStyle = '#c6f0a0'; ctx.lineWidth = 3.2 * (1 - f) + .5; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -4, r * .72, r * .14, 0, 0, 6.284);
+    ctx.strokeStyle = '#f2ffe6'; ctx.lineWidth = 1.6 * (1 - f) + .3; ctx.stroke();
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1);
+      for (let i = 0; i < 3; i++) {
+        const dx = 14 + expand * (r * (.45 + i * .22)), dy = -4 - i * 8 - f * 10;
+        ctx.beginPath(); ctx.moveTo(dx - 12, dy + 4); ctx.quadraticCurveTo(dx + 4, dy - 7, dx + 14 * (1 - f * .35), dy - 1);
+        ctx.quadraticCurveTo(dx + 2, dy + 4, dx - 12, dy + 4);
+        finishShape(i % 2 ? '#c6f0a0' : '#7ae8c8', '#ffffff', .9);
+      }
+      ctx.restore();
+    }
+  } else if (o.k === 'resonance') { // Bellsmith 4pc: golden concentric bell-chime soundwave rings
+    const r = wpx(o.radius) * (.2 + .8 * expand);
+    glow(() => halo(0, 0, r * .95, '246,196,83', .52 * (1 - f)));
+    for (const k of [1, .72, .45]) {
+      ctx.beginPath(); ctx.arc(0, 0, r * k, 0, 6.284);
+      ctx.strokeStyle = k > .8 ? '#f6c453' : k > .6 ? '#ffe894' : '#fffbe0';
+      ctx.lineWidth = (3.4 * k) * (1 - f) + .4; ctx.stroke();
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + f * 1.6;
+      flashPoint(Math.cos(a) * r * .86, Math.sin(a) * r * .86, 4.2 * (1 - f), i % 2 ? '#fff9d6' : '#f6c453');
+    }
   }
   else if (o.k === 'pact') drawPact(o);
   else if (o.k === 'hex' || o.k === 'sunburst') {

@@ -3,6 +3,27 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Bell Diver open pose/anchor/air bell, Peal catch pad, First Hearth Hunt Board door, Deep Run styling, and Hearthguard/Galefall/Bellsmith 4pc FX (Astra round on `astra-art`)**
+
+- Rebased `astra-art` onto `next` (`b5721f4`) in `~/projects/maple-story-art`. Art and UI only: no hit boxes, damage, timings, map geometry, monster stats, or story lines changed.
+- **13a. Bell Diver (`sprites.js`, `monsters.js`, `preload.js`, `draw.js`)**:
+  - Added a 4-frame `open` pose to `MONART.foreman` (slumped and bound in heavy anchor chains, cracked/dimming brass viewport, detached hissing air hose with bubbles), wired in `monSprite`/`bossMotion` and preloaded in `preload.js`.
+  - Replaced the plain anchor and dashed-rect chain with a riveted cast-iron & brass ship's anchor (`anchorShape`) on interlocked bronze/iron chain links (`anchorChain`), lifted above his brass helmet during `haul` and paired with spinning splash arcs during `throw`/`pull`.
+  - Replaced the plain water overlay and arc with layered sump floodwater, rising underwater bubbles, a wavy foaming turquoise waterline, and a sculpted translucent bronze-and-glass **Diving Air Bell** dome (`AIR BELL` badge + off-screen directional pill).
+- **13b. Peal's slipping handbell & green catch pad (`draw.js`)**:
+  - Upgraded `catchMark` into a distinct emerald sanctuary pad ("stand here"): vertical green light column, double floor ring, filling inner disc, and inward-pointing green chevrons (`▸ ◂`) so it stands unmistakably apart from every red/orange/blue hazard mark.
+  - Replaced Peal's placeholder bell with a gleaming brass handbell (turned wood handle, flared bronze rim, swinging clapper, dotted drop guide, `CATCH!` pill, and golden ringing shockwave on `clang`).
+- **13c. Hunt Board third dungeon door (`ui.js`, `assets/menus.css`)**:
+  - Added `door:roost:open` (`portalArt(0, 'hearth')`) beside The Drowned Vein and The Bellfoundry doors on the Hunt Board in a compact single-row flex layout so all three doors display cleanly without vertical overflow.
+- **13d. Deep Run visual identity (`encounters.js`, `assets/menus.css`, `draw.js`)**:
+  - Styled the `rundoor` screen in Deep mode with a crimson-amethyst header (`◆ ... · Deep`), glowing Deep toggle pill, plum-crimson Solo/Party stages, and rose-gold warning copy (preserving all `tools/menus.js` button selectors and zero scroll/overflow).
+  - Styled `drawRun` in deep plum-crimson with glowing `Deep Solo`/`Deep Party` pills and rose-gold progress pips, added a `◆ Deep` state badge on cleared dungeon doors, and added a subtle abyssal plum-crimson edge vignette with slow drifting violet/rose motes inside Deep dungeon rooms.
+- **12.7. Hearthguard, Galefall & Bellsmith 4-piece FX (`game.js`, `effects.js`)**:
+  - Added bespoke 4-piece combat effects matching Veinwarden, Tidecaller, Kilnheart, and Coldcast: `lastember` (phoenix-ember wing flare & rebirth ring for Hearthguard's Last Ember), `downdraft` (mint-emerald sweeping wind blades & ground gale ring for Galefall's Downdraft), and `resonance` (golden concentric bell-chime rings for Bellsmith's Resonance).
+- **Checks**: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` all passed.
+- **Captures inspected in headless Chrome**: Bell Diver pose sheet (`idle`, `tele`, `open` × 4), Bell Diver `haul`/`throw`/`flood`/`open`, Peal `slip` handbell & green catch pad, Hunt Board 3-door row, Deep Run door menu, Deep Party run room & HUD, and Last Ember / Downdraft / Resonance FX.
+- **Not checked by hand**: live keyboard feel of the Bell Diver and Peal fights, a full Deep run clear, Safari, and mobile viewports.
+
 **The Tidereach and Buoy Line**
 
 - Fast-forwarded local and remote `next` from `c0913f0` to `87f8f33`, including the ferry quest in `19feb93`. The owner asked to continue the second world. Kept the cap at 60 and the two coastal fields at level 55 or higher.

@@ -189,7 +189,7 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
   if (p.hp <= 0 && setFull(p, 'ash') && !(p.cdT.ember > 0)) { // Last Ember
     p.hp = Math.round(p.maxHp * SET_FX.ember); p.cdT.ember = SET_FX.again;
-    floatText(p.x, p.y - 92, 'Last Ember!', '#ffb36b'); burst(p.x, p.y - 30, 24, { k: 1, c: '255,140,80', v0: 80, v1: 260, l0: 0.3, l1: 0.7 }); sfx('quest');
+    floatText(p.x, p.y - 92, 'Last Ember!', '#ffb36b'); fx('lastember', p.x, p.y - 28, 0.55); burst(p.x, p.y - 30, 24, { k: 1, c: '255,140,80', v0: 80, v1: 260, l0: 0.3, l1: 0.7 }); sfx('quest');
   }
   if (p.hp <= 0) {
     if (runOf()) return runKnockout(G.hunt);
@@ -329,6 +329,7 @@ function cast(sk, queuedLink = false) {
     const mpGain = Math.max(1, Math.round(p.maxMp * SET_FX.resMp));
     p.mp = Math.min(p.maxMp, p.mp + mpGain);
     wave(p.x, p.y - 28, SET_FX.resRadius, SET_FX.resDmg, SETS.bellsmith.color);
+    fx('resonance', p.x, p.y - 28, 0.42, { radius: SET_FX.resRadius });
     floatText(p.x, p.y - 84, `+${mpGain} MP`, '#ffe98a');
   }
 }
@@ -405,7 +406,7 @@ function movePlayer(p, ax, dt) {
       if (land > GROUND) return washed(p);
       if (p.vy > 380) {
         dust(p.x, land, 5); p.landing = 0.12;
-        if (setFull(p, 'gale') && !(p.cdT.gale > 0)) { p.cdT.gale = SET_FX.calm; wave(p.x, land - 25, SET_FX.gust, SET_FX.downdraft, SETS.gale.color); } // Downdraft
+        if (setFull(p, 'gale') && !(p.cdT.gale > 0)) { p.cdT.gale = SET_FX.calm; wave(p.x, land - 25, SET_FX.gust, SET_FX.downdraft, SETS.gale.color); fx('downdraft', p.x, land, 0.36, { radius: SET_FX.gust }); } // Downdraft
       }
       if (p.landPulse) {
         wave(p.x, land - 25, 166, p.landPulse, '#ffcb70'); p.landPulse = 0;

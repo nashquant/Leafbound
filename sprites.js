@@ -131,7 +131,45 @@ const MONART = {
   kiln(f,pose) { kilnMage(f,pose,false); },
   hoar(f,pose) { kilnMage(f,pose,true); },
   foreman(f,pose) {
-    const brass='#c87d3d', lit='#ffd780', dark='#28435c', step=[0,2,0,-2][f], up=pose==='tele';
+    const brass='#c87d3d', lit='#ffd780', dark='#28435c', step=[0,2,0,-2][f], up=pose==='tele', open=pose==='open';
+    if (open) { // staggered & tangled in his own anchor chain, helmet dim and hissing air bubbles
+      const bob = [0, 1.5, 0.5, 2][f];
+      for (const s of [-1, 1]) {
+        fill(R(s * 14 - 8, -14, 17, 13, 4), dark);
+        fill(R(s * 14 - 8, -8, 20, 8, 3), brass);
+      }
+      at(1, 7 + bob, 0.08, () => {
+        fill(R(-29, -49, 13, 34, 5), dark);
+        // Loose detached air hose hissing bubbles
+        C(-23, -45, -34, -64 + bob * 2, -26, -71, brass, 4);
+        for (let i = 0; i < 3; i++) fill(E(-26 + i * 3, -72 - i * 3 + (f % 2), 2.2 - i * 0.4), '#c4fbff', { ol: dark, sh: 0 });
+        fill(R(-23, -46, 47, 34, 9), dark);
+        for (let i = 0; i < 3; i++) fill(R(-19, -37 + i * 8, 42, 5, 2), brass);
+        // Wrapped heavy anchor chains binding his torso and arms
+        for (let i = -3; i <= 3; i++) {
+          at(i * 7, -30 + i * 3.5, 0.42, () => fill(SUB(E(0, 0, 5.2, 3), E(0, 0, 2.3, 1.2)), i % 2 ? '#8f5d38' : '#e0b068', { ol: '#182436', sh: 0 }));
+          at(i * 7, -20 - i * 2.5, -0.35, () => fill(SUB(E(0, 0, 5.2, 3), E(0, 0, 2.3, 1.2)), i % 2 ? '#e0b068' : '#7b5438', { ol: '#182436', sh: 0 }));
+        }
+        // Slumped helmet with dim flickering glass & jagged crack
+        at(4, 3, 0.16, () => {
+          fill(E(2, -50, 22, 21), brass);
+          fill(E(7, -50, 15.5), lit);
+          fill(E(7, -50, 12.5), '#0e1d36');
+          fill(E(8, -51, 9, 7), f % 2 ? '#2b6a7c' : '#1b475c', off);
+          L(2, -57, 8, -51, '#c8f8ff', 1.4); L(8, -51, 5, -45, '#c8f8ff', 1.2); L(8, -51, 14, -49, '#c8f8ff', 1.2);
+          for (const x of [1, 7, 13]) L(x, -61, x, -40, dark, 2);
+          L(-5, -50, 19, -50, dark, 2);
+        });
+        fill(R(-25, -35, 52, 6, 2), lit);
+        // Arms pinned low & bound forward
+        for (const s of [-1, 1]) {
+          L(s * 18, -28, s * 22, -10 + bob, dark, 12);
+          fill(E(s * 22, -9 + bob, 10, 11), brass);
+          for (const dx of [-4, 0, 4]) fill(R(s * 22 + dx - 1.5, -13 + bob, 3.5, 9, 1.5), lit);
+        }
+      });
+      return;
+    }
     for(const s of [-1,1]) {
       fill(R(s*14-8,-19,16,17,4),dark);
       fill(R(s*14-8,-9,20,9-Math.max(0,s*step),3),brass);

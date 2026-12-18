@@ -93,6 +93,7 @@ function paintWorker() {
           frames(4, i => actors.mon(type, i, 'tele'));
           if (d.ai === 'dragon') for (const pose of ['fly', 'daze', 'sleep']) frames(4, i => actors.mon(type, i, pose));
           if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
+          if (d.ai === 'diver') frames(4, i => actors.mon(type, i, 'open'));
           if (d.ai === 'twins' || d.ai === 'twin') for (const pose of ['open', 'down', 'rise']) frames(4, i => actors.mon(type, i, pose));
         } else frames(4, i => actors.mon(type, i, '', true));
       }

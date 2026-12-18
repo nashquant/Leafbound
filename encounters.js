@@ -219,9 +219,9 @@ function runDoor(id, deep = false) { // the door asks how the hero goes in, and 
     const c = COMPANIONS[cid], on = picked.includes(cid);
     return `<button class="compChip${on ? ' on' : ''}" style="--tone:${c.color}" onclick="toggleCompanion('${cid}','${id}',${deep})"><b>${on ? '★ ' : ''}${c.name}</b><small>${PATHS[c.path].name} · ${c.passive[2]}</small></button>`;
   }).join('');
-  show(`<h2>${d.name}</h2>
+  show(`<div class="doorWrap${deep ? ' deep' : ''}"><h2>${deep ? '◆ ' : ''}${d.name}${deep ? ' · Deep' : ''}</h2>
     <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span>${rec ? `<span class="up">Best ${clock(rec.best)} · ${rec.rank}</span>` : ''}</div>
-    ${p.runs[id] ? `<div class="btns">${btn('Standard run', `runDoor('${id}')`, true, deep ? '' : 'go')}${btn('Deep run', `runDoor('${id}',true)`, true, deep ? 'go' : '')}</div>
+    ${p.runs[id] ? `<div class="btns tierToggle">${btn('Standard run', `runDoor('${id}')`, true, deep ? '' : 'go')}${btn('◆ Deep run', `runDoor('${id}',true)`, true, deep ? 'go deepBtn' : 'deepBtn')}</div>
     <p class="sub">${deep ? `Foes have ${Math.round((DEEP.hp - 1) * 100)}% more health and hit ${Math.round((DEEP.atk - 1) * 100)}% harder. Bosses hold nothing back, and leave Epic gear and a piece of their own.` : 'A deep run is harder, and its bosses leave Epic gear and pieces of their own.'}</p>` : ''}
     <div class="cards modes">
       <div class="card mode solo">
@@ -237,7 +237,7 @@ function runDoor(id, deep = false) { // the door asks how the hero goes in, and 
         ${btn('Enter with a party', `closeUI();startRun('${id}',true,${deep})`)}
       </div>
     </div>
-    <div class="compRoster"><span class="compHead">Choose 2 companions (each brings a skill + passive aura):</span><div class="compGrid">${roster}</div></div>`, 'rundoor', 'Not now');
+    <div class="compRoster"><span class="compHead">Choose 2 companions (each brings a skill + passive aura):</span><div class="compGrid">${roster}</div></div></div>`, 'rundoor', 'Not now');
 }
 function allySkill(a, foe) {
   const spec = COMPANIONS[a.compId];

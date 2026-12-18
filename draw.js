@@ -622,14 +622,15 @@ function drawMineDoor(q,x,y,locked) {
     }
   }
   const near = G.p && Math.abs(G.p.x-q.x)<40 && Math.abs(G.p.y-(q.y||GROUND))<4;
+  const deepReady = !!(entrance && G.p?.runs[q.dungeon]);
   const name = entrance ? door+' · Lv '+entrance.level+'+' : door;
-  const status = locked ? 'Sealed' : near ? 'E Enter' : 'Open';
+  const status = locked ? 'Sealed' : near ? 'E Enter' : deepReady ? '◆ Deep' : 'Open';
   const w = tw(name)+14, cx = clamp(x,w/2+4,LW-w/2-4), dy = foundry ? 6 : 0;
   if (x < -30 || x > LW+30) return;
-  enamel(cx-w/2,y-108-dy,w,15,4,foundry?'#261826':'#201b32',foundry?'#eb9b52':'#e3a864');
+  enamel(cx-w/2,y-108-dy,w,15,4,foundry?'#261826':'#201b32',deepReady?'#e572a4':foundry?'#eb9b52':'#e3a864');
   ptxt(name,cx,y-97-dy,'#ffe5a7',.5,null);
-  enamel(cx-25,y-94-dy,50,12,3,locked?'#552a36':foundry?'#1e344c':'#144550',tint);
-  ptxt(status,cx,y-85-dy,tint,.5,null);
+  enamel(cx-25,y-94-dy,50,12,3,locked?'#552a36':deepReady&&!near?'#461838':foundry?'#1e344c':'#144550',deepReady&&!near?'#ffadd0':tint);
+  ptxt(status,cx,y-85-dy,deepReady&&!near?'#ffd2e6':tint,.5,null);
 }
 function drawPortal(q) {
   const locked = G.p && !q.returning && !!portalLock(q);
@@ -773,22 +774,111 @@ function drawRite(m) {
   }
   if (q.rite === 'peal') {
     if (q.phase === 'rings' || q.phase === 'taunt') glow(() => halo(x + 6, y - 20, 16 + 4 * Math.sin(t * 14), '255,214,90', q.phase === 'rings' ? 0.7 : 0.3));
-    if (q.phase === 'slip' || q.phase === 'clang') { // a green mark is one to stand on
-      const bx = X(q.bellX), r = wpx(PEAL.catch), by = q.phase === 'slip' ? 20 + (GY - 44) * k * k : GY - 10;
-      if (q.phase === 'slip') { catchMark(bx, GY, r, k); ptxt('Catch!', bx, GY - 58, '#b6ffca', 0.5); }
-      glow(() => halo(bx, by, 24, '255,214,90', 0.6)); ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.sin(t * 16) * 0.3);
-      ctx.beginPath(); ctx.moveTo(-9, 8); ctx.quadraticCurveTo(-6, 4, -6, -3); ctx.quadraticCurveTo(0, -14, 6, -3); ctx.quadraticCurveTo(6, 4, 9, 8); ctx.closePath();
-      ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); rect(-2, 8, 4, 4, INK); ctx.restore();
+    if (q.phase === 'slip' || q.phase === 'clang') { // green catch pad = stand here!
+      const bx = X(q.bellX), r = wpx(PEAL.catch), by = q.phase === 'slip' ? 20 + (GY - 44) * k * k : GY - 11;
+      if (q.phase === 'slip') {
+        catchMark(bx, GY, r, k);
+        // Subtle vertical drop guide from tumbling bell to the catch pad
+        ctx.save(); ctx.strokeStyle = 'rgba(255,232,140,.42)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(bx, by + 10); ctx.lineTo(bx, GY - 4); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+        const tag = 'CATCH!', tw0 = tw(tag) + 12, ty = GY - 60 + Math.round(Math.sin(t * 7) * 2);
+        enamel(bx - tw0 / 2, ty - 9, tw0, 12, 4, '#113c2ce6', '#86ffba');
+        ptxt(tag, bx, ty, '#c4ffd8', 0.5, null);
+      } else { // clang: golden shockwave ring expanding from the dropped bell
+        glow(() => halo(bx, GY - 8, 42 + k * 34, '255,214,90', 0.6 * (1 - k)));
+        ctx.save(); ctx.strokeStyle = `rgba(255,224,116,${0.9 * (1 - k)})`; ctx.lineWidth = 2.4 * (1 - k) + 0.6;
+        ctx.beginPath(); ctx.ellipse(bx, GY - 4, 16 + k * 54, 5 + k * 9, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      // Detailed gleaming brass handbell with turned handle, rim highlight and swinging clapper
+      glow(() => halo(bx, by, 26, '255,214,90', 0.56));
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(q.phase === 'slip' ? Math.sin(t * 16) * 0.34 : Math.sin(t * 36) * 0.14);
+      // Turned dark-wood handle & brass neck collar
+      ctx.fillStyle = '#5c3128'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(-2.5, -16, 5, 8, 2); ctx.fill(); ctx.stroke();
+      rect(-3.5, -9, 7, 2.5, '#ffd974');
+      // Flared brass bell skirt
+      ctx.beginPath(); ctx.moveTo(-10, 8); ctx.quadraticCurveTo(-7, 3, -6, -4); ctx.quadraticCurveTo(-5, -8, 0, -8);
+      ctx.quadraticCurveTo(5, -8, 6, -4); ctx.quadraticCurveTo(7, 3, 10, 8); ctx.closePath();
+      finishShape('#f2b93c', INK, 1.5);
+      // Specular inner sheen & sound-bow rim
+      ctx.beginPath(); ctx.moveTo(-4, -6); ctx.quadraticCurveTo(-3, 0, -5, 6); ctx.lineTo(-2, 6); ctx.quadraticCurveTo(-1, 0, -1.5, -6); ctx.closePath();
+      ctx.fillStyle = '#fff3b8'; ctx.fill();
+      pline(-8, 6, 8, 6, '#ffe892', 1.4);
+      // Swinging clapper
+      const clap = Math.sin(t * 22) * 3.5;
+      ctx.beginPath(); ctx.arc(clap, 9.5, 2.5, 0, Math.PI * 2); finishShape('#ffe484', INK, 1.2);
+      if (q.phase === 'slip') flashPoint(-5, -4, 3.2, '#ffffff');
+      ctx.restore();
     }
   } else if (q.rite === 'diver') {
-    if (q.phase === 'haul') { const a = t * 13; ctx.save(); ctx.translate(x + Math.cos(a) * 34, y - 74 + Math.sin(a) * 12); anchorShape(a); ctx.restore(); }
-    if (q.phase === 'flood' || q.phase === 'drown') { // the water climbs from the floor to the roof, and one bell of air stays dry
-      const top = q.phase === 'drown' ? 0 : GY - (GY - 10) * k * k, [ax, ay] = [X(q.air[0]), Y(q.air[1])], r = wpx(DIVER.air);
-      ctx.save(); ctx.beginPath(); ctx.rect(0, top, LW, GY - top); ctx.clip(); ctx.beginPath(); ctx.rect(0, 0, LW, GY); ctx.moveTo(ax - r, ay); ctx.ellipse(ax, ay, r, 62, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fillStyle = 'rgba(30,120,170,.42)'; ctx.fill('evenodd'); ctx.restore();
-      for (let i = 0; i < LW / 16; i++) rect(i * 16, top + 2 * Math.sin(t * 6 + i), 10, 2, '#c9fbff');
-      catchMark(ax, ay, r, k); ctx.save(); ctx.beginPath(); ctx.ellipse(ax, ay, r, 62, 0, Math.PI, 0); ctx.lineWidth = 2; ctx.strokeStyle = '#d9fff0'; ctx.stroke(); ctx.restore();
-      ptxt('Air', ax, ay - 68, '#b6ffca', 0.5);
-      if (ax < 0 || ax > LW) ptxt(ax < 0 ? '←' : '→', ax < 0 ? 20 : LW - 20, GY - 60, '#b6ffca', 0.5, INK, 3, true);
+    if (q.phase === 'haul') {
+      const a = t * 14, hx = x + m.face * 18, hy = y - 54, ax = x + Math.cos(a) * 40, ay = y - 86 + Math.sin(a) * 12;
+      anchorChain(hx, hy, ax, ay, 0);
+      ctx.save(); ctx.strokeStyle = 'rgba(255,212,126,.48)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(x, y - 86, 40, 12, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.translate(ax, ay); anchorShape(a + 1.2); ctx.restore();
+      glow(() => halo(ax, ay, 24, '255,198,112', 0.5));
+    }
+    if (q.phase === 'flood' || q.phase === 'drown') { // dark rising sump flood + sculpted translucent bronze-and-glass Air Bell
+      const top = q.phase === 'drown' ? 0 : GY - (GY - 10) * k * k, [ax, ay] = [X(q.air[0]), Y(q.air[1])], r = wpx(DIVER.air), domeH = 66;
+      // Layered floodwater clipped outside the dry Air Bell pocket
+      ctx.save(); ctx.beginPath(); ctx.rect(0, top, LW, GY - top); ctx.clip();
+      ctx.beginPath(); ctx.rect(0, 0, LW, GY);
+      ctx.moveTo(ax - r, ay); ctx.ellipse(ax, ay, r, domeH, 0, Math.PI, Math.PI * 2); ctx.closePath();
+      const wg = ctx.createLinearGradient(0, top, 0, GY);
+      wg.addColorStop(0, 'rgba(42,158,196,.44)'); wg.addColorStop(0.45, 'rgba(18,92,138,.52)'); wg.addColorStop(1, 'rgba(8,36,68,.62)');
+      ctx.fillStyle = wg; ctx.fill('evenodd');
+      // Subtle underwater bubbles drifting upward outside the pocket
+      for (let i = 0; i < 14; i++) {
+        const bx = (hash(i * 7 + 3) * LW + Math.sin(t * 2 + i) * 6) % LW, bu = (t * 0.42 + hash(i + 11)) % 1;
+        const by = GY - bu * Math.max(10, GY - top);
+        if (Math.abs(bx - ax) < r + 4 && by > ay - domeH && by <= ay) continue;
+        ctx.strokeStyle = 'rgba(196,250,255,.55)'; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.arc(bx, by, 1.8 + (i % 3) * 0.7, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+      // Foaming wavy turquoise waterline
+      if (top > 1) {
+        ctx.save(); ctx.strokeStyle = '#c8fbff'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let u = 0; u <= LW; u += 8) { const wy = top + Math.sin(t * 6 + u * 0.08) * 2; if (u) ctx.lineTo(u, wy); else ctx.moveTo(u, wy); }
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(84,226,238,.55)'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let u = 0; u <= LW; u += 12) { const wy = top + 3 + Math.sin(t * 6 + u * 0.08) * 2; if (u) ctx.lineTo(u, wy); else ctx.moveTo(u, wy); }
+        ctx.stroke(); ctx.restore();
+      }
+      // Sculpted bronze-and-glass Diving Air Bell sanctuary
+      catchMark(ax, ay, r, k);
+      ctx.save();
+      glow(() => halo(ax, ay - domeH * 0.45, r * 1.15, '124,255,196', 0.24 + 0.06 * Math.sin(t * 5)));
+      // Translucent dry glass dome interior
+      const dg = ctx.createRadialGradient(ax - r * 0.25, ay - domeH * 0.65, 4, ax, ay - domeH * 0.3, r * 1.1);
+      dg.addColorStop(0, 'rgba(232,255,244,.32)'); dg.addColorStop(0.65, 'rgba(128,246,204,.12)'); dg.addColorStop(1, 'rgba(128,246,204,.28)');
+      ctx.beginPath(); ctx.ellipse(ax, ay, r, domeH, 0, Math.PI, 0); ctx.closePath();
+      ctx.fillStyle = dg; ctx.fill();
+      ctx.strokeStyle = '#d4ffe8'; ctx.lineWidth = 2; ctx.stroke();
+      // Cast-bronze crown, vertical dive-bell ribs & base skirt rivets
+      ctx.strokeStyle = 'rgba(232,184,112,.72)'; ctx.lineWidth = 1.4;
+      for (const frac of [-0.48, 0.48]) { ctx.beginPath(); ctx.ellipse(ax, ay, Math.abs(r * frac), domeH, 0, frac < 0 ? Math.PI : Math.PI * 1.5, frac < 0 ? Math.PI * 1.5 : Math.PI * 2); ctx.stroke(); }
+      ctx.beginPath(); ctx.roundRect(ax - 12, ay - domeH - 5, 24, 7, 3); finishShape('#c87d3d', INK, 1.4);
+      ctx.beginPath(); ctx.arc(ax, ay - domeH - 7, 4, 0, Math.PI * 2); finishShape('#ffd780', INK, 1.3);
+      // Shimmering air bubbles rising off the outer glass rim
+      for (let i = 0; i < 6; i++) {
+        const u = (t * 0.9 + i / 6) % 1, side = i % 2 ? 1 : -1;
+        const bx = ax + side * (r * (0.85 - u * 0.35)), by = ay - 6 - u * domeH;
+        ctx.strokeStyle = `rgba(220,255,248,${0.8 * (1 - u)})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(bx, by, 2.2 * (1 - u * 0.4), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+      const tag = 'AIR BELL', tw0 = tw(tag) + 12;
+      enamel(ax - tw0 / 2, ay - domeH - 22, tw0, 12, 4, '#113c2ce6', '#86ffba');
+      ptxt(tag, ax, ay - domeH - 13, '#c8ffde', 0.5, null);
+      if (ax < 24 || ax > LW - 24) {
+        const left = ax < 24, dir = left ? '← AIR BELL' : 'AIR BELL →', dw = tw(dir) + 14, dx = left ? 10 : LW - dw - 10;
+        enamel(dx, 108, dw, 18, 5, '#103b31f0', '#8affbe');
+        ptxt(dir, dx + dw / 2, 120, '#c4ffd8', 0.5, null);
+      }
     }
   } else if (q.rite === 'wick') {
     glow(() => halo(x + m.face * 27, y - 60, 22, '110,220,255', 0.55 + 0.1 * Math.sin(t * 4)));
@@ -1425,13 +1515,66 @@ function drawShot(s) {
   else if (s.k === 'arrow') { for (let k = 1; k < 5; k++) rect(x - dir * (10 + k * 5) - 2, y, 4, 1, `rgba(${s.mult > 1 ? '170,255,170' : '255,255,255'},${0.6 - k * 0.12})`); blit(arrowArt(0), x, y, dir < 0); }
   else { glow(() => halo(x, y, 16, '190,150,255', 0.6)); for (let k = 1; k < 5; k++) rect(x - dir * k * 6 - 1, y - 1 + Math.round(Math.sin(G.t * 30 + k) * 2), 3 - (k >> 1), 3 - (k >> 1), k < 3 ? '#d9c2ff' : '#8a63c9'); blit(orbArt(anim(14, 2)), x, y); }
 }
-function catchMark(x, y, r, k) { // a place to stand in: green, and it fills as the time runs out
-  ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, r, 7, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(110,255,170,.28)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#8dffb0'; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(x, y, r * k, 7 * k, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+function catchMark(x, y, r, k) { // unmistakable green safe-zone ("stand here"): inward chevrons + sanctuary beam + filling disc
+  const t = G.t, pulse = 0.5 + 0.5 * Math.sin(t * 8);
+  ctx.save();
+  // Soft vertical emerald sanctuary column so it reads instantly apart from red/orange hazard marks
+  const col = ctx.createLinearGradient(0, y - 54, 0, y);
+  col.addColorStop(0, 'rgba(110,255,170,0)'); col.addColorStop(1, `rgba(110,255,170,${0.18 + pulse * 0.08})`);
+  rect(x - r * 0.88, y - 54, r * 1.76, 54, col);
+  // Outer double safe ring & filling progress disc
+  ctx.beginPath(); ctx.ellipse(x, y, r, 8, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(32,126,88,.34)'; ctx.fill();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = '#8affb6'; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y, r * clamp(k, 0, 1), 8 * clamp(k, 0, 1), 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(126,255,184,.32)'; ctx.fill();
+  ctx.lineWidth = 1.4; ctx.strokeStyle = '#e0ffec'; ctx.stroke();
+  // Inward-pointing emerald chevrons on both sides ("step IN here")
+  const shift = Math.sin(t * 7) * 3;
+  for (const s of [-1, 1]) {
+    const cx = x + s * (r + 5 - shift);
+    ctx.beginPath(); ctx.moveTo(cx, y - 10); ctx.lineTo(cx - s * 7, y - 5); ctx.lineTo(cx, y); ctx.closePath();
+    finishShape('#8affb6', INK, 1.2);
+  }
+  ctx.restore();
 }
-function anchorShape(turn) { // drawn around 0,0
-  ctx.rotate(turn); ctx.lineCap = 'round';
-  for (const [w, c] of [[6, INK], [3, '#c9a06a']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, 10); ctx.moveTo(-6, -5); ctx.lineTo(6, -5); ctx.moveTo(-10, 3); ctx.quadraticCurveTo(-7, 11, 0, 11); ctx.quadraticCurveTo(7, 11, 10, 3); ctx.stroke(); }
+function anchorChain(ax, ay, bx, by, sag = 6) { // interlocked cast-iron & brass anchor chain links
+  const dist = Math.hypot(bx - ax, by - ay), n = Math.max(2, Math.ceil(dist / 8)), ang = Math.atan2(by - ay, bx - ax);
+  ctx.save();
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, lx = ax + (bx - ax) * u, ly = ay + (by - ay) * u + Math.sin(u * Math.PI) * sag;
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(ang);
+    ctx.beginPath(); ctx.ellipse(0, 0, i % 2 ? 4.4 : 3.2, i % 2 ? 2.4 : 1.7, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = i % 2 ? '#c88446' : '#8098b4'; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function anchorShape(turn) { // riveted cast-iron & brass ship's anchor, drawn around 0,0
+  ctx.rotate(turn); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // Top brass shackle ring
+  ctx.beginPath(); ctx.arc(0, -13, 3.6, 0, Math.PI * 2);
+  ctx.lineWidth = 3.2; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffd780'; ctx.stroke();
+  // Cross-stock & tapered iron shank
+  for (const [w, c] of [[6.5, INK], [3.6, '#39526e'], [1.5, '#86adc9']]) {
+    ctx.lineWidth = w; ctx.strokeStyle = c;
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 11); ctx.stroke();
+  }
+  for (const [w, c] of [[5.5, INK], [3, '#c87d3d'], [1.1, '#ffd780']]) {
+    ctx.lineWidth = w; ctx.strokeStyle = c;
+    ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(8, -6); ctx.stroke();
+  }
+  // Curved flukes with barbed bronze tips
+  for (const [w, c] of [[6.8, INK], [3.6, '#39526e'], [1.3, '#9ac2de']]) {
+    ctx.lineWidth = w; ctx.strokeStyle = c;
+    ctx.beginPath(); ctx.moveTo(-12, 3); ctx.quadraticCurveTo(-8, 12, 0, 12); ctx.quadraticCurveTo(8, 12, 12, 3); ctx.stroke();
+  }
+  for (const s of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(s * 14, 1); ctx.lineTo(s * 12, 7); ctx.lineTo(s * 8, 4); ctx.closePath();
+    finishShape('#e0a056', INK, 1.1);
+  }
 }
 function flameTongue(x, y, w, h, seed, c = '#ff8a3c') { // one flame, standing on y
   const lean = Math.sin(G.t * 9 + seed * 2.1) * w * 0.35;
@@ -1607,10 +1750,18 @@ function drawHaz(h) {
     }
     ctx.restore();
   }
-  else if (h.art === 'anchor') { // the Bell Diver's anchor, on its chain
-    const ay = Y(h.y) - 12, mx = X(h.from.x), my = Y(h.from.y) - 26, n = Math.ceil(Math.hypot(x - mx, ay - my) / 9);
-    for (let i = 0; i < n; i++) rect(mx + (x - mx) * i / n - 2, my + (ay - my) * i / n - 1, 5, 3, i % 2 ? '#8a6a52' : '#e0b87c');
-    glow(() => halo(x, ay, 24, '255,190,120', 0.5)); ctx.save(); ctx.translate(x, ay); anchorShape(G.t * 12 * Math.sign(h.vx)); ctx.restore();
+  else if (h.art === 'anchor') { // the Bell Diver's spinning anchor, on its taut interlocked chain
+    const ay = Y(h.y) - 13, mx = X(h.from.x) + h.from.face * 16, my = Y(h.from.y) - 28, dir = Math.sign(h.vx) || 1;
+    anchorChain(mx, my, x, ay, Math.sin(G.t * 14) * 4);
+    glow(() => halo(x, ay, 28, '124,220,255', 0.42));
+    ctx.save(); ctx.translate(x, ay);
+    lightArc(16, 16, G.t * 14 * dir, 2.4, 3, '#98ecff');
+    anchorShape(G.t * 13 * dir);
+    ctx.restore();
+    for (let i = 0; i < 3; i++) {
+      const u = (G.t * 5 + i / 3) % 1;
+      flashPoint(x - dir * (10 + u * 22), ay + Math.sin(u * Math.PI) * -8, 2.8 * (1 - u), i % 2 ? '#ffe698' : '#b4f6ff');
+    }
   }
   else if (h.art === 'ring') { // Peal's ring rolls on its edge
     const y = Y(h.y) - 13;
@@ -1959,19 +2110,19 @@ function drawRun(h) {
   const time=clock(h.t), mode=(h.deep?'Deep ':'')+(h.allies?'Party':'Solo');
   const inBossFight=inArena() && G.mons.some(m=>m.d.boss && !m.dead); // the bar of a boss needs the room
   const w=Math.max((G.map.waves||G.map.beacons) && !inBossFight?204:174,tw(G.map.name)+tw(mode)+tw(time)+36); // room for title, mode pill and clock
-  enamel(5,5,w,47,5,'#15192eed','#bb825a');
-  ptxt(G.map.name,11,17,'#ffe49f',0,null);
+  enamel(5,5,w,47,5,h.deep?'#221028f0':'#15192eed',h.deep?'#df6896':'#bb825a');
+  ptxt(G.map.name,11,17,h.deep?'#ffd0e4':'#ffe49f',0,null);
   const mw = tw(mode)+8, mx = w - tw(time) - mw - 8;
-  enamel(mx,8,mw,11,3,h.allies?'#1a435a':'#2d2b4e',h.allies?'#72e0f0':'#9a8ab8');
-  ptxt(mode,mx+mw/2,16,h.allies?'#c8fbff':'#e6e0ff',.5,null);
+  enamel(mx,8,mw,11,3,h.deep?'#5a1838':h.allies?'#1a435a':'#2d2b4e',h.deep?'#ff9ac2':h.allies?'#72e0f0':'#9a8ab8');
+  ptxt(mode,mx+mw/2,16,h.deep?'#ffe2ef':h.allies?'#c8fbff':'#e6e0ff',.5,null);
   ptxt(time,w-2,17,'#fff',1,null);
-  rect(11,21,w-12,.65,'#655565');
+  rect(11,21,w-12,.65,h.deep?'#7a385a':'#655565');
   ptxt('Room '+(h.room+1)+'/'+count,11,32,'#f2f1ff',0,null);
   ptxt(goal,66,32,color,0,null);
   ptxt(h.lives+(h.lives===1?' try':' tries'),w-2,32,'#ffdad3',1,null);
   for (let i=0;i<count;i++) {
     const dx=46/count;
-    rect(11+i*dx,38,dx-2,4,h.done||i<h.room?'#7fd9c4':i===h.room?'#ffce69':'#555779');
+    rect(11+i*dx,38,dx-2,4,h.done||i<h.room?(h.deep?'#ff86b6':'#7fd9c4'):i===h.room?'#ffce69':'#555779');
   }
   if (G.map.waves && sealed && !inBossFight) ptxt('Wave '+(h.wave+1)+'/'+(G.map.waves.length+1),62,45,'#ffce69',0,null);
   if (G.map.beacons && sealed) ptxt('Beacon '+h.lit+'/'+G.map.beacons.length+(h.lit && unlit() ? ' · '+Math.ceil(h.burn)+'s' : ''),62,45,'#ffce69',0,null);
@@ -2212,6 +2363,18 @@ function draw() {
   drawParts(); drawTexts();
   ctx.restore();
   drawAmbient(th);
+  if (runOf()?.deep) { // deep run atmosphere: subtle abyssal plum-crimson edge vignette & drifting violet motes
+    const v = ctx.createRadialGradient(LW / 2, LH / 2, LW * .28, LW / 2, LH / 2, LW * .68);
+    v.addColorStop(0, 'rgba(32,8,34,0)'); v.addColorStop(.72, 'rgba(48,12,44,.16)'); v.addColorStop(1, 'rgba(68,14,48,.38)');
+    rect(0, 0, LW, LH, v);
+    const t = G.t, wrap = (n, m) => ((n % m) + m) % m;
+    for (let i = 0; i < 14; i++) {
+      const x = Math.round(wrap(hash(i * 9) * 860 - CAM * .8 + Math.sin(t * 1.1 + i) * 10, 680) - 20);
+      const y = Math.round(wrap(hash(i + 17) * 310 - t * (9 + hash(i) * 8), 310));
+      rect(x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 2 ? '#ff98c4' : '#c688ff');
+      if (i % 4 === 0) glow(() => halo(x, y, 6, '220,96,164', .34));
+    }
+  }
   if (G.washT > 0) { // cold undertow vignette when deep water takes half the hero's health
     const a = ease(clamp(G.washT / 0.55, 0, 1));
     const v = ctx.createRadialGradient(LW / 2, LH / 2, LW * .24, LW / 2, LH / 2, LW * .66);

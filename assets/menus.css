@@ -241,7 +241,8 @@
   .bounty .hunt1 {background:radial-gradient(ellipse at bottom,#9674db,#242041 73%)}
   .bounty .hunt2 {background:radial-gradient(ellipse at bottom,#ffae64,#642553 76%)}
   .bounty.dungeon {background:linear-gradient(105deg,#23565e,#282d50);border-color:#418487;gap:.7em}
-  .bounty.dungeon .scene {background:radial-gradient(ellipse at bottom,#469980,#17283d);width:8.6em}
+  .bounty.dungeon .scene {display:flex;align-items:center;justify-content:center;gap:.08em;padding:.22em .14em;background:radial-gradient(ellipse at bottom,#469980,#17283d);width:9.4em}
+  .bounty.dungeon .scene canvas {width:calc(var(--u)*25) !important;height:calc(var(--u)*28) !important}
   .bounty.dungeon .contract {font-size:.9em;line-height:1.18}
   #ui[data-screen=hunts] .bounty {padding-block:.22em;margin:.28em 0}
   .bounty .contract {flex:1}
@@ -311,6 +312,16 @@
   .mode .stage canvas {margin-bottom:calc(var(--u)*1)}
   .mode .partyStage canvas.mate {margin:0 calc(var(--u)*-14) calc(var(--u)*3);opacity:.94;transform:scale(.86);transform-origin:50% 100%}
   .mode .partyStage canvas.lead {position:relative;z-index:1}
+  .tierToggle {justify-content:center}
+  .tierToggle .deepBtn {border-color:#a84e7c;color:#ffd0e5}
+  .tierToggle .deepBtn.go {background:linear-gradient(#b53364,#6c1c48);border-color:#ffaacb;color:#fff6fa;box-shadow:0 0 .55em rgba(235,88,148,.42)}
+  .doorWrap.deep h2 {color:#ffbdd8}
+  .doorWrap.deep .doorMeta {background:linear-gradient(105deg,#2a142d,#191632);border-color:#b84f82}
+  .doorWrap.deep .sub {color:#ffc8de}
+  .doorWrap.deep .mode {border-color:#b54e82;background:linear-gradient(#371a3f,#1e1837)}
+  .doorWrap.deep .mode.party {border-color:#9b56a6;background:linear-gradient(#2c214a,#1a1939)}
+  .doorWrap.deep .mode .stage {--sky:#9e3c68; --edge:#421b46; --hill:#29143c; --ground:#5b244e}
+  .doorWrap.deep .compRoster {background:#1d142c;border-color:#783c6b}
   .compRoster {margin:.2em 0 .1em;padding:.45em .6em;border-radius:.72em;background:#151b35;border:1px solid #3f5578}
   .compHead {display:block;font-size:.86em;color:#a8d9eb;margin-bottom:.38em;text-align:left}
   .compGrid {display:grid;grid-template-columns:repeat(3,1fr);gap:.38em}

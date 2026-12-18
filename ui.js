@@ -25,7 +25,7 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       g.translate(w, 156); g.scale(1.19,1.19);
       g.drawImage(s.cv, -s.ax*s.k, -s.ay*s.k);
     } else if (kind === 'door') {
-      const s = id === 'foundry' ? foundryDoor(variant === 'sealed') : mineDoor(id === 'sealed');
+      const s = id === 'foundry' ? foundryDoor(variant === 'sealed') : id === 'roost' ? portalArt(0, variant === 'sealed' ? 'hearthLocked' : 'hearth') : mineDoor(id === 'sealed');
       w = 32; h = 35; cv.width = w*2; cv.height = h*2;
       g.drawImage(s.cv, 0, 0, cv.width, cv.height);
     } else if (kind === 'boss') {
@@ -498,7 +498,7 @@ function hunts() {
       <strong class="${locked ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div>`;
   }).join('');
   show(`<h2>Hunt board</h2><p>Clear the field goal, then press N to face the boss.</p>
-    ${cards}<div class="bounty dungeon"><div class="scene"><canvas data-pic="door:open"></canvas><canvas data-pic="door:foundry:open"></canvas></div>${doors}</div>
+    ${cards}<div class="bounty dungeon"><div class="scene"><canvas data-pic="door:open"></canvas><canvas data-pic="door:foundry:open"></canvas><canvas data-pic="door:roost:open"></canvas></div>${doors}</div>
     <p class="sub">Each star adds 15% to a gear stat. Only dungeons drop set gear, and ★★★★ gear at level ${STAR_LVL[3]}+. ${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'T lets you take a break from a hunt.'}</p>`,
     'hunts', 'Close', btn('Map (N)', 'world()'));
 }
