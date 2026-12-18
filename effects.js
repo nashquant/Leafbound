@@ -306,10 +306,34 @@ function surgeAura(p) {
   ctx.restore();
 }
 
-// Keep the entire damage boundary visible while the lit tip travels down the fuse.
-function burnFuse(x,y,r,k) {
+// Keep the entire damage boundary visible while the lit tip travels down the fuse (or swells for a Foampuff).
+function burnFuse(x,y,r,k,water = false) {
   ctx.save(); ctx.translate(x,y);
-  const tau = 2*Math.PI, a = k*tau-Math.PI/2, tip = -8-26*(1-k);
+  const tau = 2*Math.PI, a = k*tau-Math.PI/2;
+  if (water) {
+    const swell = 8 + 7 * ease(k) + Math.sin(G.t * 36) * k * 1.4;
+    ctx.beginPath(); ctx.arc(0,0,r,0,tau);
+    ctx.fillStyle = 'rgba(28,176,214,'+(.10+.17*k)+')'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#154969'; ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#6fe8f5'; ctx.stroke();
+    if (k>0) {
+      ctx.beginPath(); ctx.arc(0,0,r,-Math.PI/2,a);
+      ctx.strokeStyle = '#e4ffff'; ctx.lineWidth = 2.6; ctx.stroke();
+      flashPoint(Math.cos(a)*r,Math.sin(a)*r,5,'#dfffff');
+    }
+    glow(()=>halo(0,0,swell*2.1,'78,236,255',.52+.35*k));
+    ctx.beginPath(); ctx.arc(0,0,swell,0,tau); finishShape('rgba(104,232,248,.68)','#e8ffff',2);
+    ctx.beginPath(); ctx.ellipse(-swell*.32,-swell*.32,swell*.32,swell*.18,-.5,0,tau);
+    finishShape('#ffffff');
+    for (let i=0;i<5;i++) {
+      const ang = G.t*4 + i*tau/5, d = swell + 4 + (1-k)*12;
+      ctx.beginPath(); ctx.arc(Math.cos(ang)*d,Math.sin(ang)*d,1.8+k,0,tau);
+      finishShape('#c8ffff','#1f7fa3',.9);
+    }
+    ctx.restore();
+    return;
+  }
+  const tip = -8-26*(1-k);
   ctx.beginPath(); ctx.arc(0,0,r,0,tau);
   ctx.fillStyle = 'rgba(230,59,26,'+(.09+.16*k)+')'; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#6e2834'; ctx.stroke();
@@ -362,17 +386,30 @@ function drawCombatEffect(o,f) {
     }
   } else if (o.k==='detonate') {
     const r = wpx(o.radius), reach = (.19+.81*k)*r;
-    glow(()=>halo(0,0,reach*1.27,'255,90,19',1-f));
-    for (let i=0;i<12;i++) {
-      const a = i*Math.PI/6, d = reach*(.7+.26*hash(i));
-      ctx.save(); ctx.rotate(a);
-      ctx.beginPath(); ctx.moveTo(d*f,-4); ctx.lineTo(d*.73,-6);
-      ctx.lineTo(d,0); ctx.lineTo(d*.66,5); ctx.lineTo(d*f,3);
-      finishShape(i%2 ? '#ffad27' : '#ffdf63','#f34625',1.8);
-      flashPoint(d+2,0,4*(1-f)); ctx.restore();
+    if (o.water) {
+      glow(()=>halo(0,0,reach*1.22,'58,220,255',1-f));
+      for (let i=0;i<12;i++) {
+        const a = i*Math.PI/6, d = reach*(.68+.28*hash(i));
+        ctx.save(); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(d*.82,0,Math.max(2,d*.26*(1-f*.5)),3.5*(1-f*.4),0,0,6.284);
+        finishShape(i%2 ? '#72f0ff' : '#dffeff','#1c7fa8',1.3);
+        flashPoint(d+2,0,3.6*(1-f),'#e8ffff'); ctx.restore();
+      }
+      for (let i=0;i<3;i++) lightArc(reach,reach,i*2.094+f*1.4,2.15,3,'#48d2f0');
+      flashPoint(0,0,reach*.85*(1-f),'#ebffff');
+    } else {
+      glow(()=>halo(0,0,reach*1.27,'255,90,19',1-f));
+      for (let i=0;i<12;i++) {
+        const a = i*Math.PI/6, d = reach*(.7+.26*hash(i));
+        ctx.save(); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(d*f,-4); ctx.lineTo(d*.73,-6);
+        ctx.lineTo(d,0); ctx.lineTo(d*.66,5); ctx.lineTo(d*f,3);
+        finishShape(i%2 ? '#ffad27' : '#ffdf63','#f34625',1.8);
+        flashPoint(d+2,0,4*(1-f)); ctx.restore();
+      }
+      for (let i=0;i<3;i++) lightArc(reach,reach,i*2.094+f,2.07,3,'#ff571f');
+      flashPoint(0,0,reach*(1-f),'#fff6ac');
     }
-    for (let i=0;i<3;i++) lightArc(reach,reach,i*2.094+f,2.07,3,'#ff571f');
-    flashPoint(0,0,reach*(1-f),'#fff6ac');
   } else if (o.k==='glance') {
     // A short blue ricochet follows the facing side of the shell.
     lightArc(5+k*5,15,-.3,1.43,2,'#85f4ff');
@@ -455,6 +492,21 @@ function drawClassEffect(o,f) {
       ctx.restore();
     }
   } else if (o.k === 'mend' || o.k === 'detonate' || o.k === 'glance' || o.k === 'interrupt') drawCombatEffect(o,f);
+  else if (o.k === 'aftershock') { // Veinwarden 4pc: crystalline shock ring & ground shards on the third strike
+    const r = wpx(o.radius) * (.25 + .75 * expand);
+    glow(() => halo(0, -8, r * .9, '127,227,255', .42 * (1 - f)));
+    ctx.beginPath(); ctx.ellipse(0, -2, r, r * .22, 0, 0, 6.284);
+    ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 3.2 * (1 - f) + .6; ctx.stroke();
+    ctx.strokeStyle = '#ecffff'; ctx.lineWidth = 1.4 * (1 - f) + .3; ctx.stroke();
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const u = clamp(f * 1.6 - i * .14, 0, 1);
+      if (u <= 0 || u >= 1) continue;
+      const sx = side * (22 + i * 24), h = (26 - i * 4) * Math.sin(Math.PI * Math.sqrt(u));
+      ctx.beginPath(); ctx.moveTo(sx - 5, 0); ctx.lineTo(sx + side * 3, -h); ctx.lineTo(sx + 6, 0);
+      finishShape('#7fe3ff', '#e8ffff', 1.1);
+      flashPoint(sx + side * 3, -h, 3.5 * (1 - u), '#ffffff');
+    }
+  }
   else if (o.k === 'pact') drawPact(o);
   else if (o.k === 'hex' || o.k === 'sunburst') {
     const gold = o.k === 'sunburst', r = (gold ? 91 : o.big ? 40 : 29)*expand;

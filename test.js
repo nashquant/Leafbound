@@ -777,6 +777,7 @@ for (const [i,spec] of g.HUNTS.entries()) {
     b.seal.phase = 'open'; g.hitMon(b,10000);
     const item = G.drops.find(d=>d.k === 'gear').it;
     assert(item.stars === i+1 && item.r >= 2 && g.itemLevel(item) === spec.level);
+    assert([...h.bag, ...Object.values(h.eq)].includes(item), 'the boss piece goes straight to the hero, so leaving the arena cannot erase it');
     h.bag.push(item); g.save();
     assert.deepStrictEqual(g.loadSave().bag.at(-1),item);
   }
@@ -1190,8 +1191,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(G.drops.some(d => d.k === 'gear' && d.it.stars === 1 && spec.sets.includes(d.it.set)) && spec.sets.includes(prize.set), 'the boss drops star gear of a set of this dungeon');
     step(0.5); assert(Math.round(h.t) === 100, 'the clock stops with the run');
     at(1330); use(); assert(G.mapId === 'cave' && !G.hunt && p.x === 2080 && p.y === 260, 'the last door leads out');
-    h = enter(57); boss = toBoss(h); h.falls = 2; h.t = 999; fell(boss);
-    assert(h.stars === 4 && h.rank === 'B' && p.bag.length === bag + 1, 'a later clear has no first prize');
+    h = enter(57); boss = toBoss(h); h.falls = 2; h.t = 999; const owned = () => p.bag.length + Object.values(p.eq).filter(Boolean).length, own = owned(); fell(boss);
+    assert(h.stars === 4 && h.rank === 'B' && owned() === own + 1, 'a later clear pays the boss piece and no first prize');
     assert.deepStrictEqual(p.runs.vein, { clears: 2, best: 100, rank: 'S' }, 'the record keeps the best time and rank');
     const top = G.drops.find(d => d.k === 'gear' && d.it.stars === 4).it;
     assert(g.itemLevel(top) === g.STAR_LVL[3] && g.gearStat(top) > g.gearStat({ ...top, stars: 3 }), 'the fourth star drops only here, past the Hunts');

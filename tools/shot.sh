@@ -49,7 +49,11 @@ inject = r'''<script>
       p.bag.push({ s: 'charm', t: 5, r: 1 }, { s: 'hat', t: 4, r: 0 }, { s: 'armor', t: 5, r: 2, stars: 2 }); calcStats(p);
     },
     forge() { F.gearset(); forge(); },
+    forgecraft() { F.gearset(); forge('craft'); },
     sets() { F.gearset(); bag(); },
+    shards() { const b = G.mons.find(m => m.d.boss); if (b) { openShield(b); shard(b, p.x - 60); G.haz.at(-1).t = -0.05; shard(b, p.x + 85); G.haz.at(-1).t = 0.25; } },
+    dashflash() { p.airDash = false; p.dashFlash = 0.42; },
+    dashused() { p.airDash = true; p.ground = false; p.y = GROUND - 80; },
     forks() {
       for (const sk of CLASSES[p.cls].skills.filter(sk => sk.key)) while (p.skills[sk.id] < 6 && learn(sk.id)) {}
       chooseFork('C',0,'swift'); chooseFork('C',1,'arc'); chooseFork('V',0,'flow'); chooseFork('V',1,'link'); skillTree();

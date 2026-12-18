@@ -169,7 +169,7 @@ function triggerFork(p, key, mult) {
   if (effect === 'link') {
     for (const sk of CLASSES[p.cls].skills) if (sk.key === 'C' || (key === 'B' && sk.key === 'V')) p.cdT[sk.id] = 0;
   }
-  if (effect === 'reset') p.airDash = false;
+  if (effect === 'reset') { if (p.airDash || !p.ground) p.dashFlash = 0.5; p.airDash = false; }
   if (effect === 'ward') raiseGuard(p, 0.45, 1, mult * 0.4);
   if (effect === 'arc') later(0.23, () => {
     const m = targets(p.x,p.y-25,320)[0];

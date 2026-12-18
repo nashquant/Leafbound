@@ -122,7 +122,8 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
 function gearRow(it, button = '') {
   const p = G.p, cur = p.eq[it.s], diff = cur && cur !== it ? gearStat(it) - gearStat(cur) : 0, low = p.lvl < itemLevel(it);
   const icon = pic(it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color);
-  const badge = it.stars ? `<div class="starGear" aria-hidden="true">${icon}<i>${'★'.repeat(it.stars)}</i></div>` : icon;
+  const mark = it.set ? `<span class="insignia ${it.set}" style="--set:${SETS[it.set].color}">${icon}</span>` : icon;
+  const badge = it.stars ? `<div class="starGear" aria-hidden="true">${mark}<i>${'★'.repeat(it.stars)}</i></div>` : mark;
   return `<div class="row">${badge}<span><span style="--tone:${RARITY[it.r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>
     <small>${it.set ? `<b style="--tone:${SETS[it.set].color}">${SETS[it.set].name}</b> · ` : ''}${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small></span>${button}</div>`;
 }
@@ -143,21 +144,53 @@ function bag() {
     </section></div>`, 'bag', 'Close', btn('Change hero', 'save();location.reload()'));
 }
 // What the sets the hero wears give: two pieces a stat, all four an effect.
-const setLines = p => Object.entries(SETS).filter(([id]) => setCount(p, id)).map(([id, d]) => { const n = setCount(p, id);
-  return `<p class="sub"><b style="--tone:${d.color}">${d.name} ${n} / ${SLOTS.length}</b> · <span class="${n >= 2 ? 'up' : ''}">2: ${d.two[2]}</span> · <span class="${n === SLOTS.length ? 'up' : ''}">${SLOTS.length}: ${d.four[0]}. ${d.four[1]}</span></p>`; }).join('');
-function forge() {
+const setLines = p => {
+  const active = Object.entries(SETS).filter(([id]) => setCount(p, id));
+  if (!active.length) return '';
+  return `<div class="setList">${active.map(([id, d]) => {
+    const n = setCount(p, id);
+    const pips = Array.from({ length: SLOTS.length }, (_, i) => `<i${i < n ? ' class="lit"' : ''}></i>`).join('');
+    return `<div class="setCard" style="--set:${d.color}">
+      <div class="setHead"><b style="--tone:${d.color}">${d.name}</b><span class="pips">${pips}</span><em>${n}/${SLOTS.length}</em></div>
+      <small><span class="${n >= 2 ? 'up' : ''}">2pc: ${d.two[2]}</span> · <span class="${n === SLOTS.length ? 'up' : ''}">4pc: ${d.four[0]} — ${d.four[1]}</span></small>
+    </div>`;
+  }).join('')}</div>`;
+};
+let forgeTab = 'gear';
+function forge(tab) {
+  if (tab) forgeTab = tab;
+  else if (G.ui !== 'forge') forgeTab = 'gear';
   const p = G.p, town = G.map.hub, t = craftTier(p);
-  const price = c => `${c.scrap} scrap` + (c.coins ? `, ${c.coins} coins` : '') + (c.crystals ? `, ${c.crystals} Crystal${c.crystals > 1 ? 's' : ''}` : '');
-  const refineBtn = (it, i) => { const c = refineCost(it); return c ? btn(`${RARITY[it.r + 1].name} · ${price(c)}`, `act(refine,${typeof i === 'string' ? `'${i}'` : i})`, canPay(p, c)) : ''; };
-  const worn = SLOTS.filter(s => p.eq[s]).map(s => gearRow(p.eq[s], refineBtn(p.eq[s], s))).join('');
-  const spare = p.bag.map((it, i) => gearRow(it, btn(`Salvage · +${scrapOf(it)}`, `act(salvage,${i})`, town) + refineBtn(it, i))).join('') || '<p class="sub">No spare gear to salvage.</p>';
-  const room = p.bag.length < BAG_MAX, plain = craftCost(p), make = (slot, set) => btn(GEAR[slot].names?.[t] || 'Weapon', `act(craft,'${slot}'${set ? `,'${set}'` : ''})`, room && canPay(p, craftCost(p, set)));
-  const sets = Object.keys(SETS).filter(id => ownsSet(p, id)).map(id => row(`<b style="--tone:${SETS[id].color}">${SETS[id].name}</b> · Rare`, price(craftCost(p, id)) + ' each', SLOTS.map(s => make(s, id)).join(''))).join('');
-  show(`<h2>Forge</h2><p>${town ? 'Salvage spare gear for scrap. Refining raises a piece by one rarity.' : 'The forge works in a town.'}</p>
-    <div class="grid"><span>Scrap</span><b>${p.scrap}</b><span>Coins</span><b class="gold">${p.coins}</b><span>Crystals</span><b>${p.crystals}</b></div>
-    <h3>Worn</h3>${worn}<h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${spare}
-    <h3>Make</h3>${row('<b>Common</b> · tier of your level', price(plain) + ' each', SLOTS.map(s => make(s)).join(''))}${sets}
-    <p class="sub">Set gear drops from the boss of a dungeon. The forge makes the missing pieces of a set you have found.</p>`, 'forge', 'Close', btn('Bag (I)', 'bag()'));
+  const costText = c => `${c.scrap} scrap` + (c.coins ? ` · ${c.coins}g` : '') + (c.crystals ? ` · ${c.crystals}◆` : '');
+  const refineBtn = (it, i) => {
+    const c = refineCost(it);
+    return c ? btn(`<span>${RARITY[it.r + 1].name}</span><small>${costText(c)}</small>`, `act(refine,${typeof i === 'string' ? `'${i}'` : i})`, canPay(p, c), 'temper') : '<em class="maxTag">Epic</em>';
+  };
+  const wallet = `<div class="forgeWallet"><span><b>${p.scrap}</b> scrap</span><span class="gold">${price(p.coins)}</span><span class="crys">◆ <b>${p.crystals}</b></span></div>`;
+  const bar = `<div class="forgeBar"><div class="btns">${btn('Refine & salvage', "forge('gear')", true, forgeTab === 'gear' ? 'go' : '')}${btn('Make & sets', "forge('craft')", true, forgeTab === 'craft' ? 'go' : '')}</div>${wallet}</div>`;
+  let body;
+  if (forgeTab === 'gear') {
+    const worn = SLOTS.filter(s => p.eq[s]).map(s => gearRow(p.eq[s], refineBtn(p.eq[s], s))).join('');
+    const spare = p.bag.map((it, i) => gearRow(it, `<div class="btns">${btn(`+${scrapOf(it)} scrap`, `act(salvage,${i})`, town)}${refineBtn(it, i)}</div>`)).join('')
+      || '<p class="sub">No spare gear to salvage.</p>';
+    body = `<div class="forgeCols"><div><h3>Worn</h3>${worn}</div><div><h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${spare}</div></div>`;
+  } else {
+    const room = p.bag.length < BAG_MAX, plain = craftCost(p);
+    const make = (slot, set) => btn(GEAR[slot].names?.[t] || 'Weapon', `act(craft,'${slot}'${set ? `,'${set}'` : ''})`, room && canPay(p, craftCost(p, set)));
+    const blueprints = Object.entries(SETS).map(([id, d]) => {
+      const found = ownsSet(p, id), n = setCount(p, id), c = craftCost(p, id);
+      return `<div class="blueprint ${found ? '' : 'locked'}" style="--set:${d.color}">
+        <div class="setHead"><b style="--tone:${d.color}">${d.name} · Rare</b><em>${n}/${SLOTS.length} worn</em><span class="recipe">${costText(c)} each</span></div>
+        <small>2pc: ${d.two[2]} · 4pc: ${d.four[0]} — ${d.four[1]}</small>
+        ${found ? `<div class="btns">${SLOTS.map(s => make(s, id)).join('')}</div>` : `<small class="sub">Find a piece from the boss of ${Object.values(DUNGEONS).find(q => q.sets.includes(id)).name} to unlock set crafting.</small>`}
+      </div>`;
+    }).join('');
+    body = `<h3>Make common · Tier ${t + 1}</h3>${row('<b>Common gear</b> · scales to your level', costText(plain) + ' each', SLOTS.map(s => make(s)).join(''))}
+      <h3>Dungeon set blueprints</h3>${blueprints}`;
+  }
+  show(`<h2>Forge</h2>${bar}${body}
+    <p class="sub">${town ? (forgeTab === 'gear' ? 'Salvage spare pieces for scrap. Refining keeps stars and set.' : 'Set gear drops from dungeon bosses. Craft missing pieces once found.') : 'The forge works in a town.'}</p>`,
+    'forge', 'Close', btn('Bag (I)', 'bag()'));
 }
 function skills() {
   const p = G.p, c = CLASSES[p.cls], path = PATHS[p.path], trait = path?.traits[p.trait];

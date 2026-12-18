@@ -94,6 +94,41 @@ const MONART = {
       fill(E(x,-30,2,2.5),'#fff071',off);
     });
   },
+  foam(f, pose) {
+    // A buoyant tide-bubble creature that swells on its bob and bursts in seafoam.
+    const hop = [0, -2, -4, -1][f], swell = [0, .5, 1.2, .4][f], deep = '#14496d', teal = '#34b9ce', foam = '#dffeff';
+    at(0, hop, 0, () => {
+      for (const s of [-1, 1]) {
+        fill(E(s * 6, -2, 3.2, 2), '#1e6e8f');
+        at(s * 11, -13, s * (pose === 'hurt' ? 1.15 : .38 + .18 * hop), () => {
+          fill(Q(0, 0, [s * 7, -4, s * 8, 3], [s * 3, 6, 0, 2]), '#5ee2ea', { ol: deep });
+          L(s * 1, 0, s * 5, 1, foam, 1.2);
+        });
+      }
+      fill(E(0, -13, 13.5 + swell, 11.5 + swell * .7), teal, { ol: deep, in: () => {
+        fill(E(-3, -16, 10, 7.5), '#7bf2f6', off);
+        fill(E(-6, -19, 4.2, 2.3), '#ffffff', off);
+        C(-10, -7, 0, -3, 11, -8, '#17678a', 2.4);
+        fill(E(1, -11, 5.5, 4.2), '#b8ffff', off);
+      } });
+      // Frothy seafoam collar and swelling bubble crest on the crown.
+      for (const [bx, by, r] of [[-9, -20, 3.2], [-3, -24 - swell * .6, 4.2], [4, -23, 3.6], [10, -19, 2.8]]) {
+        fill(E(bx, by, r), foam, { ol: '#257c9c', sh: 0 });
+        D(bx - 1, by - 1, '#ffffff');
+      }
+      fill(E(-4 + Math.sin(f * 1.57) * 1.4, -30 - swell, 2.6), '#b8fbff', { ol: '#257c9c', sh: 0 });
+      D(-5 + Math.sin(f * 1.57) * 1.4, -31 - swell, '#ffffff');
+      for (const side of [-1, 1]) {
+        const x = 4.5 + side * 3.2;
+        if (!squint(x, -13.5, pose, side, deep)) {
+          fill(E(x, -13.5, 1.5, 2.3), deep, off);
+          fill(E(x - .4, -14.4, .65), '#ffffff', off);
+        }
+      }
+      blush(0, -9.5, '#ff9ea8'); blush(9, -9.5, '#ff9ea8');
+      fill(E(5, -9.5, pose === 'hurt' ? 2.1 : 1.3, pose === 'hurt' ? 2.4 : 1.2), deep, off);
+    });
+  },
   salve(f, pose) {
     const beat = pose === 'brace' ? -.34 : pose === 'hurt' ? .85 : [0,.31,.5,.2][f];
     const leaf = '#149789', light = '#a8ffc3', snow = '#ffffde';

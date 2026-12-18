@@ -135,7 +135,7 @@ function sailArt() {
 // A distant waterfall sits behind both rows of pillars. Only the glints and mist move.
 function fallsArt(id) {
   return spr('falls' + id, () => sprite(192, 291, 96, 0, () => {
-    const th = TH(id), base = th.sky[1], light = id === 'depths' ? '#53eedc' : '#70bfff';
+    const th = TH(id), base = th.sky[1], light = id === 'depths' ? '#53eedc' : id === 'tidewell' ? '#3fd9e0' : '#70bfff';
     const water = mix(base, light, 0.37), edge = mix(base, light, 0.52);
     for (const [x, y, w] of [[-42, 0, 6], [-32, 0, 16], [-12, 0, 3], [13, 0, 7], [26, 0, 15]]) {
       fill(R(x, y, w, 200), water, off);
@@ -320,6 +320,27 @@ const PROP = {
       D(-7, -46, '#ffffff', 1, 6); D(12, -30, '#ffffff', 1, 4);
     });
   },
+  tide(th, v) {
+    return sprite(88, 104, 44, 98, () => {
+      const h = 44 + (v % 3) * 14, coral = ['#4ee8dc', '#ff9080', '#70c8ff', '#72f5c0'][v % 4];
+      fill(E(0, -3, 24, 6), '#10273b', { sh: 2 });
+      // Wet sea-carved basalt spire with dripping ledges and barnacles.
+      fill(P([-18, -2, -14, -h * 0.68, -5, -h, 6, -h * 0.85, 14, -h * 0.45, 19, -2]), '#1a3f56', { sh: 3, in: () => {
+        fill(P([-12, -2, -10, -h * 0.65, -4, -h + 2, 1, -2]), '#2b617a', off);
+        for (let k = 0; k < 5; k++) D(-8 + k * 4, -8 - (k * 9) % Math.max(12, h - 14), '#57b8c9', 2, 1);
+      } });
+      // Swaying bioluminescent kelp fronds rising behind the stone.
+      for (const [kx, kh] of [[-12, h + 10], [11, h * 0.78 + 8]]) {
+        C(kx, -4, kx + (v & 1 ? 6 : -6), -kh * 0.55, kx + (v & 1 ? -4 : 4), -kh, '#1b7a78', 3);
+        C(kx, -4, kx + (v & 1 ? 6 : -6), -kh * 0.55, kx + (v & 1 ? -4 : 4), -kh, '#5de6d4', 1.2);
+      }
+      // Sea-coral fan & glowing pearl nodules at the wet base.
+      for (const [cx, cy, r] of [[-11, -11, 4], [-5, -16, 4.5], [10, -12, 3.8], [15, -7, 3]]) {
+        fill(E(cx, cy, r, r * 0.8), coral, { ol: '#113047', sh: 1 });
+        D(cx - 1, cy - 1, '#eaffff');
+      }
+    });
+  },
   rock(th, v) {
     return sprite(96, 126, 48, 120, () => {
       const h = 62 + v * 13, c = th.stone;
@@ -358,6 +379,7 @@ function decoArt(id, v, f) { // small things on the ground line: v 0..3, f sways
       else if (v === 2) { fill(R(-1, -5, 3, 5), '#f3e6d0', { sh: 0 }); fill(AND(E(0, -5, 6, 5), R(-7, -11, 14, 6)), th.leaf ? '#e5484d' : '#9a8ad9', { sh: 1, in: () => { D(-3, -8, '#ffffff', 2, 1); D(2, -9, '#ffffff'); } }); fill(R(4, -3, 2, 3), '#f3e6d0', { sh: 0 }); fill(AND(E(5, -3, 3, 3), R(1, -7, 8, 4)), '#e5484d', { sh: 0 }); }
       else { fill(BL([-7, 0, -6, -5, -1, -8, 5, -6, 7, 0]), th.stone, { sh: 2, in: () => fill(E(-2, -6, 3, 1.5), lt(th.stone, 0.35), off) }); for (const x of [-8, 7, 9]) L(x, 0, x, -4, g); }
     } else if (v === 1 && th.tree === 'crystal') { for (const [x, h, c] of [[-3, 9, '#7fe3ff'], [2, 13, '#c59bff'], [6, 7, '#8fffd8']]) fill(P([x - 2, 0, x, -h, x + 2, 0]), c, { sh: 1, hi: 1 }); }
+    else if (v === 1 && th.tree === 'tide') { for (const [x, h, c] of [[-4, 8, '#4be6da'], [1, 11, '#7ff6ff'], [5, 6, '#ff9885']]) { L(x, 0, x, -h, '#145568', 2); fill(E(x, -h, 2.2), c, { ol: '#113047', sh: 0 }); } }
     else { for (const [x, r] of v === 0 ? [[-5, 3], [1, 4], [6, 2.5]] : v === 2 ? [[0, 5], [-7, 2.5]] : [[-3, 2.5], [4, 3]]) fill(AND(E(x, 0, r, r * 0.9), R(-13, -12, 26, 12)), th.stone, { sh: 1, in: () => D(x - 1, -r * 0.6, lt(th.stone, 0.4)) }); }
   }));
 }

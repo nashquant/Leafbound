@@ -25,7 +25,7 @@ const ri = (a, b) => Math.min(b, a + Math.floor(Math.random() * (b - a + 1)));
 const xpNeed = l => Math.round(10 + 8 * l ** 1.7);
 function say(s, c = '#fff') { G.log.push({ s, c, t: 4.5 }); if (G.log.length > 6) G.log.shift(); }
 function fx(k, x, y, t, o) { G.fx.push({ k, x, y, t, t0: t, ...o }); }
-function floatText(x, y, s, c, to) {
+function floatText(x, y, s, c, to, ally = false) {
   // Spread simultaneous hits horizontally. Stack repeated hits on the same target.
   const origin = x;
   for (let i = 0; i < 5; i++) {
@@ -35,7 +35,7 @@ function floatText(x, y, s, c, to) {
     if (x !== near.x && Math.abs(side-origin) < 40) x = side;
     else { y -= 35; x = origin; }
   }
-  G.texts.push({ x, y, s, c, to, t: 0.9, t0: 0.9, vx: rnd(-7, 7) });
+  G.texts.push({ x, y, s, c, to, ally, t: 0.9, t0: 0.9, vx: rnd(-7, 7) });
 }
 // burst: spawn n particles. c is "r,g,b"; k: 0 glow dot, 1 star, 2 dust puff, 3 debris
 function burst(x, y, n, o = {}) {
@@ -91,7 +91,7 @@ function newPlayer(cls) {
   const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0 }, scrap: 0,
-    brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0,
+    brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0,
     grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0 };
   for (const id in ATTRS) p.attrs[id] = 0;
   for (const id of FLAGS) p.story[id] = false;
@@ -225,7 +225,10 @@ function attack(p = G.p) {
   const finish = p.chain === 2;
   p.motion = ['atk', 'follow', 'finisher'][p.chain];
   acting(p, () => heavy(finish, () => basicAttack(p, finish)));
-  if (finish && setFull(p, 'warden')) heavy(true, () => wave(p.x, p.y - 25, SET_FX.reach, SET_FX.aftershock, SETS.warden.color)); // Aftershock
+  if (finish && setFull(p, 'warden')) {
+    heavy(true, () => wave(p.x, p.y - 25, SET_FX.reach, SET_FX.aftershock, SETS.warden.color)); // Aftershock
+    fx('aftershock', p.x, p.y, 0.36, { radius: SET_FX.reach });
+  }
   if (finish) p.atkT *= FINISH.rest;
   p.chainT = p.atkT + 0.25;
   p.swing = p.swingDuration = Math.min(SWING, p.atkT);
@@ -328,7 +331,7 @@ function evade(p, ax) {
   p.linkT = EVADE.time + EVADE.window;
   p.rip = setFull(p, 'tide') && p.cdT.riptide <= 0 ? new Set() : null; // Riptide: the foes this dash has struck
   if (p.rip) p.cdT.riptide = SET_FX.rest;
-  fx('slip', p.x, p.y, EVADE.time + 0.1, { face: p.face, cls: p.cls });
+  fx('slip', p.x, p.y, EVADE.time + 0.1, { face: p.face, cls: p.cls, riptide: !!p.rip });
   sfx('dash');
 }
 function movePlayer(p, ax, dt) {
@@ -339,8 +342,15 @@ function movePlayer(p, ax, dt) {
     const a = p.evadeT / EVADE.time;
     p.evadeT = p.evadeT - dt < 1e-9 ? 0 : p.evadeT - dt;
     const b = p.evadeT / EVADE.time;
-    if (Math.ceil(a * 3) !== Math.ceil(b * 3)) fx('afterimage', px, py, 0.16, { face: p.face });
-    if (p.rip) for (const m of G.mons) if (!m.dead && !m.d.prop && !p.rip.has(m) && Math.abs(m.x - p.x) < m.d.w / 2 + 16 && m.y > p.y - 90 && m.y - m.d.h < p.y + 10) { p.rip.add(m); hitMon(m, SET_FX.riptide, 'water'); }
+    if (Math.ceil(a * 3) !== Math.ceil(b * 3)) {
+      const ghosts = G.fx.filter(o => o.k === 'afterimage');
+      if (ghosts.length >= 3) G.fx.splice(G.fx.indexOf(ghosts[0]), 1);
+      fx('afterimage', px, py, 0.15, { face: p.face, riptide: !!p.rip });
+    }
+    if (p.rip) for (const m of G.mons) if (!m.dead && !m.d.prop && !p.rip.has(m) && Math.abs(m.x - p.x) < m.d.w / 2 + 16 && m.y > p.y - 90 && m.y - m.d.h < p.y + 10) {
+      p.rip.add(m); hitMon(m, SET_FX.riptide, 'water');
+      burst(m.x, m.y - m.d.h / 2, 7, { k: 1, c: '120,240,255', v0: 70, v1: 190, g: 120, l0: 0.2, l1: 0.4, r0: 1.5, r1: 3 });
+    }
     p.vx = p.face * EVADE.distance * (a - b) * (0.5 + (a + b) / 2) / dt;
     if (p.jumpBuffer > 0 && (grounded || p.grace > 0)) jump(p);
   } else if (p.dash > 0) {
@@ -410,7 +420,7 @@ function updPlayer(dt) {
   const p = G.p, map = G.map, c = CLASSES[p.cls];
   if (pressed.KeyT) { townPortal(); return; }
   const rushing = p.dash > 0;
-  for (const k of ['guardT', 'atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT', 'echoT', 'linkT', 'chainT', 'tapT', 'deflectT', 'riposteT', 'surgeT']) p[k] -= dt;
+  for (const k of ['guardT', 'atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT', 'echoT', 'linkT', 'chainT', 'tapT', 'deflectT', 'riposteT', 'surgeT', 'dashFlash']) p[k] -= dt;
   if (rushing && p.dash <= 0 && p.path === 'paladin')
     raiseGuard(p, p.trait === 'bastion' ? 3 : 1.6, p.trait === 'bastion' ? 2 : 1, p.dashMult * 0.65);
   for (const id in p.cdT) p.cdT[id] -= dt;
@@ -608,7 +618,9 @@ function mend(m, dt) {
   if (m.mendT > 0) { // its own clock: m.cast belongs to shooters, and the draw code reads a shot from it
     m.moving = false;
     if ((m.mendT -= dt) <= 0) {
-      for (const o of G.mons.filter(near)) { const n = Math.round(o.d.hp * q.share); o.hp = Math.min(o.d.hp, o.hp + n); floatText(o.x, o.y - o.d.h - 14, '+' + n, '#8dff9a'); }
+      const healed = G.mons.filter(near);
+      for (const o of healed) { const gain = Math.min(o.d.hp - o.hp, Math.round(o.d.hp * q.share)); o.hp += gain; if (gain > 0) floatText(o.x, o.y - o.d.h - 46, '+' + gain, '#8dff9a'); }
+      if (healed.length) fx('mend', m.x, m.y - m.d.h / 2, 0.45, { source: m, group: healed });
       fx('pulse', m.x, m.y - m.d.h / 2, 0.45, { radius: q.r, color: '#8dff9a' }); sfx('pick');
     }
     return true;
@@ -735,17 +747,23 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (!m.d.boss && !m.d.prop) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160) * (G.heavy ? FINISH.push : 1);
   if (G.heavy && !m.d.boss && !m.d.prop && (m.cast > 0 || m.mendT > 0 || m.plan?.warn > 0)) { // caught while winding up
     m.cast = m.mendT = 0; m.plan = null; m.rushT = rnd(2.4, 4.6); m.stun = Math.max(m.stun, INTERRUPT.stun);
-    floatText(m.x, m.y - m.d.h - 30, 'Interrupt!', '#ffffff', '#ffb347');
+    fx('interrupt', m.x, m.y - m.d.h / 2, 0.34);
+    floatText(m.x, m.y - m.d.h - 46, 'Interrupt!', '#ffffff', '#ffb347');
     if (!G.interruptTold) { G.interruptTold = true; say('Interrupt! A third strike or the X power stops an attack that is winding up.', '#ffcf8a'); }
   }
+  if (shelled) fx('glance', m.x + m.face * m.d.w * 0.35, m.y - m.d.h * 0.5, 0.24, { face: m.face });
   if (shelled && G.t >= (G.shellT || 0)) { // one label for a burst of hits
-    G.shellT = G.t + 0.8; floatText(m.x, m.y - m.d.h - 30, 'Shell', '#c8d4e6', '#7f8da6');
+    G.shellT = G.t + 0.8; floatText(m.x, m.y - m.d.h - 46, 'Shell', '#c8d4e6', '#7f8da6');
     if (!G.shellTold) { G.shellTold = true; say('Its shell stops most of a hit from the front. Strike its back, or stun it first.', '#c8d4e6'); }
   }
   // The hotter the number, the harder the hit: yellow, orange from behind, red for a critical.
   // Clear the name and health bar on a surviving enemy.
   const labelY = m.y - m.d.h - (m.hp > 0 && !m.d.boss && !m.d.prop ? 48 : 14);
-  floatText(m.x + rnd(-8, 8), labelY, crit ? `${dmg}!` : String(dmg), ...(crit ? ['#ff6a4d', '#d01c36'] : back ? ['#ffb347', '#f2552c'] : ['#ffe95e', '#ff9a2e']));
+  const ally = !!G.by;
+  const tones = ally
+    ? (crit ? ['#ffc4b8', '#b8687a'] : back ? ['#e5d2b0', '#9f8270'] : ['#cfe7f5', '#7da3be'])
+    : (crit ? ['#ff6a4d', '#d01c36'] : back ? ['#ffb347', '#f2552c'] : ['#ffe95e', '#ff9a2e']);
+  floatText(m.x + rnd(-8, 8), labelY, crit ? `${dmg}!` : String(dmg), tones[0], tones[1], ally);
   if (back && G.t >= (G.backT || 0)) { // one label for a burst of hits
     G.backT = G.t + 0.6; floatText(m.x, labelY - 34, 'Back!', '#ffffff', '#9fe8ff');
     if (!G.backTold) { G.backTold = true; say(`Back attack! Hits from behind deal ${Math.round(backBonus(p) * 100)}% more.`, '#9fe8ff'); }
@@ -769,14 +787,14 @@ function killMon(m) {
   if (d.prop) return burst(m.x, m.y - d.h / 2, 12, { k: 1, c: '170,235,255', v0: 60, v1: 220, g: 0, l0: 0.2, l1: 0.45 });
   recordCard(p, d.art || m.type);
   const fy = floorAt(m.x, m.y), lost = (G.map.top && fy - m.y > 170) || (fy === GROUND && pitAt(m.x)); // this loot would fall out of reach or into deep water, so it flies to the hero
-  const drop = o => { const d = { ...o, x: m.x, y: m.y - 10, vx: rnd(-70, 70), vy: rnd(-380, -260), fy, t: 30 }; G.drops.push(d); if (lost) collect(d); };
+  const drop = o => { const d = { ...o, x: m.x, y: m.y - 10, vx: rnd(-70, 70), vy: rnd(-380, -260), fy, t: 30 }; G.drops.push(d); if (lost || (m.d.boss && G.hunt)) collect(d); }; // a Hunt or run boss pays at once: leaving the arena would erase loot on the ground
   if (d.boss || Math.random() < 0.7) drop({ k: 'coin', n: Math.round(ri(d.coin[0], d.coin[1]) * (p.cards.charm === 'shade' ? 1.25 : 1)) });
   if (d.mat && Math.random() < 0.45) drop({ k: 'item', id: d.mat });
   if (Math.random() < 0.08) drop({ k: 'item', id: 'hp' });
   if (Math.random() < 0.05) drop({ k: 'item', id: 'mp' });
   if (d.boss || d.elite || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, ...(G.hunt && d.boss && {stars: G.hunt.stars}), ...(runOf() && d.boss && {set: runSet(runOf())}), r: d.elite ? Math.max(1, rollRarity(false)) : rollRarity(d.boss) } });
   if (!d.spare) fx('die', m.x, m.y, d.boss ? .86 : .62, { m });
-  if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult });
+  if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult, water: m.type === 'foam' });
   burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: d.spare ? 2 : 0, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
   if (p.talents.rhythm) {
     const id = CLASSES[p.cls].skills.find(sk => sk.key === 'V').id;
@@ -852,8 +870,8 @@ function bankX(x) { // well away from the brink of the bank that holds x: a held
 function washed(p) {
   const sink = G.map.sinks?.find(s => p.x > s.x0 && p.x < s.x1);
   if (sink) { // this water is a way down
-    loadMap(sink.to, sink.tx, sink.ty); sfx('portal');
-    fx('splash', p.x, p.y, 0.52); p.hurtT = 0.7;
+    loadMap(sink.to, sink.tx, sink.ty); sfx('portal'); G.sinkT = G.t;
+    fx('splash', p.x, p.y, 0.56); fx('wash', p.x, p.y, 0.62, { face: -1 }); p.hurtT = 0.7;
     return say(`The water pulls you down to ${G.map.name}.`, '#9fe8ff');
   }
   const cost = Math.floor(p.hp / 2);
@@ -861,6 +879,8 @@ function washed(p) {
   const from = p.x;
   fx('splash',from,GROUND,0.52);
   p.hp -= cost; settle(p, ...G.bank);
+  G.washT = 0.55;
+  burst(p.x, p.y - 16, 12, { c: '130,235,255', dir: -1.57, spread: 1.1, v0: 60, v1: 180, l0: 0.28, l1: 0.55, r0: 2, r1: 3.5 });
   fx('wash',p.x,p.y,0.62,{ face: Math.sign(from-p.x) || 1 }); p.hurtT = 0.7; sfx('hurt');
   if (cost > 0) floatText(p.x, p.y - 70, `-${cost}`, '#ff7a8a');
   say('The deep water carries you back to the bank.', '#9fe8ff');
@@ -886,6 +906,7 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
 function update(dt) {
   const p = G.p;
   G.shake -= dt;
+  if (G.washT > 0) G.washT = Math.max(0, G.washT - dt);
   if (G.freeze > 0) { const slow = Math.min(dt, G.freeze); G.freeze -= slow; dt -= slow * 0.88; } // hit-stop: a short slow motion, so key presses are not lost
   G.t += dt;
   if (runOf() && !G.hunt.done) G.hunt.t += dt;
@@ -895,8 +916,6 @@ function update(dt) {
     if ((G.pending[i].t -= dt) <= 0) G.pending.splice(i, 1)[0].run();
   storyTick(dt);
   for (const [i, a] of (runOf()?.allies || []).entries()) updAlly(a, i, dt);
-  // The one tell of a way down: bubbles rise from it.
-  for (const s of G.map.sinks || []) if (Math.random() < dt * 7) burst(rnd(s.x0 + 8, s.x1 - 8), GROUND - 2, 1, { c: '215,250,255', dir: -1.57, spread: 0.25, v0: 30, v1: 75, g: 0, l0: 0.6, l1: 1.1, r0: 2, r1: 3.5 });
   const here = G.mons; // a knockout loads another map in the middle of these loops
   for (const m of here) {
     if (!m.dead) updMon(m, dt);
@@ -929,9 +948,9 @@ function update(dt) {
     } else if (h.k === 'burst') { // a ring fills where the monster died, then blasts the hero and every monster inside
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;
       if (armed && h.t <= 0) {
-        G.shake = 0.25; sfx('boom'); fx('boom', h.x, h.y + 20, 0.45);
+        G.shake = 0.25; sfx('boom'); fx('detonate', h.x, h.y, 0.38, { radius: h.r, water: h.water });
         if (!safe(p) && Math.hypot(p.x - h.x, p.y - 24 - h.y) < h.r) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1);
-        for (const m of targets(h.x, h.y, h.r)) hitMon(m, h.mult, 'fire');
+        for (const m of targets(h.x, h.y, h.r)) hitMon(m, h.mult, h.water ? 'water' : 'fire');
       }
     } else if (h.k === 'zone') { // a marked area that strikes once: hit(p) says whether the hero stands in it
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;

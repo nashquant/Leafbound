@@ -143,7 +143,7 @@ Stand on the Thunder Ram's golden seal until it locks. Hold ↑ on the jump cue,
 Move out of the lightning zone on later breaks. A shielded boss survives even the strongest hit.
 
 At levels 30, 40 and 50, **N → Hunt board** in town unlocks repeatable hunts at fixed difficulty tiers.
-Meet the field goal, press N and enter the arena. Collect drops before moving to the next boss or returning home.
+Meet the field goal, press N and enter the arena. What a hunt boss drops flies to you at once. With a full bag, its gear stays on the ground.
 Hunts reuse existing maps. The ordinary routes keep their original monsters and XP.
 Use T to pause a hunt in town. Leaving through a regular gate, starting another hunt, a knockout or reloading ends it.
 Gear from hunt bosses has one to three stars. Each star adds 15% to the gear stat.

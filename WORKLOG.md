@@ -2,7 +2,48 @@
 
 Newest first, one entry per day.
 
+## 2026-12-18
+**Merge of the new agent's art round, and Hunt loot that no longer gets lost**
+
+- The owner put a new agent (Gemini) on the drawing list that was Astra's. Its commit `e805705` on `astra-art` is merged here. It changes art and UI only: no rule, map geometry, monster stats or story line.
+- One conflict, in `data.js`: the painted Foampuff row stays, and so do the rows of the Foundry Twins.
+- Fixed in the merge: the Forge named The Drowned Vein as the source of every set. It now names the dungeon that drops the set.
+- Hunt loot. A boss always dropped gear, but the piece lay on the ground for 30 seconds and a change of map erased it. Astra had found this. The loot of a Hunt boss or a dungeon boss now flies to the hero at once.
+  A full bag still leaves the gear on the ground. The owner had said that Hunt drops hardly ever fall. This is a likely cause, not confirmed with the owner.
+- Data lost outside git: at the start of its round the new agent ran `git reset --hard next` in `maple-story-art`. That erased Astra's uncommitted round: a second dungeon of 12 rooms, a painter for fire and ice mages, a forge with four sets and the Hunt fix.
+  The text of the edits is still in the thread "Leafbound creative". The owner is checking whether the new agent can restore them.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass. The bench drew 4,050 frames, none over 25 ms.
+- Captures inspected: the Forge with four sets, the door menu of The Bellfoundry, the Foundry Twins and the Golem's room. Not checked: play by hand, Safari, the twins with a party.
+- Not pushed. The local history was rewritten without the personal e-mail, so it needs a force push, and the GitHub rule "Protect main" blocks one on `main`.
+
 ## 2026-12-17
+**Art, UI, and playability pass for the third handoff, sets, Forge, and Golem Shardfall (Astra round on `astra-art`)**
+
+- Based on `79e3acf` (`next`) in the separate `~/projects/maple-story-art` worktree (`astra-art`). No map geometry, monster stats, combat balance, or story lines were changed.
+- Dash slot and dash chains (`game.js`, `builds.js`, `draw.js`): capped active dash afterimages at three and lowered their opacity so chained dashes stay legible without crowding the silhouette. The HUD dash slot now dims with `USED` while the single air dash is spent, and flashes with a cyan-gold glint when Footwork (X rank 6) restores the air dash mid-air. Also wired the existing `detonate`, `glance`, `interrupt`, and `mend` combat effects in `game.js`.
+- Deep water, way down, Tidewell, and Foampuff (`data.js`, `sprites.js`, `scene.js`, `dungeons/scenes.js`, `effects.js`, `draw.js`, `game.js`, `audio.js`, `preload.js`):
+  - Replaced the random bubble particles over `sinks` with a deterministic downward tidal eddy, recessed funnel shading, and rising translucent pearl bubbles in `drawPits` so watchful players notice the drop while hurried runners skim past.
+  - Added an aqua-rimmed water-plunge iris transition (`G.sinkT`) when pulled down to a hidden map, and a cold sea-blue/crimson undertow edge vignette (`G.washT`) plus bank splash particles when a normal fall costs 50% HP.
+  - Gave The Tidewell its own `tidewell` theme and drip ambience: wet basalt spires with kelp fronds and sea-coral (`PROP.tide`), sunken cistern arches with pouring sea-spouts (`bellrootScenes.road`), falling cave-drip ambient particles, and deeper abyssal water. Preloaded `map.sinks` in `preload.js`, dropping Tidewell's first-draw cost from 120 ms to 3.8 ms.
+  - Painted an original Foampuff sprite (`MONART.foam` with distinct `hurt` and `blink` poses) as a buoyant tidal bubble-creature, and added watery variants of `burnFuse` (swelling pressurized tide-bubble) and `detonate` (foaming water jets).
+- Dungeon door, companions, and party HUD (`encounters.js`, `draw.js`, `game.js`, `assets/menus.css`):
+  - Redesigned the `rundoor` screen into illustrated Solo vs. Party cards rendering the hero and level-matched companions alongside level, room count, par, tries, best record, and set drop tags.
+  - Distinguished the player's hero in party runs with a warm golden floor ring and subtle overhead chevron (`▼`), gave companions cool ground markers and compact class-tinted name pills that stagger when close, traced companion leaps with a sky-teal vault ribbon and tucked mid-air pose, softened companion damage digits (cooler palette, 0.78× scale, 0.8× alpha), added compact companion frames under the run panel, and added `Solo` / `Party` badges to both the run HUD and clear panel.
+- Gear sets, Forge UI, Crystal Golem Shardfall, and new Vein rooms (`ui.js`, `assets/menus.css`, `effects.js`, `draw.js`, `dungeons/scenes.js`, `game.js`):
+  - Added top-right set insignias on gear icons (shield crest for Veinwarden, droplet crest for Tidecaller, clear of bottom star badges) and styled set-bonus progress cards with 4-piece pips in the Bag.
+  - Redesigned the Forge into a non-scrolling tabbed layout (`Refine & salvage` in two columns for Worn and Bag gear, `Make & sets` with a common tier row and styled Veinwarden/Tidecaller blueprints) with a compact Scrap/Coins/Crystals wallet bar.
+  - Added dedicated 4-piece visuals: crystalline ground shock-ring and spikes for Veinwarden's Aftershock (`aftershock` FX) and foaming aqua dash slip/afterimage/hit bursts for Tidecaller's Riptide.
+  - Replaced the Crystal Golem's lightning placeholder on `art: 'shard'` with a faceted cyan-white crystal spear warning over a shrinking impact ring, plunging into a shattering crystal spire; also extended the Golem's quake tremor cue onto every platform ledge so players see ledges are unsafe.
+  - Added background room landmarks for the two new Drowned Vein rooms: brass pump columns with glowing gauges in The Pump Hall (`vein6`) and raw glowing crystal seams in The Lode (`vein7`).
+- Review of Fable's work (for Fable):
+  - **Dash with no recharge**: with afterimages capped at 3, rapid dash chains read cleanly on screen. Mechanically, unlimited ground dashes still let a player stay nearly untouchable in regular fields outside the Golem's quake; if balance tightens later, a tiny stamina cadence or ground-dash recovery might be worth testing.
+  - **50% HP fall clarity**: the fall impact now reads unmistakably *when* it happens, but nothing warns a player *before* their first fall that deep water costs half their current HP. A one-line hint the first time they reach a `pits` bank (or on the first crossing room) would prevent surprise.
+  - **Companions in crowded fights**: the golden player ring/chevron, compact pills, and paler companion digits separate the player cleanly from allies, though in heavy wave rooms companion projectiles can still visually overlap enemy wind-ups; consider giving companion shots a slightly lower opacity too if playtesting feels busy.
+  - **Tidewell entry and exit**: the arrival log line ("The water pulls you down to The Tidewell.") explains entry well, and the far-bank `Sunken Gallery / One way` portal is clear once crossed, though a first-time player arriving on the left bank sees no portal on screen until crossing both pits—an optional subtle signpost or log note hinting "Cross east to find the way back up" could help if anyone thinks they are trapped.
+- Checks: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (40 maps, 3,600 frames, frame median 16.7 ms, max 16.8 ms, zero frames over 25 ms, draw median 1.0 ms, p95 1.5 ms, Tidewell first draw 3.8 ms) all passed.
+- Captures inspected in headless Chrome: Tidewell near/far banks, Foampuff and watery fuse, Sunken Gallery sink eddy and water-plunge transition, 50% fall wash, Dungeon door Solo/Party chooser, Party run HUD/companions/digits, Solo clear panel, Forge Refine & Make tabs, Bag set cards/insignias, Dash `USED` and Footwork flash states, Crystal Golem ledge quake and Shardfall warning/impact, The Pump Hall, The Lode, and the World Map with Tidewell.
+- Not checked by hand: live keyboard feel of dash chains, companion combat readability over a full 10-minute Drowned Vein clear, Safari, and mobile viewports.
+
 **Later the same day: gear sets and a forge, a longer and harder dungeon, a second answer for the Golem, and the cap back at 60**
 
 - The owner's feedback, translated: the dungeon "has to be a little harder" and "should last at least some ten minutes"; gear should come in sets that "unlock special effects" when collected;

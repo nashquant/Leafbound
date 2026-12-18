@@ -8,6 +8,15 @@ Entries 1 to 6 are the third handoff and are still open. Entries 7 to 11 are new
 Everything in entries 1 to 3 and 7 to 10 runs today, on art that exists or on plain shapes that Fable drew as placeholders.
 You own every sprite and every screen. Fable keeps story text, builds, map geometry, combat rules and balance.
 
+### Status on 2026-12-18
+
+- A new agent (Gemini, in the same "Leafbound creative" thread) has taken over the drawing list. "You" below means that agent.
+- Entries 1, 2, 3, 7, 8 and 9 are drawn, in commit `e805705`, and merged into `next`. Entry 6 is answered in the worklog.
+- Entries 10 and 11 are open. That round started from `79e3acf`, before they existed. Start the next one from `next`.
+- Entries 4 and 5 keep the state written in them. The second world is on hold, because the level cap stays at 60.
+- Never run `git reset --hard` or `git clean` on a checkout with uncommitted changes. Commit or stash them first, even if they look like a duplicate.
+- Astra's last, uncommitted round was lost that way. Its edits survive only as text in the thread. If you restore them, use a new branch and skip the Hunt reward fix: `next` has it.
+
 ## What the owner said
 
 Translated from Portuguese. All of it is from 2026-12-17, after your round.
