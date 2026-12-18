@@ -90,8 +90,8 @@ const MARKET = [
   { id: 'ember', name: 'Emberfox', look: 7, lvl: 40, coins: 16000, crystals: 0, horns: 4, note: 'Fox ears and three fiery tails' },
   { id: 'eclipse', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, note: 'A crescent moon and starry wings' },
 ];
-const visibleArmor = p => MARKET.find(it => it.id === p.look)?.look || p.eq.armor?.t || 0;
-const itemLevel = it => it.stars ? STAR_LVL[it.stars-1] : TIER_LVL[it.t];
+const visibleArmor = p => p.compArmor ?? (MARKET.find(it => it.id === p.look)?.look || gearMeta(p.eq.armor)?.look || p.eq.armor?.t || 0);
+const itemLevel = it => it.stars ? STAR_LVL[it.stars - 1] : it.ilvl || TIER_LVL[it.t];
 function canBuyLook(p, it) {
   return G.mapId === 'bell' && p.lvl >= it.lvl && !p.wardrobe.includes(it.id) &&
     p.coins >= it.coins && p.crystals >= it.crystals && p.horns >= it.horns;
@@ -161,8 +161,8 @@ function chooseFork(key, tier, id) {
   list[tier] = id; save(); sfx('buy'); return true;
 }
 const skillCost = (p, sk) => p.forks[sk.key].includes('flow') ? sk.mp / 2 : sk.mp;
-const skillCooldown = (p, sk) => sk.cd * (p.forks[sk.key].includes('swift') ? 0.8 : 1);
-const skillPower = (p, sk, rank) => skillMult(sk, rank) * (1 + p.attrs.insight / 100) * (p.forks[sk.key].includes('force') ? 1.2 : 1) * (p.cards.hat === 'chime' ? 1.1 : 1);
+const skillCooldown = (p, sk) => sk.cd * (p.forks[sk.key].includes('swift') ? 0.8 : 1) * Math.max(0.7, 1 - 0.1 * hasGearPassive(p, 'skillHaste'));
+const skillPower = (p, sk, rank) => skillMult(sk, rank) * (1 + (p.attrs.insight + gearAffixSum(p, 'skillPct') + setBonus(p, 'skillPct') + partyBonus(p, 'skillPct') + 12 * hasGearPassive(p, 'swiftCast')) / 100) * (p.forks[sk.key].includes('force') ? 1.2 : 1) * (p.cards.hat === 'chime' ? 1.1 : 1);
 function triggerFork(p, key, mult) {
   const effect = p.forks[key][1];
   if (!effect) return;
@@ -219,6 +219,27 @@ function socketCard(id) {
   if (!p.eq[slot]) return false;
   if (p.cards[slot] === id) delete p.cards[slot]; else p.cards[slot] = id;
   calcStats(p); save(); sfx('pick'); return true;
+}
+// Familiars reuse existing creature sprites, follow the hero and widen loot pickup.
+const FAMILIARS = [
+  { id: 'cinder', art: 'fox',  name: 'Cinder',       note: 'Ember fox with a gold bell', how: 'Visit Bellhaven' },
+  { id: 'puff',   art: 'puff', name: 'Mini Puff',    note: 'Bouncy meadow companion',    how: 'Earn Bumblepuff card' },
+  { id: 'owl',    art: 'owl',  name: 'Pygmy Hoot',   note: 'Silent dusk flutterer',      how: 'Earn Hootling card' },
+  { id: 'moth',   art: 'moth', name: 'Lantern Kin',  note: 'Warm glow in dark caves',    how: 'Earn Lantern Moth card' },
+  { id: 'pip',    art: 'pip',  name: 'Nectar Pip',   note: 'Cheery grove sprite',        how: 'Earn Pip card' },
+  { id: 'rime',   art: 'rime', name: 'Rime Pup',     note: 'Frosty winter tracker',      how: 'Earn Rimewolf card' },
+];
+function familiarUnlocked(p, id) {
+  if (id === 'cinder') return !!p.bellVisited;
+  return Object.hasOwn(CARDS, id) && (p.defeats[id] || 0) >= cardGoal(id);
+}
+function setFamiliar(id) {
+  const p = G.p;
+  if (id !== null && (!FAMILIARS.some(f => f.id === id) || !familiarUnlocked(p, id))) return false;
+  p.fam = id;
+  G.fam = id ? { x: p.x - p.face * 42, y: p.y, face: p.face, ph: 0 } : null;
+  sfx('pick'); save();
+  return true;
 }
 function restoreBuild(p, s, int) {
   for (const id in ATTRS) p.attrs[id] = int(s.attrs?.[id], 0, Math.min(ATTR_MAX, pointsLeft(p)));

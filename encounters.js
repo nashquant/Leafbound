@@ -4,7 +4,7 @@
 const sealRadius = 54, leftSeal = 535, rightSeal = 865;
 function beginSeal(m, first) {
   m.bs = 'walk'; m.moving = false;
-  const quake = m.type === 'golem', enraged = m.hp <= m.d.hp / 2;
+  const quake = m.d.ai === 'slam', enraged = m.hp <= m.d.hp / 2;
   const duration = quake ? (first ? 4 : 2.5) : first ? 3.65 : enraged ? 2.6 : 3.1;
   m.seal = {
     x: m.x > 700 ? leftSeal : rightSeal, phase: quake ? 'quake' : 'lure', left: duration, duration,
@@ -20,7 +20,7 @@ function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', x: clamp(x, 30, G.m
 function openShield(m) {
   m.bs = 'walk';
   phaseTime(m.seal, 'open', 4);
-  if (m.type === 'golem') { m.seal.shards = SHARDS.n; m.seal.shardT = SHARDS.first; }
+  if (m.d.ai === 'slam') { m.seal.shards = SHARDS.n; m.seal.shardT = SHARDS.first; }
   burst(m.x, m.y - 40, 26, { k: 1, c: '255,219,99' });
   floatText(m.x, m.y - m.d.h, 'Break!', '#92ffbe');
   sfx('quest');
@@ -29,7 +29,7 @@ function impact(m) {
   G.shake = 0.23; sfx('slam'); fx('slam', m.x, m.y, 0.5);
   const p = G.p;
   // A quake shakes every surface, ledges too: only a hero in the air is clear of it. A dash along the floor is not.
-  if (m.type === 'golem' ? !p.ground && p.y <= GROUND - 30 : safe(p) || Math.abs(p.x - m.x) >= 112 || p.y <= GROUND - 56) return true;
+  if (m.d.ai === 'slam' ? !p.ground && p.y <= GROUND - 30 : safe(p) || Math.abs(p.x - m.x) >= 112 || p.y <= GROUND - 56) return true;
   if (p.hurtT > 0) return false; // already reeling: no second blow, and no opening
   const guarded = p.guardT > 0;
   hurtPlayer(m.d.atk * 1.5, Math.sign(p.x - m.x) || -m.face, true);
@@ -106,6 +106,7 @@ function startHunt(i) {
 const DUNGEONS = {
   vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein6', 'vein4', 'vein7', 'vein5'], par: 600, sets: ['warden', 'tide'] },
   foundry: { name: 'The Bellfoundry', level: 30, rooms: ['forge1', 'forge2', 'forge3', 'forge4', 'forge5'], par: 600, sets: ['kiln', 'cold'] },
+  roost: { name: 'The First Hearth', level: 50, rooms: ['roost1', 'roost2', 'roost3', 'roost4', 'roost5'], par: 600, sets: ['ash', 'gale'] },
 };
 // A run is harder than the wild at the same level: every foe but the boss has this much more health and attack. boss: its health against a foe of its own level.
 // The numbers aim at a run of about ten minutes.
@@ -114,6 +115,20 @@ const RUN = { hp: 1.5, atk: 1.2, boss: 4, wave: 1.2 };
 const runSet = h => h.spec.sets[ri(0, h.spec.sets.length - 1)];
 const runOf = () => G.hunt?.spec.rooms ? G.hunt : null;
 const roomFoes = () => G.mons.filter(m => !m.dead && !m.d.prop).length + G.respawns.length; // in a run, the only foes on their way are the next wave
+// Beacons (data.js: beacons) are lit by touch, in order. The door waits for the last one. h.lit counts them, and h.burn is the time left to reach the next.
+const unlit = () => (G.map.beacons?.length || 0) - G.hunt.lit;
+const roomSealed = () => G.map.clear !== false && (roomFoes() > 0 || unlit() > 0);
+const roomClear = () => { say('The room is clear. The door is open.', '#96ffbf'); sfx('quest'); };
+function tendBeacons(h, dt) {
+  const p = G.p, next = G.map.beacons?.[h.lit];
+  if (!next) return;
+  if (h.lit && (h.burn -= dt) <= 0) { h.lit = 0; sfx('spit'); return say('The beacons went out. Start again from the first.', '#ff9a9a'); }
+  if (!p.ground || Math.abs(p.x - next[0]) > 28 || p.y !== next[1]) return;
+  h.lit++; h.burn = G.map.burn; sfx('coin'); burst(next[0], next[1] - 40, 16, { k: 1, c: '255,180,80', v0: 60, v1: 200, l0: 0.3, l1: 0.6 });
+  if (unlit()) say(`Beacon ${h.lit} of ${G.map.beacons.length}. Reach the next one before it dies!`, '#ffb36b');
+  else if (roomFoes()) say('Every beacon burns. Clear the room to open the door.', '#ffce69');
+  else roomClear();
+}
 function nextWave(h) {
   const rows = G.map.waves?.[h.wave];
   if (!rows) return false;
@@ -123,13 +138,49 @@ function nextWave(h) {
   return true;
 }
 const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
-// A party run. Until other players can join, the game sends companions: one hero of each other class, at the level of the run, in plain gear of that level.
+// Named party companions: one adventurer per advanced path, each with their own palette, armor look, signature skill and party passive.
 // They keep to the hero's footing with a leap, so they cannot fall, and no monster aims at them. Their hits use their own attack.
 // The kill, its loot and its EXP go to the hero. hp: the health of every monster of a party run. rest: how much slower than a player they strike.
 const PARTY = { hp: 1.8, rest: 1.25, gap: 70, sight: 300, leap: 0.32 };
+const COMPANIONS = {
+  bryn:    { id: 'bryn',    name: 'Sir Bryn', cls: 'knight', path: 'paladin',  armor: 13, wcol: '#ffe37a', color: '#7cc4ff', skill: 'Sunburst',      skillCd: 6.5, passive: ['defPct', 15, '+15% DEF'] },
+  vespa:   { id: 'vespa',   name: 'Vespera',  cls: 'knight', path: 'lord',     armor: 11, wcol: '#ff7842', color: '#ff8a70', skill: 'Lance Sweep',   skillCd: 5.5, passive: ['bossPct', 12, '+12% Boss DMG'] },
+  kestrel: { id: 'kestrel', name: 'Kestrel',  cls: 'ranger', path: 'marksman', armor: 10, wcol: '#6cf2cf', color: '#6ff2c4', skill: 'Volley',        skillCd: 5.0, passive: ['crit', 8, '+8% Crit'] },
+  sable:   { id: 'sable',   name: 'Sable',    cls: 'ranger', path: 'assassin', armor: 15, wcol: '#ff6ee0', color: '#f29eff', skill: 'Moon Shuriken', skillCd: 6.0, passive: ['spdPct', 10, '+10% Speed'] },
+  lyra:    { id: 'lyra',    name: 'Lyra',     cls: 'mage',   path: 'archmage', armor: 12, wcol: '#7ce8ff', color: '#8fd4ff', skill: 'Frost Nova',    skillCd: 6.5, passive: ['skillPct', 12, '+12% Skill DMG'] },
+  corvus:  { id: 'corvus',  name: 'Corvus',   cls: 'mage',   path: 'warlock',  armor: 15, wcol: '#d47aff', color: '#c89eff', skill: 'Hex',           skillCd: 6.0, passive: ['leech', 2, '+2% HP/Kill'] },
+};
+const COMPANION_IDS = Object.keys(COMPANIONS);
+const DEFAULT_MATE = { knight: 'bryn', ranger: 'kestrel', mage: 'lyra' };
+const defaultParty = p => Object.keys(CLASSES).filter(cls => cls !== p.cls).map(cls => DEFAULT_MATE[cls]);
+function partyIds(p) {
+  if (Array.isArray(p.party) && p.party.length === 2 && p.party[0] !== p.party[1] && p.party.every(id => Object.hasOwn(COMPANIONS, id))) return p.party;
+  return defaultParty(p);
+}
+function toggleCompanion(id, dungeonId) {
+  const p = G.p;
+  if (!Object.hasOwn(COMPANIONS, id)) return false;
+  const cur = partyIds(p).slice();
+  if (cur.includes(id)) return false;
+  p.party = [cur[1], id];
+  sfx('pick'); save();
+  if (dungeonId) runDoor(dungeonId);
+  return true;
+}
+function partyBonus(p, key) {
+  const allies = runOf()?.allies;
+  if (!allies || p !== G.p) return 0;
+  return allies.reduce((n, a) => {
+    const spec = COMPANIONS[a.compId];
+    return n + (spec?.passive[0] === key ? spec.passive[1] : 0);
+  }, 0);
+}
 function companions(p, lvl) {
-  return Object.keys(CLASSES).filter(cls => cls !== p.cls).map(cls => {
-    const a = newPlayer(cls); a.lvl = lvl;
+  return partyIds(p).map(id => {
+    const spec = COMPANIONS[id], a = newPlayer(spec.cls);
+    a.lvl = lvl; a.compId = spec.id; a.name = spec.name; a.skin = spec.id;
+    a.path = spec.path; a.adv = true; a.compArmor = spec.armor; a.compWcol = spec.wcol;
+    a.skillCd = rnd(1.4, 2.8);
     for (const s of ['weapon', 'armor']) a.eq[s].t = TIER_LVL.findLastIndex(l => l <= lvl);
     calcStats(a); a.hp = a.maxHp;
     return a;
@@ -138,16 +189,21 @@ function companions(p, lvl) {
 function startRun(id, party = false) {
   const spec = DUNGEONS[id], p = G.p, lvl = Math.max(spec.level, p.lvl), best = p.runs[id];
   loadMap(spec.rooms[0], 130, GROUND, null, { spec, id, room: 0, lives: 3, falls: 0, t: 0, lvl, stars: STAR_LVL.filter(l => l <= lvl).length, allies: party ? companions(p, lvl) : null });
+  calcStats(p);
   say(spec.name + (best ? ` · best ${clock(best.best)}, rank ${best.rank}` : '') + '. T leaves the run.', '#ffd571');
 }
-function runDoor(id) { // the door asks how the hero goes in
+function runDoor(id) { // the door asks how the hero goes in, and lets the hero pick any two named companions
   const d = DUNGEONS[id], p = G.p, lvl = Math.max(d.level, p.lvl), tier = TIER_LVL.findLastIndex(l => l <= lvl), rec = p.runs[id];
-  const others = Object.keys(CLASSES).filter(cls => cls !== p.cls);
-  const mates = others.map(cls => CLASSES[cls].name).join(' & ');
+  const picked = partyIds(p), chosen = picked.map(cid => COMPANIONS[cid]);
+  const mates = chosen.map(c => `${c.name} (${c.passive[2]})`).join(' · ');
   const setTags = d.sets.map(s => `<b style="--tone:${SETS[s].color}">${SETS[s].name}</b>`).join(' · ');
-  const partyCast = [others[0], null, others[1]].map(cls => cls
-    ? `<canvas class="mate" data-pic="hero:${cls}::${tier}:${tier}"></canvas>`
+  const partyCast = [chosen[0], null, chosen[1]].map(c => c
+    ? `<canvas class="mate" data-pic="hero:${c.cls}:${c.path}:${tier}:${c.armor}:${c.id}"></canvas>`
     : `<canvas class="lead" data-pic="hero:"></canvas>`).join('');
+  const roster = COMPANION_IDS.map(cid => {
+    const c = COMPANIONS[cid], on = picked.includes(cid);
+    return `<button class="compChip${on ? ' on' : ''}" style="--tone:${c.color}" onclick="toggleCompanion('${cid}','${id}')"><b>${on ? '★ ' : ''}${c.name}</b><small>${PATHS[c.path].name} · ${c.passive[2]}</small></button>`;
+  }).join('');
   show(`<h2>${d.name}</h2>
     <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span>${rec ? `<span class="up">Best ${clock(rec.best)} · ${rec.rank}</span>` : ''}</div>
     <div class="cards modes">
@@ -160,14 +216,56 @@ function runDoor(id) { // the door asks how the hero goes in
       <div class="card mode party">
         <div class="stage partyStage">${partyCast}</div>
         <b>Party run</b>
-        <small>Lv ${lvl} ${mates} join · +${Math.round((PARTY.hp - 1) * 100)}% monster HP</small>
+        <small>Lv ${lvl} ${mates} · +${Math.round((PARTY.hp - 1) * 100)}% monster HP</small>
         ${btn('Enter with a party', `closeUI();startRun('${id}',true)`)}
       </div>
-    </div>`, 'rundoor', 'Not now');
+    </div>
+    <div class="compRoster"><span class="compHead">Choose 2 companions (each brings a skill + passive aura):</span><div class="compGrid">${roster}</div></div>`, 'rundoor', 'Not now');
+}
+function allySkill(a, foe) {
+  const spec = COMPANIONS[a.compId];
+  if (!spec) return false;
+  a.face = Math.sign(foe.x - a.x) || a.face;
+  a.skillCd = spec.skillCd;
+  a.atkT = CLASSES[a.cls].cd * PARTY.rest;
+  a.motion = ['sable', 'lyra'].includes(spec.id) ? 'lift' : 'cast';
+  a.swing = a.swingDuration = 0.34;
+  acting(a, () => {
+    if (spec.id === 'bryn') {
+      fx('sunburst', a.x, a.y - 26, 0.38);
+      wave(a.x, a.y - 26, 136, 1.35, '#ffdf75');
+    } else if (spec.id === 'vespa') {
+      fx('sweep', a.x, a.y - 32, 0.32, { face: a.face, reach: 175 });
+      melee(a, 175, 5, 1.45);
+    } else if (spec.id === 'kestrel') {
+      const n = G.shots.length;
+      shoot(a, 'arrow', 3, 0.9, 3);
+      for (const s of G.shots.slice(n)) s.y = foe.y - foe.d.h / 2 + (s.y - (a.y - 26));
+      fx('fan', a.x, a.y - 26, 0.32, { face: a.face });
+    } else if (spec.id === 'sable') {
+      shoot(a, 'star', 1, 0.95, 99);
+      const s = G.shots.at(-1);
+      s.life = s.t0 = 1.55; s.vx = s.vx0 = a.face * 860; s.y = foe.y - foe.d.h / 2; s.trail = [[s.x, s.y]];
+      fx('shurikenCast', a.x + a.face * 16, a.y - 26, 0.24, { face: a.face });
+    } else if (spec.id === 'lyra') {
+      fx('nova', a.x, a.y - 30, 0.45, { element: 'water' });
+      for (const m of targets(a.x, a.y - 26, 165)) {
+        hitMon(m, 1.35, 'water');
+        if (!m.d.boss && !m.d.prop) m.stun = m.ice = Math.max(m.stun, 0.8);
+      }
+    } else if (spec.id === 'corvus') {
+      const group = targets(a.x, a.y - 26, 220).slice(0, 4);
+      if (group.length) {
+        fx('pact', a.x, a.y - 26, 0.8, { big: false, group });
+        for (const m of group) { fx('hex', m.x, m.y - m.d.h / 2, 0.38, { big: false }); hitMon(m, 1.3, 'shadow'); }
+      }
+    }
+  });
+  return true;
 }
 function updAlly(a, i, dt) {
   const p = G.p, h = G.hunt, ranged = !closeRange(a);
-  for (const k of ['atkT', 'swing', 'chainT', 'landing']) a[k] -= dt;
+  for (const k of ['atkT', 'swing', 'chainT', 'landing', 'skillCd']) a[k] = (a[k] || 0) - dt;
   if (p.ground || !h.foot) h.foot = [p.x, p.ground ? p.y : GROUND];
   const [fx0, fy] = h.foot, [s0, s1] = spanAt(fx0, fy);
   // A blade needs a foe on this footing. A bow or a staff aims a little up or down.
@@ -186,6 +284,8 @@ function updAlly(a, i, dt) {
     const dx = tx - a.x, go = Math.abs(dx) > 6 && a.swing <= 0;
     a.vx = go ? Math.sign(dx) * a.spd : 0;
     if (go) { const step = Math.min(Math.abs(dx), a.spd * 1.1 * dt); a.x += Math.sign(dx) * step; a.stride += step; a.face = Math.sign(dx); }
+    const canSkill = foe && a.atkT <= 0 && a.skillCd <= 0 && (ranged || a.compId === 'sable' || Math.abs(foe.x - a.x) < 135 + foe.d.w / 2);
+    if (canSkill && allySkill(a, foe)) return;
     if (foe && a.atkT <= 0 && (ranged || Math.abs(foe.x - a.x) < 70 + foe.d.w / 2)) {
       a.face = Math.sign(foe.x - a.x) || a.face;
       const n = G.shots.length;
@@ -214,17 +314,17 @@ function finishRun(h) {
   h.done = true; h.rank = rank; h.coins = coins; p.coins += coins; p.crystals++;
   p.runs[h.id] = { clears: (old?.clears || 0) + 1, best: Math.min(old?.best || 1e6, Math.round(h.t)), rank: old && 'SAB'.indexOf(old.rank) < 'SAB'.indexOf(rank) ? old.rank : rank };
   if (!old) { // the first clear always pays the best rarity
-    const it = { s: SLOTS[ri(0, 3)], t: TIER_LVL.findLastIndex(l => l <= h.lvl), r: 3, set: runSet(h), ...(h.stars && { stars: h.stars }) };
+    const it = rollDungeonGear(h, true, SLOTS[ri(0, 3)], 3);
     h.prize = it.s;
-    p.bag.push(it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
+    p.bag.push(it); recordCodex(p, it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
   }
   say(`Dungeon clear! Rank ${rank} in ${clock(h.t)}. +${coins} coins and a Crystal.`, '#96ffbf'); sfx('quest'); save();
 }
 function huntGoal(h) {
   if (h.spec.rooms) {
     if (h.done) return `Clear! Rank ${h.rank} · ${clock(h.t)} · the door leads out`;
-    const left = roomFoes(), sealed = G.map.clear !== false && left, waves = G.map.waves && sealed ? `wave ${h.wave + 1}/${G.map.waves.length + 1} · ` : '';
-    return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? left + (left > 1 ? ' foes' : ' foe') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
+    const left = roomFoes(), sealed = roomSealed(), flames = unlit() ? `beacon ${h.lit + 1}/${G.map.beacons.length}` : '', waves = G.map.waves && sealed ? `wave ${h.wave + 1}/${G.map.waves.length + 1} · ` : '';
+    return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? [left && left + (left > 1 ? ' foes' : ' foe'), flames].filter(Boolean).join(' · ') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
   }
   if (h.done) return 'Hunt complete! T for town';
   if (h.n === h.spec.goal) return 'N   Enter the boss arena';
@@ -263,7 +363,7 @@ function huntKill(m) {
   if (h?.spec.rooms) { // a dungeon room: the last foe opens the door, and the boss ends the run
     if (h.done) return;
     if (m.d.boss) finishRun(h);
-    else if (!roomFoes() && G.map.clear !== false && !nextWave(h)) { say('The room is clear. The door is open.', '#96ffbf'); sfx('quest'); }
+    else if (!roomFoes() && G.map.clear !== false && !nextWave(h)) unlit() ? say('The foes are down. Light the beacons in order to open the door.', '#ffce69') : roomClear();
     return;
   }
   if (!h || h.done || h.n === h.spec.goal) return;

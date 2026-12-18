@@ -244,24 +244,39 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 - A twin who falls alone kneels and stands up after 8 seconds with 30% of her health. While she kneels, the other has no ward. The run ends when both are down.
 - Each twin drops a piece of a set of this dungeon.
 
-## Sets and the forge
+## Equipment, sets and the forge
+
+88 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
+
+- **Snapshot item level (`ilvl`).** When a piece drops or is forged, its item level locks to the level of the encounter or hero. The same named weapon dropped at level 50 rolls much stronger primary stats and secondary affixes than a copy dropped at level 20.
+- **Secondary affixes & unique passives.** Fine and higher gear rolls 1 to 3 secondary stats (ATK, DEF, HP, MP, Crit, Speed, Damage, Back Attack, Skill Damage, Coins, HP/MP on kill). Exclusive pieces also carry unique passives (e.g. *Stoneward*, *Resonant*, *Sparkstrike*, *Shatteredge*, *Finisher*, *Lifedrinker*).
+- **Rarity shines & visuals.** Rare, Epic and Mythic gear carry animated shimmers and glints in the menus, rising loot pillars on the ground, custom armor outfits & weapon tints on the hero, and subtle in-world rarity auras (sapphire glints, violet motes, radiant solar-gold arcs).
+- **Exclusive sources:**
+  - **Field Drop (16 pieces):** biome-matched drops from regular monsters and Giants.
+  - **Boss Only (18 pieces):** signature drops tied to each boss (never from field mobs, chests or shops).
+  - **Dungeon Only (30 pieces):** 24 named set pieces across 6 dungeon sets plus 6 dungeon relics.
+  - **Chest Only (12 pieces):** hidden treasures exclusive to valley, dash-parkour and secret chests.
+  - **Craft Only (12 pieces):** Forge-exclusive Masterworks (including the **Bellsmith** set and Mythic endgame pieces) that never drop anywhere.
 
 A set piece shows the name of its set in the bag. The bag lists the sets you wear and what they give.
 
-| Set | 2 pieces | 4 pieces |
-| --- | --- | --- |
-| Veinwarden | +15% max HP | **Aftershock**: your third strike shakes every foe around you. |
-| Tidecaller | +8% move speed | **Riptide**: every 2 seconds, a dash strikes the foes it passes. |
-| Kilnheart | +8% damage | **Backdraft**: a critical hit bursts in flame around the foe. |
-| Coldcast | +6% critical chance | **Cold Snap**: a back attack freezes the foe for a moment. |
+| Set | Source | 2 pieces | 4 pieces |
+| --- | --- | --- | --- |
+| Veinwarden | The Drowned Vein | +15% max HP | **Aftershock**: your third strike shakes every foe around you. |
+| Tidecaller | The Drowned Vein | +8% move speed | **Riptide**: every 2 seconds, a dash strikes the foes it passes. |
+| Kilnheart | The Bellfoundry | +8% damage | **Backdraft**: a critical hit bursts in flame around the foe. |
+| Coldcast | The Bellfoundry | +6% critical chance | **Cold Snap**: a back attack freezes the foe for a moment. |
+| Hearthguard | The First Hearth | +10% damage | **Last Ember**: a knockout blow leaves you at 30% HP, once every 90s. |
+| Galefall | The First Hearth | +8% critical chance | **Downdraft**: landing from a jump strikes foes around you, once a second. |
+| Bellsmith | **Craft Only** | +10% skill damage | **Resonance**: casting a skill restores 8% max MP and rings a golden pulse. |
 
-Veinwarden and Tidecaller drop in The Drowned Vein. Kilnheart and Coldcast drop in The Bellfoundry.
+**I → Forge** opens the forge in town, and **I → Codex** tracks all 88 unique pieces by source with discovery hints:
 
-**I → Forge** opens the forge. It works in a town.
-
-- **Salvage** breaks a piece in the bag into scrap. Higher tier, rarity and stars give more.
-- **Refine** raises a piece by one rarity. It costs scrap and coins, and a Crystal for the step to Epic. It also works on what you wear.
-- **Make** builds a Common piece of your tier from scrap. Once you own a piece of a set, it can also build a Rare piece of that set for scrap and two Crystals.
+- **Salvage & Bulk Dismantle** breaks spare gear into scrap, rarity essences (**Temper Dust**, **Arcane Essence**, **Aether Core**, **Radiant Prism**), regional monster materials, and rare Crystals on Epic+ Boss/Dungeon gear. Bulk dismantle safely skips sets, Boss-only, Craft-only and Mythic pieces.
+- **Attune** upgrades a lower-level piece's snapshot item level (and affixes) up to your current hero level.
+- **Refine** raises a piece by one rarity up to Epic (Mythic must be earned from drops or Masterwork crafting).
+- **Craft Exclusives** forges the 12 Craft-Only Masterworks from salvaged essences, monster materials, Crystals and Horns, scaled to your level.
+- **Plain & Sets** builds plain Common gear or missing pieces of dungeon sets you have found.
 
 ## Beyond Bellhaven
 
@@ -328,6 +343,7 @@ What it does not do yet:
 | File | Role |
 | --- | --- |
 | `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
+| `gear.js` | Equipment catalog (88 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
 | `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |

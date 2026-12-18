@@ -27,6 +27,15 @@ const ARMOR = [
   { cape: '#17878f', plate: '#dbfff3', edge: '#17879b', trim: '#fee692' },
   { cape: '#cf253e', plate: '#ff733d', edge: '#852043', trim: '#ffe29a' },
   { cape: '#361565', plate: '#8648cd', edge: '#311451', trim: '#ffb66c' },
+  // Named dungeon, boss, chest and masterwork armor palettes (indices 9..16).
+  { cape: '#1e5e78', plate: '#7fe3ff', edge: '#264663', trim: '#ffd984', gem: '#7fe3ff' }, // 9: Veinwarden / Driftwater
+  { cape: '#176e82', plate: '#5adde2', edge: '#1a4966', trim: '#fff0a8', gem: '#66f7ec' }, // 10: Tidecaller / Windrunner / Galefall
+  { cape: '#8f2438', plate: '#47283c', edge: '#261428', trim: '#ff9a4d', gem: '#ff6e38' }, // 11: Kilnheart / Hearthguard / Wickfire
+  { cape: '#2a468c', plate: '#b5e6ff', edge: '#2b3e75', trim: '#e8fbff', gem: '#78d8ff' }, // 12: Coldcast / Winterking
+  { cape: '#7d342b', plate: '#f0b848', edge: '#633728', trim: '#fff5b8', gem: '#7ef5ff' }, // 13: Bellsmith Brass (Craft-Only Set)
+  { cape: '#2d4d66', plate: '#8fa2b8', edge: '#324259', trim: '#7fe3ff', gem: '#6cf2ff' }, // 14: Quakebound Bulwark (Golem Boss)
+  { cape: '#4a2678', plate: '#6e52c9', edge: '#23194a', trim: '#ffe68c', gem: '#ffe16b' }, // 15: Starfall Aegis / Smuggler Velvet
+  { cape: '#2a407a', plate: '#d4f2ff', edge: '#334d8a', trim: '#ffd666', gem: '#94f2ff' }, // 16: Glacierguard / Roostwarden
 ];
 const CLOTH = {
   knight: ARMOR[0],
@@ -238,7 +247,7 @@ function shoulder(A, t) {
     },A.edge);
     if (t > 3) {
       outline(Q(0,-1, [-4,-2,-w,-6.2], [-1,-5,1,0]), A.trim, null, A.edge);
-      jewel(0,0,1.35,t === 4 ? '#f84240' : '#44edff');
+      jewel(0,0,1.35,A.gem || (t === 4 ? '#f84240' : '#44edff'));
     }
   }
 }
@@ -271,10 +280,10 @@ function torso(K, back = false) {
     C(-5,-18,0,-15.6,7,-18.6,K.deep,1.4);
     C(-6,-19,1,-17,5,-19,lt(K.sash,0.34),0.82);
   });
-  if (!back) jewel(1.8,-17.2,1.45, K.cls === 'ranger' || t === 4 ? '#ff6747' : '#2ceaf1');
+  if (!back) jewel(1.8,-17.2,1.45, K.A.gem || (K.cls === 'ranger' || t === 4 ? '#ff6747' : '#2ceaf1'));
 }
 function cape(K, wave, flying) {
-  const t = K.armor;
+  const t = Math.min(5, K.armor);
   const x = -17 - t * 1.25 - Math.max(0,wave) * 1.6;
   const y = -5 - (flying ? 5 : 0) - Math.abs(wave)*1.32;
   const cloth = K.A.cape || K.sash;
@@ -430,16 +439,19 @@ function kiteShield(K) {
     jewel(0,-1,2.65,lord?'#ff6046':paladin?'#69ffff':'#8fffc9');
   });
 }
-function lance(angle) {
+function lance(angle, tint) {
  at(0,0,angle,()=>{
+   const bevel = tint ? mix('#e98a35', tint, 0.48) : '#e98a35';
+   const banner = tint ? mix('#d62e40', tint, 0.38) : '#d62e40';
+   const gem = tint || '#ed3558';
    outline(R(-1.22,-31,2.44,41,0.8),'#af4734',()=>{ L(-0.55,-24,-0.55,9,'#ffbd70',0.62); for(const y of [-25,-10,-6,6,8])paint(R(-2,y,5,1.7),gold);});
-   outline(Q(-1,-27,[-10,-26,-9,-19],[-7,-21,-5,-20],[-4,-24,0,-22]),'#d62e40',()=>C(-8,-20,-6,-26,0,-25,'#ff9360',0.84));
+   outline(Q(-1,-27,[-10,-26,-9,-19],[-7,-21,-5,-20],[-4,-24,0,-22]),banner,()=>C(-8,-20,-6,-26,0,-25,lt(banner,0.35),0.84));
    outline(P([0,-47,4.35,-31,2,-26,-2,-26,-4.35,-31]),cream,()=>{
-     paint(P([0,-46,4,-31,1,-27,0,-26]),'#e98a35');
+     paint(P([0,-46,4,-31,1,-27,0,-26]),bevel);
      paint(P([0,-44,-0.9,-31,-3.8,-31]),white);
    });
    outline(P([-5,-31,0,-28,5,-31,3,-26,0,-24,-3,-26]),gold);
-   jewel(0,-28,1.8,'#ed3558'); jewel(0,9,1.45,'#f83e50');
+   jewel(0,-28,1.8,gem); jewel(0,9,1.45,gem);
  });
 }
 function coronet(){
@@ -449,14 +461,17 @@ function coronet(){
  });
  jewel(0,-44.4,1.82,'#f94857');
 }
-function gauntlet(x,y,d) {
+function gauntlet(x,y,d,tint) {
  at(x,y,d,()=>{
-   outline(Q(-5,2,[-5,-5,2,-5],[6,-5,6,1],[5,6,-1,5]),'#352265',()=>{
-     paint(P([-5,1,-3,-4,2,-4,4,-1,1,2]),'#8662dc');
-     for(const a of [0,2.5,5])L(a,-4,a+1.1,-1.6,'#f995ff',1.1);
+   const body = tint ? mix('#352265', tint, 0.25) : '#352265';
+   const plate = tint ? mix('#8662dc', tint, 0.5) : '#8662dc';
+   const claw = tint ? mix('#f995ff', tint, 0.45) : '#f995ff';
+   outline(Q(-5,2,[-5,-5,2,-5],[6,-5,6,1],[5,6,-1,5]),body,()=>{
+     paint(P([-5,1,-3,-4,2,-4,4,-1,1,2]),plate);
+     for(const a of [0,2.5,5])L(a,-4,a+1.1,-1.6,claw,1.15);
      paint(R(-5,1,12,1.4),'#2d1d4d');
    });
-   jewel(-2,0,1.6,'#fa43e0');
+   jewel(-2,0,1.6,tint || '#fa43e0');
  });
 }
 function hood() {
@@ -472,17 +487,19 @@ function hood() {
  });
  jewel(-11,-32,1.85,'#fd59e4');
 }
-function tome(page = 0){
+function tome(page = 0, tint){
  at(0,-6,-0.15,()=>{
-   outline(Q(-8,-5,[-5,-6,0,-3],[4,-6,8,-5],[8,4],[4,3,0,6],[-5,3,-8,4]),'#472375',()=>{
+   const cover = tint ? mix('#472375', tint, 0.32) : '#472375';
+   const rune = tint ? mix('#e5a7ff', tint, 0.55) : '#e5a7ff';
+   outline(Q(-8,-5,[-5,-6,0,-3],[4,-6,8,-5],[8,4],[4,3,0,6],[-5,3,-8,4]),cover,()=>{
      if (page) {
        const tip = 7*Math.cos(page), rise = 7*Math.sin(page);
        paint(Q(0,-3,[tip*.4,-5-rise,tip,-5-rise],[tip,1-rise],[0,3]),cream);
-       C(0,-3,tip*.4,-5-rise,tip,-5-rise,'#b56aff',1);
+       C(0,-3,tip*.4,-5-rise,tip,-5-rise,rune,1);
      }
      C(-7,-4,0,-2,7,-4,cream,1.15);
      C(-7,3,-1,4,0,5,gold,1.3); C(0,5,1,4,7,3,gold,1.3);
-     L(0,-3,0,6,gold,1); star(4,0,3,'#e5a7ff'); L(-7,-1,-3,0,'#de8cff',1);
+     L(0,-3,0,6,gold,1); star(4,0,3,rune); L(-7,-1,-3,0,rune,1);
    });
  });
 }
@@ -537,13 +554,22 @@ function spiritDeer(i) {
  }));
 }
 
-function outfit(cls, tier, adv, armor) {
-  return `hero/${cls}/${tier}/${adv || 0}/${armor}/`;
+function outfit(cls, tier, adv, armor, wcol = '', skin = '') {
+  return `hero/${cls}/${tier}${wcol ? '~' + wcol.slice(1) : ''}/${adv || 0}/${armor}${skin ? '@' + skin : ''}/`;
 }
 const PATH_COLORS = {
   lord: { sash: '#df293e', deep: '#7e183a' },
   assassin: { sash: '#9733a4', hair: '#b5a6ff', light: '#e4e2ff', shade: '#513e8b', shine: '#fff9ff', iris: '#e238b4', boots: '#453156' },
   warlock: { sash: '#362057', deep: '#180d39', hair: '#9b8df6', shade: '#533690', light: '#d6cbff', iris: '#f13cc8' },
+};
+// Distinct visual palettes for named dungeon companions, reusing the hero pipeline without extra sprite rigs.
+const SKINS = {
+  bryn:    { hair: '#dde7f7', shade: '#7b8eb0', light: '#ffffff', shine: '#ffffff', iris: '#30b8ff', coat: '#fff8df', sash: '#2d76e8', deep: '#1e3c78', boots: '#6d4b3b' },
+  vespa:   { hair: '#d93d5a', shade: '#7d1b39', light: '#ff7d8c', shine: '#ffcfd8', iris: '#ffb53d', coat: '#3c2135', sash: '#d43343', deep: '#5e1429', boots: '#4d2432' },
+  kestrel: { hair: '#45c79e', shade: '#1c6d63', light: '#96f7d6', shine: '#e2fff5', iris: '#ffd24a', coat: '#2b7c74', sash: '#1c6662', deep: '#123e4a', boots: '#574238' },
+  sable:   { hair: '#f2e6ff', shade: '#8d7bb0', light: '#ffffff', shine: '#ffffff', iris: '#ff4a98', coat: '#32204a', sash: '#c42b78', deep: '#211338', boots: '#3a2248' },
+  lyra:    { hair: '#ffbe70', shade: '#b5633c', light: '#ffe3a8', shine: '#fff9db', iris: '#2ee0d4', coat: '#e8f6ff', sash: '#3e84d6', deep: '#224478', boots: '#4b558a' },
+  corvus:  { hair: '#4a4375', shade: '#241f45', light: '#877cc4', shine: '#cfc7ff', iris: '#e26eff', coat: '#2a1d4a', sash: '#6e2ea8', deep: '#170d33', boots: '#2f1c45' },
 };
 // The market pieces sit behind the shoulders and over the hair, leaving class equipment readable.
 function mantle(K, wave) {
@@ -618,8 +644,8 @@ function headdress(K) {
   }
 }
 
-function costume(cls, adv, armor) {
-  return { ...LOOK[cls], ...(adv && ADVANCED[cls]), ...PATH_COLORS[adv], cls, adv, armor, A: armor ? ARMOR[armor] : CLOTH[cls] };
+function costume(cls, adv, armor, skin = '') {
+  return { ...LOOK[cls], ...(adv && ADVANCED[cls]), ...PATH_COLORS[adv], ...(skin && SKINS[skin]), cls, adv, armor, A: armor ? (ARMOR[armor] || ARMOR[5]) : CLOTH[cls] };
 }
 // The same stride drives both the normal pose and the feet under a moving attack.
 function legs(K, state, f) {
@@ -652,16 +678,16 @@ function legs(K, state, f) {
     leg(-5.45,-angle,0,K,false);
   }
 }
-function footwork(cls, state, f, tier, adv, armor) {
-  return spr(outfit(cls,tier,adv,armor) + 'feet/' + state + f,
-    () => sprite(36, 22, 18, 18, () => legs(costume(cls,adv,armor),state,f)));
+function footwork(cls, state, f, tier, adv, armor, wcol = '', skin = '') {
+  return spr(outfit(cls,tier,adv,armor,wcol,skin) + 'feet/' + state + f,
+    () => sprite(36, 22, 18, 18, () => legs(costume(cls,adv,armor,skin),state,f)));
 }
 
 // Use a separate cache key per outfit so an equipment change updates every pose.
-function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
+function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false, wcol = '', skin = '') {
   const path = adv;
-  return spr(outfit(cls,tier,adv,armor) + st + '/' + f + (upper ? '/upper' : ''), () => sprite(116, 98, 48, 76, () => {
-    const K = costume(cls,adv,armor), tint = BLADES[tier];
+  return spr(outfit(cls,tier,adv,armor,wcol,skin) + st + '/' + f + (upper ? '/upper' : ''), () => sprite(116, 98, 48, 76, () => {
+    const K = costume(cls,adv,armor,skin), tint = wcol || BLADES[tier];
     let bob = 0, ba = -0.29, fa = { knight: 0.54, ranger: 1.26, mage: 1.05 }[cls], th = { knight: 0.71, ranger: 0.37, mage: 0.14 }[cls];
     let wav = 0, eye = 0, dx = 0, trail = null, pull = 0, arrow = false, flare = 0, lean = 0;
     if (st === 'idle' || st === 'blink') { const a = f / IDLE_F * 6.2832; bob = 0.45 - 0.45 * Math.cos(a); wav = 0.5 - 0.5 * Math.cos(a - 0.9); eye = st === 'blink' ? 1 : 0; }
@@ -722,7 +748,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
           star(0,-12,3.4,K.A.trim);
         });
       }
-      at(0,k*0.6,k*0.042, () => { head(K,0,wav,true); if (armor >= 6) headdress(K); });
+      at(0,k*0.6,k*0.042, () => { head(K,0,wav,true); if (armor >= 6 && armor <= 8) headdress(K); });
       return;
     }
     if (path === 'lord') {
@@ -731,7 +757,11 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
     }
     if (path === 'assassin') {
       const punch = striking ? Math.sin(f / (SWING_F - 1) * Math.PI) : 0;
-      fa = 1.04 + punch * (follow ? 1.2 : 0.64); ba = -0.36 + punch * (follow ? 1.68 : -0.52); lean += 0.04;
+      if (follow) {
+        fa = 0.95 - punch * 0.62; ba = -0.35 + punch * 2.18; dx += punch * 2.4; lean += 0.06 + punch * 0.14;
+      } else {
+        fa = 1.06 + punch * 1.18; ba = -0.45 - punch * 0.56; dx += punch * 2.0; lean += 0.05 + punch * 0.12;
+      }
     }
     if (path === 'warlock') { fa = 1.3; th = 0.25; }
     if (lift || signature || st === 'cast') {
@@ -753,11 +783,19 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         lean = arc(.14,.27,.22,.03); wav = arc(2,5,6,1);
         ba = -1.4; bob = 1.4*accent;
       } else if (path === 'assassin') {
-        // Separate claw beats, an overhand throw and a low crossing cut.
-        fa = lift ? arc(3.28,2.5,1.45,.84) : arc(2.52,1.41,.4,1.09);
-        ba = signature ? arc(-1.5,1.9,2.04,-.55) : arc(-.8,-1.2,1.7,-.24);
-        lean = lift ? arc(-.11,.15,.29,0) : arc(-.12,.24,.36,.05);
-        bob = signature ? 3.6*accent : -1.4*accent;
+        // Sidearm whip-throw for Moon Shuriken (lift), rapid double claw beats (cast) and low cross cut (signature).
+        if (lift) {
+          fa = arc(0.32, 1.56, 1.98, 1.12);
+          ba = arc(0.86, -0.42, -1.32, -0.42);
+          lean = arc(-0.1, 0.14, 0.24, 0.04);
+          dx = arc(-0.8, 2.2, 3.0, 0.2);
+          bob = arc(-0.4, 1.4, 0.9, 0);
+        } else {
+          fa = arc(2.32, 1.48, 0.42, 1.08);
+          ba = signature ? arc(-1.45, 1.9, 2.04, -0.55) : arc(-0.8, -1.15, 1.72, -0.24);
+          lean = arc(-0.12, 0.24, 0.36, 0.05);
+          bob = signature ? 3.6 * accent : -1.2 * accent;
+        }
       } else if (cls === 'ranger') {
         // Aim Rain upwards. Comet Arrow throws the archer's weight onto the back foot.
         const up = lift ? .91 : 0;
@@ -841,7 +879,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         outline(Q(-7,-16,[-24,-17,-28,-7],[-20,-12,-6,-13]),'#8e1e60');
       }
       if(path==='warlock')cape(K,wav,true);
-      if (armor >= 6) mantle(K, wav);
+      if (armor >= 6 && armor <= 8) mantle(K, wav);
       if(path!=='assassin')hairBack(K,wav);
     });
     if (st === 'ride') {
@@ -861,8 +899,8 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
     else if (!upper) legs(K,striking ? 'strike' : st,f);
     pose(() => {
       const held = () => {
-        if (path === 'lord') lance(th);
-        else if (path === 'warlock') at(0,0,striking ? (th-.55)*.35 : 0,() => tome(striking ? Math.PI*f/(SWING_F-1) : gather ? Math.PI*f/8 : 0));
+        if (path === 'lord') lance(th, tint);
+        else if (path === 'warlock') at(0,0,striking ? (th-.55)*.35 : 0,() => tome(striking ? Math.PI*f/(SWING_F-1) : gather ? Math.PI*f/8 : 0, tint));
         else if (cls === 'knight') sword(tint,th,adv);
         else if (cls === 'mage') staff(tint,th,flare);
         else if (path !== 'assassin') bow(tint,th,pull,arrow);
@@ -870,7 +908,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
       const windup = path !== 'lord' && cls === 'knight' && (st === 'atk' || st === 'cast') && f <= 1;
       if (windup) arm(K,6.5,fa,held);
       torso(K);
-      arm(K,-6.3,ba,shield ? held : null);
+      arm(K,-6.3,ba,shield ? held : path === 'assassin' ? () => gauntlet(0,0,Math.max(-1.1,Math.min(1.1,1.3-ba)),tint) : null);
       at(-6.4,-16, -ba*0.22, () => shoulder(K.A,armor));
       head(K,eye,wav);
       if (trail) {
@@ -880,18 +918,14 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         paint(DZ(ARC(6,-16,21,r,mid,a1),0.84*lvl),c);
         paint(DZ(ARC(6,-16,r-4,r-1,mid,a1),lvl),white);
       }
-      if (!windup) arm(K,6.5,fa,shield ? null : gather && path === 'warlock' ? () => at(4,4,0,held) : held);
+      if (!windup) arm(K,6.5,fa,shield ? null : path === 'assassin' ? () => gauntlet(0,0,Math.max(-1.1,Math.min(1.1,1.3-fa)),tint) : gather && path === 'warlock' ? () => at(4,4,0,held) : held);
       if (shield) at(18,-19,-.1,()=>kiteShield(K));
       else if(path==='paladin') {
         if (signature) at(-2,-4,-.24,guard); else guard();
       }
       if(path==='lord')coronet();
-      if (armor >= 6) headdress(K);
-      if (path === 'assassin') {
-        gauntlet(-6.3+7.5*Math.sin(ba),-16+7.5*Math.cos(ba),ba*0.45);
-        gauntlet(9+7.5*Math.sin(fa),-16+7.5*Math.cos(fa),-0.18);
-      }
-      if(path==='warlock'){star(-6,-14,3,'#ff92e5');}
+      if (armor >= 6 && armor <= 8) headdress(K);
+      if(path==='warlock'){star(-6,-14,3,tint || '#ff92e5');}
     });
   }));
 }

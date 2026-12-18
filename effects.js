@@ -14,6 +14,43 @@ function feather(x, y, length, width, angle, fill, edge) {
   ctx.lineTo(length*.35,-width*.32); finishShape('#fffce3');
   ctx.restore();
 }
+// Equipment rarity shine on the hero: subtle sapphire glints for Rare, violet sparks for Epic, radiant golden-prismatic aura for Mythic.
+function rarityAura(p) {
+  const best = maxEquippedRarity(p);
+  if (best < 2 || p.rope || p.dash > 0) return;
+  const t = G.t;
+  ctx.save();
+  if (best === 2) { // Rare: crisp sapphire glints near shoulders and weapon
+    const pulse = Math.sin(t * 2.8) ** 4;
+    if (pulse > 0.15) {
+      glow(() => {
+        halo(p.face * 10, -24, 16, '90,175,255', 0.16 * pulse);
+        flashPoint(p.face * 13, -24 - Math.sin(t * 1.9) * 5, 4.5 * pulse, '#d6eeff');
+      });
+    }
+  } else if (best === 3) { // Epic: royal-violet shimmer + rising amethyst motes
+    glow(() => halo(0, -24, 30, '185,105,255', 0.18 + 0.06 * Math.sin(t * 3.5)));
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.55 + i / 3) % 1;
+      const sx = Math.sin(t * 2.4 + i * 2.1) * 18, sy = -6 - k * 42;
+      const a = Math.sin(k * Math.PI);
+      flashPoint(sx, sy, 3.8 * a, i === 0 ? '#ffffff' : '#dfb3ff');
+    }
+  } else { // Mythic: radiant solar-gold halo, orbiting shimmer arc and rising prismatic stars
+    glow(() => halo(0, -26, 38, '255,205,70', 0.25 + 0.08 * Math.sin(t * 4)));
+    ctx.save(); ctx.translate(0, -24); ctx.scale(1, 0.38);
+    lightArc(22, 22, t * 2.6, 2.2, 2, '#ffe17a');
+    lightArc(22, 22, t * 2.6 + Math.PI, 1.5, 1.6, '#fff6cc');
+    ctx.restore();
+    for (let i = 0; i < 5; i++) {
+      const k = (t * 0.72 + i / 5) % 1;
+      const sx = Math.sin(t * 2.7 + i * 1.6) * 22, sy = -4 - k * 52;
+      const a = Math.sin(k * Math.PI);
+      flashPoint(sx, sy, (i % 2 ? 3.5 : 5) * a, i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe478' : '#9ff5ff');
+    }
+  }
+  ctx.restore();
+}
 // One trailing plume per star on the highest-rated piece. Keep the equipment and cosmetic silhouettes intact.
 function starMantle(p) {
   let stars=0;
@@ -555,6 +592,26 @@ function drawClassEffect(o,f) {
     lightArc(r*.7,31,a,2.65,6,'#f86923');
     lightArc(r*.6,24,a+.18,2.32,2,'#ffbd40');
     flashPoint(r*.7*Math.cos(a),31*Math.sin(a),7);
+  } else if (o.k === 'shurikenCast') {
+    const a = -0.7 + expand * 1.9;
+    glow(() => halo(10, 0, 20 * (1 - f), '232,120,255', 0.65 * (1 - f)));
+    lightArc(22 + expand * 12, 14 + expand * 6, a, 2.2, 3.6 * (1 - f * 0.5), '#e26eff');
+    lightArc(16 + expand * 9, 10 + expand * 4, a + 0.15, 1.8, 1.8, '#fff2ff');
+    flashPoint(14 + expand * 24, -4 + expand * 6, 7 * (1 - f), '#fff5ff');
+  } else if (o.k === 'shurikenTurn') {
+    const r = 14 + expand * 26;
+    glow(() => halo(0, 0, r * 1.1, '255,115,220', 0.75 * (1 - f)));
+    for (let i = 0; i < 2; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI + f * 3.8);
+      lightArc(r, r * 0.78, 0.4, 2.6, 3.4 * (1 - f * 0.4), '#ff74d8');
+      ctx.restore();
+    }
+    flashPoint(0, 0, 12 * (1 - f), '#fff6d6');
+  } else if (o.k === 'shurikenCatch') {
+    const r = 22 * (1 - expand * 0.65);
+    glow(() => halo(0, 0, 22 * (1 - f), '215,120,255', 0.6 * (1 - f)));
+    lightArc(r, r, f * 5, 3.2, 2.6 * (1 - f * 0.5), '#e498ff');
+    flashPoint(0, 0, 9 * (1 - f), '#ffffff');
   } else if (o.k === 'fan') {
     ctx.translate(18,0); ctx.scale(.34,1);
     for (let i=0;i<3;i++) {

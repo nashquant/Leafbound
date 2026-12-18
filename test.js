@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -1093,7 +1093,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     const ways = [...new Set(Object.values(g.MAPS).flatMap(o => [...o.portals, ...(o.sinks || [])].filter(q => q.to === id).map(q => q.tx + ',' + (q.ty || GROUND))))].map(w => w.split(',').map(Number));
     const most = Math.max(1, ...[...(m.chests || []), ...m.portals].map(c => c.dash || 0));
     const can = ways.map(w => Array.from({ length: most + 1 }, (_, level) => reach(id, ...w, level)));
-    const some = (level, x, y) => can.some(c => c[level](x, y));
+    const inside = new Set(Object.values(g.MAPS).filter(o => o.room).flatMap(o => o.portals.filter(q => q.to === id).map(q => q.tx + ',' + (q.ty || GROUND)))); // whoever leaves a dungeon has made the climb to its door
+    const some = (level, x, y) => can.some((c, n) => !inside.has(ways[n].join()) && c[level](x, y));
     for (const [n, c] of can.entries()) for (const q of m.portals) assert(c[q.dash || 1](q.x, q.y), `${id}: from ${ways[n]} the way to ${q.to} can be reached`);
     for (const q of m.portals) assert(!q.dash || !some(q.dash - 1, q.x, q.y), `${id}: the way to ${q.to} asks for its mark`);
     assert(can.every(c => m.portals.some(q => !q.dash && c[1](q.x, q.y))), `${id}: some way out needs one dash at most`);
@@ -1148,6 +1149,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(can[m.pits ? 1 : 0](door[0].x), `${id}: the door can be reached${m.pits ? ' with one dash at most' : ' with plain jumps'}`);
     for (const q of m.plats) assert(can[1](q[0] + q[2] / 2, q[1]), `${id}: platform ${q} can be reached`);
     assert([...m.spawns, ...(m.waves || []).flat()].every(q => q[2] >= 400 && g.MON[q[0]]) && (m.clear === false) === !!m.pits, `${id}: no foe stands at the way in, and only a crossing has an open door`);
+    for (const [x, y] of m.beacons || []) assert(m.clear !== false && m.burn > 0 && can[1](x, y), `${id}: a beacon stands where the hero can`);
     assert(!m.waves || (m.clear !== false && m.waves.every(w => w.length)), `${id}: only a sealed room has waves`);
   }
   {
@@ -1298,6 +1300,54 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   release(); for (const cls in g.CLASSES) assert(g.ABILITY[cls].desc && g.ABILITY[cls].icon, cls + ' has a class ability');
 }
 
+// The First Hearth: beacons that have to be lit in order, and a dragon with three answers.
+{
+  const p = runner('crags', 1110, -675), door = g.MAPS.crags.portals.find(q => q.dungeon === 'roost'), spec = g.DUNGEONS.roost, D = g.DRAGON;
+  p.lvl = 50; assert(/cleared The Bellfoundry/.test(g.portalLock(door, p)), 'the third dungeon waits for the second');
+  p.runs.foundry = { clears: 1, best: 500, rank: 'A' }; p.lvl = 49; assert(/level 50/.test(g.portalLock(door, p))); p.lvl = 50; assert(!g.portalLock(door, p));
+  for (const s of g.SLOTS) p.eq[s] = { s, t: 5, r: 1 };
+  g.calcStats(p); p.hp = p.maxHp; g.startRun('roost'); const h = G.hunt;
+  const room = i => { h.room = i; g.loadMap(spec.rooms[i], 130, GROUND, null, h); release(); }, put = (x, y = GROUND) => { p.x = x; p.y = y; p.vx = p.vy = 0; p.ground = true; };
+  room(1); const m = G.map, exit = m.portals[0], light = i => { put(...m.beacons[i]); step(0.05); };
+  assert(m.beacons.length === 4); light(1); assert(h.lit === 0, 'beacons are lit in order');
+  for (const q of G.mons) q.dead = true; step(0.05); assert(!g.roomFoes() && /beacon/.test(g.portalLock(exit, p)) && /beacon 1\/4/.test(g.huntGoal(h)), 'the door waits for the beacons, not only for the foes');
+  light(0); light(1); assert(h.lit === 2); put(130); step(m.burn); assert(h.lit === 0 && G.log.some(o => /went out/.test(o.s)), 'a beacon that dies puts the others out');
+  g.draw(); m.beacons.forEach((_, i) => light(i)); assert(h.lit === 4 && !g.portalLock(exit, p), 'all of them open the door'); step(m.burn + 1); assert(h.lit === 4, 'and then they burn on'); g.draw();
+  // Breath: no ledge and no jump clears it. A dash does.
+  const fight = () => { room(4); p.hp = p.maxHp = 1e6; p.hurtT = 0; const b = G.mons.find(q => q.d.boss); return [b, b.seal]; };
+  const until = (q, phase, most = 12) => { for (let i = 0; i < most * 60 && q.phase !== phase; i++) frame(1 / 60); assert(q.phase === phase, `the dragon reaches ${phase}`); };
+  const fire = () => G.haz.find(o => o.art === 'fire');
+  let [b, q] = fight(); assert(b.type === 'dragon' && b.d.lvl === 50 && q.phase === 'rest');
+  until(q, 'inhale'); put(400, 345); g.draw(); until(q, 'breath'); assert(fire() && G.haz.length === 1); g.draw(); let hurt = p.hurtN;
+  until(q, 'home'); assert(p.hurtN === hurt + 1, 'a ledge is no shelter from the wall of fire, and a hero it burns gets no opening');
+  [b, q] = fight(); put(400); until(q, 'breath'); hurt = p.hurtN;
+  while (fire().x - p.x > 60) frame(1 / 60);
+  dash(1); until(q, 'open'); g.draw(); assert(p.hurtN === hurt && /out of breath/.test(q.cue), 'a dash goes through the fire, and the dragon is spent');
+  const full = b.hp; p.atk = 50; p.crit = 0; g.hitMon(b, 1); assert(full - b.hp > 50, 'the open dragon takes the whole hit');
+  // Dive: the shadow stops before the claws land.
+  until(q, 'shadow', 20); put(400); g.draw(); until(q, 'dive'); hurt = p.hurtN; assert(Math.abs(b.x - 400) < 1); g.draw(); frame(1 / 60); put(400 + D.reach + 20); until(q, 'open', 1); assert(p.hurtN === hurt && b.x === q.x && b.y === GROUND && /claws/.test(q.cue), 'a hero who leaves the mark finds it stuck there');
+  until(q, 'rest'); assert(b.y === GROUND && Math.abs(b.x - (G.map.w - 220)) < 1, 'then it flies to the side away from the hero');
+  // Under half health: two walls, then the floor burns and a dive follows at once.
+  [b, q] = fight(); b.hp = b.d.hp * 0.4; p.hurtT = 1e6; until(q, 'breath'); const seen = new Set(); for (let i = 0; i < 300 && q.phase === 'breath'; i++) { for (const o of G.haz) seen.add(Math.sign(o.vx)); frame(1 / 60); }
+  assert(seen.size === 2, 'the second wall comes from the other side');
+  until(q, 'cinders', 20); g.draw(); p.hurtT = 0; put(400); hurt = p.hurtN; until(q, 'rise'); frame(1 / 60); step(0.1); assert(p.hurtN === hurt + 1, 'cinders burn the floor');
+  [b, q] = fight(); b.hp = b.d.hp * 0.4; p.hurtT = 1e6; until(q, 'cinders', 20); p.hurtT = 0; put(400, 345); hurt = p.hurtN; until(q, 'rise'); step(0.1); g.draw(); assert(p.hurtN === hurt, 'a ledge is safe from the cinders');
+  p.hurtT = 1e6; until(q, 'dive'); until(q, 'open');
+  b.seal.phase = 'open'; b.hp = 1; g.hitMon(b, 1); assert(b.dead && h.done && G.drops.some(d => d.k === 'gear' && spec.sets.includes(d.it.set)), 'the run ends, and the dragon drops a piece of a set of this dungeon');
+  g.draw(); const out = G.map.portals[0]; put(out.x); step(0.5); put(out.x); pressed.KeyE = true; step(0.1); assert(G.mapId === 'crags' && p.y === -675 && !G.mons.some(q => !q.d.fly && q.zone[2] === -675), 'the last door leads back to the climb, to a ledge with no foe on it');
+  // The two sets.
+  g.loadMap('meadow', 600); G.mons.length = 0; p.hurtT = 0; p.cdT.ember = p.cdT.gale = 0;
+  const wear = set => { for (const s of g.SLOTS) p.eq[s] = { s, t: 5, r: 2, ...(set && { set }) }; g.calcStats(p); p.hp = p.maxHp; return [p.atk, p.crit]; }, [atk, crit] = wear();
+  assert(wear('gale')[1] === crit + 8 && Math.abs(wear('ash')[0] / atk - 1.1) < 1e-9);
+  g.hurtPlayer(1e6, 1); assert(G.mapId === 'meadow' && p.hp === Math.round(p.maxHp * g.SET_FX.ember), 'Last Ember: a fatal blow leaves the hero standing');
+  g.hurtPlayer(1e6, 1); assert(G.mapId !== 'meadow', 'but not twice in a row');
+  for (const set of ['gale', null]) {
+    wear(set); g.loadMap('meadow', 600); G.mons.length = 0; release(); p.hurtT = 0; const foe = g.spawnMon('crag', 660, 660, GROUND); foe.hp = 1e6; foe.stun = 99;
+    keys.ArrowUp = pressed.ArrowUp = true; step(1.2); release(); assert((foe.hp < 1e6) === !!set, 'Downdraft: a landing strikes the foes around, with the set only');
+  }
+  g.loadMap('town', 680);
+}
+
 // Sets, salvage and the forge.
 {
   release(); const p = G.p = g.newPlayer('knight'); p.lvl = 40; g.loadMap('town', 680);
@@ -1307,7 +1357,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p.eq.armor.set = 'warden'; g.calcStats(p); assert(Math.abs(p.maxHp / hp - 1.15) < 0.01 && p.spd === spd && !g.setFull(p, 'warden'), 'two pieces give the stat of the set');
   const stand = (x, y = GROUND) => { const m = g.spawnMon('crag', x, x, y); m.hp = 1e6; m.stun = 99; return m; };
   const strikes = () => { g.loadMap('meadow', 600); G.mons.length = 0; p.face = 1; p.atkT = p.chainT = 0; const front = stand(650), back = stand(520); keys.Space = true;
-    for (let i = 0; i < 300 && p.motion !== 'finisher'; i++) { frame(1 / 60); if (p.motion !== 'finisher') assert(back.hp === 1e6, 'a strike reaches the front only'); }
+    for (let i = 0; i < 300 && p.motion !== 'third'; i++) { frame(1 / 60); if (p.motion !== 'third') assert(back.hp === 1e6, 'a strike reaches the front only'); }
     release(); p.motion = null; return [front, back]; };
   assert(strikes()[1].hp === 1e6, 'the third strike alone does not reach behind');
   wear('warden'); assert(g.setFull(p, 'warden') && Math.abs(p.maxHp / hp - 1.15) < 0.01);
@@ -1389,7 +1439,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   const hits = []; let hp = foe.hp, rest = 0; keys.Space = true;
   for (let i = 0; i < 300 && hits.length < 4; i++) { frame(1 / 60); if (foe.hp < hp) { hits.push([hp - foe.hp, p.motion]); hp = foe.hp; if (hits.length === 3) rest = p.atkT; } }
   release();
-  assert.deepStrictEqual(hits.map(h => h[1]), ['atk', 'follow', 'finisher', 'atk'], 'a held attack is a chain of three strikes');
+  assert.deepStrictEqual(hits.map(h => h[1]), ['atk', 'follow', 'third', 'atk'], 'a held attack is a chain of three strikes');
   assert(Math.abs(hits[2][0] - hits[0][0] * FINISH.mult) <= 1 && hits[1][0] === hits[0][0], 'the third strike hits harder');
   assert(Math.abs(rest - g.CLASSES.knight.cd * FINISH.rest) < 0.03, 'and takes longer to recover from');
   step(1.2); keys.Space = true; step(0.1); release(); assert.strictEqual(p.motion, 'atk', 'a pause starts the chain again');
@@ -1399,7 +1449,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p = hero('knight'); let boar = g.spawnMon('boar', 660, 660, GROUND); boar.hp = 1e6; boar.face = -1; boar.plan = windup();
   g.hitMon(boar, 1); assert(boar.plan && !(boar.stun > 0), 'a plain hit does not stop a wind-up');
   p.chain = 1; p.chainT = 1; p.atkT = 0; tap('Space');
-  assert(!boar.plan && boar.stun > INTERRUPT.stun - 0.05 && p.motion === 'finisher', 'the third strike interrupts a rush that is winding up'); // the monster's own frame already ran
+  assert(!boar.plan && boar.stun > INTERRUPT.stun - 0.05 && p.motion === 'third', 'the third strike interrupts a rush that is winding up'); // the monster's own frame already ran
   step(INTERRUPT.stun + 0.3); assert(!boar.plan, 'and the monster does not rush again at once');
   p = hero('knight'); const power = g.CLASSES.knight.skills.find(k => k.key === 'D'); p.skills[power.id] = 1;
   const thorn = g.spawnMon('thorn', 660, 660, GROUND); thorn.hp = 1e6; thorn.cast = 0.4; thorn.aimX = p.x; thorn.aimY = p.y;
@@ -1480,5 +1530,190 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(made.includes('mflame0') && made.includes('mwick0daze') && made.includes('mvesper7'), 'story bosses arrive with their poses');
   assert.doesNotThrow(() => structuredClone(g.MAPS), 'map data can be sent to the worker');
   for (const id in g.ITEMS) assert(g.itemArt(id).d.some(v => v >>> 24), `${id}: item art`);
+}
+
+// Vast equipment catalog, snapshot drop-level scaling, strict source exclusivity, multi-material salvage, attuning, masterwork crafting & Codex.
+{
+  const ids = Object.keys(g.GEAR_CATALOG);
+  assert(ids.length >= 80, 'vast named catalog of 80+ pieces');
+  for (const [id, d] of Object.entries(g.GEAR_CATALOG)) {
+    assert(g.SLOTS.includes(d.s) && g.GEAR_SOURCES[d.src] && d.name && Array.isArray(d.pal) && d.pal.length === 3, id + ': valid catalog entry');
+    if (d.passive) assert(g.GEAR_PASSIVES[d.passive], id + ': valid passive');
+    if (d.set) assert(g.SETS[d.set], id + ': valid set');
+    if (d.boss) assert(g.MON[d.boss]?.boss, id + ': valid boss');
+    if (d.dungeon) assert(g.DUNGEONS[d.dungeon], id + ': valid dungeon');
+    if (d.src === 'craft') assert(d.recipe && d.recipe.scrap > 0, id + ': craft recipe');
+    const icon = g.gearArt(d.s, 0, id);
+    assert(icon.d.some(v => v >>> 24), id + ': painted custom gear icon');
+  }
+  for (let look = 9; look <= 16; look++) {
+    const sp = g.hero('knight', 'idle', 0, 4, false, look, false, '#7fe3ff');
+    assert(sp.d.some(v => v >>> 24), 'named armor look ' + look + ' renders');
+  }
+  // Snapshot drop-level scaling: same item dropped at Lv 20 vs Lv 50 has clearly higher primary stat & affixes.
+  const lv20 = g.makeGear('ram_hornblade', { r: 3, ilvl: 20 });
+  const lv50 = g.makeGear('ram_hornblade', { r: 3, ilvl: 50 });
+  assert(g.itemLevel(lv20) === 20 && g.itemLevel(lv50) === 50, 'snapshot ilvl sets item level');
+  assert(g.gearStat(lv50) > g.gearStat(lv20) * 1.4, 'Lv 50 drop is substantially stronger than Lv 20 copy');
+  assert(lv20.aff.length === 2 && lv50.aff.length === 2, 'Epic gear rolls 2 secondary affixes');
+  const mythic = g.makeGear('craft_astralcrown', { r: 4, ilvl: 50 });
+  assert(mythic.aff.length === 3 && g.refineCost(mythic) === null, 'Mythic rolls 3 affixes and cannot be refined');
+
+  // Strict source exclusivity: craft-only NEVER drops; world, boss, dungeon, chest stay strictly partitioned.
+  const p = G.p = g.newPlayer('knight'); p.lvl = 50; g.calcStats(p);
+  g.loadMap('ridge', 400); G.mons.length = 0;
+  let s = 17; Math.random = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const wMob = g.spawnMon('boar', 500, 500);
+  for (let i = 0; i < 60; i++) {
+    const it = g.rollWorldGear(wMob, p);
+    assert.strictEqual(g.gearSource(it), 'world', 'world mob drops world gear only');
+    assert.strictEqual(it.ilvl, wMob.d.lvl, 'world drop snapshots monster level');
+  }
+  for (const bossId of Object.keys(g.MON).filter(k => g.MON[k].boss)) {
+    G.hunt = null;
+    const bMob = { type: bossId, d: g.MON[bossId] };
+    for (let i = 0; i < 15; i++) {
+      const it = g.rollBossGear(bMob, p);
+      assert.strictEqual(g.gearSource(it), 'boss', bossId + ' drops boss-only gear');
+      assert.strictEqual(g.GEAR_CATALOG[it.id].boss, bossId, bossId + ' drops its own exclusive items');
+    }
+  }
+  for (const dId of Object.keys(g.DUNGEONS)) {
+    const h = { id: dId, spec: g.DUNGEONS[dId], lvl: 50, stars: 3 };
+    for (let i = 0; i < 15; i++) {
+      const bDrop = g.rollDungeonGear(h, true), mDrop = g.rollDungeonGear(h, false);
+      assert(g.gearSource(bDrop) === 'dungeon' && h.spec.sets.includes(bDrop.set), dId + ' boss drops dungeon set');
+      assert(g.gearSource(mDrop) === 'dungeon' && !mDrop.set, dId + ' mob drops dungeon relic');
+    }
+  }
+  for (const dashTier of [0, 1, 2]) {
+    for (let i = 0; i < 20; i++) {
+      const cDrop = g.rollChestGear({ id: 'test', t: 4, dash: dashTier }, p);
+      assert.strictEqual(g.gearSource(cDrop), 'chest', 'chest drops chest-only treasure');
+      assert.strictEqual(g.GEAR_CATALOG[cDrop.id].chestTier, dashTier, 'chest tier matches dash difficulty');
+    }
+  }
+  Math.random = () => 0.5;
+
+  // Multi-material salvage, safe bulk salvage, sellMats protection & Attune level upgrade.
+  g.loadMap('town', 680); p.bag = []; p.scrap = 0; p.crystals = 0; p.coins = 50000;
+  for (const k of ['emberdust', 'runespark', 'voidcore', 'mythicshard']) p.inv[k] = 0;
+  const epicBoss = g.makeGear('golem_cleaver', { r: 3, ilvl: 30 });
+  const mythPiece = g.makeGear('chest_vaultbreaker', { r: 4, ilvl: 50 });
+  const yEpic = g.salvageYield(epicBoss), yMyth = g.salvageYield(mythPiece);
+  assert(yEpic.items.emberdust > 0 && yEpic.items.runespark > 0 && yEpic.items.voidcore > 0 && yEpic.items.ore > 0 && yEpic.crystals === 1, 'Epic boss salvage yields scrap, essences, ore and a crystal');
+  assert(yMyth.items.mythicshard === 1, 'Mythic salvage yields Radiant Prism');
+  p.bag.push(epicBoss, mythPiece);
+  assert(g.salvage(0) && p.inv.voidcore > 0 && p.crystals === 1 && p.inv.ore > 0, 'salvage grants full multi-material yield');
+  assert(g.salvage(0) && p.inv.mythicshard === 1, 'salvaging Mythic grants Radiant Prism');
+  const dust0 = p.inv.emberdust, core0 = p.inv.voidcore, prism0 = p.inv.mythicshard;
+  g.sellMats();
+  assert(p.inv.emberdust === dust0 && p.inv.voidcore === core0 && p.inv.mythicshard === prism0, 'sellMats never sells forge essences');
+
+  // Bulk salvage protects sets, Boss-only, Craft-only, Rare+ and Mythic.
+  p.bag = [
+    g.makeGear('meadow_edge', { r: 0, ilvl: 5 }),
+    g.makeGear('bumble_jerkin', { r: 1, ilvl: 8 }),
+    g.makeGear('golem_cleaver', { r: 1, ilvl: 15 }),
+    g.makeGear('warden_hat', { r: 1, ilvl: 15 }),
+    g.makeGear('chest_compass', { r: 2, ilvl: 15 }),
+  ];
+  assert.strictEqual(g.salvageBulk(1), 2, 'bulk salvage dismantles only unprotected <=Fine gear');
+  assert.strictEqual(p.bag.length, 3, 'protected boss, set and Rare items remain');
+
+  // Attuning upgrades a Lv 20 piece up to the hero's current level (50).
+  const oldSword = g.makeGear('golem_cleaver', { r: 2, ilvl: 20 });
+  const oldStat = g.gearStat(oldSword);
+  p.bag = [oldSword]; p.scrap = 5000; p.coins = 50000; p.inv.emberdust = 20; p.inv.runespark = 20; p.inv.voidcore = 20;
+  assert(g.attuneCost(oldSword, p) !== null && g.attuneGear(0), 'attune upgrades item level in town');
+  assert(oldSword.ilvl === 50 && g.gearStat(oldSword) > oldStat * 1.4, 'attuned item scales to Lv 50 stats');
+  assert.strictEqual(g.attuneCost(oldSword, p), null, 'item at hero level needs no attuning');
+
+  // Masterwork Craft-Only recipes + Craft-Only Bellsmith 4pc Resonance set.
+  p.bag = []; p.scrap = 5000; p.coins = 50000; p.crystals = 10; p.horns = 10;
+  for (const k in g.ITEMS) p.inv[k] = 50;
+  for (const id of ['craft_bell_weapon', 'craft_bell_armor', 'craft_bell_hat', 'craft_bell_charm']) {
+    const made = g.craftExclusive(id);
+    assert(made && made.id === id && made.ilvl === 50 && p.codex.includes(id), 'crafted ' + id + ' at hero level and recorded in codex');
+  }
+  const crown = g.craftExclusive('craft_astralcrown');
+  assert(crown && crown.r === 4 && crown.ilvl === 50, 'crafted Mythic Astral Crown');
+  const sk = g.CLASSES.knight.skills[0];
+  const basePow = g.skillPower(p, sk, 1);
+  for (const id of ['craft_bell_weapon', 'craft_bell_armor', 'craft_bell_hat', 'craft_bell_charm']) assert(g.equip(p.bag.findIndex(o => o.id === id)));
+  assert(g.setFull(p, 'bellsmith'), 'wearing full Craft-Only Bellsmith set');
+  assert(g.skillPower(p, sk, 1) > basePow * 1.09, 'Bellsmith 2pc adds +10% skill damage');
+  g.loadMap('meadow', 600); G.mons.length = 0; p.mp = 20; p.cdT.resonance = 0;
+  const foe = g.spawnMon('crag', 660, 660, GROUND); foe.hp = 1e6; foe.stun = 99;
+  g.cast(sk);
+  assert(p.cdT.resonance > 0 && foe.hp < 1e6, 'Bellsmith 4pc Resonance triggers on cast');
+
+  // Passives check: skillHaste reduces cooldown, tonicBoost increases healing.
+  p.eq.hat = g.makeGear('vesper_diadem', { r: 3, ilvl: 40 });
+  p.eq.charm = g.makeGear('vein_lantern', { r: 3, ilvl: 40 });
+  g.calcStats(p);
+  assert(g.skillCooldown(p, sk) < sk.cd, 'skillHaste reduces skill cooldown');
+  p.hp = 1; p.inv.hp = 2; p.cdT.hp = 0; g.usePotion('hp');
+  assert(p.hp > Math.round(p.maxHp * 0.5), 'tonicBoost increases tonic heal');
+
+  // Save & load round-trip preserves id, ilvl, aff, r:4 (Mythic) and codex, while sanitizing tampering.
+  p.eq.hat = crown; p.bag = [g.makeGear('golem_cleaver', { r: 3, ilvl: 35 })];
+  G.slot = 0; g.save();
+  const loaded = g.loadSave();
+  assert(loaded.eq.hat.id === 'craft_astralcrown' && loaded.eq.hat.r === 4 && loaded.eq.hat.ilvl === 50 && loaded.eq.hat.aff.length === 3, 'save keeps Mythic catalog item and affixes');
+  assert(loaded.codex.includes('craft_astralcrown') && loaded.codex.includes('craft_bell_weapon'), 'save keeps Codex discoveries');
+  const tampered = JSON.parse(store[g.SAVE_KEY]);
+  tampered.bag = [{ id: 'fake_id', s: 'weapon', t: 2, r: 99, ilvl: 999, aff: [['atk', 99999], ['nope', 5]] }];
+  store[g.SAVE_KEY] = JSON.stringify(tampered);
+  const clean = g.loadSave();
+  assert(!clean.bag[0].id && clean.bag[0].r === 4 && clean.bag[0].ilvl === g.MAX_LVL && clean.bag[0].aff.length === 1 && clean.bag[0].aff[0][1] < 500, 'tampered catalog gear is safely clamped');
+}
+
+// NPCs, regional side contracts, named selectable Companions, Bell Diver boss, Familiars and Assassin Shuriken.
+{
+  release(); const p = G.p = g.newPlayer('ranger'); p.lvl = 30; p.sp = 29; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
+  g.loadMap('town', 930); assert(g.advance('assassin'));
+  const skV = g.CLASSES.ranger.skills.find(sk => sk.key === 'V'); g.learn(skV.id);
+  g.loadMap('meadow', 400); G.mons.length = 0; p.face = 1;
+  const target = g.spawnMon('crag', 560, 560, GROUND); target.hp = 1e6; target.stun = 99;
+  g.cast(skV);
+  assert(G.shots.some(s => s.k === 'star') && G.fx.some(o => o.k === 'shurikenCast'), 'Moon Shuriken launches with cast FX');
+  step(0.6);
+  assert(target.markUntil > G.t, 'Moon Shuriken marks foes');
+  assert(G.shots.some(s => s.k === 'star' && s.returning), 'Moon Shuriken reverses cleanly at apex');
+  step(0.9);
+  assert(!G.shots.some(s => s.k === 'star'), 'Moon Shuriken returns and is caught');
+
+  // Regional side contracts for Clover, Sorrel, Flint and Penn + persistence.
+  assert(g.sideAccept('clover') && g.sideState(p, 'clover').st === 'active');
+  for (let i = 0; i < 6; i++) { const m = g.spawnMon('puff', 450, 450, GROUND); g.hitMon(m, 1e6); }
+  assert(g.sideReady(p, 'clover'), 'killing 6 Bumblepuffs completes Clover contract');
+  const prevBag = p.bag.length;
+  assert(g.sideComplete('clover') && p.bag.length === prevBag + 1 && p.inv.emberdust >= 2 && g.sideState(p, 'clover').i === 1, 'completing contract pays gear, essences and advances');
+
+  // Named selectable Companions: palette distinctness, selection, active skill casting, and party passives.
+  assert(g.toggleCompanion('sable') && g.toggleCompanion('corvus'), 'player can select any two named companions');
+  assert.deepStrictEqual(g.partyIds(p), ['sable', 'corvus']);
+  const baseSpd = p.spd;
+  g.startRun('vein', true);
+  assert(G.hunt.allies.length === 2 && G.hunt.allies[0].name === 'Sable' && G.hunt.allies[1].name === 'Corvus', 'party run spawns chosen named companions');
+  assert(p.spd > baseSpd * 1.05, 'Sable party passive boosts hero speed during run');
+  const aSable = G.hunt.allies[0]; aSable.skillCd = 0; aSable.atkT = 0;
+  G.mons.length = 0; const dFoe = g.spawnMon('crag', aSable.x + 120, aSable.x + 120, GROUND); dFoe.hp = 1e6; dFoe.stun = 99;
+  step(0.1);
+  assert(G.shots.some(s => s.k === 'star' && s.by === aSable), 'Sable casts her own Moon Shuriken in combat');
+
+  // The Bell Diver (foreman) in The Tidewell.
+  g.loadMap('tidewell', 2100);
+  const diver = G.mons.find(m => m.type === 'foreman');
+  assert(diver && diver.d.boss && diver.seal?.phase === 'quake', 'The Bell Diver guards The Tidewell with quake mechanics');
+
+  // Familiars: unlock, summon, follow, save & load.
+  p.bellVisited = true;
+  assert(g.familiarUnlocked(p, 'cinder') && g.setFamiliar('cinder') && p.fam === 'cinder', 'Cinder familiar unlocks on visiting Bellhaven');
+  step(0.3); assert(G.fam && Math.abs(G.fam.x - p.x) < 120, 'familiar follows hero');
+  G.slot = 0; g.save();
+  const s = g.loadSave();
+  assert(s.side.clover?.i === 1 && s.fam === 'cinder' && s.party[0] === 'sable' && s.party[1] === 'corvus', 'save preserves side contracts, party selection and familiar');
 }
 console.log('ok');

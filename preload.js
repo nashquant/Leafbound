@@ -52,7 +52,7 @@ function paintWorker() {
         else if (prop === 'tally' || prop === 'count') scene.storyArt('post');
         else if (prop === 'tally2') scene.storyArt('stone');
         else if (['wall', 'shelf', 'pot', 'gauge'].includes(prop)) scene.storyArt(prop);
-        else if (['neri', 'wick', 'odo'].includes(prop) && !prepared.has(prop)) {
+        else if (['neri', 'wick', 'odo', 'clover', 'sorrel', 'flint', 'penn'].includes(prop) && !prepared.has(prop)) {
           frames(8, i => actors.cast.frame(prop, i));
           prepared.add(prop);
         }
@@ -80,31 +80,32 @@ function paintWorker() {
           else if (!d.boss) frames(n, i => actors.mon(type, i, '', true));
         } else if (d.boss) {
           frames(4, i => actors.mon(type, i, 'tele'));
+          if (d.ai === 'dragon') for (const pose of ['fly', 'daze']) frames(4, i => actors.mon(type, i, pose));
           if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
         } else frames(4, i => actors.mon(type, i, '', true));
       }
     }
     if (player) {
-      const { cls, tier, adv, armor } = player;
+      const { cls, tier, adv, armor, wcol = '' } = player;
       for (const [state, count] of [['run', actors.RUN_F], ['jump', 4], ['idle', actors.IDLE_F], ['evade', 4], ['atk', actors.SWING_F], ['cast', actors.SWING_F], ['hurt', 1], ['blink', 1], ['climb', 2]]) {
-        frames(count, i => actors.hero(cls, state, i, tier, adv, armor, state === 'atk' || state === 'cast'));
-        if (state === 'run' || state === 'jump') frames(count, i => actors.footwork(cls, state, i, tier, adv, armor));
+        frames(count, i => actors.hero(cls, state, i, tier, adv, armor, state === 'atk' || state === 'cast', wcol));
+        if (state === 'run' || state === 'jump') frames(count, i => actors.footwork(cls, state, i, tier, adv, armor, wcol));
       }
       sendFrames();
       frames(actors.SWING_F, i => {
-        actors.footwork(cls, 'strike', i, tier, adv, armor);
-        actors.hero(cls, 'follow', i, tier, adv, armor, true);
-        actors.hero(cls, 'lift', i, tier, adv, armor, true);
-        if (adv && adv !== 'lord') actors.hero(cls, 'signature', i, tier, adv, armor, cls !== 'knight');
-        actors.hero(cls, 'finisher', i, tier, adv, armor, true);
-        actors.hero(cls, 'third', i, tier, adv, armor, true);
+        actors.footwork(cls, 'strike', i, tier, adv, armor, wcol);
+        actors.hero(cls, 'follow', i, tier, adv, armor, true, wcol);
+        actors.hero(cls, 'lift', i, tier, adv, armor, true, wcol);
+        if (adv && adv !== 'lord') actors.hero(cls, 'signature', i, tier, adv, armor, cls !== 'knight', wcol);
+        actors.hero(cls, 'finisher', i, tier, adv, armor, true, wcol);
+        actors.hero(cls, 'third', i, tier, adv, armor, true, wcol);
       });
       const poses = cls === 'knight' ? ['shield','march'] : cls === 'mage' ? ['gather'] : ['skyhop'];
-      for (const pose of poses) frames(pose === 'skyhop' ? 1 : actors.IDLE_F, i => actors.hero(cls, pose, i, tier, adv, armor));
-      if (adv === 'assassin') actors.hero(cls, 'cast', actors.SWING_F >> 1, tier, adv, armor);
+      for (const pose of poses) frames(pose === 'skyhop' ? 1 : actors.IDLE_F, i => actors.hero(cls, pose, i, tier, adv, armor, false, wcol));
+      if (adv === 'assassin') actors.hero(cls, 'cast', actors.SWING_F >> 1, tier, adv, armor, false, wcol);
       if (adv === 'lord') {
         frames(8, i => {
-          actors.hero(cls, 'ride', i, tier, adv, armor);
+          actors.hero(cls, 'ride', i, tier, adv, armor, false, wcol);
           actors.spiritDeer(i + 1);
         });
       }
@@ -133,7 +134,7 @@ function paintWorker() {
 // Keep only the current outfit's animation frames. A late worker response may belong to the previous outfit.
 let currentOutfit;
 function selectOutfit(p) {
-  const key = actors.outfit(p.cls, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p));
+  const key = actors.outfit(p.cls, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), weaponTint(p));
   if (key === currentOutfit) return;
   currentOutfit = key;
   for (const k of SPR.keys()) if (k.startsWith('hero/') && !k.startsWith(key)) SPR.delete(k);
@@ -154,14 +155,14 @@ function startPainter() {
     else if (s && key.startsWith('hero/') && !key.startsWith(currentOutfit)) return;
     else if (s && !SPR.has(key)) SPR.set(key, bake(s.d, s.w, s.h, s.ax, s.ay, s.k));
   };
-  worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS, RUSH });
+  worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS, RUSH, GEAR_CATALOG });
   return {
     starting: () => !failed && starting,
     prepare(id, p) { // id: the map the hero is on
       const map = MAPS[id];
       if (failed) return;
       if (p && currentOutfit !== requestedOutfit) {
-        const player = { cls: p.cls, tier: p.eq.weapon?.t || 0, adv: p.path || p.adv, armor: visibleArmor(p) };
+        const player = { cls: p.cls, tier: p.eq.weapon?.t || 0, adv: p.path || p.adv, armor: visibleArmor(p), wcol: weaponTint(p) };
         requestedOutfit = currentOutfit;
         worker.postMessage({ player });
       }

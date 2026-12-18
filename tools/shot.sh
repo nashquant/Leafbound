@@ -3,7 +3,7 @@
 # usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look,flags(+)>
 #   flags: story flags set before the map loads, e.g. dusk+handbell+stair. seenall: every place is on the travel list. fn talk: speak to the nearest resident (the Elder, a shop and the market open their menus). fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
 #   fn: thirds (last strike of the basic combo by path)
-#   fn: cue:<action>:<frames> (deflect, block, leap, break, hurt, release, fall) | recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
+#   fn: cue:<action>:<frames> (deflect, block, leap, break, hurt, release, fall) | recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | dragon:<phase>:<frames>:<health> (the dragon of The First Hearth, e.g. dragon:breath:40:0.4) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
 python3 - "$T/.." "$O" <<'PY'
@@ -33,6 +33,10 @@ inject = r'''<script>
     register() { accountForm('register'); },
     signed() { ACCOUNT.online=true; ACCOUNT.user='Player'; G.p=null; title(); },
     record() { p.q.i = QUESTS.length; p.runs.vein = { rank:'S', best:123, clears:12 }; hunts(); },
+    dragon(phase, frames = 10, health = 1) { // a dungeon run at the dragon, up to a phase: dragon:breath:40:0.4
+      p.hurtT = 0; startRun('roost'); G.hunt.room = 4; loadMap('roost5', +x, y ? +y : GROUND, null, G.hunt); closeUI(); p.maxHp = p.hp = 1e5;
+      const m = G.mons.find(q => q.type === 'dragon'); m.hp = m.d.hp * health; for (let i = 0; i < 1500 && m.seal.phase !== phase; i++) { p.hurtT = 1; p.x = +x; advanceFrame(1 / 60); } p.hurtT = 0; for (let i = 0; i < +frames; i++) advanceFrame(1 / 60);
+    },
     recall() { townPortal(); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     empty() { for (let i = 0; i < HEROES; i++) localStorage.removeItem(slotKey(i)); G.p = null; title(); },
     kill() { const m = near(); if (m) { m.x = p.x + 70; m.y = GROUND; hitMon(m, 9999); for (let i = 0; i < 9; i++) advanceFrame(1 / 60); } },
@@ -50,7 +54,39 @@ inject = r'''<script>
     },
     forge() { F.gearset(); forge(); },
     forgecraft() { F.gearset(); forge('craft'); },
+    forgemaster() { F.richgear(); forge('master'); },
     sets() { F.gearset(); bag(); },
+    richgear() {
+      p.lvl = 50; p.scrap = 920; p.crystals = 4; p.horns = 3; p.coins = 25000;
+      p.inv.emberdust = 14; p.inv.runespark = 9; p.inv.voidcore = 5; p.inv.mythicshard = 2; p.inv.chimebit = 8; p.inv.ore = 10; p.inv.rimefang = 8; p.inv.feather = 8;
+      p.eq.weapon = makeGear('dragon_fang', { r: 4, ilvl: 50 });
+      p.eq.armor = makeGear('craft_bell_armor', { r: 3, ilvl: 50 });
+      p.eq.hat = makeGear('vesper_diadem', { r: 3, ilvl: 45 });
+      p.eq.charm = makeGear('chest_tidepearl', { r: 2, ilvl: 38 });
+      p.bag = [
+        makeGear('ram_hornblade', { r: 3, ilvl: 20 }),
+        makeGear('ram_hornblade', { r: 3, ilvl: 50 }),
+        makeGear('warden_armor', { r: 2, ilvl: 35, stars: 1 }),
+        makeGear('chest_starfall', { r: 4, ilvl: 50 }),
+        makeGear('meadow_edge', { r: 1, ilvl: 8 }),
+      ];
+      for (const it of [...SLOTS.map(s => p.eq[s]), ...p.bag]) recordCodex(p, it);
+      calcStats(p);
+    },
+    richbag() { F.richgear(); bag(); },
+    richforge() { F.richgear(); forge('gear'); },
+    codexview() { F.richgear(); codex('all'); },
+    drops() {
+      F.richgear(); G.mons.length = 0; G.t = 1.4;
+      const sample = [
+        makeGear('meadow_edge', { r: 0, ilvl: 5 }),
+        makeGear('bumble_jerkin', { r: 1, ilvl: 10 }),
+        makeGear('chest_compass', { r: 2, ilvl: 22 }),
+        makeGear('golem_cleaver', { r: 3, ilvl: 36 }),
+        makeGear('dragon_fang', { r: 4, ilvl: 50, stars: 3 }),
+      ];
+      sample.forEach((it, i) => G.drops.push({ k: 'gear', it, x: p.x + 85 + i * 54, y: GROUND, vx: 0, vy: 0, fy: GROUND, t: 30 }));
+    },
     shards() { const b = G.mons.find(m => m.d.boss); if (b) { openShield(b); shard(b, p.x - 60); G.haz.at(-1).t = -0.05; shard(b, p.x + 85); G.haz.at(-1).t = 0.25; } },
     dashflash() { p.airDash = false; p.dashFlash = 0.42; },
     dashused() { p.airDash = true; p.ground = false; p.y = GROUND - 80; },
@@ -122,6 +158,7 @@ inject = r'''<script>
     const [, phase, extra = 0, hp = 1] = fn.split(':'), m = G.mons.find(m => m.seal);
     if (m) { m.hp = Math.floor(m.d.hp * +hp); for (let i = 0; i < 1800 && m.seal.phase !== phase; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } for (let i = 0; i < +extra; i++) advanceFrame(1 / 60); }
   }
+  if (fn.startsWith('dragon:')) F.dragon(...fn.split(':').slice(1));
   if (fn.startsWith('run:')) { // run:<room>:<frames>[:world|party|door] starts the dungeon whose room this map is, at that room. world opens the map menu there. party: with companions. door: the menu of the door.
     const [, room, extra, menu] = fn.split(':'), id = MAPS[map].room, spec = DUNGEONS[id];
     p.q.i = QUESTS.length; startRun(id, menu === 'party'); G.hunt.room = +room; loadMap(spec.rooms[+room], +x, y ? +y : GROUND, null, G.hunt);
