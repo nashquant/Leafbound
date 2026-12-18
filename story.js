@@ -66,6 +66,9 @@ const ZONES = { grove: ['Bellroot Grove', 'pip'], belfry: ['Sunken Belfry', 'chi
 const seenFlag = zone => 'seen' + zone[0].toUpperCase() + zone.slice(1);
 const FOLK = {
   neri: { name: 'Neri', k: 1.05 }, odo: { name: 'Odo', k: 1.12 }, wick: { name: 'Wick', k: 1.08 }, cinder: { name: 'Cinder' },
+  clover: { name: 'Clover', k: 1.05 }, sorrel: { name: 'Sorrel', k: 1.08 }, flint: { name: 'Smith Flint', k: 1.08 }, penn: { name: 'Penn', k: 1.08 },
+  sable: { name: 'Sable', comp: 'sable' }, bryn: { name: 'Sir Bryn', comp: 'bryn' },
+  anvil: { name: 'Town Forge', sign: true },
   tally: { name: 'Scratched post', sign: true }, tally2: { name: 'Scratched stone', sign: true }, gauge: { name: 'Tide gauge', sign: true },
   wall: { name: "Keepers' wall", sign: true }, shelf: { name: 'Dry shelf', sign: true }, pot: { name: 'Cracked bell', sign: true },
   vent: { name: 'Warm vent', sign: true }, icewall: { name: 'Clear ice', sign: true }, rope: { name: 'Bell rope', sign: true }, count: { name: 'Counting post', sign: true },
@@ -142,6 +145,19 @@ const SCENES = {
   cinder(s, map) {
     return { lines: [[N, map === 'glass' ? 'Cinder sits by the lantern and watches the hall door.' : 'The fox wears a bell on its collar. It looks at you, then north, and trots ahead.']] };
   },
+  clover() { return contractScene('clover', 'The meadow blooms are thick today. My basket is nearly full, and the breeze feels lucky.'); },
+  sorrel() { return contractScene('sorrel', 'Quiet steps in Whisperwood. The high branches hide chests, and Lantern Hollow waits past the north rope.'); },
+  flint(s, map) { return contractScene('flint', map === 'town' ? 'Bring me spare gear and I will melt it into scrap, essences and masterworks. A good blade earns its keep.' : 'Fine crystal ore down here. Clear the beetles and bring me chips if you want a sharper edge.', map === 'town'); },
+  penn() { return contractScene('penn', 'Letters still climb Stormridge, storm or shine. Watch the gusts on the high steps and keep your footing.'); },
+  sable: () => ({ lines: [
+    ['sable', 'Need a fast blade for a dungeon run? Call on me at any dungeon door.'],
+    ['sable', 'My Moon Shuriken marks targets on the way out and back, and my pace keeps the whole party moving quick.'],
+  ] }),
+  bryn: () => ({ lines: [
+    ['bryn', 'Six of us answer the dungeon doors now: Sir Bryn, Vespera, Kestrel, Sable, Lyra and Corvus.'],
+    ['bryn', 'Pick any two before you step inside. Each brings a signature skill and a passive aura for the whole run.'],
+  ] }),
+  anvil: () => ({ lines: [[N, 'A warm brass anvil beside a low coal brazier. Spare gear can be dismantled, attuned or forged here.']], forgeBtn: true }),
   tally: () => ({ lines: [[N, 'Scratched into the dock post: W 1 · M 0'], [N, 'The second number has been left room to grow.']] }),
   tally2: s => ({ then: () => setFlag('tally2'), mark: !s.tally2, lines: [[N, 'Frost marks the ledge where a wolf pack fell. Scratched beside the gate: W 2 · M 1'], [N, 'And under it, smaller: you were busy']] }),
   gauge: s => ({ lines: [[N, s.vesper ? 'The water sits well below the lowest mark. The stone there has never been dry before.' : 'Ninety marks, one for each winter. The water stands above every one of them.']] }),
@@ -454,7 +470,7 @@ function twinFalls(m) { // true: she kneels and the fight goes on. false: the ot
 function twinSpell(m, hard) { // returns how long the spell lasts and how to answer it
   const p = G.p, atk = m.d.atk;
   if (m.type === 'scald') { // Firewalk: flames run along the floor, both ways
-    const walk = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'ring', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 }); sfx('dash'); };
+    const walk = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 32, len: 24 }); sfx('dash'); };
     walk(); if (hard) later(0.7, walk);
     return [hard ? 2.6 : 1.9, hard ? 'Firewalk, twice! Jump the flames' : 'Firewalk! Jump the flames'];
   }

@@ -98,6 +98,9 @@ const GEAR_CATALOG = {
   dragon_fang:       { s: 'weapon', src: 'boss', boss: 'dragon',   minLvl: 50, name: 'Auldcinder Fang',      style: 'mythicblade',  pal: ['#ff6838', '#5c1830', '#ffe478'], passive: 'execute', mat: 'bristle', power: 1.18 },
   dragon_crest:      { s: 'hat',    src: 'boss', boss: 'dragon',   minLvl: 50, name: 'Cinderwing Crown',     style: 'horncrown',    pal: ['#ff8a48', '#4d1b30', '#fff0a4'], passive: 'masterCraft', mat: 'bristle', power: 1.17 },
 
+  foreman_anchor:    { s: 'weapon', src: 'boss', boss: 'foreman',  minLvl: 20, name: 'Sunken Anchorblade',   style: 'waveblade',    pal: ['#e09b48', '#25425e', '#74f5f0'], passive: 'chillBane', mat: 'ore', power: 1.13 },
+  foreman_helm:      { s: 'hat',    src: 'boss', boss: 'foreman',  minLvl: 20, name: 'Diving Bell Helm',     style: 'goggles',      pal: ['#d89144', '#28435c', '#66f2ee'], passive: 'ironWill', mat: 'ore', power: 1.13 },
+
   // ---------- DUNGEON-ONLY DROPS (30 pieces: 24 Named Dungeon Set pieces + 6 Dungeon-Only Relics) ----------
   // Veinwarden Set (The Drowned Vein)
   warden_weapon:     { s: 'weapon', src: 'dungeon', dungeon: 'vein', set: 'warden', minLvl: 15, name: "Veinwarden's Pickblade", style: 'crystalblade', pal: ['#7fe3ff', '#345873', '#ffda88'], mat: 'ore', power: 1.09 },

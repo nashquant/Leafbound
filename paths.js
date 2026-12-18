@@ -144,7 +144,7 @@ function shadowStrike(p, mult, step) {
   const cx = p.x + p.face * (step ? 0 : 46), cy = p.y - 28;
   const strike = factor => {
     const hit = reverse => {
-      fx('fang', cx, cy, .27, {face, reverse, step});
+      fx('fang', cx, cy, .27, {face: p.face, reverse, step});
       for (const m of targets(cx, cy, step ? 106 : 64)) hitMon(m, mult * factor);
     };
     hit(false);
@@ -225,7 +225,9 @@ function castSkill(p, sk, mult) {
     if (key === 'V') {
       shoot(p, 'star', 1, mult * PATHS.assassin.power.V, 99);
       const s = G.shots.at(-1);
-      s.life = 1.55; s.vx = face * 780;
+      s.life = s.t0 = 1.55; s.vx = s.vx0 = face * 860; s.trail = [[s.x, s.y]];
+      fx('shurikenCast', p.x + face * 16, p.y - 26, 0.24, { face });
+      burst(p.x + face * 20, p.y - 26, 7, { k: 1, c: '245,148,255', dir: face > 0 ? 0 : Math.PI, spread: 0.7, v0: 90, v1: 260, g: 0, l0: 0.14, l1: 0.28, r0: 1.5, r1: 3 });
     }
     else shadowStrike(p, mult, key === 'B');
     return;
@@ -261,14 +263,29 @@ function castSkill(p, sk, mult) {
   }
 }
 
-// The returning star can hit each enemy once per pass, even when the Assassin changes direction.
+// The returning star slows cleanly into a crescent apex, flashes, then whips back through foes to the Assassin.
 function steerStar(s, p, dt) {
-  if (!s.returning && s.life <= 1.09) {
-    s.returning = true; s.hit.clear();
+  if (!s.trail) s.trail = [];
+  s.trail.push([s.x, s.y]);
+  if (s.trail.length > 7) s.trail.shift();
+  const vx0 = s.vx0 || s.vx || 860;
+  if (!s.returning) {
+    const out = clamp((s.life - 1.07) / 0.48, 0, 1);
+    s.vx = vx0 * (0.18 + 0.82 * out * out);
+    if (s.life <= 1.07) {
+      s.returning = true; s.hit.clear(); s.retT = 0;
+      fx('shurikenTurn', s.x, s.y, 0.24, { face: Math.sign(vx0) || 1 });
+      burst(s.x, s.y, 10, { k: 1, c: '255,155,245', v0: 70, v1: 220, g: 0, l0: 0.16, l1: 0.34, r0: 1.5, r1: 3.2 });
+    }
+    return;
   }
-  if (!s.returning) return;
+  s.retT = (s.retT || 0) + dt;
   const dx = p.x - s.x, dy = p.y - 26 - s.y, d = Math.hypot(dx, dy);
-  if (d < 12) { s.life = 0; return; }
-  s.vx = dx * 880 / d;
-  s.y += dy * 880 / d * dt;
+  if (d < 18) {
+    fx('shurikenCatch', p.x, p.y - 26, 0.2);
+    s.life = 0; return;
+  }
+  const spd = 620 + Math.min(1, s.retT * 4.2) * 340;
+  s.vx = dx * spd / d;
+  s.y += dy * spd / d * dt;
 }

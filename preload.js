@@ -52,7 +52,7 @@ function paintWorker() {
         else if (prop === 'tally' || prop === 'count') scene.storyArt('post');
         else if (prop === 'tally2') scene.storyArt('stone');
         else if (['wall', 'shelf', 'pot', 'gauge'].includes(prop)) scene.storyArt(prop);
-        else if (['neri', 'wick', 'odo'].includes(prop) && !prepared.has(prop)) {
+        else if (['neri', 'wick', 'odo', 'clover', 'sorrel', 'flint', 'penn'].includes(prop) && !prepared.has(prop)) {
           frames(8, i => actors.cast.frame(prop, i));
           prepared.add(prop);
         }

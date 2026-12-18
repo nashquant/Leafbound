@@ -171,6 +171,8 @@ const MON = {
   quench: { name: 'Quench', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
   // The dragon of The First Hearth. See RITES.dragon in story.js.
   dragon: { name: 'Auldcinder', lvl: 50, hp: 10000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
+  // The Bell Diver: secret sunken boss of The Tidewell (sprites.js: foreman).
+  foreman: { name: 'The Bell Diver', lvl: 22, hp: 2600, atk: 54, xp: 1400, coin: [320, 480], spd: 42, w: 86, h: 102, gear: 4, boss: true, ai: 'slam' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
@@ -180,19 +182,19 @@ const MON = {
 // Tiers 430 / 345 / 260 are one jump apart; ledges at 130 need a rope.
 const MAPS = {
   town: { name: 'Hearthvale', hub: true, start: 300, w: 1700, theme: 'town', plats: [[380, 345, 200], [1300, 345, 200]], ropes: [],
-    npcs: [{ id: 'neri', x: 560, if: 'ending' }, { id: 'shop', x: 760 }, { id: 'elder', x: 1130 }, { id: 'pot', x: 1185 }], portals: [{ x: 75, to: 'amber', tx: 2040, level: WEST_LVL }, { x: 1630, to: 'meadow', tx: 130 }, { x: 1400, y: 345, to: 'downs', tx: 150, level: 3 }], spawns: [] },
+    npcs: [{ id: 'sable', x: 450, y: 345 }, { id: 'neri', x: 560, if: 'ending' }, { id: 'shop', x: 760 }, { id: 'flint', x: 930 }, { id: 'elder', x: 1130 }, { id: 'pot', x: 1185 }], portals: [{ x: 75, to: 'amber', tx: 2040, level: WEST_LVL }, { x: 1630, to: 'meadow', tx: 130 }, { x: 1400, y: 345, to: 'downs', tx: 150, level: 3 }], spawns: [] },
   meadow: { name: 'Sunny Meadow', w: 2600, theme: 'meadow',
     plats: [[260, 345, 240], [620, 260, 260], [1000, 345, 260], [1500, 345, 300], [1750, 260, 260], [1780, 130, 220], [2150, 345, 260]], ropes: [[1860, 130, 260]], chests: [{ id: 'meadow1', x: 1950, y: 130, t: 1 }],
-    npcs: [{ id: 'wick', x: 380, y: 345, if: 'walk3' }],
+    npcs: [{ id: 'clover', x: 210 }, { id: 'wick', x: 380, y: 345, if: 'walk3' }],
     portals: [{ x: 60, to: 'town', tx: 1540 }, { x: 2540, to: 'wood', tx: 130 }, { x: 1810, y: 130, to: 'watch', tx: 150, level: 10 }], spawns: [['puff', 9, 180, 1350], ['beetle', 7, 1350, 2450]] },
   wood: { name: 'Whisperwood', w: 2800, theme: 'wood',
     plats: [[220, 345, 260], [560, 260, 240], [620, 130, 200], [900, 345, 220], [1200, 260, 280], [1560, 345, 260], [1900, 260, 240], [2000, 130, 220], [2260, 345, 280]],
     ropes: [[700, 130, 260], [2080, 130, 260]], chests: [{ id: 'wood1', x: 770, y: 130, t: 2 }, { id: 'wood2', x: 2170, y: 130, t: 2 }],
-    npcs: [{ id: 'wick', x: 1690, y: 345, if: 'walk2', not: 'walk3' }],
+    npcs: [{ id: 'sorrel', x: 290, y: 345 }, { id: 'wick', x: 1690, y: 345, if: 'walk2', not: 'walk3' }],
     portals: [{ x: 60, to: 'meadow', tx: 2450 }, { x: 2740, to: 'cave', tx: 130 }, { x: 650, y: 130, to: 'hollow', tx: 600, ty: 90 }], spawns: [['thorn', 9, 180, 1500], ['owl', 7, 1300, 2650]] },
   cave: { name: 'Glowcave', w: 2800, theme: 'cave',
     plats: [[240, 345, 280], [560, 260, 220], [900, 345, 300], [1300, 260, 260], [1340, 130, 220], [1640, 345, 240], [1960, 260, 300], [2360, 345, 260]], ropes: [[1400, 130, 260]],
-    npcs: [{ id: 'wick', x: 1050, y: 345, if: 'walk1', not: 'walk2' }],
+    npcs: [{ id: 'flint', x: 320, y: 345 }, { id: 'wick', x: 1050, y: 345, if: 'walk1', not: 'walk2' }],
     portals: [{ x: 60, to: 'wood', tx: 2650 }, { x: 2740, to: 'ridge', tx: 130 }, { x: 1500, y: 130, to: 'depths', tx: 130 }, { x: 1760, y: 345, to: 'shafts', tx: 2250 },
       { x: 2080, y: 260, to: 'vein1', tx: 130, dungeon: 'vein', after: 'Heart of the Cave' }], // dungeon: this door starts a run. after: it opens once that quest is done
     spawns: [['moth', 8, 180, 1500], ['spore', 4, 700, 2100], ['crag', 7, 1600, 2650]] },
@@ -200,7 +202,7 @@ const MAPS = {
     portals: [{ x: 60, to: 'cave', tx: 1440, ty: 130 }], spawns: [['golem', 1, 800, 1000], ['crag', 2, 400, 1300]] },
   ridge: { name: 'Stormridge', w: 2800, theme: 'ridge',
     plats: [[300, 345, 220], [600, 260, 240], [940, 345, 240], [1300, 260, 240], [1640, 345, 300], [2000, 260, 240], [2040, 130, 200], [2340, 345, 260]], ropes: [[2120, 130, 260]], chests: [{ id: 'ridge1', x: 2200, y: 130, t: 4 }],
-    npcs: [{ id: 'tally2', x: 2150, y: 130, if: 'vesper' }, { id: 'wick', x: 2470, y: 345, if: 'ending', not: 'walk1' }],
+    npcs: [{ id: 'penn', x: 360, y: 345 }, { id: 'tally2', x: 2150, y: 130, if: 'vesper' }, { id: 'wick', x: 2470, y: 345, if: 'ending', not: 'walk1' }],
     portals: [{ x: 1710, y: 345, to: 'moon', tx: 170, level: WEST_LVL }, { x: 60, to: 'cave', tx: 2650 }, { x: 2740, to: 'peak', tx: 130 }, { x: 2070, y: 130, to: 'rise', tx: 130, if: 'vesper', level: 36 }, { x: 1050, y: 345, to: 'gallery', tx: 130 }], spawns: [['wisp', 9, 180, 1500], ['boar', 7, 1400, 2650], ['salve', 2, 600, 2400]] },
   amber: { name: 'Amberwood', w: 2200, theme: 'amber',
     plats: [[230,345,320],[370,260,305],[445,130,190],[800,345,300],[1030,260,360],[1140,130,245],[1430,345,320],[1690,260,240],[1870,345,210]],
@@ -209,7 +211,7 @@ const MAPS = {
     spawns: [['fox', 6, 230, 1900], ['crag', 3, 340, 1570], ['wisp', 2, 760, 1850], ['cinder', 3, 400, 1800, null, 430]] },
   bell: { name: 'Bellhaven', hub: true, start: 850, w: 1650, theme: 'bell',
     plats: [[280,345,220],[1200,345,200]], ropes: [],
-    npcs: [{ id: 'market', x: 336 }, { id: 'shop', x: 602 }, { id: 'neri', x: 735, not: 'handbell' }, { id: 'neri', x: 735, if: 'vesper', not: 'ending' }, { id: 'wick', x: 898, not: 'dusk' }, { id: 'rope', x: 898, if: 'ending' }, { id: 'elder', x: 1070 }],
+    npcs: [{ id: 'market', x: 336 }, { id: 'anvil', x: 470 }, { id: 'shop', x: 602 }, { id: 'neri', x: 735, not: 'handbell' }, { id: 'neri', x: 735, if: 'vesper', not: 'ending' }, { id: 'wick', x: 898, not: 'dusk' }, { id: 'rope', x: 898, if: 'ending' }, { id: 'elder', x: 1070 }, { id: 'bryn', x: 1210 }],
     portals: [{ x: 80, to: 'moon', tx: 1990 }, { x: 1570, to: 'amber', tx: 160 }, { x: 978, to: 'grove', tx: 150, if: 'dusk' }, { x: 1300, y: 345, to: 'flats', tx: 3250 }], spawns: [] },
   moon: { name: 'Moonfall', w: 2160, theme: 'moon',
     plats: [[220,345,260],[360,260,300],[490,130,190],[790,260,350],[890,130,250],[1100,345,290],[1460,345,320],[1610,260,290],[1650,130,200]],
@@ -358,7 +360,7 @@ const MAPS = {
       [1100,175,60],[2190,175,60]],
     ropes: [], chests: [{ id: 'tidewell1', x: 1130, y: 175, t: 4, dash: 1 }, { id: 'tidewell2', x: 2220, y: 175, t: 5, dash: 2 }],
     portals: [{ x: 2330, to: 'gallery', tx: 150 }],
-    spawns: [['shade', 4, 450, 1950], ['brine', 3, 450, 1950], ['foam', 3, 2040, 2300, null, 430], ['brine', 1, 2050, 2330, null, 250, true]] },
+    spawns: [['shade', 4, 450, 1950], ['brine', 3, 450, 1950], ['foam', 2, 2040, 2300, null, 430], ['foreman', 1, 2140, 2240, null, 430]] },
   // The Drowned Vein: the rooms of a dungeon (encounters.js: DUNGEONS). room: the dungeon it belongs to. A room is no place on the map and never on the travel list.
   // door: the way on. It is sealed until the room is clear, unless the room says clear: false. Monsters take the level of the run.
   // waves: more rows of foes, one list per wave. Each comes in when the wave before it is down, and the door waits for the last.
