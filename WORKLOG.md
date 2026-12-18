@@ -3,6 +3,12 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Boss variety & Hunts Option A design approved (for Fable, recorded on `astra-art`)**
+
+- Audited all nine boss encounters and the three Hunts at the owner's request. Identified the main mechanical overlaps: universal invulnerable-shield -> 4s burst cycles, four "leave the floor" zones (`hero.y > GROUND - 8`), five floor-wave jumps, Golem/Quench sharing `shard()`, and Hunts recycling Crystal Golem and Thunder Ram twice.
+- Owner approved **Option A** for Hunts (4 biome Alpha hunts focused on Monster Cards, Forge essences/materials, and ★–★★★ transition gear instead of dungeon bosses) plus the 5-boss mechanical differentiation plan (Golem destructible Resonance Pylons, Bell Diver front-armor flanking + tide current, Thunder Ram electrified platforms + heavy-hit deflectable orb, Scald & Quench sliding ice + center Thermal Shock steam wall, Auldcinder wing-beat Gale Push + lingering Dive craters).
+- Recorded the full approved spec (zero story spoilers) at the top of `BACKLOG.md` for Fable to implement rules/numbers; Astra will draw the matching boss props, VFX, and four biome Alpha sprites once Fable lands the rules.
+
 **Bell Diver open pose/anchor/air bell, Peal catch pad, First Hearth Hunt Board door, Deep Run styling, and Hearthguard/Galefall/Bellsmith 4pc FX (Astra round on `astra-art`)**
 
 - Rebased `astra-art` onto `next` (`b5721f4`) in `~/projects/maple-story-art`. Art and UI only: no hit boxes, damage, timings, map geometry, monster stats, or story lines changed.

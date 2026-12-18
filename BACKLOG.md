@@ -4,6 +4,25 @@ Ideas that are not scheduled. The owner decides what moves into work. Newest on 
 An entry keeps the owner's idea first. Notes marked "Fable" are an agent's reading, not a decision.
 This file holds no story spoilers.
 
+## From the owner, 2026-12-18: distinct boss mechanics and open-world Hunts (Option A)
+
+- Boss mechanics feel repeated across encounters ("invulnerable shield -> dodge -> 4s burst window", "floor burns/freezes -> climb a ledge", "jump a floor wave", and Golem/Quench sharing `shard()`).
+- Hunts currently duplicate bosses (two Hunts end in the Thunder Ram; Hunt 1 reuses the Crystal Golem) and overlap with Dungeons.
+- Approved direction (owner approved Option A + boss variety overhaul; rules/numbers/spawns for Fable, sprites/FX for Astra):
+  - **Boss mechanical variety (one distinct primary player verb per boss):**
+    1. **Crystal Golem** (*Resonance Pylons*): replace timed invulnerable shield + Shardfall with 2–3 destructible crystal pylons on ledges granting damage reduction and periodic healing; breaking a pylon triggers a chain shatter that stuns the Golem, while ignored pylons fire horizontal beams toward it.
+    2. **The Bell Diver** (*Armored Front + Tide Current*): remove invulnerable shield; always damageable, but 75% front armor (super-Bulwark style). Throwing/reeling the anchor locks his facing so the hero dashes behind him for back attacks; during the Air Bell flood, a horizontal current pushes against the hero inside the dome.
+    3. **Thunder Ram** (*Electrified Platforms + Deflectable Orb*): invert "floor is lava" by electrifying suspended platforms (floor is safe), and fire a slow tracking thunder orb that a heavy hit (3rd chain strike or X power) can bat back into the Ram for overload damage and stun.
+    4. **Scald & Quench** (*Slippery Ice + Thermal Shock*): keep the dual-ward interrupt + synchronized kill loop, replace Quench's Golem-copied `shard()` with sliding ice blocks / low-friction floor glaze, and below 50% spawn a scalding steam wall at center when fire and ice cross (dash through to reach the open twin).
+    5. **Auldcinder** (*Gale Push + Lingering Dive Crater*): keep Breath (dash through wall) and Dive (tracking shadow lock); replace Cinders ("floor burns -> climb") with wing-beat wind push toward the fire wall, and have Dive leave a burning crater for 6s so the hero chooses where to lock the shadow.
+  - **Hunts rework (Option A — Open-World Biome Alphas for Cards & Forge materials):**
+    - Replace recycled dungeon bosses with 4 biome Alpha hunts (no invulnerable shields), rewarding accelerated Monster Card progress, Forge essences/materials, and ★–★★★ transition gear (leaving Sets, ★★★★, and Mythic exclusive to Dungeons and the Forge):
+      1. **Lv 20 — Whisperwood Alpha (*Bramble Matriarch*)**: drops slowing thorny vines on the floor; hero clears arena space with AoE attacks.
+      2. **Lv 30 — Glowcave/Moonfall Alpha (*Gloom Broodmother*)**: summons Salve Moths and Cinderpuffs; hero detonates Cinderpuffs onto the boss for heavy friendly-fire damage and stun.
+      3. **Lv 40 — Ember Thicket/Stormridge Alpha (*Ironback Alpha*)**: 3 layered armor plates broken by back attacks or 3rd-chain heavy strikes; each broken plate raises speed/aggression so the player paces the enrage.
+      4. **Lv 50 — Glass Pass/Starfall Crags Alpha (*Rimepack Pair*)**: relentless melee frost wolf + floating ice spirit marking spots where the hero stands still >0.8s, testing constant movement and target focus.
+- State: approved by owner in `astra-art`; ready for Fable to schedule/implement rules and hand back art briefs for new sprites and effects.
+
 ## From the owner, 2026-12-17, after playing the dungeon
 
 ### Gear sets, salvage and crafting
