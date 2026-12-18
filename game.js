@@ -68,9 +68,10 @@ function sfx(name) {
 }
 
 // ---------- gear and skills ----------
+const starText = n => n > 4 ? '★' + n : '★'.repeat(n); // five stars and more are a number: a name and a badge have no room for eight marks
 const gearStat = it => Math.round(GEAR[it.s].base[it.t] * RARITY[it.r].mult * (1 + (it.stars || 0) * 0.15));
 function gearName(it, p) {
-  const stars = '★'.repeat(it.stars || 0), rarity = it.r ? RARITY[it.r].name + ' ' : '';
+  const stars = starText(it.stars || 0) + (it.stars > 4 ? ' ' : ''), rarity = it.r ? RARITY[it.r].name + ' ' : '';
   if (it.s !== 'weapon') return stars + rarity + GEAR[it.s].names[it.t];
   const names = PATHS[p.path]?.weapons || CLASSES[p.cls].weapons;
   return stars + rarity + (p.form ? formsFor(p)[p.form] : names[it.t]);

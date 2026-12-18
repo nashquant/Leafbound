@@ -198,7 +198,8 @@ function huntStats(d, h) {
 }
 // Wild places take the hero's level: a monster there keeps its own shape and stands at the level the place asks for, up or down.
 // The anchors follow the monster table: [level, health, attack, experience, coins].
-const WILD = [[1, 18, 4, 6, 4], [10, 110, 24, 42, 20], [20, 360, 50, 140, 62], [30, 400, 73, 320, 82], [40, 500, 93, 490, 100], [50, 600, 113, 680, 130], [60, 700, 133, 870, 160]];
+const WILD = [[1, 18, 4, 6, 4], [10, 110, 24, 42, 20], [20, 360, 50, 140, 62], [30, 400, 73, 320, 82], [40, 500, 93, 490, 100], [50, 600, 113, 680, 130], [60, 700, 133, 870, 160],
+  [70, 800, 153, 1060, 190], [80, 900, 173, 1250, 220], [90, 1000, 193, 1440, 250], [100, 1100, 213, 1630, 280]]; // past 60: the line of 40, 50 and 60
 function wildCurve(lvl) { // a straight line between two anchors
   const i = Math.max(1, WILD.findIndex(a => a[0] >= lvl)), a = WILD[i - 1], b = WILD[i], k = (lvl - a[0]) / (b[0] - a[0]);
   return a.map((v, j) => v + (b[j] - v) * k);

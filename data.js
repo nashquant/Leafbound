@@ -1,7 +1,7 @@
 'use strict';
 // Leafbound content tables. Loaded first; game.js, draw.js and ui.js share this global scope.
 
-const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
+const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 100, MASTERY_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
 const SAVE_KEY = 'leafbound-save-v2', HEROES = 3; // hero slots; slot 0 keeps the key of the older single save
 // Difficulty is chosen per hero and scales monsters when they spawn. atk scales a boss's hits, mob a field monster's.
 // Armor is subtracted from a hit, so at mob 1 a geared hero lost 2 to 4% of health per hit and the field could not hurt.
@@ -78,7 +78,8 @@ const CLASSES = {
 const SLOTS = ['weapon', 'armor', 'hat', 'charm'];
 const RARITY = [{ name: 'Common', color: '#6b7280', mult: 1 }, { name: 'Fine', color: '#2f8f3a', mult: 1.3 }, { name: 'Rare', color: '#2f7fd6', mult: 1.7 }, { name: 'Epic', color: '#9b51e0', mult: 2.2 }];
 const TIER_LVL = [1, 3, 8, 14, 20, 26], TIER_COST = [15, 80, 300, 1100, 2800, 6500];
-const STAR_LVL = [30, 40, 50, 55]; // the level a star asks for. The first three match the Hunts. The fourth drops only in a dungeon.
+const STAR_LVL = [30, 40, 50, 55, 65, 75, 85, 95]; // the level a star asks for. The first three match the Hunts. The others drop only in a dungeon.
+// Stars are the gear path past level 60 until the second world brings new tiers (LORE.md, section 10).
 const GEAR = {
   weapon: { label: 'attack', base: [4, 10, 18, 30, 46, 66], price: 1 },
   armor: { label: 'defense', base: [1, 4, 8, 14, 22, 32], price: 0.8, names: ['Cloth Tunic', 'Leather Vest', 'Chain Mail', 'Plate Armor', 'Aegis Plate', 'Stormguard'] },

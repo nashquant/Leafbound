@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, startRun, PARTY, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, startRun, PARTY, MASTERY_LVL, xpNeed, starText, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -643,8 +643,11 @@ function exercise(path, trait, key, dx = 65) {
   g.loadMap('town',300); assert(g.refundBuild()); g.save();
   assert.deepStrictEqual([back.sp,back.skills.volley,back.skills.comet,back.skills.rain,back.crit],[29,1,1,0,5]);
   assert(g.loadSave().sp === 29 && g.loadSave().talents.crit === 0);
-  g.gainXp(back, 1e7);
-  assert(back.sp === 59 && back.lvl === 60 && back.xp === 0 && g.mastery(back));
+  g.gainXp(back, g.xpNeed(back.lvl) - back.xp); assert(!g.mastery(back) || back.lvl >= g.MASTERY_LVL, 'mastery waits for its level');
+  while (back.lvl < g.MASTERY_LVL) g.gainXp(back, g.xpNeed(back.lvl));
+  assert(back.sp === 59 && back.lvl === 60 && g.mastery(back), 'mastery comes at level 60, below the cap');
+  g.gainXp(back, 1e9);
+  assert(back.sp === 99 && back.lvl === g.MAX_LVL && g.MAX_LVL === 100 && back.xp === 0 && g.mastery(back), 'the cap is level 100');
   g.loadMap('meadow', 400); G.mons = [];
   tap('KeyB'); step(0.34); assert(G.shots.filter(s=>s.k === 'comet').length === 2);
 }
@@ -1028,6 +1031,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(up.lvl === 30 && up.gear === 5 && up.hp > owl.hp * 3 && up.atk > owl.atk * 3 && up.xp > owl.xp * 5, 'a low monster grows');
   assert(down.lvl === 10 && down.hp < wisp.hp && down.atk < wisp.atk && down.xp < wisp.xp && down.shot === wisp.shot, 'a high monster shrinks and keeps its shape');
   assert(g.wildStats(owl, g.MAX_LVL).atk > g.wildStats(owl, 50).atk, 'the curve reaches the last level');
+  const last = g.wildStats(owl, 100), sixty = g.wildStats(owl, 60);
+  assert(last.lvl === 100 && last.hp > sixty.hp * 1.5 && last.atk > sixty.atk * 1.5 && last.xp > sixty.xp * 1.8 && last.coin[0] > sixty.coin[0], 'the curve keeps its line from level 60 to 100');
   // Surfaces the hero can stand on, starting at x. Level 0: full jumps and steps off an end with one way held, drops through a ledge and ropes.
   // Level 1 adds a dash in the air. Level 2 adds a dash on the ground with a jump inside it and a second dash in the air.
   const reach = (id, x, y = GROUND, level = 0) => {
@@ -1167,6 +1172,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(g.itemLevel(top) === g.STAR_LVL[3] && g.gearStat(top) > g.gearStat({ ...top, stars: 3 }), 'the fourth star drops only here, past the Hunts');
     p.bag.push(top); G.slot = 0; g.save(); const saved = g.loadSave();
     assert(saved.bag.at(-1).stars === 4 && saved.runs.vein.clears === 2 && saved.runs.vein.rank === 'S' && !saved.seen.some(id => g.MAPS[id].room), 'a save keeps the record and the gear');
+    h = enter(96); assert(h.stars === 8 && G.mons.every(m => m.d.lvl === 96) && g.starText(8) === '★8' && g.starText(3) === '★★★', 'a run past level 60 pays more stars');
+    assert(g.gearStat({ s: 'armor', t: 5, r: 3, stars: 8 }) > g.gearStat({ s: 'armor', t: 5, r: 3, stars: 4 }) * 1.3 && g.itemLevel({ s: 'armor', t: 5, r: 3, stars: 8 }) === 95, 'and each star still adds to the stat');
     h = enter(5); assert(h.lvl === spec.level && h.stars === 0 && !h.allies && G.mons.every(m => m.d.lvl === spec.level), 'a low hero meets the lowest level of the dungeon');
     // A party run: one companion of each other class at the level of the run. Their hits are their own, the kills are the hero's, and the foes are tougher.
     const alone = G.mons[0]; h = enter(5, true); const mates = h.allies, same = G.mons.find(m => m.type === alone.type);

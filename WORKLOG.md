@@ -30,8 +30,12 @@ Newest first, one entry per day.
   Decisions, all open: companions cannot be hurt, they use the basic chain only, and one record covers both modes.
   Not measured: the pace of a party run against a solo run. The estimate is about equal.
 - The second world. `LORE.md` section 10 is its design: the premise, the quest that opens it (the Tidewell is its first step), ten places, ten monsters, three bosses and the progression to level 100.
-  No code. The cap stays at 60 until the gear path and a cap per attribute exist: 99 free points in one attribute would break speed and critical chance.
-- `ASTRA_BRIEF.md` is the third handoff: the dash slot, the way down and the Tidewell, the door menu and the companions, the second world, and the standing review request.
+  Its first code is the next bullet.
+- Level cap 100 (`MAX_LVL`), with mastery at 60 (`MASTERY_LVL`). The wild curve has anchors at 70, 80, 90 and 100 on the line of 40, 50 and 60. Before, `wildCurve` past 60 fell back to the first two anchors.
+  A dungeon run pays one more star at levels 65, 75, 85 and 95 (`STAR_LVL`). Five stars and more are written as a number (`starText`), and the hero wears four plumes at most.
+  Stars are the whole gear path past 60 for now. Estimate with four-star gear at level 100, not measured: a field hit takes about 14% of a Knight's health against 9% at level 60, and a kill takes about a quarter longer.
+  Correction: an earlier draft of the design asked for a cap per attribute. One exists (`ATTR_MAX`, 25 each, 125 in all), so 99 points fit. Skills and talents hold 84 points: 15 are idle at level 100.
+- `ASTRA_BRIEF.md` is the third handoff: the dash slot, the way down and the Tidewell, the door menu and the companions, the second world with the marks of stars five to eight, and the standing review request.
 - History. The author e-mail of every commit on `main` and `next` was rewritten to the GitHub noreply address (`git filter-branch --env-filter`). Trees are identical and hashes are new: `next` is `60539c3` before this block.
   The old tips are kept in `refs/original/`. The force push was refused by the permission system, so `origin/main` (`1615f7d`) and `origin/next` (`412c314`) still hold the old history, with the combat block and Astra's art.
   The owner has to run `git push --force-with-lease origin main next`. The pull request from `next` to `main` waits for that.

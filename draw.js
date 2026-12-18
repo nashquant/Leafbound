@@ -517,7 +517,7 @@ function drawDrop(d) {
     const rgb = ['210,215,225', '110,220,120', '110,170,255', '200,130,255'][d.it.r];
     glow(() => { if (d.it.r && still) { rect(x - 2, y - 90, 5, 84, `rgba(${rgb},.22)`); rect(x - 1, y - 90, 3, 84, `rgba(${rgb},.3)`); } halo(x, y - 6, 15, rgb, 0.55 + 0.2 * Math.sin(G.t * 6)); });
     blit(gearArt(d.it.s, d.it.t), x, y);
-    if (d.it.stars) ptxt('★'.repeat(d.it.stars),x,y-21,'#fff195',.5);
+    if (d.it.stars) ptxt(starText(d.it.stars),x,y-21,'#fff195',.5);
   } else blit(itemArt(d.id), x, y);
 }
 // What a rite shows on the floor and in the air: every warning has a shape, so nothing depends on sound.

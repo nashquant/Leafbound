@@ -122,7 +122,7 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
 function gearRow(it, button = '') {
   const p = G.p, cur = p.eq[it.s], diff = cur && cur !== it ? gearStat(it) - gearStat(cur) : 0, low = p.lvl < itemLevel(it);
   const icon = pic(it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color);
-  const badge = it.stars ? `<div class="starGear" aria-hidden="true">${icon}<i>${'★'.repeat(it.stars)}</i></div>` : icon;
+  const badge = it.stars ? `<div class="starGear" aria-hidden="true">${icon}<i>${starText(it.stars)}</i></div>` : icon;
   return `<div class="row">${badge}<span><span style="--tone:${RARITY[it.r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>
     <small>${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small></span>${button}</div>`;
 }
@@ -173,7 +173,7 @@ function skills() {
     btn('Attributes · ' + pointsLeft(p),'attributeMenu()') +
     `<div class="dashHelp"><b>Dash · ← ← or → →</b><br>Every dash is a dodge<br>X after a dodge · +${EVADE.bonus*100}%</div>
     </aside><section>${technique}${list}</section></div>`, 'skills', 'Close',
-    path ? `<small class="${mastery(p)?'up':'sub'}">★ ${path.mastery[0]} · Lv ${MAX_LVL} · ${path.mastery[1]}</small>` : '');
+    path ? `<small class="${mastery(p)?'up':'sub'}">★ ${path.mastery[0]} · Lv ${MASTERY_LVL} · ${path.mastery[1]}</small>` : '');
 }
 function paths() {
   const p = G.p, path = PATHS[p.path], canSwitch = G.map.hub;
@@ -183,7 +183,7 @@ function paths() {
     return `<div class="path ${active ? 'selected' : ''}" style="--accent:${spec.color}">
       <div class="banner"><canvas data-pic="hero:${p.cls}:${id}:${p.eq.weapon?.t || 0}:${visibleArmor(p)}"></canvas>
         <div><b>${spec.name}</b><br>B · ${spec.B[0]}</div></div>
-      <div class="detail">${spec.B[1]}<br><b style="--tone:${spec.color}">Lv ${MAX_LVL} · ${spec.mastery[0]}</b></div>
+      <div class="detail">${spec.B[1]}<br><b style="--tone:${spec.color}">Lv ${MASTERY_LVL} · ${spec.mastery[0]}</b></div>
       ${btn(active ? 'Active' : path ? 'Switch' : 'Choose', `act(advance,'${id}')`, !active && ready, active ? 'active' : ready ? 'go' : '')}
     </div>`;
   }).join('');
@@ -341,7 +341,7 @@ function hunts() {
       <strong class="${locked?'gold':'up'}">${locked?'Sealed':record}</strong></div>`;
   }).join('');
   show(`<h2>Hunt board</h2><p>Clear the field goal, then press N to face the boss.</p>
-    ${cards}${doors}<p>Each star adds 15% to a gear stat. Only dungeons drop ★★★★ gear at level ${STAR_LVL[3]}+.</p>
+    ${cards}${doors}<p>Each star adds 15% to a gear stat. Only dungeons drop gear above ★★★: one more star at level ${STAR_LVL.slice(3).join(', ')}.</p>
     <p class="sub">${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'Leaving through a field gate ends the hunt. T lets you take a break.'}</p>`,
     'hunts', 'Close', btn('Map (N)', 'world()'));
 }

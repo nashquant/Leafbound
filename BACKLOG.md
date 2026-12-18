@@ -78,12 +78,13 @@ Open questions for the owner:
 - A map past level 50 carries a hero toward level 100.
 - A quest unlocks it. The player has to discover it.
 - Does it fit the lore? Open.
-- Fable: the level cap is 60 today (`MAX_LVL`). The experience curve, gear tiers, skill ranks and the wild curve all stop there, so this is a progression change before it is a map.
+- Fable, before 2026-12-17: the level cap was 60 (`MAX_LVL`). The experience curve, gear tiers, skill ranks and the wild curve all stopped there, so this was a progression change before it was a map.
 - Fable: gear is the blocker. Shop gear stops at level 26 and Hunt gear at level 50. Armor is the hero's only defence, so monsters past level 60 would outgrow every hero.
   The second world needs a gear source first. Dungeons can be that source, which makes these two entries one block of work.
 - Fable: the maps of the second world can use deep water from their first screen. The two crossings of 2026-12-17 are the vocabulary.
 - Owner, 2026-12-17: start it. Started with the design: `LORE.md` section 10 has the premise, the quest that opens it, ten places, ten monsters, three bosses and the progression to level 100.
-  No code yet. Next: the level cap, the curves, a cap per attribute and tier 6 gear, then the ferry quest, the town and the first field on the art that exists.
+  First code, the same day: the level cap is 100, mastery stays at 60, the wild curve reaches 100 and a dungeon pays stars 5 to 8 at levels 65, 75, 85 and 95.
+  Next: tier 6 gear, the ferry quest, the town and the first field on the art that exists.
 
 ### New places open through quests
 
