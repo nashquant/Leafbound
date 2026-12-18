@@ -13,7 +13,7 @@ function paintTitle(heading) {
 }
 function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
   for (const cv of root.querySelectorAll('canvas[data-pic]')) {
-    const [kind, id, variant, tier, armor] = cv.dataset.pic.split(':'), g = cv.getContext('2d'); let w, h; // size in art pixels
+    const [kind, id, variant, tier, armor, skin] = cv.dataset.pic.split(':'), g = cv.getContext('2d'); let w, h; // size in art pixels
     if (kind === 'card') {
       const s = mon(id);
       w = 94; h = 64; cv.width = 2*w; cv.height = 2*h;
@@ -37,7 +37,8 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       const s = bellroot.frame(id, 0, tier ? variant + ':' + tier : variant || ''); // the pose is "act:light"
       w = id === 'wick' ? 82 : 64; h = 72; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - s.ax) * s.k, (70 - s.ay) * s.k);
     } else if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
-      const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0) : heroOf(G.p, 'idle', 0);
+      const wcol = skin && COMPANIONS[skin] ? COMPANIONS[skin].wcol : '';
+      const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0, false, wcol, skin || '') : heroOf(G.p, 'idle', 0);
       const a = id ? +armor || 0 : (G.p ? visibleArmor(G.p) : 0);
       w = a >= 6 && a <= 8 ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
     } else {
@@ -71,15 +72,26 @@ function closeUI() {
 }
 // ---------- story lines ----------
 // One line at a time, low on the screen so the scene stays in view. Closing early still runs scene.then: skipping loses nothing.
-const VOICE = { neri: ['Neri', 'cast:neri', '#9c5a12'], wick: ['Wick', 'cast:wick', '#b83a2e'], odo: ['Odo', 'cast:odo', '#23727c'], mira: ['Elder Mira', 'folk:elder', '#3f8344'] };
+const VOICE = {
+  neri: ['Neri', 'cast:neri', '#9c5a12'], wick: ['Wick', 'cast:wick', '#b83a2e'], odo: ['Odo', 'cast:odo', '#23727c'], mira: ['Elder Mira', 'folk:elder', '#3f8344'],
+  clover: ['Clover', 'cast:clover', '#d4486a'], sorrel: ['Sorrel', 'cast:sorrel', '#1e8268'], flint: ['Smith Flint', 'cast:flint', '#b85c34'], penn: ['Penn', 'cast:penn', '#3c68b8'],
+  sable: ['Sable', 'hero:ranger:assassin:5:15:sable', '#c45be0'], bryn: ['Sir Bryn', 'hero:knight:paladin:5:13:bryn', '#5298e8'],
+};
 let SPEECH = null;
 function speak(scene, i = 0) {
   if (typeof document === 'undefined') return scene.then?.(); // headless: only the outcome
   SPEECH = scene;
   const [who, text] = scene.lines[i], [name, pic, color] = VOICE[who] || [], last = i === scene.lines.length - 1;
   const art = who !== 'wick' ? pic : flag('wickLit') ? pic + '::amber' : G.mapId === 'glass' ? pic + ':sit:out' : pic;
+  let extra = last ? '' : btn('Next (Enter)', `speak(SPEECH, ${i + 1})`, true, 'go');
+  if (last && scene.contract) {
+    const c = scene.contract;
+    if (c.mode === 'accept') extra += btn('Accept contract', `sideAccept('${c.id}');closeUI()`, true, 'go');
+    else if (c.mode === 'claim') extra += btn('Claim reward', `sideComplete('${c.id}');closeUI()`, true, 'go');
+  }
+  if (scene.forgeBtn) extra += btn('Open Forge', `SPEECH=null;forge()`, true, last && !scene.contract?.mode ? 'go' : '');
   show(who ? `<div class="who"><canvas class="por" data-pic="${art}"></canvas><div class="say"><b style="--tone:${color}">${name}</b><p>${text}</p></div></div>` : `<p class="tale">${text}</p>`,
-    'speak', last ? 'Close' : 'Skip', last ? '' : btn('Next (Enter)', `speak(SPEECH, ${i + 1})`, true, 'go'));
+    'speak', last ? 'Close' : 'Skip', extra);
 }
 
 
@@ -149,7 +161,7 @@ function bag() {
   show(`<h2>Equipment</h2><div class="book"><aside>
     <div class="portrait r${bestR}" style="--rc:${RARITY[bestR].color}"><canvas data-pic="hero:"></canvas><b>${className(p)}</b><small>Level ${p.lvl} · ${DIFF[p.diff].name}</small></div><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
     <span>Critical</span><b>${p.crit}%</b><span>Back attack</span><b>+${Math.round(backBonus(p) * 100)}%</b><span>Coins</span><b class="gold">${p.coins}</b></div></aside><section>
-    <div class="btns mid">${btn('Forms · ' + formsFor(p)[p.form], 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}${btn('Forge · ' + p.scrap, 'forge()')}${btn(`Codex · ${prog.found}/${prog.total}`, 'codex()')}</div>
+    <div class="btns mid">${btn('Forms · ' + formsFor(p)[p.form], 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}${btn('Familiars' + (p.fam ? ' ★' : ''), 'familiars()')}${btn('Forge · ' + p.scrap, 'forge()')}${btn(`Codex · ${prog.found}/${prog.total}`, 'codex()')}</div>
     <h3>Equipped</h3><div class="equipped">${SLOTS.map(s => p.eq[s] ? gearRow(p.eq[s]) : row(`<em>No ${s}</em>`, 'Empty slot', '', pic('gear:' + s, '#b9a57a'))).join('')}
     </div>${setLines(p)}<h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${p.bag.map((it, i) => gearRow(it, btn('Equip', `act(equip,${i})`, p.lvl >= itemLevel(it)))).join('') || '<p class="sub">No spare gear. Monsters, chests, bosses and dungeons drop it.</p>'}
     <h3>Items & Essences</h3><div class="chips">${items || '<p class="sub">Empty</p>'}</div>
@@ -648,7 +660,20 @@ function finishQuest() {
     <p class="sub">You can keep exploring. The bosses return, and better gear still drops.</p>`, 'talk', 'Keep playing');
   else talk();
 }
-const SCREENS = { bag, forge, codex, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk };
+function familiars() {
+  const p = G.p;
+  const list = FAMILIARS.map(f => {
+    const ok = familiarUnlocked(p, f.id), on = p.fam === f.id;
+    return `<div class="monsterCard ${on ? 'socketed' : ok ? '' : 'missing'}">
+      <div class="scene"><canvas data-pic="card:${f.art}"></canvas></div>
+      <b>${f.name}</b><small>${ok ? f.note : f.how}</small><span>Wider loot pickup</span>
+      ${btn(on ? 'Dismiss' : ok ? 'Summon' : 'Locked', `setFamiliar(${on ? 'null' : `'${f.id}'`});familiars()`, ok, on ? 'active' : ok ? 'go' : '')}</div>`;
+  }).join('');
+  show(`<h2>Familiars</h2><p>A familiar follows you across towns, fields and dungeons, widening loot pickup.</p>
+    <div class="cards album">${list}</div>
+    <p class="sub">Unlock familiars by visiting Bellhaven or earning Monster Cards.</p>`, 'familiars', 'Close', btn('Bag (I)', 'bag()'));
+}
+const SCREENS = { bag, forge, codex, familiars, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk };
 function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } // run a game action, then redraw the open menu
 
 // ---------- boot ----------
@@ -679,7 +704,7 @@ function boot() {
       if (!e.repeat) { pressed[e.code] = true; keys[e.code] = true; }
     }
     if (e.code === 'Escape') closeUI();
-    if (e.code === 'KeyI') { if (['armory', 'market', 'album', 'forge', 'codex'].includes(G.ui)) bag(); else toggle('bag', bag); }
+    if (e.code === 'KeyI') { if (['armory', 'market', 'album', 'forge', 'codex', 'familiars'].includes(G.ui)) bag(); else toggle('bag', bag); }
     if (e.code === 'KeyK') { if (['paths', 'talents', 'armory', 'skillTree', 'attributes'].includes(G.ui)) skills(); else toggle('skills', skills); }
     if (e.code === 'KeyN') { if (G.ui === 'hunts' || G.ui === 'places') world(); else toggle('world', world); }
     if (e.code === 'KeyM' && !e.repeat) { const st = ((G.muted ? 2 : G.noMusic ? 1 : 0) + 1) % 3; G.noMusic = st === 1; G.muted = st === 2; say(['Sound on', 'Music off', 'Sound off'][st]); }

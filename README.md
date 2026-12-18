@@ -222,12 +222,21 @@ One span of deep water somewhere is a way down. It costs nothing, and no map sho
 | Tidewater Flats | 20 | East end of the Thicket, or the platform in Bellhaven | The floor is flooded and slow. A dash jump from island to island keeps you dry. |
 | Starfall Crags | 50 | Platform in Thunder Peak, at level 50 | The last climb. The way up needs the dash, and the far chest needs a dash, a jump inside it and a second dash. |
 
+## Contracts and familiars
+
+Clover (Sunny Meadow), Sorrel (Whisperwood), Smith Flint (Hearthvale and Glowcave) and Penn (Stormridge) offer two contracts each.
+A contract asks for kills or materials and pays EXP, coins, forge materials and a named piece of gear.
+Flint's anvil in Hearthvale and the Town Forge in Bellhaven open the forge.
+
+**I → Familiars** shows six small creatures that follow you and widen your loot pickup. Visiting Bellhaven unlocks the first, and monster cards unlock the others.
+
 ## Dungeons
 
 A dungeon is a run of rooms behind a door. The rooms start over when you leave.
 The door asks how you go in: alone, or with a party.
 
-A party run sends two companions with you, one hero of each other class, at the level of the run and in plain gear of that level.
+A party run sends two companions with you, at the level of the run and in plain gear of that level.
+Pick any two of six at the door: Sir Bryn, Vespera, Kestrel, Sable, Lyra and Corvus. Each has one active skill and one bonus for you while the run lasts.
 The game plays them until other players can join. They keep to your footing, strike what comes near and cannot be hurt.
 Their hits use their own attack. The kill, its loot and its EXP are yours. The monsters of a party run have 80% more health.
 
@@ -274,14 +283,14 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 
 ## Equipment, sets and the forge
 
-89 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
+90 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
 
 - **Snapshot item level (`ilvl`).** When a piece drops or is forged, its item level locks to the level of the encounter or hero. The same named weapon dropped at level 50 rolls much stronger primary stats and secondary affixes than a copy dropped at level 20.
 - **Secondary affixes & unique passives.** Fine and higher gear rolls 1 to 3 secondary stats (ATK, DEF, HP, MP, Crit, Speed, Damage, Back Attack, Skill Damage, Coins, HP/MP on kill). Exclusive pieces also carry unique passives (e.g. *Stoneward*, *Resonant*, *Sparkstrike*, *Shatteredge*, *Finisher*, *Lifedrinker*).
 - **Rarity shines & visuals.** Rare, Epic and Mythic gear carry animated shimmers and glints in the menus, rising loot pillars on the ground, custom armor outfits & weapon tints on the hero, and subtle in-world rarity auras (sapphire glints, violet motes, radiant solar-gold arcs).
 - **Exclusive sources:**
   - **Field Drop (16 pieces):** biome-matched drops from regular monsters and Giants.
-  - **Boss Only (19 pieces):** signature drops tied to each boss (never from field mobs, chests or shops). The bosses of a dungeon leave theirs in a deep run only.
+  - **Boss Only (20 pieces):** signature drops tied to each boss (never from field mobs, chests or shops). The bosses of a dungeon leave theirs in a deep run only.
   - **Dungeon Only (30 pieces):** 24 named set pieces across 6 dungeon sets plus 6 dungeon relics.
   - **Chest Only (12 pieces):** hidden treasures exclusive to valley, dash-parkour and secret chests.
   - **Craft Only (12 pieces):** Forge-exclusive Masterworks (including the **Bellsmith** set and Mythic endgame pieces) that never drop anywhere.
@@ -298,7 +307,7 @@ A set piece shows the name of its set in the bag. The bag lists the sets you wea
 | Galefall | The First Hearth | +8% critical chance | **Downdraft**: landing from a jump strikes foes around you, once a second. |
 | Bellsmith | **Craft Only** | +10% skill damage | **Resonance**: casting a skill restores 8% max MP and rings a golden pulse. |
 
-**I → Forge** opens the forge in town, and **I → Codex** tracks all 89 unique pieces by source with discovery hints:
+**I → Forge** opens the forge in town, and **I → Codex** tracks all 90 unique pieces by source with discovery hints:
 
 - **Salvage & Bulk Dismantle** breaks spare gear into scrap, rarity essences (**Temper Dust**, **Arcane Essence**, **Aether Core**, **Radiant Prism**), regional monster materials, and rare Crystals on Epic+ Boss/Dungeon gear. Bulk dismantle safely skips sets, Boss-only, Craft-only and Mythic pieces.
 - **Attune** upgrades a lower-level piece's snapshot item level (and affixes) up to your current hero level.
@@ -379,7 +388,7 @@ Use the dry banks in Millrace Stones for Slackwater and the guarded approach in 
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
-- 89 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Monsters, chests, quests and the forge give them, the shop sells the common version, and a codex keeps count.
+- 90 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Monsters, chests, quests and the forge give them, the shop sells the common version, and a codex keeps count.
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
@@ -393,7 +402,7 @@ Use the dry banks in Millrace Stones for Slackwater and the guarded approach in 
 | File | Role |
 | --- | --- |
 | `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
-| `gear.js` | Equipment catalog (89 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
+| `gear.js` | Equipment catalog (90 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
 | `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |

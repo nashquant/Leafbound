@@ -3,6 +3,27 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Animations, contracts, companions and familiars join the wide maps, and `next` goes to `main`**
+
+- The owner asked to add the animation work once it was done and to merge `next` into `main`. The equipment thread had put it on `main` itself (`011b7bd`, approved by the owner in that thread). `next` now contains that commit.
+- Choices in the merge:
+  - One Bell Diver. The equipment thread had placed another in the last bank of The Tidewell, in the place of its Giant. The Giant stays, because the Tidewell quest being written needs it. The two pieces of that boss now belong to the Bell Diver of the Sump and drop in deep runs: 90 pieces.
+  - The wards, bars and flames of the Foundry Twins are the ones of `astra-art`. Both threads had drawn them.
+  - The residents stand on the wide maps. The companion picker and the deep run share the door menu, which was made shorter to fit. Changing a companion keeps the deep choice.
+  - A save keeps the gear of contracts when the bag is over its limit.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass.
+  The bench drew 4,500 frames. One took 33 ms, the first frame of Starfall Crags.
+- Captures inspected: the door menu, Hearthvale, the familiars, Clover and the shuriken. Not checked: play by hand, Safari, the balance of the companions' bonuses.
+
+**Named gear catalog, field NPCs & side contracts, selectable companions, familiars, and animation polish**
+
+- Named equipment catalog (`gear.js`, `data.js`, `game.js`, `scene.js`, `draw.js`, `ui.js`, `assets/menus.css`): added 90 named items across 6 strictly partitioned sources (Shop, World drops, Boss-only, Dungeon-only sets/relics, Chest-only treasures, and Craft-only Masterworks including the Bellsmith set), 5 rarities including Mythic, snapshot item-level scaling (`ilvl`), Attune upgrades, 12 affixes, 16 passives, multi-material salvage (`emberdust`, `runespark`, `voidcore`, `mythicshard`), Gear Codex, armor palettes `9..16`, rarity gleams/auras, and custom pixel-art silhouettes.
+- Animation upgrades (`heroes.js`, `paths.js`, `game.js`, `draw.js`, `effects.js`): activated the bespoke `third` basic-combo pose for all classes/paths; added equipped weapon `tint` support to Lord lances, Assassin gauntlets, and Warlock tomes; anchored Assassin gauntlets to the wrists with angle tracking and punchier `atk`/`follow` swings; reworked Moon Shuriken (`V`) with a clear sidearm throw pose, cast/apex/catch VFX, smooth boomerang curve, custom 4-blade moon glaive projectile with ribbon trail, and animated target-lock mark.
+- NPCs, physical Forge stations, and regional side contracts (`data.js`, `story.js`, `game.js`, `draw.js`, `ui.js`, `preload.js`): placed the four painted residents (`clover` in Sunny Meadow, `sorrel` in Whisperwood, `flint` in Hearthvale with an anvil/brazier Forge station and in Glowcave, `penn` in Stormridge) plus a Town Forge anvil in Bellhaven, with 8 saved regional contracts (`p.side`) awarding EXP, coins, essences, scrap, and themed gear.
+- Named selectable Companions (`heroes.js`, `encounters.js`, `builds.js`, `game.js`, `draw.js`, `ui.js`, `story.js`, `data.js`, `assets/menus.css`): added `SKINS` palette overrides and 6 named advanced-path companions (Sir Bryn, Vespera, Kestrel, Sable, Lyra, Corvus), each with distinct visuals, a signature active combat skill, and a passive party aura, selectable in pairs on the dungeon door (`runDoor`) with Sable and Sir Bryn also visiting Hearthvale and Bellhaven.
+- Foundry Twins, The Bell Diver, and Familiars (`data.js`, `gear.js`, `encounters.js`, `story.js`, `builds.js`, `game.js`, `draw.js`, `ui.js`, `assets/menus.css`): added visible ward tether beams, rotating rune wards, kneeling recovery arcs, and Firewalk ground-flame waves for Scald & Quench; placed `foreman` (The Bell Diver) as the secret boss on The Tidewell's far bank with 2 boss-only drops (`foreman_anchor`, `foreman_helm`); added 6 unlockable Familiars (`Bag -> Familiars`) reusing existing creature sprites to follow the hero and widen loot pickup.
+- Checks: `node test.js`, `node server/test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, `node tools/balance.js --duels`, and `git diff --check` all pass. Captures inspected in headless Chrome: Assassin Moon Shuriken release/flight, Hearthvale (Flint, Forge anvil, Sable), Sunny Meadow (Clover), Dungeon door companion picker, Party run, Foundry Twins tether/wards, The Bell Diver in Tidewell, and Familiars menu.
+
 **The fourth front: the dragon's art and the maps at three times their width**
 
 - `hearth-art` (thread "Arts from Astra") is merged too. Its own entry is below.

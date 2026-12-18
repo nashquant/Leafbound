@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, DIVER, PEAL, DEEP, deepKey, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, DIVER, PEAL, DEEP, deepKey, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -1439,7 +1439,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p.eq.armor.set = 'warden'; g.calcStats(p); assert(Math.abs(p.maxHp / hp - 1.15) < 0.01 && p.spd === spd && !g.setFull(p, 'warden'), 'two pieces give the stat of the set');
   const stand = (x, y = GROUND) => { const m = g.spawnMon('crag', x, x, y); m.hp = 1e6; m.stun = 99; return m; };
   const strikes = () => { g.loadMap('meadow', 600); G.mons.length = 0; p.face = 1; p.atkT = p.chainT = 0; const front = stand(650), back = stand(520); keys.Space = true;
-    for (let i = 0; i < 300 && p.motion !== 'finisher'; i++) { frame(1 / 60); if (p.motion !== 'finisher') assert(back.hp === 1e6, 'a strike reaches the front only'); }
+    for (let i = 0; i < 300 && p.motion !== 'third'; i++) { frame(1 / 60); if (p.motion !== 'third') assert(back.hp === 1e6, 'a strike reaches the front only'); }
     release(); p.motion = null; return [front, back]; };
   assert(strikes()[1].hp === 1e6, 'the third strike alone does not reach behind');
   wear('warden'); assert(g.setFull(p, 'warden') && Math.abs(p.maxHp / hp - 1.15) < 0.01);
@@ -1529,7 +1529,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   const hits = []; let hp = foe.hp, rest = 0; keys.Space = true;
   for (let i = 0; i < 300 && hits.length < 4; i++) { frame(1 / 60); if (foe.hp < hp) { hits.push([hp - foe.hp, p.motion]); hp = foe.hp; if (hits.length === 3) rest = p.atkT; } }
   release();
-  assert.deepStrictEqual(hits.map(h => h[1]), ['atk', 'follow', 'finisher', 'atk'], 'a held attack is a chain of three strikes');
+  assert.deepStrictEqual(hits.map(h => h[1]), ['atk', 'follow', 'third', 'atk'], 'a held attack is a chain of three strikes');
   assert(Math.abs(hits[2][0] - hits[0][0] * FINISH.mult) <= 1 && hits[1][0] === hits[0][0], 'the third strike hits harder');
   assert(Math.abs(rest - g.CLASSES.knight.cd * FINISH.rest) < 0.03, 'and takes longer to recover from');
   step(1.2); keys.Space = true; step(0.1); release(); assert.strictEqual(p.motion, 'atk', 'a pause starts the chain again');
@@ -1539,7 +1539,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p = hero('knight'); let boar = g.spawnMon('boar', 660, 660, GROUND); boar.hp = 1e6; boar.face = -1; boar.plan = windup();
   g.hitMon(boar, 1); assert(boar.plan && !(boar.stun > 0), 'a plain hit does not stop a wind-up');
   p.chain = 1; p.chainT = 1; p.atkT = 0; tap('Space');
-  assert(!boar.plan && boar.stun > INTERRUPT.stun - 0.05 && p.motion === 'finisher', 'the third strike interrupts a rush that is winding up'); // the monster's own frame already ran
+  assert(!boar.plan && boar.stun > INTERRUPT.stun - 0.05 && p.motion === 'third', 'the third strike interrupts a rush that is winding up'); // the monster's own frame already ran
   step(INTERRUPT.stun + 0.3); assert(!boar.plan, 'and the monster does not rush again at once');
   p = hero('knight'); const power = g.CLASSES.knight.skills.find(k => k.key === 'D'); p.skills[power.id] = 1;
   const thorn = g.spawnMon('thorn', 660, 660, GROUND); thorn.hp = 1e6; thorn.cast = 0.4; thorn.aimX = p.x; thorn.aimY = p.y;
@@ -1777,5 +1777,48 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   store[g.SAVE_KEY] = JSON.stringify(tampered);
   const clean = g.loadSave();
   assert(!clean.bag[0].id && clean.bag[0].r === 4 && clean.bag[0].ilvl === g.MAX_LVL && clean.bag[0].aff.length === 1 && clean.bag[0].aff[0][1] < 500, 'tampered catalog gear is safely clamped');
+}
+
+// NPCs, regional side contracts, named selectable Companions, Familiars and Assassin Shuriken.
+{
+  release(); const p = G.p = g.newPlayer('ranger'); p.lvl = 30; p.sp = 29; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
+  g.loadMap('town', 930); assert(g.advance('assassin'));
+  const skV = g.CLASSES.ranger.skills.find(sk => sk.key === 'V'); g.learn(skV.id);
+  g.loadMap('meadow', 400); G.mons.length = 0; p.face = 1;
+  const target = g.spawnMon('crag', 560, 560, GROUND); target.hp = 1e6; target.stun = 99;
+  g.cast(skV);
+  assert(G.shots.some(s => s.k === 'star') && G.fx.some(o => o.k === 'shurikenCast'), 'Moon Shuriken launches with cast FX');
+  step(0.6);
+  assert(target.markUntil > G.t, 'Moon Shuriken marks foes');
+  assert(G.shots.some(s => s.k === 'star' && s.returning), 'Moon Shuriken reverses cleanly at apex');
+  step(0.9);
+  assert(!G.shots.some(s => s.k === 'star'), 'Moon Shuriken returns and is caught');
+
+  // Regional side contracts for Clover, Sorrel, Flint and Penn + persistence.
+  assert(g.sideAccept('clover') && g.sideState(p, 'clover').st === 'active');
+  for (let i = 0; i < 6; i++) { const m = g.spawnMon('puff', 450, 450, GROUND); g.hitMon(m, 1e6); }
+  assert(g.sideReady(p, 'clover'), 'killing 6 Bumblepuffs completes Clover contract');
+  const prevBag = p.bag.length;
+  assert(g.sideComplete('clover') && p.bag.length === prevBag + 1 && p.inv.emberdust >= 2 && g.sideState(p, 'clover').i === 1, 'completing contract pays gear, essences and advances');
+
+  // Named selectable Companions: palette distinctness, selection, active skill casting, and party passives.
+  assert(g.toggleCompanion('sable') && g.toggleCompanion('corvus'), 'player can select any two named companions');
+  assert.deepStrictEqual(g.partyIds(p), ['sable', 'corvus']);
+  const baseSpd = p.spd;
+  g.startRun('vein', true);
+  assert(G.hunt.allies.length === 2 && G.hunt.allies[0].name === 'Sable' && G.hunt.allies[1].name === 'Corvus', 'party run spawns chosen named companions');
+  assert(p.spd > baseSpd * 1.05, 'Sable party passive boosts hero speed during run');
+  const aSable = G.hunt.allies[0]; aSable.skillCd = 0; aSable.atkT = 0;
+  G.mons.length = 0; const dFoe = g.spawnMon('crag', aSable.x + 120, aSable.x + 120, GROUND); dFoe.hp = 1e6; dFoe.stun = 99;
+  step(0.1);
+  assert(G.shots.some(s => s.k === 'star' && s.by === aSable), 'Sable casts her own Moon Shuriken in combat');
+
+  // Familiars: unlock, summon, follow, save & load.
+  p.bellVisited = true;
+  assert(g.familiarUnlocked(p, 'cinder') && g.setFamiliar('cinder') && p.fam === 'cinder', 'Cinder familiar unlocks on visiting Bellhaven');
+  step(0.3); assert(G.fam && Math.abs(G.fam.x - p.x) < 120, 'familiar follows hero');
+  G.slot = 0; g.save();
+  const s = g.loadSave();
+  assert(s.side.clover?.i === 1 && s.fam === 'cinder' && s.party[0] === 'sable' && s.party[1] === 'corvus', 'save preserves side contracts, party selection and familiar');
 }
 console.log('ok');

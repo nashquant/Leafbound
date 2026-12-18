@@ -485,11 +485,33 @@ const SIGNS = {
     panel(x-7,y-33,12,10,'#ffeab2',INK,'#fff6d1');
     rect(x-4,y-30,6,1,'#9a6941'); rect(x-4,y-28,4,1,'#9a6941');
   },
+  anvil(x, y) { // glowing town forge anvil and coal brazier
+    shadow(x, y + 1, 22);
+    // Coal brazier on the right
+    panel(x + 8, y - 15, 16, 15, '#4c3a4d', INK, '#8b7182');
+    rect(x + 10, y - 16, 12, 3, '#ff6d32');
+    glow(() => halo(x + 16, y - 20, 26, '255,140,60', 0.5 + 0.1 * Math.sin(G.t * 6)));
+    flameTongue(x + 16, y - 15, 10, 14, 2);
+    for (let i = 0; i < 3; i++) {
+      const k = (G.t * 0.9 + i * 0.33) % 1;
+      rect(x + 13 + Math.sin(G.t * 4 + i * 2) * 4, y - 24 - k * 18, 1.5, 1.5, '#ffe082');
+    }
+    // Timber stump + iron anvil on the left
+    panel(x - 16, y - 12, 18, 12, '#7c4b32', INK, '#b3754a');
+    panel(x - 19, y - 20, 22, 8, '#535b73', INK, '#a6bcd6');
+    ctx.beginPath(); ctx.moveTo(x - 19, y - 20); ctx.lineTo(x - 26, y - 17); ctx.lineTo(x - 19, y - 13); ctx.closePath();
+    finishShape('#6b7694', INK, 1.2);
+    rect(x - 15, y - 21, 14, 2, '#d8ecff');
+  },
 };
 function drawFolk(n, x, y, near) {
   const who = FOLK[n.id], p = G.p, sc = p && sceneFor(n.id);
   if (who.sign) {
     SIGNS[n.id](x, y);
+    if (n.id === 'anvil') {
+      ptxt('Forge', x, y - 42, '#ffe099', 0.5);
+      return near && hint('E Forge', x, y - 54);
+    }
     if (sc?.mark) ptxt('!', x, y - 66 + Math.round(Math.sin(G.t * 5) * 2), '#ffd23f', 0.5, INK, 2, true);
     return near && hint('E Look', x, Math.max(16 + CAMY, y - (sc?.mark ? 86 : 70)));
   }
@@ -508,12 +530,25 @@ function drawFolk(n, x, y, near) {
   const lit = flag('wickLit'), down = n.id === 'wick' && G.mapId === 'glass' && !lit;
   const pose = n.id !== 'wick' ? '' : down ? 'sit:out' : lit ? ':amber' : '';
   const face = p && p.x < n.x; // residents look at the hero
+  if (n.id === 'flint' && G.map.hub) SIGNS.anvil(x + 34, y);
   shadow(x, y + 1, 13);
+  if (who.comp && COMPANIONS[who.comp]) {
+    const c = COMPANIONS[who.comp];
+    blit(hero(c.cls, 'idle', anim(5, IDLE_F), 5, c.path, c.armor, false, c.wcol, c.id), x, y, face);
+    ptxt(c.name, x, y - 62, c.color, 0.5);
+    if (near) hint('E Talk', x, y - 74);
+    return;
+  }
   if (n.id === 'wick' && !down) glow(() => halo(x + (face ? -27 : 27), y - 58, 22, lit ? '255,170,70' : '110,220,255', 0.55 + 0.1 * Math.sin(G.t * 4)));
   ctx.save(); ctx.translate(x, y); ctx.scale(who.k, who.k); blit(bellroot.frame(n.id, down ? 0 : anim(5, 8), pose), 0, 0, face); ctx.restore();
   ptxt(who.name, x, y - 68, '#ffffff', 0.5);
-  if (sc?.mark) { const by = y - 80 + Math.round(Math.sin(G.t * 5) * 2); glow(() => halo(x, by - 7, 16, '255,220,100', 0.5)); ptxt('!', x, by, '#ffd23f', 0.5, INK, 2, true); }
-  if (near) hint('E Talk', x, y - (sc?.mark ? 102 : 80));
+  if (sc?.mark) {
+    const sym = sc.mark === '?' ? '?' : '!', col = sc.mark === '?' ? '#8dff9a' : '#ffd23f';
+    const by = y - 80 + Math.round(Math.sin(G.t * 5) * 2);
+    glow(() => halo(x, by - 7, 16, sc.mark === '?' ? '140,255,155' : '255,220,100', 0.5));
+    ptxt(sym, x, by, col, 0.5, INK, 2, true);
+  }
+  if (near) hint(n.id === 'flint' && G.map.hub ? 'E Forge / Talk' : 'E Talk', x, y - (sc?.mark ? 102 : 80));
 }
 function drawNpc(n) {
   const x = X(n.x), p = G.p, near = p && Math.abs(p.x - n.x) < (FOLK[n.id]?.sign ? 42 : 60) && p.y === (n.y || GROUND);
@@ -921,8 +956,19 @@ function drawMon(m) {
   drawCreature(m,x,y);
   if (d.prop || m.lurk) return;
   if (m.markUntil > G.t) {
-    ctx.save(); ctx.translate(x-(d.boss ? 0 : d.elite ? 28 : 21),top-9); ctx.scale(.67,.67);
-    ctx.rotate(G.t * 2); blit(iconArt('shuriken'),0,0); ctx.restore();
+    const mx = x, my = y - wpx(d.h) * 0.56, pulse = 1 + 0.12 * Math.sin(G.t * 11);
+    const rr = (d.boss ? 20 : d.elite ? 16 : 13) * pulse;
+    ctx.save(); ctx.translate(mx, my);
+    glow(() => halo(0, 0, rr * 1.35, '255,95,215', 0.34));
+    ctx.rotate(G.t * 2.6);
+    ctx.strokeStyle = 'rgba(255,155,245,.88)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, rr * 0.72, 0.3, Math.PI * 1.45); ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(rr, -3); ctx.lineTo(rr - 4.5, 0); ctx.lineTo(rr, 3); ctx.lineTo(rr + 2, 0); ctx.closePath();
+      finishShape('#ffe4ff', '#7b1f8c', 1);
+    }
+    ctx.restore();
   }
   if (m.ice > 0) drawIceShell(x,y,wpx(d.w),wpx(d.h),Math.min(1,m.ice*5));
   if (m.plan?.warn > 0 || m.cast > 0) drawWarning(m,x,y,top);
@@ -934,8 +980,8 @@ function drawMon(m) {
     ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : '#ffffff', 0.5);
   }
 }
-const weaponTint = p => gearMeta(p.eq.weapon)?.pal?.[0] || '';
-const heroOf = (p, st, f, upper = false) => hero(p.cls, st, f, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), upper, weaponTint(p));
+const weaponTint = p => p.compWcol || gearMeta(p.eq.weapon)?.pal?.[0] || '';
+const heroOf = (p, st, f, upper = false) => hero(p.cls, st, f, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), upper, weaponTint(p), p.skin || '');
 function drawPose(p) {
   const show = s => blit(s, 0, 0, p.face < 0);
   if (p.rope) return show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1));
@@ -959,7 +1005,7 @@ function drawPose(p) {
   if (p.swing > 0) {
     const swing = Math.min(SWING_F - 1, Math.floor((1 - p.swing / p.swingDuration) * SWING_F));
     const planted = move === 'stance';
-    show(actors.footwork(p.cls, planted ? 'strike' : move, planted ? swing : frame, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), weaponTint(p)));
+    show(actors.footwork(p.cls, planted ? 'strike' : move, planted ? swing : frame, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), weaponTint(p), p.skin || ''));
     return show(heroOf(p, p.motion, swing, true));
   }
   if (p.hurtT > 0.75) return show(heroOf(p, 'hurt', 0));
@@ -1005,8 +1051,9 @@ function drawAlly(a, i, allies) {
   ctx.restore();
   drawHero(a);
   const crowded = i > 0 && Math.abs(allies[0].x - a.x) < 44;
-  const label = CLASSES[a.cls].name, w = tw(label) + 12, ny = y - 56 - (crowded ? 12 : 0);
-  const dot = a.cls === 'knight' ? '#ffbe5c' : a.cls === 'ranger' ? '#6ff2c4' : '#c89eff';
+  const spec = COMPANIONS[a.compId];
+  const label = a.name || CLASSES[a.cls].name, w = tw(label) + 12, ny = y - 56 - (crowded ? 12 : 0);
+  const dot = spec?.color || (a.cls === 'knight' ? '#ffbe5c' : a.cls === 'ranger' ? '#6ff2c4' : '#c89eff');
   enamel(x - w / 2, ny - 9, w, 11, 4, '#131d36cc', '#5fa9c9');
   rect(x - w / 2 + 3.5, ny - 5, 2.5, 2.5, dot);
   ptxt(label, x + 2.5, ny - 1, '#d8f4ff', 0.5, null);
@@ -1320,11 +1367,41 @@ function drawShot(s) {
     flashPoint(22,0,5);
     ctx.restore();
   } else if (s.k === 'star') {
-    glow(() => halo(x, y, 24, '236,113,255', 0.7));
-    ctx.save(); ctx.translate(x,y); ctx.rotate(G.t * 20);
-    for (let i=0;i<2;i++) { ctx.rotate(Math.PI); lightArc(13,13,0,2.7,2.3,'#da57ff'); }
-    blit(iconArt('shuriken'),0,0); ctx.restore();
-    for (let i = 1; i < 5; i++) rect(x - i*s.vx/90, y + Math.sin(G.t*23+i)*3, 3, 1.5, '#f5baff');
+    const pts = s.trail || [[s.x, s.y]];
+    if (pts.length > 1) { // tapered crescent energy ribbon along the star's path
+      for (let i = 1; i < pts.length; i++) {
+        const u = i / (pts.length - 1), [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.strokeStyle = `rgba(218,87,255,${0.48 * u})`; ctx.lineWidth = 12 * u;
+        ctx.beginPath(); ctx.moveTo(X(ax), Y(ay)); ctx.lineTo(X(bx), Y(by)); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,226,255,${0.7 * u})`; ctx.lineWidth = 4 * u;
+        ctx.beginPath(); ctx.moveTo(X(ax), Y(ay)); ctx.lineTo(X(bx), Y(by)); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    const apex = !s.returning && s.life < 1.18 ? 1.18 : s.returning ? 1.08 : 1;
+    glow(() => halo(x, y, 28 * apex, s.returning ? '255,112,216' : '220,108,255', 0.72));
+    ctx.save(); ctx.translate(x, y); ctx.scale(apex, apex); ctx.rotate(G.t * (s.returning ? -30 : 28) * (dir || 1));
+    for (let i = 0; i < 2; i++) {
+      ctx.rotate(Math.PI);
+      lightArc(16.5, 16.5, 0.2, 2.55, 3.2, s.returning ? '#ff64cb' : '#d65aff');
+      lightArc(12.5, 12.5, 0.5, 2.1, 1.5, '#fff0ff');
+    }
+    for (let i = 0; i < 4; i++) { // 4 razor-curved moon glaive blades
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(2, -2); ctx.quadraticCurveTo(6, -9, 14.5, -6.5);
+      ctx.quadraticCurveTo(9, -1, 7.5, 2.5); ctx.lineTo(2, 2); ctx.closePath();
+      finishShape('#d490ff', '#3a1562', 1.4);
+      ctx.beginPath();
+      ctx.moveTo(3.5, -2.5); ctx.quadraticCurveTo(7.5, -7.8, 13.8, -6.2);
+      ctx.quadraticCurveTo(8.5, -3.5, 4.5, -1); ctx.closePath();
+      ctx.fillStyle = '#fff6ff'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+    finishShape('#34154f', '#ffd86b', 1.6);
+    flashPoint(0, 0, 3.8, '#fff7cc');
+    ctx.restore();
   }
   else if (s.k === 'comet') drawComet(x,y,dir,s);
   else if (s.k === 'arrow' && s.volley) {
@@ -1892,16 +1969,17 @@ function drawRun(h) {
   }
   if (h.allies) { // compact party frames under the run card
     for (const [i, a] of h.allies.entries()) {
-      const py = nextY + i * 24, active = a.swing > 0 || a.leapT > 0;
-      const accent = a.cls === 'knight' ? '#ffbe5c' : a.cls === 'ranger' ? '#6ff2c4' : '#c89eff';
-      enamel(5, py, 114, 21, 5, '#131c34e6', active ? accent : '#5685a6');
+      const py = nextY + i * 24, active = a.swing > 0 || a.leapT > 0, spec = COMPANIONS[a.compId];
+      const accent = spec?.color || (a.cls === 'knight' ? '#ffbe5c' : a.cls === 'ranger' ? '#6ff2c4' : '#c89eff');
+      const casting = a.swing > 0 && (a.motion === 'cast' || a.motion === 'lift');
+      enamel(5, py, 128, 21, 5, '#131c34e6', active ? accent : '#5685a6');
       ctx.save();
       ctx.beginPath(); ctx.arc(16, py + 10.5, 8.2, 0, Math.PI * 2); ctx.fillStyle = '#244b62'; ctx.fill();
       ctx.strokeStyle = accent; ctx.lineWidth = 1.1; ctx.stroke(); ctx.clip();
       ctx.translate(15.5, py + 27); ctx.scale(.54, .54);
       blit(heroOf(a, 'idle', 0), 0, 0); ctx.restore();
-      ptxt(CLASSES[a.cls].name, 28, py + 10, '#eefaff', 0, null);
-      ptxt('Lv ' + a.lvl + (a.leapT > 0 ? ' · Leap' : a.swing > 0 ? ' · Strike' : ' · Ready'), 28, py + 18, active ? '#ffe896' : '#8fd0e6', 0, null);
+      ptxt(a.name || CLASSES[a.cls].name, 28, py + 10, '#eefaff', 0, null);
+      ptxt('Lv ' + a.lvl + (a.leapT > 0 ? ' · Leap' : casting ? ' · ' + (spec?.skill || 'Skill') : a.swing > 0 ? ' · Strike' : ' · Ready'), 28, py + 18, active ? '#ffe896' : '#8fd0e6', 0, null);
     }
   }
 }
@@ -1990,6 +2068,14 @@ function drawHud() {
   } else if (!G.hunt && q) ptxt('◆ Elder Mira has a task', qx, ty, '#ffd23f', 1);
   const goal = storyGoal(p), sy = ty + (G.hunt || !q ? 0 : p.q.st === 'active' ? 24 : 13);
   if (goal && !G.hunt) { ptxt('◆ Beyond Bellhaven', qx, sy, '#8ff5e6', 1); ptxt(goal, qx, sy + 11, '#ffffff', 1); }
+  if (!G.hunt) {
+    const activeSide = Object.keys(CONTRACTS).find(id => sideState(p, id).st === 'active' && sideTask(p, id));
+    if (activeSide) {
+      const t = sideTask(p, activeSide), ok = sideReady(p, activeSide), cy = sy + (goal ? 24 : 0);
+      ptxt(`◇ ${t.name}`, qx, cy, '#ffb870', 1);
+      ptxt(ok ? `Return to ${FOLK[activeSide].name}` : `${sideCount(p, activeSide)}/${t.n}`, qx, cy + 11, ok ? '#8dff9a' : '#ffffff', 1);
+    }
+  }
   if (p.story.vesper) ptxt(p.echoT > 0 ? 'Echo ' + Math.ceil(p.echoT) : 'Echo ready', LW - 8, y - 4, p.echoT > 0 ? '#7a96a8' : '#8ff5e6', 1);
   const bosses = G.mons.filter(m => m.d.boss && inArena() && m.seal?.phase !== 'calm').sort((a, b) => a.x - b.x), boss = bosses[0]?.seal?.lead || bosses[0];
   const twinPair = bosses.length === 2 && bosses[0].seal?.rite === 'twins';
@@ -2018,6 +2104,26 @@ function drawHud() {
   ctx.globalAlpha = 1;
 }
 
+function drawFamiliar() {
+  const p = G.p, f = G.fam;
+  if (!p?.fam || !f) return;
+  const spec = FAMILIARS.find(o => o.id === p.fam);
+  if (!spec) return;
+  const x = X(f.x), y = Y(f.y), d = MON[spec.art], fly = !!d.fly;
+  const bob = fly ? Math.sin(G.t * 5) * 4 : f.moving ? -Math.abs(Math.sin(f.ph * 12)) * 3.5 : 0;
+  const fr = d.cast ? anim(f.moving ? 9 : 4, 8) : anim(f.moving ? 9 : 3, 4);
+  const flip = f.face < 0;
+  shadow(x, Y(p.y) + 1, 9);
+  glow(() => halo(x, y - 12 + bob, 18, spec.id === 'cinder' ? '255,165,70' : '150,240,255', 0.24));
+  ctx.save(); ctx.translate(x, y + bob); ctx.scale(spec.id === 'cinder' ? 0.78 : 0.68, spec.id === 'cinder' ? 0.78 : 0.68);
+  blit(mon(spec.art, fr), 0, 0, flip);
+  if (spec.id === 'cinder') {
+    ctx.scale(flip ? -1 : 1, 1);
+    pline(1, -16, 12, -13, '#c41c3c', 2.5);
+    panel(5, -15, 5, 6, '#ffbf29', '#773324', '#fff6aa');
+  }
+  ctx.restore();
+}
 function draw() {
   const p = G.p, id = G.map.theme, th = TH(id), sh = G.shake > 0 ? Math.ceil(G.shake * 14) : 0;
   CAM = hpx(G.cam * PXS); CAMY = hpx(G.camY * PXS);
@@ -2065,6 +2171,7 @@ function draw() {
   for (const h of G.haz) if (h.art === 'fire') breathWall(X(h.x),h);
   for (const o of G.fx) if (behindHero(o)) drawFx(o);
   for (const [i, a] of (runOf()?.allies || []).entries()) drawAlly(a, i, runOf().allies);
+  drawFamiliar();
   if (p) drawHero(p);
   if (flooded()) drawFlood();
   if (G.map.pits) drawPits();

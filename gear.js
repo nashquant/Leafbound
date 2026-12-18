@@ -74,7 +74,6 @@ const GEAR_CATALOG = {
   // ---------- BOSS-ONLY DROPS (18 pieces across all 9 bosses — NEVER drop from mobs, chests, or shop) ----------
   golem_cleaver:     { s: 'weapon', src: 'boss', boss: 'golem',    minLvl: 15, name: 'Crystalheart Cleaver', style: 'crystalblade', pal: ['#7cf0ff', '#2c5478', '#ffffff'], passive: 'chillBane', mat: 'ore', power: 1.12 },
   golem_bulwark:     { s: 'armor',  src: 'boss', boss: 'golem',    minLvl: 15, name: 'Quakebound Bulwark',   style: 'crystalplate', pal: ['#8ea2b8', '#2c465e', '#7fe3ff'], look: 14, passive: 'bossWard', mat: 'ore', power: 1.12 },
-  diver_helm:        { s: 'hat',    src: 'boss', boss: 'diver',    minLvl: 15, name: 'Sumpwalker Helm',      style: 'helm',         pal: ['#c87d3d', '#28435c', '#ffd780'], passive: 'ironWill', mat: 'ore', power: 1.10 },
   golem_visor:       { s: 'hat',    src: 'boss', boss: 'golem',    minLvl: 15, name: 'Monolith Visor',       style: 'helm',         pal: ['#9aa6b8', '#30435c', '#7fe3ff'], passive: 'thorns', mat: 'ore', power: 1.10 },
 
   ram_hornblade:     { s: 'weapon', src: 'boss', boss: 'ram',      minLvl: 25, name: 'Tempest Hornblade',    style: 'stormblade',   pal: ['#ffd648', '#3c4478', '#fff8c4'], passive: 'execute', mat: 'feather', power: 1.13 },
@@ -98,6 +97,9 @@ const GEAR_CATALOG = {
 
   dragon_fang:       { s: 'weapon', src: 'boss', boss: 'dragon',   minLvl: 50, name: 'Auldcinder Fang',      style: 'mythicblade',  pal: ['#ff6838', '#5c1830', '#ffe478'], passive: 'execute', mat: 'bristle', power: 1.18 },
   dragon_crest:      { s: 'hat',    src: 'boss', boss: 'dragon',   minLvl: 50, name: 'Cinderwing Crown',     style: 'horncrown',    pal: ['#ff8a48', '#4d1b30', '#fff0a4'], passive: 'masterCraft', mat: 'bristle', power: 1.17 },
+
+  diver_anchor:      { s: 'weapon', src: 'boss', boss: 'diver',    minLvl: 15, name: 'Sunken Anchorblade',   style: 'waveblade',    pal: ['#e09b48', '#25425e', '#74f5f0'], passive: 'chillBane', mat: 'ore', power: 1.13 },
+  diver_helm:        { s: 'hat',    src: 'boss', boss: 'diver',    minLvl: 15, name: 'Diving Bell Helm',     style: 'goggles',      pal: ['#d89144', '#28435c', '#66f2ee'], passive: 'ironWill', mat: 'ore', power: 1.13 },
 
   // ---------- DUNGEON-ONLY DROPS (30 pieces: 24 Named Dungeon Set pieces + 6 Dungeon-Only Relics) ----------
   // Veinwarden Set (The Drowned Vein)

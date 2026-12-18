@@ -89,7 +89,7 @@ const freeRank = (p, sk) => sk.key === 'C' || (sk.adv && p.adv) || (sk.key === '
 const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], side: {}, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0 }, scrap: 0,
     brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0,
@@ -111,9 +111,9 @@ function calcStats(p) {
   p.maxHp = Math.round((c.hp[0] + c.hp[1] * p.lvl + g('hat') + gearAffixSum(p, 'hp') + 8*a.vitality) * (1 + (pas(p, 'hpPct') + setBonus(p, 'hpPct') + mc) / 100 + (cards.armor === 'crag' ? 0.12 : 0)) * adv);
   p.maxMp = Math.round((c.mp[0] + c.mp[1] * p.lvl + gearAffixSum(p, 'mp') + 5*a.insight) * (1 + pas(p, 'mpPct') / 100 + (cards.hat === 'moth' ? 0.2 : 0)));
   p.atk = (c.atk[0] + c.atk[1] * p.lvl + g('weapon') + gearAffixSum(p, 'atk') + a.might) * (1 + (pas(p, 'dmgPct') + setBonus(p, 'dmgPct') + gearAffixSum(p, 'dmgPct') + mc) / 100) * adv * (cards.weapon === 'thorn' ? 1.08 : 1);
-  p.def = g('armor') + gearAffixSum(p, 'def') + (cards.armor === 'beetle' ? 6 : 0);
-  p.crit = Math.min(100, 5 + a.luck + (cards.charm === 'boar' ? 8 : 0) + g('charm') + gearAffixSum(p, 'crit') + pas(p, 'critPct') + setBonus(p, 'critPct') + 2 * p.talents.crit);
-  p.spd = 215 * (1 + a.agility * 0.005 + (cards.charm === 'wisp' ? 0.08 : 0) + (pas(p, 'spdPct') + setBonus(p, 'spdPct') + gearAffixSum(p, 'spdPct')) / 100 + 0.02 * p.talents.stride);
+  p.def = Math.round((g('armor') + gearAffixSum(p, 'def') + (cards.armor === 'beetle' ? 6 : 0)) * (1 + partyBonus(p, 'defPct') / 100));
+  p.crit = Math.min(100, 5 + a.luck + (cards.charm === 'boar' ? 8 : 0) + g('charm') + gearAffixSum(p, 'crit') + pas(p, 'critPct') + setBonus(p, 'critPct') + partyBonus(p, 'crit') + 2 * p.talents.crit);
+  p.spd = 215 * (1 + a.agility * 0.005 + (cards.charm === 'wisp' ? 0.08 : 0) + (pas(p, 'spdPct') + setBonus(p, 'spdPct') + gearAffixSum(p, 'spdPct') + partyBonus(p, 'spdPct')) / 100 + 0.02 * p.talents.stride);
   if (p.hp > p.maxHp) p.hp = p.maxHp;
   if (p.mp > p.maxMp) p.mp = p.maxMp;
 }
@@ -234,7 +234,7 @@ function acting(a, act) {
 function attack(p = G.p) {
   p.chain = p.chainT > 0 ? ((p.chain || 0) + 1) % 3 : 0; // strike, follow-up, finisher
   const finish = p.chain === 2;
-  p.motion = ['atk', 'follow', 'finisher'][p.chain];
+  p.motion = ['atk', 'follow', 'third'][p.chain];
   acting(p, () => heavy(finish, () => basicAttack(p, finish)));
   if (finish && setFull(p, 'warden')) {
     heavy(true, () => wave(p.x, p.y - 25, SET_FX.reach, SET_FX.aftershock, SETS.warden.color)); // Aftershock
@@ -512,9 +512,9 @@ function updPlayer(dt) {
   }
   if (pressed.Digit1) usePotion('hp');
   if (pressed.Digit2) usePotion('mp');
-  if (p.pickT <= 0) { // walking over loot that has landed picks it up
-    const full = p.bag.length >= BAG_MAX; // a full bag leaves gear on the ground, without repeating the warning
-    const d = G.drops.find(d => d.t > 0 && !d.got && Math.abs(d.x - p.x) < 24 && Math.abs(d.y - p.y) < 56 && d.vy === 0 && d.y >= d.fy && !(d.k === 'gear' && full));
+  if (p.pickT <= 0) { // walking over loot that has landed picks it up (a Familiar widens reach)
+    const full = p.bag.length >= BAG_MAX, reach = p.fam ? 76 : 24;
+    const d = G.drops.find(d => d.t > 0 && !d.got && Math.abs(d.x - p.x) < reach && Math.abs(d.y - p.y) < 62 && d.vy === 0 && d.y >= d.fy && !(d.k === 'gear' && full));
     if (d) { collect(d); p.pickT = 0.1; }
   }
   const town = map.hub || map.safe;
@@ -529,7 +529,7 @@ function updPlayer(dt) {
     else if (portal) { sfx('portal'); if (portal.dungeon) runDoor(portal.dungeon); else if (portal.door && runOf() && MAPS[portal.to].room) nextRoom(portal); else loadMap(portal.to, portal.tx, portal.ty); }
     else if (G.returnTrip && Math.abs(p.x - map.start) < 42 && p.y === GROUND) townPortal();
     else if (chest) openChest(chest);
-    else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : npc.id === 'elder' ? talk : () => talkTo(npc))(); // menus live in ui.js
+    else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : npc.id === 'elder' ? talk : npc.id === 'anvil' ? forge : () => talkTo(npc))(); // menus live in ui.js
   }
 }
 function openChest(c) {
@@ -546,6 +546,12 @@ function collect(d) {
   else if (d.k === 'item') {
     p.inv[d.id]++; say(`Picked up ${ITEMS[d.id].name}`); sfx('pick');
     if (q && p.q.st === 'active' && q.item === d.id && p.inv[d.id] === q.n) { say('Quest ready: return to Elder Mira.', '#ffd23f'); sfx('quest'); }
+    for (const id in CONTRACTS) {
+      const t = sideTask(p, id);
+      if (t && sideState(p, id).st === 'active' && t.type === 'collect' && t.item === d.id && p.inv[d.id] === t.n) {
+        say('Contract ready: return to ' + FOLK[id].name + '.', '#8dff9a'); sfx('quest');
+      }
+    }
   } else {
     if (p.bag.length >= BAG_MAX + (d.prize ? QUESTS.length : 0)) return say('Bag is full. Salvage or sell gear in town.', '#ff9a9a');
     const it = d.it, name = gearName(it, p), cur = p.eq[it.s];
@@ -582,6 +588,109 @@ function questComplete() {
   for (const m of Object.values(MAPS)) if (m.portals.some(o => o.after === q.name)) say('A sealed door has opened in ' + m.name + '.', '#ffd23f');
   gainXp(p, q.xp); sfx('quest');
   return q;
+}
+
+// ---------- regional side contracts (field residents) ----------
+const CONTRACTS = {
+  clover: [
+    { name: 'Meadow Petals', type: 'kill', mon: 'puff', n: 6, xp: 110, coins: 140, items: { emberdust: 2 }, gearId: 'meadow_edge', r: 1,
+      ask: 'Bumblepuffs keep bumping my flower basket! Thin out six of them in Sunny Meadow and I will share my lucky finds.',
+      done: 'Thank you! The meadow smells sweet again. Take this blade and some Temper Dust for the forge.' },
+    { name: 'Clover Shells', type: 'kill', mon: 'beetle', n: 8, xp: 260, coins: 300, items: { emberdust: 4 }, gearId: 'carapace_vest', r: 2,
+      ask: 'Clover Beetles are chewing the eastern patch. Clear eight of them and I have a sturdy brigandine for you.',
+      done: 'Clean work! Wear that brigandine well on the eastern road.' },
+  ],
+  sorrel: [
+    { name: 'Bramble Watch', type: 'kill', mon: 'thorn', n: 8, xp: 480, coins: 460, items: { emberdust: 4, runespark: 2 }, gearId: 'hoot_cap', r: 1,
+      ask: 'Thornlings are blocking the lower paths of Whisperwood. Cut down eight so scouts can pass safely.',
+      done: 'The trails breathe easier already. Keep this cap for the damp canopy.' },
+    { name: 'Lantern Thieves', type: 'kill', mon: 'owl', n: 8, xp: 850, coins: 720, items: { runespark: 3 }, gearId: 'firefly_jar', r: 2,
+      ask: 'Hootlings stole three trail lanterns last night. Drive off eight of them across the wood.',
+      done: 'My cousins are stubborn, but you made the point. This Firefly Lantern will light your way.' },
+  ],
+  flint: [
+    { name: 'Ore for the Anvil', type: 'collect', item: 'ore', n: 5, xp: 1100, coins: 850, scrap: 45, items: { emberdust: 4, runespark: 2 }, gearId: 'glowstone_cleaver', r: 2,
+      ask: 'Craglings carry the purest Ore Chips in Glowcave. Bring me five and I will temper a fresh cutter for you.',
+      done: 'Prime vein! Hear that ring on the anvil? Take the blade, the scrap and these essences.' },
+    { name: 'Breaking the Shell', type: 'kill', mon: 'bulwark', n: 4, xp: 2000, coins: 1500, scrap: 85, items: { runespark: 4, voidcore: 2 }, gearId: 'crag_shard', r: 3,
+      ask: 'Bulwark Beetles shrug off front blows. Stun them or strike their backs and bring down four in the wilds or tunnels.',
+      done: 'Masterful craft! You have earned this Epic shard and a stack of forge materials.' },
+  ],
+  penn: [
+    { name: 'Clear the Squall', type: 'kill', mon: 'wisp', n: 8, xp: 2600, coins: 1900, items: { runespark: 4, voidcore: 2 }, gearId: 'gale_visor', r: 2,
+      ask: 'Gale Wisps scatter every letter I carry up Stormridge. Disperse eight of them along the ridge.',
+      done: 'Much calmer up here! This visor keeps the wind out of your eyes.' },
+    { name: 'Iron Road', type: 'kill', mon: 'boar', n: 8, xp: 4200, coins: 3000, crystals: 1, items: { voidcore: 3 }, gearId: 'storm_brooch', r: 3,
+      ask: 'Ironhide Boars have claimed the upper switchbacks. Clear eight so the courier road stays open.',
+      done: 'Road is clear! Take this Epic brooch, a Crystal and my thanks, traveler.' },
+  ],
+};
+const sideState = (p, id) => (p.side && p.side[id]) || { i: 0, st: 'new', n: 0 };
+const sideTask = (p, id) => CONTRACTS[id]?.[sideState(p, id).i] || null;
+const sideCount = (p, id) => { const t = sideTask(p, id); return !t ? 0 : t.type === 'collect' ? Math.min(t.n, p.inv[t.item] || 0) : sideState(p, id).n; };
+const sideReady = (p, id) => { const t = sideTask(p, id); return !!t && sideState(p, id).st === 'active' && sideCount(p, id) >= t.n; };
+function sideAccept(id) {
+  const p = G.p, t = sideTask(p, id), st = sideState(p, id);
+  if (!t || st.st !== 'new') return false;
+  p.side[id] = { i: st.i, st: 'active', n: 0 };
+  say(`Contract accepted: ${t.name}`, '#8dff9a'); sfx('quest'); save();
+  return true;
+}
+function sideComplete(id) {
+  const p = G.p, t = sideTask(p, id), st = sideState(p, id);
+  if (!sideReady(p, id)) return null;
+  if (t.type === 'collect') p.inv[t.item] -= t.n;
+  p.coins += t.coins || 0;
+  if (t.scrap) p.scrap += t.scrap;
+  if (t.crystals) p.crystals += t.crystals;
+  for (const k in t.items || {}) p.inv[k] = (p.inv[k] || 0) + t.items[k];
+  let got = null;
+  if (t.gearId && GEAR_CATALOG[t.gearId]) {
+    got = makeGear(t.gearId, { r: t.r ?? 1, ilvl: Math.max(GEAR_CATALOG[t.gearId].minLvl, p.lvl) });
+    p.bag.push(got); recordCodex(p, got);
+  }
+  p.side[id] = { i: st.i + 1, st: 'new', n: 0 };
+  gainXp(p, t.xp || 0); sfx('quest');
+  say(`Contract complete! ${t.name}${got ? ' · ' + gearName(got, p) : ''}`, '#ffd23f'); save();
+  return t;
+}
+function sideEvent(type, key) {
+  const p = G.p; if (!p) return;
+  for (const id in CONTRACTS) {
+    const st = sideState(p, id), t = sideTask(p, id);
+    if (!t || st.st !== 'active' || t.type !== type || t.mon !== key || st.n >= t.n) continue;
+    p.side[id] = { ...st, n: st.n + 1 };
+    if (p.side[id].n >= t.n) { say('Contract ready: return to ' + FOLK[id].name + '.', '#8dff9a'); sfx('quest'); }
+  }
+}
+function contractScene(id, idleLine, withForge = false) {
+  const p = G.p, t = sideTask(p, id), st = sideState(p, id), ready = sideReady(p, id);
+  if (!t) return { lines: [[id, idleLine]], ...(withForge && { forgeBtn: true }) };
+  const what = t.type === 'kill' ? 'Defeat ' + t.n + ' ' + MON[t.mon].name : 'Bring ' + t.n + ' ' + ITEMS[t.item].name;
+  const rew = [t.xp && t.xp + ' EXP', t.coins && t.coins + ' coins', t.scrap && t.scrap + ' scrap', t.crystals && t.crystals + ' Crystal',
+    ...Object.entries(t.items || {}).map(([k, n]) => n + ' ' + ITEMS[k].name),
+    t.gearId && GEAR_CATALOG[t.gearId] ? RARITY[t.r ?? 1].name + ' ' + GEAR_CATALOG[t.gearId].name : ''].filter(Boolean).join(' · ');
+  if (st.st === 'new') return {
+    mark: true, contract: { id, mode: 'accept', name: t.name, what, rew }, ...(withForge && { forgeBtn: true }),
+    lines: [[id, t.ask], [id, t.name + ': ' + what + '. Reward: ' + rew + '.']],
+  };
+  if (ready) return {
+    mark: '?', contract: { id, mode: 'claim', name: t.name, what, rew }, ...(withForge && { forgeBtn: true }),
+    lines: [[id, t.done]],
+  };
+  return {
+    contract: { id, mode: 'progress', name: t.name, what, cur: sideCount(p, id), goal: t.n, rew }, ...(withForge && { forgeBtn: true }),
+    lines: [[id, t.name + ' (' + sideCount(p, id) + '/' + t.n + '): ' + what + '.'], [id, idleLine]],
+  };
+}
+function restoreSide(p, raw, int) {
+  p.side = {};
+  for (const id in CONTRACTS) {
+    const o = raw?.[id], max = CONTRACTS[id].length;
+    if (!o) continue;
+    const i = int(o.i, 0, max);
+    p.side[id] = { i, st: o.st === 'active' && i < max ? 'active' : 'new', n: int(o.n, 0, 999) };
+  }
 }
 
 // ---------- monsters ----------
@@ -755,6 +864,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (!p.ground && !p.rope) mult *= 1 + a.air * 0.09 + (p.cards.hat === 'owl' ? 0.15 : 0) + 0.15 * hasGearPassive(p, 'skyStrike');
   if ((m.stun > 0 || m.ice > 0) && hasGearPassive(p, 'chillBane')) mult *= 1 + 0.18 * hasGearPassive(p, 'chillBane');
   if (m.seal && !shield) mult *= 1 + a.break * 0.1 + (p.cards.weapon === 'ram' ? 0.25 : 0);
+  if (m.d.boss && partyBonus(p, 'bossPct')) mult *= 1 + partyBonus(p, 'bossPct') / 100;
   if (back) mult *= 1 + backBonus(p);
   const shelled = m.d.shell && !back && !(m.stun > 0 || m.ice > 0 || m.lift > 0); // a shell covers the front of a monster that can still act
   if (shelled) mult *= m.d.shell;
@@ -837,12 +947,12 @@ function killMon(m) {
     p.cdT[id] = Math.max(0, p.cdT[id] - 0.2 * p.talents.rhythm);
   }
   p.mp = Math.min(p.maxMp, p.mp + p.talents.mana + gearAffixSum(p, 'mpKill') + (p.cards.charm === 'spore' ? 4 : 0));
-  const leech = pas(p, 'leech') + p.talents.heart + gearAffixSum(p, 'leech') + 3 * hasGearPassive(p, 'vamp') + (p.cards.hat === 'puff' ? 2 : 0);
+  const leech = pas(p, 'leech') + p.talents.heart + gearAffixSum(p, 'leech') + partyBonus(p, 'leech') + 3 * hasGearPassive(p, 'vamp') + (p.cards.hat === 'puff' ? 2 : 0);
   if (leech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * leech / 100);
   if (d.boss || d.elite) { say(d.spare ? `${d.name} yields!` : `${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
   huntKill(m);
   if (!runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, t: d.boss ? 60 : rnd(5, 9) });
-  questEvent('kill', m.type); gainXp(p, d.xp);
+  questEvent('kill', m.type); sideEvent('kill', m.type); gainXp(p, d.xp);
   if (d.boss) save();
   if (d.spare) spare(m);
 }
@@ -936,7 +1046,9 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.bank = trip?.bank || G.entry;
   settle(p, x, y, trip ? trip.ground : true);
   for (const a of hunt?.allies || []) { a.x = x; a.y = y; a.leapT = 0; a.ground = true; } // companions come in with the hero
+  G.fam = p.fam ? { x: x - p.face * 42, y, face: p.face, ph: 0 } : null;
   if (hunt) { hunt.foot = [x, y]; hunt.wave = hunt.lit = 0; }
+  if (!hunt && p) calcStats(p);
   questEvent('visit', id); storyEnter(id); save();
 }
 function update(dt) {
@@ -952,6 +1064,15 @@ function update(dt) {
   for (let i = G.pending.length - 1; i >= 0; i--)
     if ((G.pending[i].t -= dt) <= 0) G.pending.splice(i, 1)[0].run();
   storyTick(dt);
+  if (p.fam) {
+    const f = G.fam || (G.fam = { x: p.x - p.face * 42, y: p.y, face: p.face, ph: 0 });
+    const spec = FAMILIARS.find(o => o.id === p.fam), fly = MON[spec?.art]?.fly;
+    const tx = clamp(p.x - p.face * 42, 20, G.map.w - 20), ty = p.y - (fly ? 24 : 0);
+    const dx = tx - f.x, dy = ty - f.y, spd = Math.min(1, dt * 7);
+    f.x += dx * spd; f.y += dy * spd; f.ph += dt;
+    f.moving = Math.hypot(dx, dy) > 6;
+    if (Math.abs(dx) > 4) f.face = Math.sign(dx); else f.face = p.face;
+  } else G.fam = null;
   for (const [i, a] of (runOf()?.allies || []).entries()) updAlly(a, i, dt);
   const here = G.mons; // a knockout loads another map in the middle of these loops
   for (const m of here) {
@@ -959,7 +1080,7 @@ function update(dt) {
     if (G.mons !== here) break;
   }
   for (const s of G.shots) {
-    if (s.k === 'star') { steerStar(s, p, dt); if (s.life <= 0) continue; }
+    if (s.k === 'star') { steerStar(s, s.by || p, dt); if (s.life <= 0) continue; }
     s.x += s.vx * dt; s.life -= dt;
     if (s.k === 'bolt' && Math.floor(s.life * 60) !== Math.floor((s.life + dt) * 60)) burst(s.x, s.y, 1, { c: '200,165,255', v0: 5, v1: 40, g: 0, l0: 0.15, l1: 0.3, r0: 1.5, r1: 3 });
     for (const m of G.mons) {
@@ -1085,9 +1206,11 @@ function sellGear(i) {
   return true;
 }
 const matValue = p => Object.keys(ITEMS).reduce((s, id) => s + (ITEMS[id].sell || 0) * p.inv[id], 0);
-function sellMats() { // keeps what the active collect quest still needs
-  const p = G.p, q = QUESTS[p.q.i], keep = q && q.type === 'collect' && p.q.st === 'active' ? q.item : null;
-  for (const id in ITEMS) if (ITEMS[id].sell && id !== keep) { p.coins += ITEMS[id].sell * p.inv[id]; p.inv[id] = 0; }
+function sellMats() { // keeps what the active collect quest or contract still needs
+  const p = G.p, q = QUESTS[p.q.i], keep = new Set();
+  if (q && q.type === 'collect' && p.q.st === 'active') keep.add(q.item);
+  for (const id in CONTRACTS) { const t = sideTask(p, id); if (t && sideState(p, id).st === 'active' && t.type === 'collect') keep.add(t.item); }
+  for (const id in ITEMS) if (ITEMS[id].sell && !keep.has(id)) { p.coins += ITEMS[id].sell * p.inv[id]; p.inv[id] = 0; }
   sfx('coin');
 }
 
@@ -1104,6 +1227,7 @@ function save() {
       adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form,
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
       defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, codex: p.codex,
+      side: p.side, party: p.party, fam: p.fam,
       wardrobe: p.wardrobe, look: p.look, home: p.home, bellVisited: p.bellVisited, seen: p.seen,
       inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, q: p.q, story: p.story, muted: G.muted, noMusic: G.noMusic,
     }));
@@ -1124,7 +1248,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     if (p.wardrobe.includes(s.look)) p.look = s.look;
     for (const id in ITEMS) p.inv[id] = int(s.inv && s.inv[id], 0, 9999);
     for (const slot of SLOTS) { const it = item(s.eq && s.eq[slot]); p.eq[slot] = it && it.s === slot && itemLevel(it) <= p.lvl ? it : p.eq[slot]; }
-    p.bag = (Array.isArray(s.bag) ? s.bag : []).map(item).filter(Boolean).slice(0, BAG_MAX + QUESTS.length);
+    p.bag = (Array.isArray(s.bag) ? s.bag : []).map(item).filter(Boolean).slice(0, BAG_MAX + QUESTS.length + Object.values(CONTRACTS).flat().length); // quest and contract gear may overflow the bag
     p.codex = Array.isArray(s.codex) ? [...new Set(s.codex.filter(id => Object.hasOwn(GEAR_CATALOG, id)))] : [];
     for (const it of [...SLOTS.map(k => p.eq[k]), ...p.bag]) recordCodex(p, it);
     // Older campaigns granted B at 10 and traits at 15. Keep earned ranks across later saves.
@@ -1164,6 +1288,9 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     const qi = int(s.q && s.q.i, 0, QUESTS.length);
     p.q = { i: qi, st: s.q && s.q.st === 'active' && qi < QUESTS.length ? 'active' : 'new', n: int(s.q && s.q.n, 0, 999) };
     restoreStory(p, s.story);
+    restoreSide(p, s.side, int);
+    if (Array.isArray(s.party) && s.party.length === 2 && s.party[0] !== s.party[1] && s.party.every(id => Object.hasOwn(COMPANIONS, id))) p.party = s.party.slice();
+    if (typeof s.fam === 'string' && FAMILIARS.some(f => f.id === s.fam) && familiarUnlocked(p, s.fam)) p.fam = s.fam;
     p.seen = Object.keys(MAPS).filter(id => Array.isArray(s.seen) ? id === 'town' || s.seen.includes(id) : seenBefore(p, id));
     G.muted = s.muted === true; G.noMusic = s.noMusic === true;
     calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;

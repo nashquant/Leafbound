@@ -639,6 +639,26 @@ function drawClassEffect(o,f) {
     lightArc(r*.7,31,a,2.65,6,'#f86923');
     lightArc(r*.6,24,a+.18,2.32,2,'#ffbd40');
     flashPoint(r*.7*Math.cos(a),31*Math.sin(a),7);
+  } else if (o.k === 'shurikenCast') {
+    const a = -0.7 + expand * 1.9;
+    glow(() => halo(10, 0, 20 * (1 - f), '232,120,255', 0.65 * (1 - f)));
+    lightArc(22 + expand * 12, 14 + expand * 6, a, 2.2, 3.6 * (1 - f * 0.5), '#e26eff');
+    lightArc(16 + expand * 9, 10 + expand * 4, a + 0.15, 1.8, 1.8, '#fff2ff');
+    flashPoint(14 + expand * 24, -4 + expand * 6, 7 * (1 - f), '#fff5ff');
+  } else if (o.k === 'shurikenTurn') {
+    const r = 14 + expand * 26;
+    glow(() => halo(0, 0, r * 1.1, '255,115,220', 0.75 * (1 - f)));
+    for (let i = 0; i < 2; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI + f * 3.8);
+      lightArc(r, r * 0.78, 0.4, 2.6, 3.4 * (1 - f * 0.4), '#ff74d8');
+      ctx.restore();
+    }
+    flashPoint(0, 0, 12 * (1 - f), '#fff6d6');
+  } else if (o.k === 'shurikenCatch') {
+    const r = 22 * (1 - expand * 0.65);
+    glow(() => halo(0, 0, 22 * (1 - f), '215,120,255', 0.6 * (1 - f)));
+    lightArc(r, r, f * 5, 3.2, 2.6 * (1 - f * 0.5), '#e498ff');
+    flashPoint(0, 0, 9 * (1 - f), '#ffffff');
   } else if (o.k === 'fan') {
     ctx.translate(18,0); ctx.scale(.34,1);
     for (let i=0;i<3;i++) {

@@ -12,7 +12,7 @@ This file holds no story spoilers.
 - Dissolve gear into materials. Craft other gear with them, or refine a piece. It has to be expensive, so the player cannot do it too often.
 - Much more gear variety. New designs are joint work of Fable and Astra, and the outfits can change with them.
 - State: built the same day. Six sets, two per dungeon, with a two-piece stat and a four-piece effect, and a forge in the bag that salvages, refines and makes gear (`README.md`, "Sets and the forge").
-- State, 2026-12-18: 89 named pieces with affixes, a fifth rarity (Mythic), essences and monster materials, pieces that only the forge makes, and a codex (`gear.js`).
+- State, 2026-12-18: 90 named pieces with affixes, a fifth rarity (Mythic), essences and monster materials, pieces that only the forge makes, and a codex (`gear.js`).
 - Not built: a set per class.
 - Open: calibration. A three-star Epic set of the new gear roughly halves the time of the dragon fight against the old gear, and Mythic gear goes further.
 - Fable: the next sets should come with the next dungeons, one pair per dungeon, so each dungeon changes how a hero plays.
