@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, DIVER, PEAL, DEEP, deepKey, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -2065,5 +2065,36 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p.x = g.MAPS.depths.arena + 200; fc.seal.stillX = p.x; fc.seal.stillT = 0.78;
   step(0.1);
   assert(G.haz.some(h => h.art === 'shard' && h.ice), 'Frostclaw Floe partner marks hero standing still > 0.8s');
+
+  // 3-Phase Boss Engine: phase transitions, recurrent reinforcements, active movement, anti-platform-camping, mob platform hopping & negative buy guard.
+  assert(!g.buy('hp', -5) && !g.buy('hp', 0) && !g.buy('hp', 1.5) && !g.buy('hp', 9999), 'buy rejects negative, zero, float and oversized quantities');
+  g.loadMap('depths', g.MAPS.depths.arena + 160);
+  const golem = G.mons.find(m => m.type === 'golem');
+  const gx0 = golem.x;
+  assert.strictEqual(g.bossPhase(golem), 1, 'boss starts in Phase 1 at full HP');
+  step(0.6);
+  assert(golem.x < gx0 - 10, 'Crystal Golem actively marches toward the hero instead of standing still');
+  golem.hp = Math.floor(golem.d.hp * 0.65); step(0.1);
+  assert.strictEqual(golem.phase, 2, 'boss transitions to Phase 2 below 70% HP');
+  assert(G.mons.some(m => m.bossAdd && m.owner === golem), 'Phase 2 transition spawns arena reinforcements');
+  golem.hp = Math.floor(golem.d.hp * 0.30); step(0.1);
+  assert.strictEqual(golem.phase, 3, 'boss transitions to Phase 3 below 35% HP');
+  // Anti-platform-camping: standing on an elevated arena platform triggers a telegraphed Ledge Strike.
+  const ledge = g.MAPS.depths.plats.find(q => q[0] >= g.MAPS.depths.arena);
+  p.x = ledge[0] + ledge[2] / 2; p.y = ledge[1]; p.ground = true; p.vx = p.vy = 0; p.hurtT = 99;
+  G.haz.length = 0; step(1.7);
+  assert(G.haz.some(h => h.art === 'ledgeZap'), 'camping on a boss arena platform triggers a Ledge Strike');
+  // Killing the boss clears its spawned arena reinforcements.
+  golem.hp = 1; g.hitMon(golem, 1e6); step(0.05);
+  assert(!G.mons.some(m => m.bossAdd && m.owner === golem), 'killing the boss cleans up its remaining adds');
+
+  // Regular walker mob hops up onto a platform directly above when aggroed.
+  g.loadMap('meadow', 400); G.mons.length = 0;
+  const plat = g.MAPS.meadow.plats[0]; // [190, 345, 390]
+  const walker = g.spawnMon('beetle', plat[0] + 150, plat[0] + 150, GROUND);
+  walker.x = plat[0] + 150; walker.aggro = 6; walker.hopCd = 0;
+  p.x = plat[0] + 160; p.y = plat[1]; p.ground = true; p.vx = p.vy = 0;
+  step(0.15);
+  assert.strictEqual(walker.y, plat[1], 'aggroed ground mob hops onto the platform above to chase a camper');
 }
 console.log('ok');

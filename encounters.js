@@ -8,10 +8,93 @@ const arenaWidth = () => G.map.w - arenaLeft();
 const arenaCenter = () => arenaLeft() + arenaWidth() / 2;
 const inArena = () => !G.map.arena || G.p?.x >= G.map.arena;
 // A monster and its targets must be on the same side of the standard.
-const activeFoe = m => !m.dead && (!G.map.arena || m.d.prop || !!m.d.boss === inArena());
+const activeFoe = m => !m.dead && (!G.map.arena || m.d.prop || (!!m.d.boss || !!m.bossAdd) === inArena());
 const arenaBoss = () => G.map.arena && G.mons.find(m => m.d.boss && !m.dead && m.seal?.phase !== 'calm');
 const leftBound = () => inArena() && arenaBoss() ? G.map.arena : 0;
 const sealRadius = 54;
+// 3-Phase Boss System: Phase 1 (100-70%), Phase 2 (70-35% or Deep Run), Phase 3 (<35%).
+// Every combat boss escalates speed/cadence across phases, recurrently spawns thematic adds, and punishes platform camping.
+const BOSS_ADDS = {
+  golem:       ['crag', 'moth', 'terracrag'],
+  ram:         ['wisp', 'boar', 'dawnwisp'],
+  diver:       ['brine', 'foam', 'mirebeetle'],
+  scald:       ['cinder', 'wisp', 'blightspore'],
+  dragon:      ['fox', 'cinder', 'solmoth'],
+  matriarch:   ['thorn', 'venompuff', 'owl'],
+  broodmother: ['cinder', 'salve', 'blightspore'],
+  ironback:    ['boar', 'shaleboar', 'wisp'],
+  frostclaw:   ['rime', 'floe', 'sleet'],
+};
+function bossPhase(m) {
+  if (!m?.d?.boss) return 1;
+  const ratio = m.hp / Math.max(1, m.d.hp);
+  if (ratio <= 0.35) return 3;
+  if (ratio <= 0.7 || G.hunt?.deep) return 2;
+  return 1;
+}
+const bossSpdMult = m => [1, 1.22, 1.48][bossPhase(m) - 1];
+function spawnBossAdds(m, count = 1) {
+  const pool = BOSS_ADDS[m.type];
+  if (!pool || !inArena()) return 0;
+  const maxAdds = bossPhase(m) >= 3 ? 3 : 2;
+  let cur = G.mons.filter(o => o.bossAdd && !o.dead && o.owner === m).length, spawned = 0;
+  const ledges = G.map.plats.filter(q => q[0] >= arenaLeft());
+  for (let i = 0; i < count && cur < maxAdds; i++) {
+    const type = pool[(m.addIdx = ((m.addIdx || 0) + 1)) % pool.length];
+    const spec = MON[type];
+    const side = (i + cur) % 2 ? 1 : -1;
+    let sx = clamp(arenaCenter() + side * rnd(140, Math.max(180, arenaWidth() * 0.36)), arenaLeft() + 70, G.map.w - 70);
+    let sy = spec.fly ? rnd(240, 320) : GROUND;
+    if (!spec.fly && ledges.length && (i + cur) % 2 === 1) {
+      const q = ledges[(i + cur) % ledges.length];
+      sx = q[0] + q[2] / 2; sy = q[1];
+    }
+    const add = spawnMon(type, sx, sx, sy);
+    add.x = sx; add.y = add.baseY = add.hov = sy;
+    add.bossAdd = true; add.owner = m; add.aggro = 12;
+    add.d = { ...add.d, lvl: m.d.lvl, hp: Math.max(25, Math.round(add.d.hp * 0.55)), xp: Math.round(add.d.xp * 0.3) };
+    add.hp = add.d.hp;
+    fx('portalSpawn', add.x, add.y - add.d.h / 2, 0.45);
+    burst(add.x, add.y - add.d.h / 2, 10, { k: 1, c: '190,150,255', v0: 40, v1: 150, g: -30, l0: 0.25, l1: 0.5 });
+    cur++; spawned++;
+  }
+  if (spawned) { floatText(m.x, m.y - m.d.h - 24, 'Reinforcements!', '#d8a6ff', '#6b34b0'); sfx('spit'); }
+  return spawned;
+}
+function tickBossEngine(m, dt) {
+  if (!m.d.boss || !BOSS_ADDS[m.type] || !inArena() || m.seal?.phase === 'calm' || m.seal?.phase === 'down') return;
+  const p = G.p, next = bossPhase(m);
+  if (!m.phase) { m.phase = next; m.addT = 12; m.campT = 0; }
+  if (next > m.phase) { // Phase transition shockwave + immediate reinforcements
+    m.phase = next;
+    const label = next === 3 ? 'PHASE III!' : 'PHASE II!';
+    const col = next === 3 ? '#ff6b6b' : '#ffbe5c';
+    fx('pulse', m.x, m.y - m.d.h / 2, 0.55, { radius: 190, color: col });
+    floatText(m.x, m.y - m.d.h - 34, label, col, '#42162a');
+    say(`${m.d.name} enters Phase ${next}!`, col);
+    G.shake = 0.28; sfx('boom');
+    spawnBossAdds(m, next === 3 ? 2 : 1);
+    m.addT = next === 3 ? 9 : 12;
+  }
+  // Recurrent mob spawning while the boss is actively engaged on-field
+  const busy = ['open', 'rise', 'shadow', 'dive', 'home'].includes(m.seal?.phase);
+  if (!busy && (m.addT = (m.addT ?? 12) - dt) <= 0) {
+    m.addT = [15, 12, 9][m.phase - 1];
+    spawnBossAdds(m, m.phase >= 3 ? 2 : 1);
+  }
+  // Anti-platform-camping: standing on elevated ledges triggers telegraphed Ledge Strikes
+  if (p.ground && p.y < GROUND - 20) {
+    const limit = [2.3, 1.9, 1.5][m.phase - 1];
+    if ((m.campT = (m.campT || 0) + dt) >= limit) {
+      m.campT = 0;
+      const lx = p.x, ly = p.y;
+      G.haz.push({ k: 'zone', art: 'ledgeZap', x: lx, y: ly, r: 95, t: 0.85, t0: 0.85, life: 1.15, atk: m.d.atk * 0.9,
+        hit: hero => Math.abs(hero.x - lx) < 95 && Math.abs(hero.y - ly) < 36 });
+      floatText(lx, ly - 52, 'Ledge Strike!', '#ff9c66', '#7a2222');
+      sfx('spit');
+    }
+  } else m.campT = Math.max(0, (m.campT || 0) - dt * 1.5);
+}
 const activePylons = m => G.mons.filter(o => o.type === 'pylon' && !o.dead && o.owner === m);
 function spawnPylons(m) {
   const ledges = G.map.plats.filter(q => q[0] >= arenaLeft());
@@ -86,8 +169,8 @@ function impact(m) {
   return guarded;
 }
 function updateSeal(m, dt) {
-  const q = m.seal, p = G.p;
-  q.left -= dt;
+  const q = m.seal, p = G.p, spd = bossSpdMult(m);
+  q.left -= dt * (m.phase >= 3 ? 1.2 : m.phase === 2 ? 1.1 : 1);
   if (m.d.ai === 'slam') { // Crystal Golem: Resonance Pylons grant 40% DR, periodic heal & beams until shattered
     const pylons = activePylons(m);
     q.pylonWard = q.phase !== 'open' && pylons.length > 0;
@@ -122,8 +205,13 @@ function updateSeal(m, dt) {
   switch (q.phase) {
     case 'quake':
       m.face = Math.sign(p.x - m.x) || m.face;
-      if (q.left < 0.85) m.bs = 'tele';
+      if (q.left < 0.85) { m.bs = 'tele'; m.moving = false; }
+      else if (Math.abs(p.x - m.x) > 95) { // Actively march toward the hero instead of standing still
+        m.x = clamp(m.x + m.face * m.d.spd * spd * dt, arenaLeft() + 70, G.map.w - 70);
+        m.moving = true;
+      } else m.moving = false;
       if (q.left > 0) break;
+      m.moving = false;
       fx('quake', m.x, m.y, 0.35);
       if (!impact(m)) { beginSeal(m, false); break; }
       if (q.double) { q.double = false; phaseTime(q, 'quake', 1.2); }
@@ -131,10 +219,16 @@ function updateSeal(m, dt) {
       break;
     case 'lure':
       m.face = Math.sign(p.x - m.x) || m.face;
+      if (Math.abs(p.x - m.x) > 155) { // Actively stalk the hero while baiting the seal
+        m.x = clamp(m.x + m.face * m.d.spd * 0.95 * spd * dt, arenaLeft() + 70, G.map.w - 70);
+        m.moving = true;
+      } else m.moving = false;
       if (q.left > 0) break;
+      m.moving = false;
       q.locked = onSeal(p, q);
       q.target = q.locked ? q.x : p.x;
-      q.from = m.x; m.bs = 'tele'; phaseTime(q, 'aim', 0.85);
+      q.targetY = q.locked ? GROUND : (p.y < GROUND - 20 ? p.y : GROUND);
+      q.from = m.x; q.fromY = m.y; m.bs = 'tele'; phaseTime(q, 'aim', 0.85);
       sfx('spit');
       break;
     case 'aim':
@@ -142,10 +236,12 @@ function updateSeal(m, dt) {
       m.bs = 'charge'; m.moving = true; phaseTime(q, 'charge', 0.32);
       sfx('dash');
       break;
-    case 'charge':
-      m.x = q.from + (q.target - q.from) * (1 - Math.max(0, q.left) / q.duration);
+    case 'charge': {
+      const k = 1 - Math.max(0, q.left) / q.duration;
+      m.x = q.from + (q.target - q.from) * k;
+      m.y = q.targetY < GROUND ? q.fromY + (q.targetY - q.fromY) * Math.sin(k * Math.PI) : GROUND;
       if (q.left > 0) break;
-      m.moving = false; m.bs = 'walk';
+      m.y = GROUND; m.moving = false; m.bs = 'walk';
       const dodged = impact(m);
       if (G.mapId !== 'peak') break;
       if (q.locked && dodged) {
@@ -155,6 +251,7 @@ function updateSeal(m, dt) {
         beginSeal(m, false);
       }
       break;
+    }
     case 'open':
       if (q.left <= 0) beginSeal(m, false);
       break;

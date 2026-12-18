@@ -867,7 +867,7 @@ function updMon(m, dt) {
     }
     return;
   }
-  if (d.boss) { m.behavior(m, dt); if (m.seal) return; }
+  if (d.boss) { tickBossEngine(m, dt); m.behavior(m, dt); if (m.seal) return; }
   else if (!(d.shot && monShot(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
     if (dist < (d.shot ? d.shot.range : m.type === 'puff' || m.type === 'venompuff' ? 108 : 255) &&
         Math.abs(p.y - m.y) < (d.fly || d.shot?.lob ? 190 : 60)) m.aggro = Math.max(m.aggro, 1.4);
@@ -888,7 +888,15 @@ function updMon(m, dt) {
     m.x = clamp(m.x, free ? 30 : Math.min(m.lo, x0), free ? G.map.w - 30 : Math.max(m.hi, x0));
     m.moving = !!dir;
     if (!hot && (m.x <= m.lo && dir < 0 || m.x >= m.hi && dir > 0)) m.dir = -dir;
-    if (d.fly) { m.hov += clamp((hot ? p.y - (d.shot || d.dive ? 100 : 4) : m.baseY) - m.hov, -80 * dt, 80 * dt); m.y = m.hov + Math.sin(m.ph * 2.2) * 8; }
+    if (m.hopCd > 0) m.hopCd -= dt;
+    if (hot && !d.fly && !d.shot && !d.mend && !G.map.pits && !(m.hopCd > 0) && p.ground && p.y < m.y - 30 && p.y >= m.y - 110 && dist < 135) {
+      const plat = G.map.plats.find(q => q[1] === p.y && m.x > q[0] + 10 && m.x < q[0] + q[2] - 10);
+      if (plat) { // Aggroed walker hops onto the ledge above to chase a platform camper
+        m.y = m.baseY = plat[1]; m.lo = plat[0] + d.w / 2; m.hi = plat[0] + plat[2] - d.w / 2;
+        m.hopCd = 3.5; dust(m.x, m.y, 5);
+      }
+    }
+    if (d.fly) { const vSpd = hot ? 125 : 80; m.hov += clamp((hot ? p.y - (d.shot || d.dive ? 92 : 4) : m.baseY) - m.hov, -vSpd * dt, vSpd * dt); m.y = m.hov + Math.sin(m.ph * 2.2) * 8; }
   }
   if (!m.recover && !safe(p) && Math.abs(p.x - m.x) < d.w / 2 + 10 && p.y > m.y - d.h && p.y - 44 < m.y)
     hurtPlayer(d.atk * (m.bs === 'charge' ? 1.5 : 1), Math.sign(p.x - m.x) || 1, false, m);
@@ -1049,7 +1057,10 @@ function killMon(m) {
   if (leech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * leech / 100);
   if (d.boss || d.elite) { say(d.spare ? `${d.name} yields!` : `${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
   huntKill(m);
-  if (!runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, giant: tidewellGuardian(m), t: d.boss ? 60 : rnd(5, 9) });
+  if (d.boss) {
+    for (const o of G.mons) if (o.bossAdd && o.owner === m) o.dead = true;
+  }
+  if (!m.bossAdd && !runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, giant: tidewellGuardian(m), t: d.boss ? 60 : rnd(5, 9) });
   questEvent('kill', m.type); sideEvent('kill', m.type); gainXp(p, d.xp);
   tidewellPrize(m);
   if (d.boss) save();
@@ -1293,6 +1304,7 @@ function update(dt) {
 
 // ---------- shop ----------
 function buy(id, n = 1) {
+  if (!Object.hasOwn(ITEMS, id) || !ITEMS[id].buy || !Number.isInteger(n) || n < 1 || n > 999) return false;
   const p = G.p, cost = ITEMS[id].buy * n;
   if (p.coins < cost) return false;
   p.coins -= cost; p.inv[id] += n; sfx('buy');

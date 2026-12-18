@@ -923,6 +923,17 @@ function drawClassEffect(o,f) {
     }
     ctx.restore();
     flashPoint(0, 0, 13 * (1 - f), '#ffffff');
+  } else if (o.k === 'portalSpawn') { // Boss reinforcement summon vortex
+    const r = 10 + expand * 28;
+    glow(() => halo(0, 0, r * 1.3, '196,128,255', .72 * (1 - f)));
+    ctx.beginPath(); ctx.ellipse(0, 0, r * .72, r, 0, 0, 6.284);
+    ctx.strokeStyle = '#c87aff'; ctx.lineWidth = 3 * (1 - f) + .6; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, r * .46, r * .72, 0, 0, 6.284);
+    ctx.strokeStyle = '#ffe89a'; ctx.lineWidth = 1.6 * (1 - f) + .4; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + f * 3.2;
+      flashPoint(Math.cos(a) * r * .7, Math.sin(a) * r, 3.4 * (1 - f), i % 2 ? '#ffe89a' : '#e0b0ff');
+    }
   }
   else if (o.k === 'pact') drawPact(o);
   else if (o.k === 'hex' || o.k === 'sunburst') {

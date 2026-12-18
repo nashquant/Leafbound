@@ -1840,6 +1840,15 @@ function drawHaz(h) {
     const a = Math.max(0, Math.min(1, (h.t + 0.3) / 0.3));
     if (h.art === 'ring') for (const [px, py, pw] of G.map.plats) glow(() => { rect(X(px), Y(py) - 60, wpx(pw), 62, `rgba(114,255,244,${0.5 * a})`); halo(X(px + pw / 2), Y(py) - 26, wpx(pw) * 0.7, '114,255,244', 0.7 * a); });
     else if (h.art === 'flood') rect(0, 0, LW, LH, `rgba(170,235,255,${0.35 * a})`);
+    else if (h.art === 'ledgeZap') { // Anti-platform-camping telegraphed Ledge Strike
+      const lx = X(h.x), ly = Y(h.y), lr = wpx(h.r || 95), k = h.t > 0 ? clamp(1 - h.t / (h.t0 || 0.85), 0, 1) : 1;
+      glow(() => rect(lx - lr, ly - (h.t > 0 ? 12 : 44), lr * 2, h.t > 0 ? 14 : 46, `rgba(255,116,64,${h.t > 0 ? 0.22 + 0.35 * k : 0.72 * a})`));
+      rect(lx - lr, ly - 2, lr * 2, 3, h.t <= 0 || (k > 0.65 && anim(14, 2)) ? '#ffffff' : '#ff9854');
+      for (let ox = -lr + 10; ox < lr - 6; ox += 18) {
+        const sh = (h.t > 0 ? 6 + 12 * k : 32 * a) * (0.65 + 0.35 * hash(ox));
+        pline(lx + ox, ly - 1, lx + ox + (ox % 36 ? 3 : -3), ly - sh, h.t > 0 ? '#ffd870' : '#ff7a52', 1.5);
+      }
+    }
     else if (h.art === 'elecPlats') { // Thunder Ram: Electrified Platforms (floor is safe; ledges spark and zap!)
       const k = h.t > 0 ? clamp(1 - h.t / (h.t0 || 1.3), 0, 1) : 1;
       for (const [px, py, pw] of G.map.plats) if (px >= arenaLeft()) {
@@ -2345,7 +2354,16 @@ function drawHud() {
     const bw = (260 - (bosses.length - 1) * 8) / (bosses.length || 1);
     bosses.forEach((b, i) => {
       const bx = LW / 2 - 130 + i * (bw + 8);
-      ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5); bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
+      const ph = BOSS_ADDS[b.type] ? bossPhase(b) : 0;
+      ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5);
+      bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : ph === 3 ? '#d93a4c' : ph === 2 ? '#e07a24' : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
+      if (ph) {
+        for (const frac of [0.35, 0.7]) rect(bx + Math.round(bw * frac), 16, 1, 10, '#fff4cc');
+        const tag = ['PHASE I', 'PHASE II', 'PHASE III'][ph - 1], tcol = ['#c8d8f8', '#ffbe5c', '#ff7a8a'][ph - 1];
+        const pw = tw(tag) + 10;
+        enamel(bx + bw + 4, 15, pw, 12, 4, '#181a34e6', tcol);
+        ptxt(tag, bx + bw + 4 + pw / 2, 23.5, tcol, 0.5, null);
+      }
     });
     if (boss?.seal) drawBossCue(boss.seal);
   }

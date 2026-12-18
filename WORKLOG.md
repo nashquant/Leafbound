@@ -3,6 +3,24 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**3-Phase Boss Engine, Recurrent Reinforcements, Active Boss Movement, Anti-Platform-Camping & Mob Pressure (`elemental-pilot`)**
+
+- Addressed playtest feedback that bosses felt too easy, barely moved, and let players camp safely on elevated platforms, plus the demand for boss phases and recurrent mob spawns (and patched the negative-quantity `buy()` coin/tonic exploit seen in the playtest video).
+- **Universal 3-Phase Boss Engine & Recurrent Reinforcements (`encounters.js`, `game.js`, `effects.js`, `draw.js`)**:
+  - Added `bossPhase(m)` (Phase I: 100–70%, Phase II: 70–35% or Deep Run, Phase III: <35%) and `tickBossEngine(m, dt)` for all 9 combat bosses (`golem`, `ram`, `diver`, `scald`, `dragon`, `matriarch`, `broodmother`, `ironback`, `frostclaw`).
+  - Phase transitions fire a shockwave (`pulse`), screen shake, `PHASE II!` / `PHASE III!` callout, speed/cadence scaling (`1.0x / 1.22x / 1.48x`), and an immediate reinforcement wave.
+  - Added `BOSS_ADDS` thematic arena summon tables and `spawnBossAdds(m, count)` spawning 0.55× HP arena adds (`m.bossAdd = true`, `portalSpawn` vortex, `Reinforcements!`) on phase shifts and recurrently every `15s / 12s / 9s` while the boss is active (capped at 2–3 active adds and cleared cleanly when the boss dies).
+  - Updated boss HP bar in `draw.js` with `35%` and `70%` phase threshold notches, phase-colored bar fill, and a glowing `PHASE I / II / III` pill badge.
+- **Active Boss Movement, Anti-Platform-Camping & Smarter Mob Pressure (`encounters.js`, `story.js`, `game.js`, `draw.js`)**:
+  - **Anti-platform-camping**: standing on an elevated arena platform for `2.3s / 1.9s / 1.5s` triggers a telegraphed **Ledge Strike** (`ledgeZap` crackling danger zone + `Ledge Strike!` cue) directly along that ledge.
+  - **Active boss movement**: Crystal Golem actively marches toward the hero during quake cycles; Thunder Ram stalks during `lure` and arcs charges upward onto camped ledges; The Bell Diver closes tighter (`115px`) at phase-scaled speed; Foundry Twins blink-reposition (`shadowstep`) across the arena in Phases II–III; Auldcinder prowls between moves; Frostclaw leaps directly up onto camped ledges.
+  - **Smarter regular mobs**: aggroed ground walkers hop up onto platforms directly overhead (`m.hopCd = 3.5s`) to chase ledge campers, and aggroed flyers track vertically faster (`125 px/s`).
+- **Shop Exploit Fix (`game.js`)**:
+  - Validated `buy(id, n)` strictly (`Object.hasOwn(ITEMS, id) && ITEMS[id].buy > 0 && Number.isInteger(n) && n >= 1 && n <= 999`), eliminating negative-coin / `NaN` / infinite-tonic exploits.
+- **Checks**: `git diff --check`, `node test.js` (new assertions for Phases I/II/III, recurrent adds & boss-death cleanup, active Golem marching, Ledge Strike anti-camping, walker platform-hopping, and negative `buy()` rejection), `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (53 maps, 4,770 frames, draw median `1.1 ms` / p95 `1.6 ms`, frame median `16.7 ms` / max `16.8 ms`, zero frames >25 ms, zero `slowDraws`) all passed.
+- **Capture inspected in headless Chrome**: Crystal Golem Phase III bar + notches + `PHASE III` pill + `Reinforcements!` + `Ledge Strike!` + `POISON` HUD badge (`p3_boss_phase3.png`).
+- **Not checked by hand**: live keyboard playtest feel of boss phase pacing, add pressure, and mob hopping across all 3 classes, Safari, and mobile viewports.
+
 **Boss Variety Overhaul, 4 Option A Biome Alpha Hunts, and Earth/Holy 4pc sets + HUD Aspect badge (`elemental-pilot`, rebased onto `next`)**
 
 - Rebased `astra-art` (`9ced731`, pure art/UI) and `elemental-pilot` cleanly onto `next` (`b5721f4`, including Driftmoor, Slackwater, and Buoy Line) inside `~/projects/maple-story-art` without touching `~/projects/maple-story`.

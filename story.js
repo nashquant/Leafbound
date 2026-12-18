@@ -621,8 +621,15 @@ RITES.twins = {
     if (q.step === 'window') { q.target = null; return twinStep(q, 'rest', TWINS.rest, 'The ward is back.'); }
     const c = up.length > 1 ? pair[q.n++ % 2] : up[0]; // they take turns, and one alone casts every time
     if (!c) return;
+    if (bossPhase(m) >= 2 && up.length === 2) { // Phase II+: Twins actively blink-reposition across the arena
+      const fx0 = c.x, fy0 = c.y, o = twinOf(c);
+      const nx = clamp(2 * arenaCenter() - c.x + (Math.random() < 0.5 ? -80 : 80), arenaLeft() + 120, G.map.w - 120);
+      if (Math.abs(nx - o.x) > 120) {
+        c.x = nx; fx('shadowstep', c.x, c.y, 0.36, { from: fx0, fromY: fy0 }); sfx('dash');
+      }
+    }
     q.caster = c; c.seal.casting = true; c.seal.broken = false; sfx('spit');
-    twinStep(q, 'cast', TWINS.cast * (hard ? 0.8 : 1), `${c.d.name} casts ${c.type === 'scald' ? 'Firewalk' : 'Icefall'}. Break it with a heavy hit!`);
+    twinStep(q, 'cast', TWINS.cast * (hard ? 0.8 : 1), `${c.d.name} casts ${c.type === 'scald' ? 'Firewalk' : 'Glacial Slide'}. Break it with a heavy hit!`);
   },
 };
 // Auldcinder, the dragon: three answers, and each is a different move. A clean answer to the first two opens it.
@@ -654,7 +661,13 @@ RITES.dragon = {
       if (q.second && k >= q.second) { q.second = 0; fireWall(m, -q.side); }
       if (G.haz.some(h => h.art === 'fire')) return;
       m.bs = 'walk'; q.left = 0;
-    } else if (q.phase === 'rest') m.face = Math.sign(p.x - m.x) || m.face;
+    } else if (q.phase === 'rest') {
+      m.face = Math.sign(p.x - m.x) || m.face;
+      if (Math.abs(p.x - m.x) > 180) { // Auldcinder prowls aggressively toward the hero between moves
+        m.x = clamp(m.x + m.face * 72 * bossSpdMult(m) * dt, arenaLeft() + 120, G.map.w - 120);
+        m.moving = true;
+      } else m.moving = false;
+    }
     if (q.left > 0) return;
     if (q.phase === 'rest') {
       const move = (hard ? ['breath', 'gale', 'dive'] : ['breath', 'dive'])[q.n++ % (hard ? 3 : 2)];
@@ -713,8 +726,8 @@ RITES.diver = {
     const q = m.seal, p = G.p, dx = p.x - m.x;
     q.left -= dt;
     if (q.phase === 'rest') {
-      m.face = Math.sign(dx) || m.face; m.moving = Math.abs(dx) > DIVER.near;
-      if (m.moving) m.x += m.face * m.d.spd * dt;
+      m.face = Math.sign(dx) || m.face; m.moving = Math.abs(dx) > 115;
+      if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * bossSpdMult(m) * dt, arenaLeft() + 60, G.map.w - 60);
     } else if (q.phase === 'flood' && q.air && !safe(p) && Math.abs(p.x - q.air[0]) > DIVER.air - 8) { // tide current pushes against the hero outside the Air Bell shelter
       const pushDir = Math.sign(p.x - q.air[0]) || 1;
       p.x = clamp(p.x + pushDir * 58 * dt, arenaLeft() + 20, G.map.w - 20);
@@ -751,7 +764,7 @@ RITES.matriarch = {
     m.face = Math.sign(dx) || m.face;
     if (m.stun > 0) { m.bs = 'open'; return; }
     m.bs = q.vineT < 0.7 ? 'tele' : 'walk';
-    if (Math.abs(dx) > 130) { m.x = clamp(m.x + m.face * m.d.spd * dt, arenaLeft() + 60, G.map.w - 60); m.moving = true; } else m.moving = false;
+    if (Math.abs(dx) > 105) { m.x = clamp(m.x + m.face * m.d.spd * bossSpdMult(m) * dt, arenaLeft() + 60, G.map.w - 60); m.moving = true; } else m.moving = false;
     if ((q.vineT -= dt) <= 0) {
       q.vineT = enraged(m) ? 4.2 : 5.4;
       for (const ox of [-95, 95]) {
@@ -840,9 +853,15 @@ RITES.frostclaw = {
       return;
     }
     m.face = Math.sign(dx) || m.face;
-    q.lungeT -= dt;
+    q.lungeT -= dt * bossSpdMult(m);
     if (q.lungeT < 0.55) { m.bs = 'tele'; m.moving = false; }
-    else { m.bs = 'walk'; m.moving = Math.abs(dx) > 85; if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * dt, arenaLeft() + 50, G.map.w - 50); }
+    else {
+      m.bs = 'walk'; m.moving = Math.abs(dx) > 75;
+      if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * bossSpdMult(m) * dt, arenaLeft() + 50, G.map.w - 50);
+      // Frostclaw leaps onto the hero's platform if they camp above!
+      if (p.ground && p.y < m.y - 30 && Math.abs(dx) < 180) { m.y = m.baseY = p.y; dust(m.x, m.y, 6); sfx('jump'); }
+      else if (p.y > m.y + 30) { m.y = m.baseY = GROUND; }
+    }
     if (q.lungeT <= 0) { q.lunge = 0.42; sfx('dash'); }
   },
 };
