@@ -113,7 +113,7 @@ const DUNGEONS = {
 // The numbers aim at a run of about ten minutes.
 // A sealed room can hold waves (data.js: waves). The next one walks in when the last foe falls, and the door stays sealed while it is on its way.
 const RUN = { hp: 1.5, atk: 1.2, boss: 4, wave: 1.2 };
-// A deep run is the same dungeon for a hero who has cleared it: tougher foes, bosses in their second phase from the start, and Epic gear from every boss. It keeps its own record.
+// A deep run is the same dungeon for a hero who has cleared it: tougher foes, bosses in their second phase from the start, and two pieces from every boss, Epic at least: one of a set and one of its own. It keeps its own record.
 const DEEP = { hp: 1.7, atk: 1.35, coins: 2 };
 const deepKey = id => id + '+';
 const runSet = h => h.spec.sets[ri(0, h.spec.sets.length - 1)];
@@ -171,7 +171,7 @@ function runDoor(id, deep = false) { // the door asks how the hero goes in
   show(`<h2>${d.name}</h2>
     <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span>${rec ? `<span class="up">Best ${clock(rec.best)} · ${rec.rank}</span>` : ''}</div>
     ${p.runs[id] ? `<div class="btns">${btn('Standard run', `runDoor('${id}')`, true, deep ? '' : 'go')}${btn('Deep run', `runDoor('${id}',true)`, true, deep ? 'go' : '')}</div>
-    <p class="sub">${deep ? `Foes have ${Math.round((DEEP.hp - 1) * 100)}% more health and hit ${Math.round((DEEP.atk - 1) * 100)}% harder. Bosses hold nothing back. Their gear is always Epic.` : 'A deep run is harder, and its bosses always drop Epic gear.'}</p>` : ''}
+    <p class="sub">${deep ? `Foes have ${Math.round((DEEP.hp - 1) * 100)}% more health and hit ${Math.round((DEEP.atk - 1) * 100)}% harder. Bosses hold nothing back, and leave Epic gear and a piece of their own.` : 'A deep run is harder, and its bosses leave Epic gear and pieces of their own.'}</p>` : ''}
     <div class="cards modes">
       <div class="card mode solo">
         <div class="stage soloStage"><canvas class="lead" data-pic="hero:"></canvas></div>
@@ -236,9 +236,9 @@ function finishRun(h) {
   h.done = true; h.rank = rank; h.coins = coins; p.coins += coins; p.crystals++;
   p.runs[key] = { clears: (old?.clears || 0) + 1, best: Math.min(old?.best || 1e6, Math.round(h.t)), rank: old && 'SAB'.indexOf(old.rank) < 'SAB'.indexOf(rank) ? old.rank : rank };
   if (!old) { // the first clear always pays the best rarity
-    const it = { s: SLOTS[ri(0, 3)], t: TIER_LVL.findLastIndex(l => l <= h.lvl), r: 3, set: runSet(h), ...(h.stars && { stars: h.stars }) };
+    const it = rollDungeonGear(h, true, SLOTS[ri(0, 3)], 3);
     h.prize = it.s;
-    p.bag.push(it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
+    p.bag.push(it); recordCodex(p, it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
   }
   say(`Dungeon clear! Rank ${rank} in ${clock(h.t)}. +${coins} coins and a Crystal.`, '#96ffbf'); sfx('quest'); save();
 }

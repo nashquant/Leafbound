@@ -204,6 +204,7 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
   Captures: `tools/shot.sh diver knight,vein4,800,430,15,,10,rite:diver:flood:100`, with `haul`, `throw` or `open` in place of `flood`.
 - Peal's second trick (`slip` in `RITES.peal`): the bell that falls, and the green mark to stand on. Capture: `tools/shot.sh slip knight,perch,300,430,24,,10,rite:peal:slip:45`.
 - Green marks (`catchMark`) mean "stand here". Every other mark on the floor means "leave". Keep the two apart in color and shape.
+- The Hunt board has a picture for the first two dungeon doors only. The First Hearth needs the third. Capture: `tools/shot.sh hunts`, with the arguments of its header.
 - A deep run has no look of its own: the door menu has two plain buttons, and the run panel says "Deep". A deeper light in the rooms or a mark on the door would tell the player where they are.
 
 ## Rules the checks enforce

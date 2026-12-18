@@ -1,7 +1,7 @@
 'use strict';
 // Leafbound scenery and objects, painted once with the pixel kit and cached: sky, parallax strips, ground, platforms, props, town, portals, loot, effects.
 
-function makeScene(kit, actors, { THEMES, ITEMS, GROUND }) {
+function makeScene(kit, actors, { THEMES, ITEMS, GROUND, GEAR_CATALOG = {} }) {
 const { LW, LH, wpx, INK, hash, hash2, ease, dith, rgbHex, mix, lt, dk, u32, sc, at, scan, E, R, P, Q, BL, ARC,
   U, SUB, AND, DZ, fill, D, L, C, spk, PT, hfield, rows, sprite, spr, tw, btxt } = kit;
 const { EYE, WOOD, GOLD, off } = actors;
@@ -1108,6 +1108,23 @@ const ITEMART = {
     C(-2,-10,2,-7,-3,-2,'#ffffff',1.4);
     fill(P([-6,-10,-4,-13,4,-13,5,-10,0,-8]),'#6f98ef',{in:()=>L(-5,-12,2,-12,'#eeffff')});
   },
+  emberdust(c) { // Temper Dust: glowing verdant crystal shards
+    fill(P([-6,-1,-4,-7,0,-12,4,-7,6,-1]),c,{sh:1.5,hi:1,in:()=>{ fill(P([0,-12,4,-7,0,-1,-2,-6]),'#d9ffe2',off); }});
+    fill(P([-5,-1,-7,-5,-3,-6,-2,-1]),'#40b566',{sh:1});
+    D(-1,-9,'#ffffff',2,2); D(4,-10,'#d9ffe2');
+  },
+  runespark(c) { // Arcane Essence: sapphire diamond rune
+    fill(P([0,-13,6,-6,0,0,-6,-6]),c,{sh:1.5,hi:1,in:()=>{ fill(P([0,-13,0,0,-6,-6]),'#b5e0ff',off); fill(P([0,-9,3,-6,0,-3,-3,-6]),'#ffffff',off); }});
+    D(-6,-11,'#c7ebff'); D(5,-10,'#ffffff');
+  },
+  voidcore(c) { // Aether Core: royal violet energy orb
+    fill(E(0,-6,6),c,{sh:2,ol:'#3b1866',in:()=>{ fill(E(-1,-7,3.5),'#e6c2ff',off); fill(E(-2,-8,1.5),'#ffffff',off); }});
+    C(-7,-4,0,-11,7,-8,'#f2d6ff',1.2);
+  },
+  mythicshard(c) { // Radiant Prism: golden-prismatic star shard
+    fill(P([0,-14,4,-8,7,-6,4,-4,0,0,-4,-4,-7,-6,-4,-8]),c,{sh:1.5,ol:'#7a3d10',in:()=>{ fill(P([0,-14,0,0,-4,-8]),'#fff6b8',off); fill(P([0,-10,3,-6,0,-2,-3,-6]),'#ffffff',off); }});
+    D(-6,-11,'#fff9cc'); D(6,-11,'#fff9cc');
+  },
 };
 const GEARART = {
   weapon() { at(0, -6, 0.78, () => { fill(R(-1, 2, 2, 5), '#7a4a2a', { sh: 0 }); fill(R(-4, 1, 8, 2), GOLD, { sh: 0 }); fill(P([-2, 1, 2, 1, 2, -8, 0, -11, -2, -8]), '#e8eef5', { in: () => L(-1, -7, -1, 0, '#ffffff') }); }); },
@@ -1115,8 +1132,57 @@ const GEARART = {
   hat() { fill(AND(E(0, -4, 6, 7), R(-7, -12, 14, 8)), '#d9a066', { sh: 1, in: () => fill(R(-7, -6, 14, 2), '#a63d3d', off) }); fill(R(-8, -4, 16, 3, 1), '#c08a55'); },
   charm() { fill(SUB(E(0, -5, 5), E(0, -5, 3)), GOLD, { sh: 1 }); fill(P([0, -13, 3, -10, 0, -7, -3, -10]), '#7fe3ff', { hi: 1 }); },
 };
+// Rich silhouettes for named catalog equipment. Every painter takes pal = [primary, accent, trim].
+const GEAR_STYLES = {
+  // Weapons
+  leafblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(R(-4,2,8,2),c,{sh:0}); fill(Q(0,2,[4,-3,3,-9],[0,-13],[-3,-9,-4,-3],[0,2]),a,{sh:1,in:()=>{ L(0,-10,0,1,c,1); L(-2,-7,-1,-2,'#ffffff',0.8); }}); }); },
+  thornblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(P([-5,2,5,2,3,4,-3,4]),c,{sh:0}); fill(P([-2,2,-3,-3,-1,-5,-3,-8,0,-13,3,-8,1,-5,3,-3,2,2]),a,{sh:1,in:()=>L(-1,-9,-1,1,c,0.9)}); }); },
+  crystalblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.2,3,2.4,5),b,{sh:0}); fill(P([-5,1,0,4,5,1,0,0]),c,{sh:0}); fill(P([-3,1,-3.5,-7,0,-13,3.5,-7,3,1]),a,{sh:1.5,hi:1,in:()=>{ fill(P([0,-13,0,1,-3.5,-7]),c,off); L(-1,-10,-1,0,'#ffffff',1); }}); }); },
+  frostblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(P([-5,0,-2,3,0,1,2,3,5,0,0,4]),b,{sh:0}); fill(P([-2,2,-3,-8,0,-13,3,-8,2,2]),a,{sh:1,in:()=>{ fill(P([0,-13,0,2,-2.5,-8]),'#ffffff',off); D(0,-6,c,2,2); }}); }); },
+  stormblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(P([-6,0,-2,3,2,3,6,0,3,4,-3,4]),a,{sh:0}); fill(P([-2,2,-3,-5,0,-6,-2,-10,1,-13,3,-8,1,-6,3,-2,2,2]),a,{sh:1,in:()=>L(-1,-11,1,0,c,1.1)}); }); },
+  flameblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.2,3,2.4,5),b,{sh:0}); fill(Q(-5,2,[0,0,5,2],[3,4,-3,4]),b,{sh:0}); fill(Q(-2.5,2,[-4,-3,-1,-7],[-3,-10,0,-13],[3,-9,1,-6],[4,-2,2.5,2]),a,{sh:1,in:()=>L(0,-10,0,1,c,1.4)}); fill(E(0,2,1.6),c,off); }); },
+  waveblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(E(0,2,3.2,1.5),c,{sh:0}); fill(Q(-1.5,2,[-4,-4,-2,-10],[1,-13,3,-9],[4,-3,2,2]),a,{sh:1,in:()=>C(-1,-10,-2,-4,0,1,c,1.1)}); }); },
+  runeblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.3,3,2.6,5),b,{sh:0}); fill(R(-5,1,10,2.5,1),a,{sh:0}); fill(P([-2.8,1,-2.8,-9,0,-13,2.8,-9,2.8,1]),a,{sh:1.5,in:()=>{ fill(R(-0.8,-9,1.6,9),b,off); for (const y of [-7,-4,-1]) D(-0.5,y,c,1,1.5); }}); }); },
+  sunblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.1,3,2.2,5),b,{sh:0}); fill(E(0,2,4.2,2.2),a,{sh:0}); fill(P([-2.5,1,-2.5,-9,0,-13,2.5,-9,2.5,1]),a,{sh:1,in:()=>{ fill(P([-2.5,-9,0,-13,0,1,-2.5,1]),c,off); }}); fill(E(0,2,1.5),'#ffffff',off); }); },
+  mythicblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.3,3,2.6,5),b,{sh:0}); fill(P([-7,-1,-2,3,2,3,7,-1,4,4,-4,4]),a,{sh:1}); fill(P([-3,1,-3.5,-9,0,-14,3.5,-9,3,1]),a,{sh:1.5,hi:1,in:()=>{ fill(P([0,-14,0,1,-3,-9]),c,off); L(0,-11,0,0,'#ffffff',1); }}); fill(E(0,2,2),c,{ol:b,sh:0}); }); },
+  // Armors
+  tunic([a, b, c]) { fill(P([-6,-13,6,-13,7,-2,0,0,-7,-2]),a,{sh:2,in:()=>{ L(-5,-12,4,-5,b,2.2); fill(R(-7,-5,14,2),b,off); fill(R(-1.5,-5.5,3,3),c,off); }}); },
+  scale([a, b, c]) { fill(R(-8,-12,4,5,1),b); fill(R(4,-12,4,5,1),b); fill(R(-5,-13,10,12,2),a,{sh:2,in:()=>{ for (let y=-10;y<=-3;y+=3) for (let x=-3;x<=3;x+=3) fill(E(x,y,1.6,1.2),b,off); fill(R(-5,-3,10,2),c,off); }}); },
+  robe([a, b, c]) { fill(P([-5,-13,5,-13,8,-1,0,0,-8,-1]),a,{sh:2,in:()=>{ fill(P([-2,-13,2,-13,3,-1,-3,-1]),b,off); L(-7,-2,7,-2,c,1.6); fill(E(0,-9,1.8),c,off); }}); },
+  coat([a, b, c]) { fill(P([-6,-13,6,-13,7,-1,1,-1,0,-5,-1,-1,-7,-1]),a,{sh:2,in:()=>{ fill(P([-5,-13,-1,-8,-5,-6]),c,off); fill(P([5,-13,1,-8,5,-6]),c,off); fill(R(-6,-6,12,1.6),b,off); }}); },
+  plate([a, b, c]) { fill(E(-6,-10,3.2,3),a); fill(E(6,-10,3.2,3),a); fill(P([-5,-13,5,-13,6,-5,0,0,-6,-5]),a,{sh:2,in:()=>{ fill(P([-5,-11,0,-8,5,-11,5,-7,0,-5,-5,-7]),b,off); L(0,-12,0,-1,c,1.4); }}); },
+  crystalplate([a, b, c]) { fill(P([-8,-8,-9,-14,-4,-12,-4,-7]),c); fill(P([8,-8,9,-14,4,-12,4,-7]),c); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),a,{sh:2,in:()=>{ fill(P([-4,-11,4,-11,4,-6,0,-3,-4,-6]),b,off); fill(P([0,-11,2.5,-7,0,-3,-2.5,-7]),c,off); }}); },
+  emberplate([a, b, c]) { fill(P([-8,-9,-8,-14,-4,-11,-4,-7]),b); fill(P([8,-9,8,-14,4,-11,4,-7]),b); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),b,{sh:2,in:()=>{ fill(P([-4,-12,0,-8,4,-12,0,-4]),a,off); fill(E(0,-8,2.2),c,off); }}); },
+  frostplate([a, b, c]) { fill(P([-8,-9,-9,-14,-4,-12,-4,-8]),a); fill(P([8,-9,9,-14,4,-12,4,-8]),a); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),a,{sh:2,in:()=>{ fill(P([-5,-10,0,-6,5,-10,5,-5,0,-2,-5,-5]),b,off); L(-3,-12,0,-8,c,1.2); L(3,-12,0,-8,c,1.2); }}); },
+  brassplate([a, b, c]) { fill(E(-6,-10,3.3,3),a); fill(E(6,-10,3.3,3),a); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),a,{sh:2,in:()=>{ fill(R(-5,-5,10,2),b,off); fill(E(0,-9,2.6),b,off); fill(E(0,-9,1.6),c,off); }}); },
+  astralplate([a, b, c]) { fill(P([-9,-10,-7,-15,-3,-11,-4,-6]),c); fill(P([9,-10,7,-15,3,-11,4,-6]),c); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),a,{sh:2,in:()=>{ fill(P([-4,-11,4,-11,4,-5,0,-2,-4,-5]),b,off); star(3.2,c); }}); },
+  // Hats
+  feathercap([a, b, c]) { fill(Q(-7,-4,[-6,-12,1,-12],[7,-10,7,-4],[-7,-4]),a,{sh:1.5,in:()=>fill(R(-7,-6,14,2),b,off)}); fill(Q(2,-9,[7,-15,10,-13],[6,-8,2,-9]),c,{sh:0}); fill(R(-8,-4,16,2.5,1),b); },
+  hood([a, b, c]) { fill(Q(-7,-1,[-8,-11,0,-14],[8,-11,7,-1],[4,-3,0,-2],[-4,-3,-7,-1]),a,{sh:2,in:()=>{ fill(E(0,-6,4.5,4.5),b,off); C(-6,-3,0,-12,6,-3,c,1.2); }}); },
+  helm([a, b, c]) { fill(Q(-6,-2,[-6,-13,0,-13],[6,-13,6,-2],[3,-1,-3,-1]),a,{sh:2,in:()=>{ fill(R(-4,-7,8,2.2,1),b,off); L(0,-13,0,-2,c,1.3); }}); fill(P([-2,-13,0,-16,2,-13]),c,{sh:0}); },
+  horncrown([a, b, c]) { fill(P([-7,-7,-10,-15,-5,-10]),c,{sh:1}); fill(P([7,-7,10,-15,5,-10]),c,{sh:1}); fill(Q(-6,-2,[-6,-11,0,-12],[6,-11,6,-2]),b,{sh:2,in:()=>{ fill(R(-6,-5,12,2),a,off); fill(E(0,-7,2),c,off); }}); },
+  diadem([a, b, c]) { fill(SUB(E(0,-5,7.5,5.5),E(0,-3,6,4.5)),a,{sh:1}); fill(P([-2,-10,0,-14,2,-10,0,-7]),c,{hi:1}); fill(E(-4,-8,1.3),b,off); fill(E(4,-8,1.3),b,off); },
+  crown([a, b, c]) { fill(P([-7,-2,-8,-11,-4,-7,0,-14,4,-7,8,-11,7,-2]),a,{sh:1.5,in:()=>{ fill(R(-7,-5,14,2.5),b,off); fill(E(0,-7,1.8),c,off); fill(E(-4.5,-5,1.2),c,off); fill(E(4.5,-5,1.2),c,off); }}); },
+  goggles([a, b, c]) { fill(R(-8,-9,16,4,1),b,{sh:1}); fill(E(-3.8,-7,3.3),a,{sh:1,in:()=>fill(E(-3.8,-7,2.1),c,off)}); fill(E(3.8,-7,3.3),a,{sh:1,in:()=>fill(E(3.8,-7,2.1),c,off)}); D(-4.8,-8,'#ffffff'); D(2.8,-8,'#ffffff'); },
+  // Charms
+  pendant([a, b, c]) { C(-5,-14,0,-9,5,-14,c,1.2); fill(Q(0,-10,[5,-6,4,-2],[0,0],[-4,-2,-5,-6],[0,-10]),a,{sh:1.5,hi:1,in:()=>{ fill(E(-1,-6,1.8,2.2),c,off); }}); },
+  lantern([a, b, c]) { fill(R(-3,-14,6,2,1),b); fill(R(-4,-12,8,9,2),b,{sh:1.5,in:()=>{ fill(R(-2.8,-10.5,5.6,6,1),a,off); fill(E(0,-7.5,1.8),c,off); }}); fill(R(-4,-3,8,2,1),b); },
+  crystal([a, b, c]) { fill(P([0,-14,5,-7,0,0,-5,-7]),a,{sh:1.5,hi:1,in:()=>{ fill(P([0,-14,0,0,-5,-7]),c,off); D(-1,-9,'#ffffff',1.5,2); }}); D(5,-12,c); D(-6,-4,c); },
+  brooch([a, b, c]) { fill(P([-8,-8,-3,-11,-1,-6,-6,-4]),a,{sh:1}); fill(P([8,-8,3,-11,1,-6,6,-4]),a,{sh:1}); fill(E(0,-7,3.8),b,{sh:1,in:()=>fill(E(0,-7,2.1),c,off)}); },
+  bell([a, b, c]) { fill(E(0,-13,1.8),c); fill(Q(-6,-3,[-4,-7,-4,-12],[0,-13,4,-12],[4,-7,6,-3],[-6,-3]),a,{sh:1.5,in:()=>{ fill(R(-6,-5,12,1.6),c,off); L(-2,-11,-2,-6,'#ffffff',1); }}); fill(E(0,-2,1.8),b); },
+  ring([a, b, c]) { fill(SUB(E(0,-5,5.5),E(0,-5,3.2)),b,{sh:1}); fill(P([0,-13,3.5,-9.5,0,-6,-3.5,-9.5]),a,{hi:1,in:()=>D(-1,-10,c,1.5,1.5)}); },
+  sigil([a, b, c]) { fill(E(0,-7,6.2),b,{sh:1.5,ol:a,in:()=>{ fill(P([0,-12,4,-7,0,-2,-4,-7]),a,off); fill(E(0,-7,1.8),c,off); }}); },
+  compass([a, b, c]) { fill(E(0,-7,6.5),a,{sh:1.5,in:()=>{ fill(E(0,-7,4.5),b,off); fill(P([0,-11,1.4,-7,0,-3,-1.4,-7]),c,off); fill(P([-4,-7,0,-8.4,4,-7,0,-5.6]),a,off); }}); fill(E(0,-14,1.5),a); },
+  locket([a, b, c]) { C(-4,-14,0,-10,4,-14,c,1.1); fill(E(0,-6,5.2,6),a,{sh:1.5,in:()=>{ fill(E(0,-6,3.4,4.2),b,off); fill(P([0,-9,2,-6,0,-3,-2,-6]),c,off); }}); },
+};
 const itemArt = id => spr('it' + id, () => sprite(18, 18, 9, 16, () => ITEMART[id](ITEMS[id].color)));
-const gearArt = (slot, tier = 0) => slot === 'armor' ? actors.armorIcon(tier) : spr('ge' + slot, () => sprite(20, 20, 10, 17, GEARART[slot]));
+function gearArt(slot, tier = 0, id = null) {
+  const meta = id && GEAR_CATALOG[id];
+  if (meta && GEAR_STYLES[meta.style]) {
+    return spr('gc/' + id, () => sprite(22, 22, 11, 18, () => GEAR_STYLES[meta.style](meta.pal)));
+  }
+  return slot === 'armor' ? actors.armorIcon(tier) : spr('ge' + slot, () => sprite(20, 20, 10, 17, GEARART[slot]));
+}
 function coinArt(f) { // spinning coin, 4 frames
   return spr('co' + f, () => sprite(12, 12, 6, 11, () => {
     const w = [5, 3.4, 1.2, 3.4][f];
@@ -1306,7 +1372,7 @@ return { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, l
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
 }
 
-const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND });
+const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND, GEAR_CATALOG });
 const { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;

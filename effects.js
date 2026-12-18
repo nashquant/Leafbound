@@ -14,6 +14,43 @@ function feather(x, y, length, width, angle, fill, edge) {
   ctx.lineTo(length*.35,-width*.32); finishShape('#fffce3');
   ctx.restore();
 }
+// Equipment rarity shine on the hero: subtle sapphire glints for Rare, violet sparks for Epic, radiant golden-prismatic aura for Mythic.
+function rarityAura(p) {
+  const best = maxEquippedRarity(p);
+  if (best < 2 || p.rope || p.dash > 0) return;
+  const t = G.t;
+  ctx.save();
+  if (best === 2) { // Rare: crisp sapphire glints near shoulders and weapon
+    const pulse = Math.sin(t * 2.8) ** 4;
+    if (pulse > 0.15) {
+      glow(() => {
+        halo(p.face * 10, -24, 16, '90,175,255', 0.16 * pulse);
+        flashPoint(p.face * 13, -24 - Math.sin(t * 1.9) * 5, 4.5 * pulse, '#d6eeff');
+      });
+    }
+  } else if (best === 3) { // Epic: royal-violet shimmer + rising amethyst motes
+    glow(() => halo(0, -24, 30, '185,105,255', 0.18 + 0.06 * Math.sin(t * 3.5)));
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.55 + i / 3) % 1;
+      const sx = Math.sin(t * 2.4 + i * 2.1) * 18, sy = -6 - k * 42;
+      const a = Math.sin(k * Math.PI);
+      flashPoint(sx, sy, 3.8 * a, i === 0 ? '#ffffff' : '#dfb3ff');
+    }
+  } else { // Mythic: radiant solar-gold halo, orbiting shimmer arc and rising prismatic stars
+    glow(() => halo(0, -26, 38, '255,205,70', 0.25 + 0.08 * Math.sin(t * 4)));
+    ctx.save(); ctx.translate(0, -24); ctx.scale(1, 0.38);
+    lightArc(22, 22, t * 2.6, 2.2, 2, '#ffe17a');
+    lightArc(22, 22, t * 2.6 + Math.PI, 1.5, 1.6, '#fff6cc');
+    ctx.restore();
+    for (let i = 0; i < 5; i++) {
+      const k = (t * 0.72 + i / 5) % 1;
+      const sx = Math.sin(t * 2.7 + i * 1.6) * 22, sy = -4 - k * 52;
+      const a = Math.sin(k * Math.PI);
+      flashPoint(sx, sy, (i % 2 ? 3.5 : 5) * a, i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe478' : '#9ff5ff');
+    }
+  }
+  ctx.restore();
+}
 // One trailing plume per star on the highest-rated piece. Keep the equipment and cosmetic silhouettes intact.
 function starMantle(p) {
   let stars=0;

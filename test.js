@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, DRAGON, DIVER, PEAL, DEEP, deepKey, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, DIVER, PEAL, DEEP, deepKey, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -1203,7 +1203,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     { p.lvl = 34; g.calcStats(p); const plain = h.spec, base = boss.d; g.startRun('vein', false, true); let d = G.hunt;
       assert(d.deep && d.spec === plain && G.mons.find(m => m.type === 'crag').d.hp === Math.round(crag.hp * g.DEEP.hp) && G.mons.find(m => m.type === 'crag').d.atk > crag.atk, 'a deep run has tougher foes'); g.draw();
       const b = toBoss(d); assert(b.d.hp === Math.round(base.hp * g.DEEP.hp) && b.seal.enraged && b.seal.double, 'and its boss starts in the second phase');
-      d.t = 200; fell(b); assert(d.done && G.drops.filter(o => o.k === 'gear').every(o => o.it.r === 3) && p.runs[g.deepKey('vein')].best === 200 && p.runs.vein.best === 100, 'its boss drops Epic gear, and the records stay apart');
+      d.t = 200; fell(b); const left = G.drops.filter(o => o.k === 'gear').map(o => o.it);
+      assert(d.done && left.length === 2 && left.every(o => o.r >= 3) && spec.sets.includes(left[0].set) && g.GEAR_CATALOG[left[1].id].boss === 'golem' && p.runs[g.deepKey('vein')].best === 200 && p.runs.vein.best === 100, 'its boss leaves an Epic piece of a set and one of its own, and the records stay apart');
       G.slot = 0; g.save(); assert(g.loadSave().runs[g.deepKey('vein')].rank === 'S', 'a save keeps the deep record');
       const fresh = p.runs; p.runs = {}; g.startRun('vein', false, true); assert(!G.hunt.deep, 'a hero who has not cleared the dungeon gets the plain run'); p.runs = fresh;
       p.bag.length = Math.min(p.bag.length, g.BAG_MAX); G.hunt = h; g.loadMap('vein5', 1330, GROUND, null, h); }
@@ -1567,5 +1568,142 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(made.includes('mflame0') && made.includes('mwick0daze') && made.includes('mvesper7'), 'story bosses arrive with their poses');
   assert.doesNotThrow(() => structuredClone(g.MAPS), 'map data can be sent to the worker');
   for (const id in g.ITEMS) assert(g.itemArt(id).d.some(v => v >>> 24), `${id}: item art`);
+}
+
+// Vast equipment catalog, snapshot drop-level scaling, strict source exclusivity, multi-material salvage, attuning, masterwork crafting & Codex.
+{
+  const ids = Object.keys(g.GEAR_CATALOG);
+  assert(ids.length >= 80, 'vast named catalog of 80+ pieces');
+  for (const [id, d] of Object.entries(g.GEAR_CATALOG)) {
+    assert(g.SLOTS.includes(d.s) && g.GEAR_SOURCES[d.src] && d.name && Array.isArray(d.pal) && d.pal.length === 3, id + ': valid catalog entry');
+    if (d.passive) assert(g.GEAR_PASSIVES[d.passive], id + ': valid passive');
+    if (d.set) assert(g.SETS[d.set], id + ': valid set');
+    if (d.boss) assert(g.MON[d.boss]?.boss, id + ': valid boss');
+    if (d.dungeon) assert(g.DUNGEONS[d.dungeon], id + ': valid dungeon');
+    if (d.src === 'craft') assert(d.recipe && d.recipe.scrap > 0, id + ': craft recipe');
+    const icon = g.gearArt(d.s, 0, id);
+    assert(icon.d.some(v => v >>> 24), id + ': painted custom gear icon');
+  }
+  for (let look = 9; look <= 16; look++) {
+    const sp = g.hero('knight', 'idle', 0, 4, false, look, false, '#7fe3ff');
+    assert(sp.d.some(v => v >>> 24), 'named armor look ' + look + ' renders');
+  }
+  // Snapshot drop-level scaling: same item dropped at Lv 20 vs Lv 50 has clearly higher primary stat & affixes.
+  const lv20 = g.makeGear('ram_hornblade', { r: 3, ilvl: 20 });
+  const lv50 = g.makeGear('ram_hornblade', { r: 3, ilvl: 50 });
+  assert(g.itemLevel(lv20) === 20 && g.itemLevel(lv50) === 50, 'snapshot ilvl sets item level');
+  assert(g.gearStat(lv50) > g.gearStat(lv20) * 1.4, 'Lv 50 drop is substantially stronger than Lv 20 copy');
+  assert(lv20.aff.length === 2 && lv50.aff.length === 2, 'Epic gear rolls 2 secondary affixes');
+  const mythic = g.makeGear('craft_astralcrown', { r: 4, ilvl: 50 });
+  assert(mythic.aff.length === 3 && g.refineCost(mythic) === null, 'Mythic rolls 3 affixes and cannot be refined');
+
+  // Strict source exclusivity: craft-only NEVER drops; world, boss, dungeon, chest stay strictly partitioned.
+  const p = G.p = g.newPlayer('knight'); p.lvl = 50; g.calcStats(p);
+  g.loadMap('ridge', 400); G.mons.length = 0;
+  let s = 17; Math.random = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const wMob = g.spawnMon('boar', 500, 500);
+  for (let i = 0; i < 60; i++) {
+    const it = g.rollWorldGear(wMob, p);
+    assert.strictEqual(g.gearSource(it), 'world', 'world mob drops world gear only');
+    assert.strictEqual(it.ilvl, wMob.d.lvl, 'world drop snapshots monster level');
+  }
+  for (const bossId of Object.keys(g.MON).filter(k => g.MON[k].boss)) {
+    G.hunt = null;
+    const bMob = { type: bossId, d: g.MON[bossId] };
+    for (let i = 0; i < 15; i++) {
+      const it = g.rollBossGear(bMob, p);
+      assert.strictEqual(g.gearSource(it), 'boss', bossId + ' drops boss-only gear');
+      assert.strictEqual(g.GEAR_CATALOG[it.id].boss, bossId, bossId + ' drops its own exclusive items');
+    }
+  }
+  for (const dId of Object.keys(g.DUNGEONS)) {
+    const h = { id: dId, spec: g.DUNGEONS[dId], lvl: 50, stars: 3 };
+    for (let i = 0; i < 15; i++) {
+      const bDrop = g.rollDungeonGear(h, true), mDrop = g.rollDungeonGear(h, false);
+      assert(g.gearSource(bDrop) === 'dungeon' && h.spec.sets.includes(bDrop.set), dId + ' boss drops dungeon set');
+      assert(g.gearSource(mDrop) === 'dungeon' && !mDrop.set, dId + ' mob drops dungeon relic');
+    }
+  }
+  for (const dashTier of [0, 1, 2]) {
+    for (let i = 0; i < 20; i++) {
+      const cDrop = g.rollChestGear({ id: 'test', t: 4, dash: dashTier }, p);
+      assert.strictEqual(g.gearSource(cDrop), 'chest', 'chest drops chest-only treasure');
+      assert.strictEqual(g.GEAR_CATALOG[cDrop.id].chestTier, dashTier, 'chest tier matches dash difficulty');
+    }
+  }
+  Math.random = () => 0.5;
+
+  // Multi-material salvage, safe bulk salvage, sellMats protection & Attune level upgrade.
+  g.loadMap('town', 680); p.bag = []; p.scrap = 0; p.crystals = 0; p.coins = 50000;
+  for (const k of ['emberdust', 'runespark', 'voidcore', 'mythicshard']) p.inv[k] = 0;
+  const epicBoss = g.makeGear('golem_cleaver', { r: 3, ilvl: 30 });
+  const mythPiece = g.makeGear('chest_vaultbreaker', { r: 4, ilvl: 50 });
+  const yEpic = g.salvageYield(epicBoss), yMyth = g.salvageYield(mythPiece);
+  assert(yEpic.items.emberdust > 0 && yEpic.items.runespark > 0 && yEpic.items.voidcore > 0 && yEpic.items.ore > 0 && yEpic.crystals === 1, 'Epic boss salvage yields scrap, essences, ore and a crystal');
+  assert(yMyth.items.mythicshard === 1, 'Mythic salvage yields Radiant Prism');
+  p.bag.push(epicBoss, mythPiece);
+  assert(g.salvage(0) && p.inv.voidcore > 0 && p.crystals === 1 && p.inv.ore > 0, 'salvage grants full multi-material yield');
+  assert(g.salvage(0) && p.inv.mythicshard === 1, 'salvaging Mythic grants Radiant Prism');
+  const dust0 = p.inv.emberdust, core0 = p.inv.voidcore, prism0 = p.inv.mythicshard;
+  g.sellMats();
+  assert(p.inv.emberdust === dust0 && p.inv.voidcore === core0 && p.inv.mythicshard === prism0, 'sellMats never sells forge essences');
+
+  // Bulk salvage protects sets, Boss-only, Craft-only, Rare+ and Mythic.
+  p.bag = [
+    g.makeGear('meadow_edge', { r: 0, ilvl: 5 }),
+    g.makeGear('bumble_jerkin', { r: 1, ilvl: 8 }),
+    g.makeGear('golem_cleaver', { r: 1, ilvl: 15 }),
+    g.makeGear('warden_hat', { r: 1, ilvl: 15 }),
+    g.makeGear('chest_compass', { r: 2, ilvl: 15 }),
+  ];
+  assert.strictEqual(g.salvageBulk(1), 2, 'bulk salvage dismantles only unprotected <=Fine gear');
+  assert.strictEqual(p.bag.length, 3, 'protected boss, set and Rare items remain');
+
+  // Attuning upgrades a Lv 20 piece up to the hero's current level (50).
+  const oldSword = g.makeGear('golem_cleaver', { r: 2, ilvl: 20 });
+  const oldStat = g.gearStat(oldSword);
+  p.bag = [oldSword]; p.scrap = 5000; p.coins = 50000; p.inv.emberdust = 20; p.inv.runespark = 20; p.inv.voidcore = 20;
+  assert(g.attuneCost(oldSword, p) !== null && g.attuneGear(0), 'attune upgrades item level in town');
+  assert(oldSword.ilvl === 50 && g.gearStat(oldSword) > oldStat * 1.4, 'attuned item scales to Lv 50 stats');
+  assert.strictEqual(g.attuneCost(oldSword, p), null, 'item at hero level needs no attuning');
+
+  // Masterwork Craft-Only recipes + Craft-Only Bellsmith 4pc Resonance set.
+  p.bag = []; p.scrap = 5000; p.coins = 50000; p.crystals = 10; p.horns = 10;
+  for (const k in g.ITEMS) p.inv[k] = 50;
+  for (const id of ['craft_bell_weapon', 'craft_bell_armor', 'craft_bell_hat', 'craft_bell_charm']) {
+    const made = g.craftExclusive(id);
+    assert(made && made.id === id && made.ilvl === 50 && p.codex.includes(id), 'crafted ' + id + ' at hero level and recorded in codex');
+  }
+  const crown = g.craftExclusive('craft_astralcrown');
+  assert(crown && crown.r === 4 && crown.ilvl === 50, 'crafted Mythic Astral Crown');
+  const sk = g.CLASSES.knight.skills[0];
+  const basePow = g.skillPower(p, sk, 1);
+  for (const id of ['craft_bell_weapon', 'craft_bell_armor', 'craft_bell_hat', 'craft_bell_charm']) assert(g.equip(p.bag.findIndex(o => o.id === id)));
+  assert(g.setFull(p, 'bellsmith'), 'wearing full Craft-Only Bellsmith set');
+  assert(g.skillPower(p, sk, 1) > basePow * 1.09, 'Bellsmith 2pc adds +10% skill damage');
+  g.loadMap('meadow', 600); G.mons.length = 0; p.mp = 20; p.cdT.resonance = 0;
+  const foe = g.spawnMon('crag', 660, 660, GROUND); foe.hp = 1e6; foe.stun = 99;
+  g.cast(sk);
+  assert(p.cdT.resonance > 0 && foe.hp < 1e6, 'Bellsmith 4pc Resonance triggers on cast');
+
+  // Passives check: skillHaste reduces cooldown, tonicBoost increases healing.
+  p.eq.hat = g.makeGear('vesper_diadem', { r: 3, ilvl: 40 });
+  p.eq.charm = g.makeGear('vein_lantern', { r: 3, ilvl: 40 });
+  g.calcStats(p);
+  assert(g.skillCooldown(p, sk) < sk.cd, 'skillHaste reduces skill cooldown');
+  p.hp = 1; p.inv.hp = 2; p.cdT.hp = 0; g.usePotion('hp');
+  assert(p.hp > Math.round(p.maxHp * 0.5), 'tonicBoost increases tonic heal');
+
+  // Save & load round-trip preserves id, ilvl, aff, r:4 (Mythic) and codex, while sanitizing tampering.
+  p.eq.hat = crown; p.bag = [g.makeGear('golem_cleaver', { r: 3, ilvl: 35 })];
+  G.slot = 0; g.save();
+  const loaded = g.loadSave();
+  assert(loaded.eq.hat.id === 'craft_astralcrown' && loaded.eq.hat.r === 4 && loaded.eq.hat.ilvl === 50 && loaded.eq.hat.aff.length === 3, 'save keeps Mythic catalog item and affixes');
+  assert(loaded.codex.includes('craft_astralcrown') && loaded.codex.includes('craft_bell_weapon'), 'save keeps Codex discoveries');
+  const tampered = JSON.parse(store[g.SAVE_KEY]);
+  tampered.bag = [{ id: 'fake_id', s: 'weapon', t: 2, r: 99, ilvl: 999, aff: [['atk', 99999], ['nope', 5]] }];
+  store[g.SAVE_KEY] = JSON.stringify(tampered);
+  const clean = g.loadSave();
+  assert(!clean.bag[0].id && clean.bag[0].r === 4 && clean.bag[0].ilvl === g.MAX_LVL && clean.bag[0].aff.length === 1 && clean.bag[0].aff[0][1] < 500, 'tampered catalog gear is safely clamped');
 }
 console.log('ok');

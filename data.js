@@ -74,9 +74,15 @@ const CLASSES = {
     ] },
 };
 
-// Gear: an item is { s: slot, t: tier 0-5, r: rarity 0-3 }. Its stat is base[t] * rarity mult.
+// Gear: an item is { s: slot, t: tier 0-5, r: rarity 0-4 }. Named pieces in gear.js also carry id, ilvl and rolled affixes.
 const SLOTS = ['weapon', 'armor', 'hat', 'charm'];
-const RARITY = [{ name: 'Common', color: '#6b7280', mult: 1 }, { name: 'Fine', color: '#2f8f3a', mult: 1.3 }, { name: 'Rare', color: '#2f7fd6', mult: 1.7 }, { name: 'Epic', color: '#9b51e0', mult: 2.2 }];
+const RARITY = [
+  { name: 'Common', color: '#8b95a5', rgb: '210,215,225', mult: 1, affixes: 0 },
+  { name: 'Fine', color: '#32a852', rgb: '95,225,130', mult: 1.3, affixes: 1 },
+  { name: 'Rare', color: '#3b8ef2', rgb: '90,175,255', mult: 1.7, affixes: 1 },
+  { name: 'Epic', color: '#a855f7', rgb: '195,120,255', mult: 2.2, affixes: 2 },
+  { name: 'Mythic', color: '#f59e0b', rgb: '255,205,70', mult: 2.85, affixes: 3 },
+];
 const TIER_LVL = [1, 3, 8, 14, 20, 26], TIER_COST = [15, 80, 300, 1100, 2800, 6500];
 const STAR_LVL = [30, 40, 50, 55]; // the level a star asks for. The first three match the Hunts. The fourth drops only in a dungeon.
 const GEAR = {
@@ -86,7 +92,7 @@ const GEAR = {
   charm: { label: '% critical', base: [2, 4, 6, 9, 12, 15], price: 0.7, names: ['Acorn Charm', 'Clover Pin', 'Glow Pendant', 'Ore Ring', 'Feather Talisman', 'Thunder Sigil'] },
 };
 // Sets. A piece of gear may belong to one (it.set). Two pieces worn give `two`: a stat of calcStats, in percent. All four give `four`: an effect in game.js.
-// Set gear drops only from the boss of a dungeon (DUNGEONS[id].sets). The forge makes a missing piece, for a price.
+// Dungeon sets drop only from the boss of a dungeon (DUNGEONS[id].sets). Craft-only sets (craftOnly) are forged only and never drop.
 const SETS = {
   warden: { name: 'Veinwarden', color: '#7fe3ff', two: ['hpPct', 15, '+15% max HP'], four: ['Aftershock', 'Your third strike shakes every foe around you.'] },
   tide: { name: 'Tidecaller', color: '#5adde2', two: ['spdPct', 8, '+8% move speed'], four: ['Riptide', 'Every 2 seconds, a dash strikes the foes it passes.'] },
@@ -94,14 +100,16 @@ const SETS = {
   cold: { name: 'Coldcast', color: '#9fdcff', two: ['critPct', 6, '+6% critical chance'], four: ['Cold Snap', 'A back attack freezes the foe for a moment.'] },
   ash: { name: 'Hearthguard', color: '#ff7a5c', two: ['dmgPct', 10, '+10% damage'], four: ['Last Ember', 'A blow that would knock you out leaves you at 30% health, once every 90 seconds.'] },
   gale: { name: 'Galefall', color: '#c6f0a0', two: ['critPct', 8, '+8% critical chance'], four: ['Downdraft', 'Landing from a jump strikes every foe around you, once a second.'] },
+  bellsmith: { name: 'Bellsmith', color: '#f6c453', craftOnly: true, two: ['skillPct', 10, '+10% skill damage'], four: ['Resonance', 'Casting a skill restores 8% max MP and rings a golden pulse.'] },
 };
 // backdraft: the share of a hit that the burst deals to the foes around, within `flare`. snap: seconds a foe stays frozen. thaw: seconds before the same foe can freeze again.
 // ember: the share of health Last Ember leaves. again: its rest in seconds. downdraft: the damage of a landing, within `gust`. calm: its rest.
-const SET_FX = { aftershock: 0.6, reach: 150, riptide: 1.2, rest: 2, backdraft: 0.5, flare: 110, snap: 1, thaw: 4, ember: 0.3, again: 90, downdraft: 0.9, gust: 130, calm: 1 };
-// The forge works in a town. Salvage turns spare gear into scrap. Refining raises the rarity of a piece by one step. It is dear on purpose.
+// resonance: MP share restored and golden wave damage / radius / rest for Bellsmith 4pc.
+const SET_FX = { aftershock: 0.6, reach: 150, riptide: 1.2, rest: 2, backdraft: 0.5, flare: 110, snap: 1, thaw: 4, ember: 0.3, again: 90, downdraft: 0.9, gust: 130, calm: 1, resMp: 0.08, resDmg: 0.75, resRadius: 140, resCd: 2.5 };
+// The forge works in a town. Salvage turns spare gear into scrap and essences. Refining raises the rarity of a piece by one step up to Epic.
 // scrap: what a piece yields by rarity, times its tier + 1. refine: scrap for each step, times the tier + 1. coins: the share of the piece's price for each step.
 // The last step also takes a Crystal. craft: scrap for a Common piece, times the tier + 1. set: the price of a missing set piece, for a hero who owns one piece of that set.
-const FORGE = { scrap: [1, 2, 4, 8], refine: [10, 30, 80], coins: [0.5, 1, 2], craft: 8, set: { scrap: 50, crystals: 2 } };
+const FORGE = { scrap: [1, 2, 4, 8, 16], refine: [10, 30, 80], coins: [0.5, 1, 2], craft: 8, set: { scrap: 50, crystals: 2 } };
 const ITEMS = {
   hp: { name: 'Red Tonic', buy: 25, color: '#e5484d' },
   mp: { name: 'Blue Tonic', buy: 35, color: '#3e8ee6' },
@@ -116,6 +124,11 @@ const ITEMS = {
   nectar: { name: 'Nectar Drop', sell: 60, color: '#ff7fa8' },
   chimebit: { name: 'Chime Shard', sell: 95, color: '#ffba35' },
   rimefang: { name: 'Rime Fang', sell: 130, color: '#9fe6ff' },
+  // Salvage & forge essences: obtained by dismantling gear, never sold by Sell All Materials.
+  emberdust: { name: 'Temper Dust', color: '#78e08f', forge: true },
+  runespark: { name: 'Arcane Essence', color: '#63b3ff', forge: true },
+  voidcore: { name: 'Aether Core', color: '#c084fc', forge: true },
+  mythicshard: { name: 'Radiant Prism', color: '#ffd166', forge: true },
 };
 // shot: a ranged attack. cd seconds between shots, v speed, range. Default flies level; `lob` arcs to where you stand; `aim` flies straight at you.
 const MON = {

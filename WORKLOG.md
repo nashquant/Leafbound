@@ -3,6 +3,19 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**All three fronts in one: art, equipment, dungeons**
+
+- The owner asked to merge everything once the other threads were done. Branch `integration`: `dragon`, then `astra-art`, then the equipment work.
+- The equipment work was not committed in the main checkout, and it was mixed with an early copy of the dragon. It is saved as it was on the local branch `gear`. The merge took only its own lines.
+- What that thread built (it left no entry here): `gear.js` with named pieces and their icons, affixes, the Mythic rarity, monster materials and essences, the Bellsmith set that only the forge makes, forge tabs, and a codex of every piece found.
+- Choices in the merge:
+  - Loot on the ground has the pillar of the equipment work and the set color of the art round.
+  - The pieces that belong to one dungeon boss could never drop, because a run boss gave only set pieces. They now drop in deep runs. The Bell Diver had none, so he got the Sumpwalker Helm: 89 pieces.
+- Measured with a script that dodges, at level 50, with three-star sets of the new gear: the dragon falls in 21 to 32 seconds in Epic (45 to 72 with the old gear). In a deep run in Mythic the dragon takes 41 to 48 seconds and the Golem 10 to 17, and a hit takes 0 to 9% of the health.
+  The new gear makes fights about twice as short. Calibration is the next decision and is not in this merge.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass. The bench drew 4,500 frames, none over 25 ms.
+- Captures inspected: the twins, the dragon's breath, the deep door, the Hunt board, the bag and the forge. Not checked: play by hand, Safari, a party.
+
 **Deep runs, the Bell Diver, a second trick for Peal, and the Hunt loot for good**
 
 - The owner asked for the ideas of the backlog that were not built, and confirmed the missing Hunt loot: several bosses killed, nothing received.

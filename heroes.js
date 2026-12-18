@@ -27,6 +27,15 @@ const ARMOR = [
   { cape: '#17878f', plate: '#dbfff3', edge: '#17879b', trim: '#fee692' },
   { cape: '#cf253e', plate: '#ff733d', edge: '#852043', trim: '#ffe29a' },
   { cape: '#361565', plate: '#8648cd', edge: '#311451', trim: '#ffb66c' },
+  // Named dungeon, boss, chest and masterwork armor palettes (indices 9..16).
+  { cape: '#1e5e78', plate: '#7fe3ff', edge: '#264663', trim: '#ffd984', gem: '#7fe3ff' }, // 9: Veinwarden / Driftwater
+  { cape: '#176e82', plate: '#5adde2', edge: '#1a4966', trim: '#fff0a8', gem: '#66f7ec' }, // 10: Tidecaller / Windrunner / Galefall
+  { cape: '#8f2438', plate: '#47283c', edge: '#261428', trim: '#ff9a4d', gem: '#ff6e38' }, // 11: Kilnheart / Hearthguard / Wickfire
+  { cape: '#2a468c', plate: '#b5e6ff', edge: '#2b3e75', trim: '#e8fbff', gem: '#78d8ff' }, // 12: Coldcast / Winterking
+  { cape: '#7d342b', plate: '#f0b848', edge: '#633728', trim: '#fff5b8', gem: '#7ef5ff' }, // 13: Bellsmith Brass (Craft-Only Set)
+  { cape: '#2d4d66', plate: '#8fa2b8', edge: '#324259', trim: '#7fe3ff', gem: '#6cf2ff' }, // 14: Quakebound Bulwark (Golem Boss)
+  { cape: '#4a2678', plate: '#6e52c9', edge: '#23194a', trim: '#ffe68c', gem: '#ffe16b' }, // 15: Starfall Aegis / Smuggler Velvet
+  { cape: '#2a407a', plate: '#d4f2ff', edge: '#334d8a', trim: '#ffd666', gem: '#94f2ff' }, // 16: Glacierguard / Roostwarden
 ];
 const CLOTH = {
   knight: ARMOR[0],
@@ -238,7 +247,7 @@ function shoulder(A, t) {
     },A.edge);
     if (t > 3) {
       outline(Q(0,-1, [-4,-2,-w,-6.2], [-1,-5,1,0]), A.trim, null, A.edge);
-      jewel(0,0,1.35,t === 4 ? '#f84240' : '#44edff');
+      jewel(0,0,1.35,A.gem || (t === 4 ? '#f84240' : '#44edff'));
     }
   }
 }
@@ -271,10 +280,10 @@ function torso(K, back = false) {
     C(-5,-18,0,-15.6,7,-18.6,K.deep,1.4);
     C(-6,-19,1,-17,5,-19,lt(K.sash,0.34),0.82);
   });
-  if (!back) jewel(1.8,-17.2,1.45, K.cls === 'ranger' || t === 4 ? '#ff6747' : '#2ceaf1');
+  if (!back) jewel(1.8,-17.2,1.45, K.A.gem || (K.cls === 'ranger' || t === 4 ? '#ff6747' : '#2ceaf1'));
 }
 function cape(K, wave, flying) {
-  const t = K.armor;
+  const t = Math.min(5, K.armor);
   const x = -17 - t * 1.25 - Math.max(0,wave) * 1.6;
   const y = -5 - (flying ? 5 : 0) - Math.abs(wave)*1.32;
   const cloth = K.A.cape || K.sash;
@@ -537,8 +546,8 @@ function spiritDeer(i) {
  }));
 }
 
-function outfit(cls, tier, adv, armor) {
-  return `hero/${cls}/${tier}/${adv || 0}/${armor}/`;
+function outfit(cls, tier, adv, armor, wcol = '') {
+  return `hero/${cls}/${tier}${wcol ? '~' + wcol.slice(1) : ''}/${adv || 0}/${armor}/`;
 }
 const PATH_COLORS = {
   lord: { sash: '#df293e', deep: '#7e183a' },
@@ -619,7 +628,7 @@ function headdress(K) {
 }
 
 function costume(cls, adv, armor) {
-  return { ...LOOK[cls], ...(adv && ADVANCED[cls]), ...PATH_COLORS[adv], cls, adv, armor, A: armor ? ARMOR[armor] : CLOTH[cls] };
+  return { ...LOOK[cls], ...(adv && ADVANCED[cls]), ...PATH_COLORS[adv], cls, adv, armor, A: armor ? (ARMOR[armor] || ARMOR[5]) : CLOTH[cls] };
 }
 // The same stride drives both the normal pose and the feet under a moving attack.
 function legs(K, state, f) {
@@ -652,16 +661,16 @@ function legs(K, state, f) {
     leg(-5.45,-angle,0,K,false);
   }
 }
-function footwork(cls, state, f, tier, adv, armor) {
-  return spr(outfit(cls,tier,adv,armor) + 'feet/' + state + f,
+function footwork(cls, state, f, tier, adv, armor, wcol = '') {
+  return spr(outfit(cls,tier,adv,armor,wcol) + 'feet/' + state + f,
     () => sprite(36, 22, 18, 18, () => legs(costume(cls,adv,armor),state,f)));
 }
 
 // Use a separate cache key per outfit so an equipment change updates every pose.
-function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
+function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false, wcol = '') {
   const path = adv;
-  return spr(outfit(cls,tier,adv,armor) + st + '/' + f + (upper ? '/upper' : ''), () => sprite(116, 98, 48, 76, () => {
-    const K = costume(cls,adv,armor), tint = BLADES[tier];
+  return spr(outfit(cls,tier,adv,armor,wcol) + st + '/' + f + (upper ? '/upper' : ''), () => sprite(116, 98, 48, 76, () => {
+    const K = costume(cls,adv,armor), tint = wcol || BLADES[tier];
     let bob = 0, ba = -0.29, fa = { knight: 0.54, ranger: 1.26, mage: 1.05 }[cls], th = { knight: 0.71, ranger: 0.37, mage: 0.14 }[cls];
     let wav = 0, eye = 0, dx = 0, trail = null, pull = 0, arrow = false, flare = 0, lean = 0;
     if (st === 'idle' || st === 'blink') { const a = f / IDLE_F * 6.2832; bob = 0.45 - 0.45 * Math.cos(a); wav = 0.5 - 0.5 * Math.cos(a - 0.9); eye = st === 'blink' ? 1 : 0; }
@@ -722,7 +731,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
           star(0,-12,3.4,K.A.trim);
         });
       }
-      at(0,k*0.6,k*0.042, () => { head(K,0,wav,true); if (armor >= 6) headdress(K); });
+      at(0,k*0.6,k*0.042, () => { head(K,0,wav,true); if (armor >= 6 && armor <= 8) headdress(K); });
       return;
     }
     if (path === 'lord') {
@@ -841,7 +850,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         outline(Q(-7,-16,[-24,-17,-28,-7],[-20,-12,-6,-13]),'#8e1e60');
       }
       if(path==='warlock')cape(K,wav,true);
-      if (armor >= 6) mantle(K, wav);
+      if (armor >= 6 && armor <= 8) mantle(K, wav);
       if(path!=='assassin')hairBack(K,wav);
     });
     if (st === 'ride') {
@@ -886,7 +895,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         if (signature) at(-2,-4,-.24,guard); else guard();
       }
       if(path==='lord')coronet();
-      if (armor >= 6) headdress(K);
+      if (armor >= 6 && armor <= 8) headdress(K);
       if (path === 'assassin') {
         gauntlet(-6.3+7.5*Math.sin(ba),-16+7.5*Math.cos(ba),ba*0.45);
         gauntlet(9+7.5*Math.sin(fa),-16+7.5*Math.cos(fa),-0.18);

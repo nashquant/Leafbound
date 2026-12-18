@@ -615,13 +615,29 @@ function drawDrop(d) {
   if (still) shadow(x, Y(d.y) + 1, 5);
   if (d.k === 'coin') blit(coinArt(anim(8, 4, d.x)), x, y);
   else if (d.k === 'gear') {
-    const set = d.it.set && SETS[d.it.set];
-    const rgb = set ? { warden: '127,227,255', tide: '90,221,226', kiln: '255,154,77', cold: '159,220,255' }[d.it.set] || '255,215,120'
-      : ['210,215,225', '110,220,120', '110,170,255', '200,130,255'][d.it.r];
-    glow(() => { if ((d.it.r || set) && still) { rect(x - 2, y - 94, 5, 88, `rgba(${rgb},${set ? .3 : .22})`); rect(x - 1, y - 94, 3, 88, `rgba(${rgb},${set ? .42 : .3})`); } halo(x, y - 6, set ? 19 : 15, rgb, 0.55 + 0.2 * Math.sin(G.t * 6)); });
-    blit(gearArt(d.it.s, d.it.t), x, y);
-    if (d.it.stars) ptxt('★'.repeat(d.it.stars), x, y - 21, '#fff195', .5);
-    if (set) ptxt('◆', x, y - (d.it.stars ? 30 : 21), set.color, .5);
+    const r = d.it.r || 0, rgb = RARITY[r]?.rgb || '210,215,225', t = G.t;
+    const beamH = [0, 52, 86, 122, 164][r] || 0;
+    glow(() => {
+      if (r && still) {
+        const w = r >= 4 ? 7 : r === 3 ? 5 : 4;
+        rect(x - (w >> 1), y - beamH, w, beamH - 4, `rgba(${rgb},${r >= 4 ? 0.28 : 0.2})`);
+        rect(x - 1, y - beamH, 2.5, beamH - 4, `rgba(${rgb},${r >= 4 ? 0.5 : 0.34})`);
+        if (r >= 4) rect(x - 0.5, y - beamH, 1, beamH - 4, 'rgba(255,252,220,.65)');
+      }
+      halo(x, y - 6, 14 + r * 3, rgb, 0.52 + 0.22 * Math.sin(t * 6));
+    });
+    if (still && r >= 2) {
+      const n = r >= 4 ? 4 : r === 3 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const k = (t * (0.7 + r * 0.12) + i / n) % 1;
+        const sx = x + Math.sin(t * 3 + i * 2.2) * (5 + r * 2), sy = y - 8 - k * (beamH * 0.55);
+        flashPoint(sx, sy, (r >= 4 ? 4.5 : 3.2) * Math.sin(k * Math.PI), r >= 4 ? '#fff6bd' : r === 3 ? '#f0c8ff' : '#d6f0ff');
+      }
+    }
+    blit(gearArt(d.it.s, d.it.t, gearCatalogId(d.it)), x, y);
+    if (d.it.stars) ptxt('★'.repeat(d.it.stars), x, y - 21, '#fff195', 0.5);
+    if (still && r >= 4) ptxt('MYTHIC', x, y - (d.it.stars ? 31 : 22), '#ffe17a', 0.5, INK);
+    else if (d.it.set) ptxt('◆', x, y - (d.it.stars ? 30 : 21), SETS[d.it.set].color, .5); // a piece of a set
   } else blit(itemArt(d.id), x, y);
 }
 // What a rite shows on the floor and in the air: every warning has a shape, so nothing depends on sound.
@@ -908,7 +924,8 @@ function drawMon(m) {
     ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : '#ffffff', 0.5);
   }
 }
-const heroOf = (p, st, f, upper = false) => hero(p.cls, st, f, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), upper);
+const weaponTint = p => gearMeta(p.eq.weapon)?.pal?.[0] || '';
+const heroOf = (p, st, f, upper = false) => hero(p.cls, st, f, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), upper, weaponTint(p));
 function drawPose(p) {
   const show = s => blit(s, 0, 0, p.face < 0);
   if (p.rope) return show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1));
@@ -932,7 +949,7 @@ function drawPose(p) {
   if (p.swing > 0) {
     const swing = Math.min(SWING_F - 1, Math.floor((1 - p.swing / p.swingDuration) * SWING_F));
     const planted = move === 'stance';
-    show(actors.footwork(p.cls, planted ? 'strike' : move, planted ? swing : frame, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p)));
+    show(actors.footwork(p.cls, planted ? 'strike' : move, planted ? swing : frame, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), weaponTint(p)));
     return show(heroOf(p, p.motion, swing, true));
   }
   if (p.hurtT > 0.75) return show(heroOf(p, 'hurt', 0));
@@ -1015,6 +1032,7 @@ function drawHero(p) {
     }
   }
   if (p.guardT > 0 || p.dash > 0) drawPathAura(p);
+  rarityAura(p);
   starMantle(p);
   if (p.surgeT > 0) surgeAura(p);
   drawPose(p);
