@@ -16,13 +16,13 @@ function originalBoss(m, dt) {
     } else { m.bs = 'charge'; m.bt = 0.8; }
   } else if (m.bs === 'charge') {
     m.x += m.face * 460 * dt; m.moving = true;
-    if (m.bt <= 0 || m.x <= 70 || m.x >= w - 70) {
+    if (m.bt <= 0 || m.x <= arenaLeft() + 70 || m.x >= w - 70) {
       m.bs = 'walk'; m.bt = rnd(2.5, 4);
-      if (m.hp < d.hp / 2) for (let i = 0; i < 3; i++) G.haz.push({ k: 'bolt', x: clamp(p.x + (i - 1) * 130, 40, w - 40), t: 0.8 + i * 0.3, life: 2, atk: d.atk * 0.8 });
+      if (m.hp < d.hp / 2) for (let i = 0; i < 3; i++) G.haz.push({ k: 'bolt', x: clamp(p.x + (i - 1) * 130, arenaLeft() + 40, w - 40), t: 0.8 + i * 0.3, life: 2, atk: d.atk * 0.8 });
     }
   } else if (Math.abs(dx) < 700) {
     if (Math.abs(dx) > 30) { m.face = Math.sign(dx); m.x += m.face * d.spd * dt; m.moving = true; }
     if (m.bt <= 0) { m.bs = 'tele'; m.bt = 0.7; }
   }
-  m.x = clamp(m.x, 70, w - 70);
+  m.x = clamp(m.x, arenaLeft() + 70, w - 70);
 }

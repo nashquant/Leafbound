@@ -303,9 +303,9 @@
   .cards .mode.party {border-color:#4995a8;background:linear-gradient(#21475c,#1b2241)}
   .cards .mode b {font:bold 1.18em Georgia,serif;color:var(--gold)}
   .cards .mode.party b {color:#8df2ff}
-  .cards .mode small {min-height:2em;font-size:.88em}
+  .cards .mode small {font-size:.88em}
   .cards .mode button {margin-top:auto;min-width:11em}
-  .mode .stage {width:100%;height:calc(var(--u)*58);border-radius:.75em;overflow:hidden;position:relative;
+  .mode .stage {width:100%;height:calc(var(--u)*54);border-radius:.75em;overflow:hidden;position:relative;
     --sky:#4ea6ad; --edge:#214a69; --hill:#1c3755; --ground:#3b7d8b}
   .mode.solo .stage {--sky:#c29c68; --edge:#5a4468; --hill:#3b3158; --ground:#73566d}
   .mode .stage canvas {margin-bottom:calc(var(--u)*1)}
@@ -333,8 +333,9 @@
   .insignia::after {content:"";position:absolute;right:-.12em;top:-.12em;width:.92em;height:.92em;background:var(--set);filter:drop-shadow(0 .1em #17132c)}
   .insignia.warden::after {clip-path:polygon(12% 10%,50% 0,88% 10%,84% 66%,50% 100%,16% 66%)}
   .insignia.tide::after {border-radius:100% 0 100% 100%;transform:rotate(-45deg) scale(.86)}
-  .insignia.kiln::after,.insignia.ash::after {clip-path:polygon(50% 0,85% 42%,68% 100%,32% 100%,15% 42%)}
-  .insignia.cold::after {clip-path:polygon(50% 0,92% 50%,50% 100%,8% 50%)}
+  .insignia.kiln::after {clip-path:polygon(50% 0,74% 30%,66% 42%,90% 58%,82% 88%,50% 100%,18% 88%,10% 58%,34% 42%,26% 30%)}
+  .insignia.cold::after {clip-path:polygon(50% 0,62% 30%,92% 18%,74% 46%,100% 50%,74% 54%,92% 82%,62% 70%,50% 100%,38% 70%,8% 82%,26% 54%,0 50%,26% 46%,8% 18%,38% 30%)}
+  .insignia.ash::after {clip-path:polygon(50% 0,85% 42%,68% 100%,32% 100%,15% 42%)}
   .insignia.gale::after {clip-path:polygon(50% 0,100% 38%,76% 100%,50% 72%,24% 100%,0 38%)}
   .insignia.bellsmith::after {clip-path:polygon(50% 0,80% 25%,92% 82%,100% 96%,0 96%,8% 82%,20% 25%)}
   .setList {display:grid;gap:.32em;margin:.36em 0 .1em}

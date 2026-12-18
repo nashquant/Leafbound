@@ -14,6 +14,16 @@ function skyArt(id) {
     const th = TH(id), ramp = [], sx = 480, sy = 70;
     for (let i = 0; i < 14; i++) { const t = i / 13; ramp.push(t < 0.55 ? mix(th.sky[0], th.sky[1], t / 0.55) : mix(th.sky[1], th.sky[2], (t - 0.55) / 0.45)); }
     rows(y => { const p = Math.min(1, y / GY) * 13, i = Math.floor(p); return mix(ramp[i], ramp[Math.min(13, i + 1)], Math.round((p - i) * 8) / 8); });
+    if (id === 'hearth') {
+      for(let i=0;i<75;i++) D(hash(i)*LW,hash(i+16)*95,'#ffcea0',i%8?1:2);
+      for(const r of [80,65,51]) fill(DZ(E(345,129,r),.11),'#ffbc6c',off);
+      fill(E(345,129,40),'#ffdf94',{ol:false,hi:4,sh:0});
+      for(let i=0;i<34;i++) {
+        const x = hash(i)*680, y = 57+hash(i+85)*103;
+        fill(DZ(E(x,y,17+hash(i+1)*62,1+hash(i+2)*3),.36),'#ef8c77',off);
+        fill(DZ(E(x+18,y+4,25,1),.44),'#ffc580',off);
+      }
+    }
     if (th.sun) {
       const c = rgbHex(th.sun);
       // A soft disk of warm light. Blend against the sky at each height to avoid concentric bands.
@@ -160,9 +170,48 @@ function fallsArt(id) {
 }
 
 // ---------- far parallax strips (tile horizontally) ----------
+// The abandoned lantern road. Successive layers share the angle of the sunset.
+function hearthRidge(layer, col, bot) {
+  if (!layer) {
+    for (let i=0;i<10;i++) for(const shift of [-LW,0,LW]) {
+      const x = i*64+shift, y = 88+hash(i+11)*91, w = 56+hash(i)*62, h = bot-y;
+      at(x,y,0,()=>{
+        fill(P([-w,h,-w*.6,h*.36,-w*.42,h*.42,-w*.25,h*.16,-w*.2,h*.19,0,0,w*.32,h*.27,w*.42,h*.24,w,h]),col,{...off,in:()=>{
+          fill(P([0,-1,7,24,-2,38,20,64,34,h,w,h,w,0]),'#ae6876',off);
+          fill(P([-40,9,0,-3,50,23,19,21,28,39,7,24,4,33,-3,18,-20,34,-13,16,-34,31]),'#ffb17c',off);
+          fill(P([-2,1,-11,17,-8,15,-19,33,-2,20]),'#e78f75',off);
+        }});
+      });
+    }
+    return;
+  }
+  // A distant procession of stone arches with suspended lanterns.
+  for(let x=0;x<LW;x+=80) {
+    fill(Q(x,bot,[x,186],[x+80,186],[x+80,bot],[x+70,bot],[x+70,245],
+      [x+70,199,x+40,199],[x+10,199,x+10,245],[x+10,bot]),col,off);
+    fill(R(x,182,80,4),'#805364',off);
+    for(let j=0;j<4;j++) fill(R(x+j*20,177,7,6),col,off);
+    L(x+40,196,x+40,214,col,1.5);
+    fill(P([x+36,215,x+40,211,x+44,215,x+40,225]),'#ffd28a',{ol:col});
+  }
+  for(const x of [80,400,560]) at(x,182,0,()=>{
+    const h = x===400 ? 65 : 36;
+    fill(R(-15,-h,30,h),col,off);
+    fill(R(9,-h,6,h),'#985e6b',off);
+    for (let i=0;i<2;i++) at(0,-h-16*i,0,()=>{
+      fill(R(-10,-14,20,14),col,off);
+      fill(Q(-24,0,[-9,-2,0,-19],[7,-3,24,0],[19,4],[-19,4]),col,off);
+      C(0,-19,7,-3,24,0,'#f9a271',1.2);
+    });
+    for (const dx of [-8,-1,6]) fill(R(dx,-h+8,3,11,1),'#ffa565',off);
+    L(0,-h-49,0,-h-32,col,1.4);
+    fill(P([0,-h-48,20,-h-44,0,-h-41]),'#bd5656',off);
+  });
+}
 function stripArt(id, layer) {
   return spr(`st${id}${layer}`, () => sprite(LW, GY + 14, 0, 0, () => {
     const th = TH(id), col = layer ? th.midCol : th.farCol, far = th.far, bot = GY + 14;
+    if (far === 'hearth') return hearthRidge(layer,col,bot);
     if (far === 'hills' && layer === 2) { // distant mountains, close to the colour of the sky
       const c = mix(th.sky[1], '#6f7fc4', 0.42), PI = Math.PI, h = x => 206 - 58 * Math.abs(Math.sin(PI * 2 * x / LW + 0.5)) - 24 * Math.abs(Math.sin(PI * 5 * x / LW + 1)) - 7 * Math.abs(Math.sin(PI * 13 * x / LW));
       const tone2 = [c, lt(c, 0.2)].map(k => [u32(k), u32(mix(k, th.sky[2], 0.55))]), snow = [u32('#cddcf6'), u32('#f6faff')];
@@ -269,6 +318,30 @@ function foliage(list, c, seed = 0, o = {}) {
   } });
 }
 const PROP = {
+  cairn(th,v) {
+    return sprite(110,156,55,152,()=>{
+      const dark = '#322841', face = '#544057', bronze = '#ac6054';
+      for (const [x,w,h] of [[-26,15,26+v*6],[18,20,23+v*4],[0,22,55+v*16]]) {
+        at(x,0,0,()=>{
+          fill(P([-w,2,-w*.55,-h+7,2,-h,w*.56,-h+6,w,2]),face,{ol:dark,sh:4,in:()=>{
+            fill(P([-w,0,-w,-h,3,-h,-1,-h*.7,4,-h*.5,-4,0]),dark,off);
+            L(3,-h,w*.55,-h+6,'#ef9263',2);
+            L(3,-h*.57,8,-h*.25,bronze,1);
+          }});
+          if (x || v!==3) return;
+          fill(R(-17,-h,34,6,1),bronze,{ol:dark,hi:1});
+          for(const s of [-1,1]) {
+            fill(Q(0,-h,[s*17,-h-4,s*23,-h-20],[s*24,-h-6,s*15,-h+1]),bronze,{hi:1});
+            fill(R(s*7-1,-h-25,2,24),dark,off);
+          }
+          fill(Q(-14,-h-22,[0,-h-25,0,-h-36],[4,-h-26,14,-h-22]),face,{ol:dark,hi:1});
+          fill(P([0,-h-20,5,-h-10,0,-h-3,-5,-h-10]),'#ff955e',{ol:dark,hi:1});
+          fill(E(0,-h-10,1.8,4),'#ffe29b',off);
+        });
+      }
+    });
+  },
+
   leaf(th, v) { // v: 0 round, 1 tall, 2 wide with apples, 3 big
     const big = v === 3;
     return sprite(big ? 126 : 96, big ? 172 : 134, big ? 63 : 48, big ? 166 : 128, () => {
@@ -288,7 +361,7 @@ const PROP = {
     });
   },
   giant(th, v) {
-    const H = GY + 26;
+    const H = GY + 26 + wpx(360); // extend the trunks above the highest forest camera
     return sprite(130, H + 6, 65, H, () => {
       const tk = th.trunk, s = v & 1 ? 1 : -1, by = -150 - (v % 3) * 30, c = th.leaf[1];
       fill(P([s * 9, by, s * 42, by - 17, s * 42, by - 22, s * 9, by - 10]), tk);
@@ -490,6 +563,11 @@ function platArt(id, w) {
     } else {
       fill(P([2, 6, w - 2, 6, w - 8, 13, w * 0.5, 17, 8, 13]), dirt, { sh: 2 });
       fill(R(-4, 0, w + 8, 8, 2), g, { sh: 2, hi: 1, in: () => { for (let x = 14; x < w; x += 22) L(x, 2, x + 2, 7, dk(g, 0.3)); } });
+      if (id==='hearth') {
+        L(-2,1,w+2,1,'#ffd697',1.6);
+        for (const x of [3,w-3]) fill(P([x-3,1,x+3,1,x+3,7,x,11,x-3,7]),'#d6874e',{hi:1});
+        fill(P([w/2-4,8,w/2,4,w/2+4,8,w/2,13]),'#ffbd69',{hi:1});
+      }
       if (id==='vein') {
         L(0,1,w,1,'#ffe1a6',1.6);
         for (let x=5;x<w;x+=24) {
@@ -915,20 +993,206 @@ function mineDoor(sealed) {
   }));
 }
 
-function portalArt(f) {
-  return spr('po' + f, () => sprite(64, 90, 32, 82, () => {
-    const st = '#8d8a9c';
-    fill(U(E(0, -46, 24), R(-24, -46, 48, 46)), st, { sh: 3, in: () => {
-      for (let y = -6; y > -46; y -= 10) L(-24, y, 24, y, dk(st, 0.3));
-      for (let a = -1.4; a < 1.5; a += 0.35) L(Math.sin(a) * 15, -46 - Math.cos(a) * 15, Math.sin(a) * 25, -46 - Math.cos(a) * 25, dk(st, 0.3));
-      fill(R(-24, -70, 3, 70), lt(st, 0.2), off);
-    } });
-    const inner = U(E(0, -45, 15), R(-15, -45, 30, 45));
-    fill(inner, '#1b1238', { sh: 0, ol: dk(st, 0.5) });
-    PT(inner, (x, y) => { const dx = x + 0.5, dy = y + 38, r = Math.hypot(dx, dy * 0.75), v = Math.atan2(dy, dx) / TAU + r * 0.045 - f / 6; return ['#2a1a6b', '#4a35b8', '#3f8fe0', '#8fe6ff'][Math.floor((v - Math.floor(v)) * 4)]; });
-    PT(inner, (x, y) => hash2(Math.floor(x) * 3 + f * 7, Math.floor(y)) > 0.985 ? '#ffffff' : null);
-    fill(P([0, -78, 5, -71, 0, -65, -5, -71]), '#b79bff', { hi: 1 });
-    for (const s of [-1, 1]) fill(U(E(s * 22, -3, 5), E(s * 28, -2, 4)), '#3f9a45', { sh: 1 });
+function foundryArt(cold) { // Bellfoundry interior bay: iron gantries, chains, kiln firebox (warm) or frosted quench pipes (cold)
+  return spr('foundry/' + cold, () => sprite(256, 300, 0, 0, () => {
+    const iron = cold ? '#233248' : '#32222c', edge = cold ? '#4e6f92' : '#6c4240';
+    const rivet = cold ? '#9ad4ee' : '#d68c4c', brick = cold ? '#1c2b40' : '#4a262a';
+    // Vertical cast-iron gantry columns & bolted flanges
+    for (const x of [18, 238]) {
+      fill(R(x - 10, 0, 20, 300), iron, { sh: 3 });
+      for (let j = -6; j <= 6; j += 6) L(x + j, 0, x + j, 300, edge, 1);
+      for (let y = 30; y < 280; y += 64) {
+        fill(R(x - 12, y, 24, 9, 1), '#161728');
+        for (const dx of [-8, 0, 8]) fill(E(x + dx, y + 4, 1.3), rivet, off);
+      }
+      const s = x === 18 ? 1 : -1;
+      for (const y of [46, 248]) {
+        L(x, y + (y < 100 ? 48 : -48), x + s * 48, y, iron, 11);
+        L(x, y + (y < 100 ? 48 : -48), x + s * 48, y, edge, 1.8);
+      }
+    }
+    // Overhead crane truss & floor runner beam
+    for (const y of [32, 46, 248]) {
+      fill(R(0, y, 256, 9), iron, { sh: 2, ol: false });
+      L(0, y + 1, 256, y + 1, edge, 1.4);
+      for (let i = 10; i < 256; i += 22) fill(E(i, y + 4, 1.2), rivet, off);
+    }
+    for (let i = 28; i < 228; i += 26) L(i, 36, i + 13, 47, edge, 1.4);
+    // Heavy overhead chains
+    for (const cx of [74, 182]) {
+      for (let y = 55; y < 145; y += 7) fill(SUB(E(cx, y, 3.2, 4.5), E(cx, y, 1.3, 2.2)), edge, { ol: '#121322', sh: 0 });
+    }
+    if (!cold) {
+      // Brick kiln flue & glowing firebox arch
+      fill(P([90, 248, 96, 86, 160, 86, 166, 248]), brick, { sh: 3 });
+      for (let y = 102; y < 244; y += 16) {
+        L(96, y, 160, y, '#25141c', 1.2);
+        for (let x = 104 + ((y >> 4) % 2) * 10; x < 154; x += 20) L(x, y, x, y + 16, '#25141c', 1);
+      }
+      fill(R(88, 82, 80, 9, 1), iron, { hi: 1 });
+      for (let x = 96; x <= 160; x += 16) fill(E(x, 86, 1.3), rivet, off);
+      // Glowing hearth opening with iron grate bars
+      fill(U(E(128, 198, 22, 22), R(106, 198, 44, 50)), '#ff6a22', { ol: '#251218', sh: 0 });
+      fill(U(E(128, 204, 16, 16), R(112, 204, 32, 44)), '#ffb942', off);
+      fill(U(E(128, 212, 10, 10), R(118, 212, 20, 36)), '#fff1a6', off);
+      for (let x = 112; x <= 144; x += 8) fill(R(x - 1, 180, 2.5, 68), iron, off);
+      fill(R(105, 208, 46, 3), iron, off);
+      // Suspended crucible ladle on left chain
+      fill(P([61, 142, 87, 142, 82, 162, 66, 162]), iron, { hi: 1, sh: 2 });
+      fill(R(63, 140, 22, 4, 1), '#ff9c3a', off);
+      fill(R(66, 140, 16, 2), '#fff1a6', off);
+    } else {
+      // Frosted quench pipes & stacked chilled bell-metal ingots
+      for (const px of [104, 128, 152]) {
+        fill(R(px - 7, 54, 14, 194), '#2c4666', { hi: 1, sh: 2 });
+        L(px - 4, 54, px - 4, 248, '#7ab6db', 1.6);
+        for (const fy of [96, 154, 210]) {
+          fill(R(px - 10, fy, 20, 7, 1), iron, { hi: 1 });
+          fill(E(px, fy + 3, 1.3), rivet, off);
+        }
+      }
+      // Hanging icicles off the overhead crane beam
+      for (let i = 0; i < 11; i++) {
+        const ix = 32 + i * 19 + hash(i) * 4, ih = 14 + hash(i + 7) * 26;
+        fill(P([ix - 3.5, 54, ix + 3.5, 54, ix, 54 + ih]), '#a8e9ff', { ol: '#274c74', sh: 0 });
+        L(ix - 1, 55, ix, 52 + ih * 0.7, '#effeff', 1);
+      }
+      // Chilled ingot pallet & frost crust at base
+      fill(R(164, 218, 46, 30, 2), iron, { hi: 1 });
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+        fill(R(168 + i * 13, 222 + j * 8, 11, 6, 1), j === 0 ? '#9ed8f2' : '#5e96ba', { ol: '#1d334c', sh: 0 });
+      }
+    }
+  }));
+}
+
+function foundryDoor(sealed) { // Bellfoundry entrance & room gate: split bronze-fire / glacier-iron arch with bell keystone
+  return spr('foundryDoor/' + sealed, () => sprite(84, 92, 42, 86, () => {
+    const bronze = '#c9763c', frost = '#5f90bc', iron = '#26243b';
+    const warmGlow = sealed ? '#ff642c' : '#ff983c', coldGlow = sealed ? '#58c4ff' : '#7ae8ff';
+    // Recessed portal arch interior
+    fill(U(E(0, -46, 27, 26), R(-27, -46, 54, 46)), '#100e1c', { sh: 1 });
+    if (sealed) {
+      // Heavy wrought-iron furnace grate bars
+      for (let x = -20; x <= 20; x += 8) {
+        fill(R(x - 2.5, -58, 5, 57), iron, { sh: 1 });
+        L(x - 1.5, -56, x - 1.5, -2, x < 0 ? '#8c5c4c' : '#6f90b0', 1);
+      }
+      for (const y of [-40, -18]) fill(R(-26, y, 52, 4), iron, { hi: 1 });
+    } else {
+      // Open split ember-left / frost-right gateway glow
+      for (let i = 0; i < 4; i++) {
+        const w = 22 - i * 4;
+        fill(R(-w, -56 + i * 4, w, 56 - i * 5, 4), mix('#541f1c', '#ffaa4a', i * 0.28), off);
+        fill(R(0, -56 + i * 4, w, 56 - i * 5, 4), mix('#163452', '#82eeff', i * 0.28), off);
+      }
+      fill(R(-3, -46, 6, 46), '#fff4dc', off);
+      for (let i = 0; i < 4; i++) {
+        const w = 8 + i * 5;
+        fill(P([-w, -14 + i * 4, w, -14 + i * 4, w + 4, -10 + i * 4, -w - 4, -10 + i * 4]), iron, { hi: 1 });
+      }
+    }
+    // Left warm kiln-bronze pillar & right frosted iron-slate pillar
+    for (const s of [-1, 1]) at(0, 0, 0, () => {
+      sc(s, 1);
+      const col = s < 0 ? bronze : frost, inner = s < 0 ? '#6e3230' : '#2c4a6b', vein = s < 0 ? warmGlow : coldGlow;
+      fill(P([21, 0, 21, -48, 12, -62, 0, -64, 0, -73, 17, -71, 33, -52, 33, 0]), col, { hi: 2, sh: 3 });
+      fill(P([24, 0, 24, -47, 14, -64, 0, -66, 0, -70, 15, -68, 30, -50, 30, 0]), inner, off);
+      for (const y of [-50, -26, -9]) {
+        fill(R(20, y, 14, 8, 1), iron, { hi: 1 });
+        fill(E(27, y + 4, 1.8), s < 0 ? GOLD : '#bceeff', { sh: 1 });
+      }
+      // Side accents: ember flue on left, jagged icicle cluster on right
+      if (s < 0) fill(P([25, -4, 32, -20, 36, -14, 33, -3]), vein, { hi: 2 });
+      else {
+        fill(P([24, -48, 30, -48, 27, -33]), '#a4ecff', { ol: '#274b74', sh: 0 });
+        fill(P([28, -24, 35, -24, 32, -8]), '#84dcff', { ol: '#274b74', sh: 0 });
+      }
+      if (sealed) for (let i = -4; i <= 4; i++) at(i * 4.5, -32 + i * 3, 0.58, () => {
+        fill(SUB(E(0, 0, 4.4, 2.5), E(0, 0, 2.2, 1)), s < 0 ? '#e39954' : '#85c8eb', { ol: '#261b2e', sh: 0 });
+      });
+    });
+    // Cast-bronze bell keystone crowning the arch
+    fill(P([-11, -60, -8, -73, -4, -80, 4, -80, 8, -73, 11, -60, 14, -56, -14, -56]), bronze, { hi: 2, sh: 3 });
+    fill(P([0, -80, 4, -80, 8, -73, 11, -60, 14, -56, 0, -56]), mix(bronze, frost, 0.48), off);
+    fill(E(0, -81, 3.5, 2.5), GOLD, { sh: 1 });
+    fill(E(0, -54, 3), sealed ? iron : '#fff4be', { ol: '#3b242a', sh: 0 });
+    L(-7, -64, 7, -64, '#fff0b2', 1);
+    if (sealed) {
+      // Split ember/frost bell-seal lock at center
+      fill(R(-11, -37, 22, 18, 3), iron, { hi: 1, sh: 2 });
+      fill(R(-9, -35, 9, 14, 2), warmGlow, off);
+      fill(R(0, -35, 9, 14, 2), coldGlow, off);
+      fill(P([-4, -24, -3, -32, 3, -32, 4, -24]), iron, off);
+      fill(E(0, -23, 1.5), GOLD, off);
+    }
+  }));
+}
+
+// The copper lintel and glass inlay are shared by the road gates and the summit sanctuary.
+function portalArt(f, kind = 'road') {
+  return spr('po/'+kind+'/'+f, () => sprite(80,88,40,82,()=>{
+    const hearth = kind.startsWith('hearth'), shut = kind.endsWith('Locked');
+    const ink = '#27203f', stone = hearth ? '#5d425a' : '#766f9d', edge = hearth ? '#a95b43' : '#b7b7de';
+    const metal = {ol:ink,hi:1.2,sh:1.6}, gold = '#e99943', light = '#ffea9f';
+    const gem = shut ? '#ff7946' : hearth ? '#ffe277' : '#62fff4';
+    const arch = r => U(E(0,-42,r),R(-r,-42,2*r,42));
+    fill(arch(26),stone,{...metal,sh:3,in:()=>{
+      for(let i=-4;i<=4;i++) at(0,-42,i*Math.PI/9,()=>{
+        fill(P([-4,-25,4,-25,2,-16,-2,-16]),edge,{ol:ink,hi:1,sh:2});
+      });
+    }});
+    fill(arch(19),gold,metal);
+    fill(arch(17),ink,{sh:0,ol:ink});
+    if (shut) {
+      for(const side of [-1,1]) at(0,0,0,()=>{
+        sc(side,1);
+        fill(Q(1,-58,[16,-57,16,-42],[16,0],[1,0]),'#473551',metal);
+        for (const y of [-45,-16]) fill(P([1,y,16,y-4,16,y+1,1,y+5]),stone,metal);
+      });
+      fill(SUB(E(0,-35,6,8),E(0,-35,3.5,5.5)),light,metal);
+      fill(R(-9,-34,18,14,3),gold,metal);
+      fill(U(E(0,-29,2.4),P([0,-29,-2,-23,2,-23])),ink,off);
+    } else {
+      const colors = hearth ? ['#441e48','#822d4b','#cb4740','#ff843e','#ffe77a'] :
+        ['#221955','#36309e','#5b51d1','#3cbde5','#a2fffa'];
+      PT(arch(16), (x,y)=>{
+        const v = (y+30)*.55, r = Math.hypot(x,v), a = Math.atan2(v,x);
+        const wave = Math.sin(2*a+r*.63-f*TAU/6);
+        const index = Math.floor(.3+r*.12+wave*.8+Math.max(0,y+19)*.1);
+        return colors[Math.max(0,Math.min(4,index))];
+      });
+      for(let i=0;i<16;i++) {
+        const x = hash(i+2)*27-13.5, y = -6-((hash(i+29)*42+f*7)%42);
+        fill(E(x,y,.45+hash(i)*.55),'#fff',off);
+      }
+      at(0,-31+Math.sin(f*TAU/6)*1.5,0,()=>{
+        fill(P([0,-10,1.8,-2,7,0,1.8,2,0,10,-1.8,2,-7,0,-1.8,-2]),gem,off);
+        fill(P([0,-6,1,-1,5,0,1,1,0,6,-1,1,-5,0,-1,-1]),'#fff',off);
+      });
+    }
+    for (const s of [-1,1]) at(0,0,0,()=>{
+      sc(s,1);
+      fill(R(18,-43,9,42),stone,metal);
+      fill(R(20,-37,2,28),edge,off);
+      fill(R(16,-46,13,6,1),gold,metal);
+      fill(P([16,0,16,-6,20,-13,25,-13,30,-6,30,0]),stone,metal);
+      fill(R(15,-4,16,4,1),edge,metal);
+      fill(P([23,-19,26,-13,23,-9,20,-13]),gem,metal);
+      fill(P([23,-37,25,-31,23,-24,21,-31]),gold,metal);
+      // Swept horns over the hearth, small feathered wings over the roads.
+      if (hearth) {
+        fill(Q(13,-57,[29,-57,35,-76],[36,-55,24,-49]),gold,metal);
+        fill(Q(20,-55,[29,-59,35,-76],[32,-59,20,-55]),light,off);
+      } else {
+        fill(Q(2,-63,[15,-63,22,-70],[21,-63,16,-61],[20,-62],[16,-55,5,-58]),gold,metal);
+        C(6,-61,14,-62,19,-66,light,1.4);
+      }
+    });
+    fill(R(-18,-3,36,3,1),shut ? stone : gem,metal);
+    fill(P([0,-78,9,-66,0,-56,-9,-66]),gold,metal);
+    fill(P([0,-74,5,-66,0,-60,-5,-66]),gem,metal);
+    fill(P([0,-73,0,-66,-4,-66]),'#fff',off);
   }));
 }
 function chestArt(open) {
@@ -1231,12 +1495,12 @@ const ICONART = { // HUD slot icons
 };
 const iconArt = id => spr('ic' + id, () => sprite(22, 22, 11, 11, ICONART[id]));
 
-return { GY, TH, mineArt, mineDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
+return { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
 }
 
 const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND, GEAR_CATALOG });
-const { GY, TH, mineArt, mineDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
+const { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;

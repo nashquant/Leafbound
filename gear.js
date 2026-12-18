@@ -46,7 +46,7 @@ const AFFIXES = {
 };
 const AFFIX_KEYS = Object.keys(AFFIXES);
 
-// 88 unique named equipment pieces across 6 acquisition sources.
+// 89 unique named equipment pieces across 6 acquisition sources.
 // pal: [primary, accent, trim]. look: hero armor sprite index (0-5 base, 9-16 named outfits).
 // style: icon silhouette drawn by scene.js. mat: regional material returned on salvage.
 const GEAR_CATALOG = {
@@ -98,8 +98,8 @@ const GEAR_CATALOG = {
   dragon_fang:       { s: 'weapon', src: 'boss', boss: 'dragon',   minLvl: 50, name: 'Auldcinder Fang',      style: 'mythicblade',  pal: ['#ff6838', '#5c1830', '#ffe478'], passive: 'execute', mat: 'bristle', power: 1.18 },
   dragon_crest:      { s: 'hat',    src: 'boss', boss: 'dragon',   minLvl: 50, name: 'Cinderwing Crown',     style: 'horncrown',    pal: ['#ff8a48', '#4d1b30', '#fff0a4'], passive: 'masterCraft', mat: 'bristle', power: 1.17 },
 
-  foreman_anchor:    { s: 'weapon', src: 'boss', boss: 'foreman',  minLvl: 20, name: 'Sunken Anchorblade',   style: 'waveblade',    pal: ['#e09b48', '#25425e', '#74f5f0'], passive: 'chillBane', mat: 'ore', power: 1.13 },
-  foreman_helm:      { s: 'hat',    src: 'boss', boss: 'foreman',  minLvl: 20, name: 'Diving Bell Helm',     style: 'goggles',      pal: ['#d89144', '#28435c', '#66f2ee'], passive: 'ironWill', mat: 'ore', power: 1.13 },
+  diver_anchor:      { s: 'weapon', src: 'boss', boss: 'diver',    minLvl: 15, name: 'Sunken Anchorblade',   style: 'waveblade',    pal: ['#e09b48', '#25425e', '#74f5f0'], passive: 'chillBane', mat: 'ore', power: 1.13 },
+  diver_helm:        { s: 'hat',    src: 'boss', boss: 'diver',    minLvl: 15, name: 'Diving Bell Helm',     style: 'goggles',      pal: ['#d89144', '#28435c', '#66f2ee'], passive: 'ironWill', mat: 'ore', power: 1.13 },
 
   // ---------- DUNGEON-ONLY DROPS (30 pieces: 24 Named Dungeon Set pieces + 6 Dungeon-Only Relics) ----------
   // Veinwarden Set (The Drowned Vein)
@@ -344,13 +344,13 @@ function rollWorldGear(m, p) {
 // Boss drop: ONLY pulls from src === 'boss' matching this boss (or dungeon set when inside a dungeon!).
 function rollBossGear(m, p) {
   const h = runOf();
-  if (h) return rollDungeonGear(h, true);
-  const lvl = clamp(m.d.lvl, 1, MAX_LVL);
-  const bossIds = GEAR_IDS.filter(id => GEAR_CATALOG[id].src === 'boss' && GEAR_CATALOG[id].boss === m.type);
-  const pool = bossIds.length ? bossIds : GEAR_IDS.filter(id => GEAR_CATALOG[id].src === 'boss');
-  const id = pickOne(pool);
-  const stars = G.hunt ? G.hunt.stars : 0;
-  return makeGear(id, { r: rollGearRarity('boss', lvl), ilvl: lvl, t: m.d.gear, stars });
+  if (h) return rollDungeonGear(h, true, null, h.deep ? Math.max(3, rollGearRarity('dungeonBoss', h.lvl)) : null);
+  return rollSignature(m) || makeGear(pickOne(GEAR_IDS.filter(id => GEAR_CATALOG[id].src === 'boss')), { r: rollGearRarity('boss', m.d.lvl), ilvl: m.d.lvl, t: m.d.gear });
+}
+// A piece that only this boss leaves, or null for a boss without one. least: the lowest rarity.
+function rollSignature(m, least = 0) {
+  const pool = GEAR_IDS.filter(id => GEAR_CATALOG[id].src === 'boss' && GEAR_CATALOG[id].boss === m.type), lvl = clamp(m.d.lvl, 1, MAX_LVL);
+  return pool.length ? makeGear(pickOne(pool), { r: Math.max(least, rollGearRarity('boss', lvl)), ilvl: lvl, t: m.d.gear, stars: G.hunt?.stars || 0 }) : null;
 }
 
 // Dungeon drop: ONLY pulls from src === 'dungeon' for this dungeon.

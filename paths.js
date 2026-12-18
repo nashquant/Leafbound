@@ -92,7 +92,7 @@ function pulse(x, y, radius, color, t = 0.32) {
 }
 function targets(x, y, radius) {
   const dist = m => Math.hypot(m.x - x, m.y - m.d.h / 2 - y);
-  return G.mons.filter(m => !m.dead && dist(m) < radius + m.d.w / 2)
+  return G.mons.filter(m => activeFoe(m) && dist(m) < radius + m.d.w / 2)
     .sort((a, b) => dist(a) - dist(b));
 }
 function wave(x, y, radius, mult, color) {
@@ -129,7 +129,7 @@ function forkShot(s, m) {
 function blink(p, x, y) {
   const from = p.x, fromY = p.y;
   fx('ghost', from, fromY, 0.3, { face: p.face });
-  p.x = clamp(x, 20, G.map.w - 20); p.y = y; p.vx = p.vy = 0; p.rope = null;
+  p.x = clamp(x, leftBound() + 20, G.map.w - 20); p.y = y; p.vx = p.vy = 0; p.rope = null;
   fx('shadowstep', p.x, y, .34, { from, fromY });
   p.hurtT = Math.max(p.hurtT, 0.24); p.ground = floorAt(p.x, y) === y;
   pulse(p.x, y - 30, 52, '#eb99ff'); sfx('dash');

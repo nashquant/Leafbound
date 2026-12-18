@@ -3,6 +3,18 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Animations, contracts, companions and familiars join the wide maps, and `next` goes to `main`**
+
+- The owner asked to add the animation work once it was done and to merge `next` into `main`. The equipment thread had put it on `main` itself (`011b7bd`, approved by the owner in that thread). `next` now contains that commit.
+- Choices in the merge:
+  - One Bell Diver. The equipment thread had placed another in the last bank of The Tidewell, in the place of its Giant. The Giant stays, because the Tidewell quest being written needs it. The two pieces of that boss now belong to the Bell Diver of the Sump and drop in deep runs: 90 pieces.
+  - The wards, bars and flames of the Foundry Twins are the ones of `astra-art`. Both threads had drawn them.
+  - The residents stand on the wide maps. The companion picker and the deep run share the door menu, which was made shorter to fit. Changing a companion keeps the deep choice.
+  - A save keeps the gear of contracts when the bag is over its limit.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass.
+  The bench drew 4,500 frames. One took 33 ms, the first frame of Starfall Crags.
+- Captures inspected: the door menu, Hearthvale, the familiars, Clover and the shuriken. Not checked: play by hand, Safari, the balance of the companions' bonuses.
+
 **Named gear catalog, field NPCs & side contracts, selectable companions, familiars, and animation polish**
 
 - Named equipment catalog (`gear.js`, `data.js`, `game.js`, `scene.js`, `draw.js`, `ui.js`, `assets/menus.css`): added 90 named items across 6 strictly partitioned sources (Shop, World drops, Boss-only, Dungeon-only sets/relics, Chest-only treasures, and Craft-only Masterworks including the Bellsmith set), 5 rarities including Mythic, snapshot item-level scaling (`ilvl`), Attune upgrades, 12 affixes, 16 passives, multi-material salvage (`emberdust`, `runespark`, `voidcore`, `mythicshard`), Gear Codex, armor palettes `9..16`, rarity gleams/auras, and custom pixel-art silhouettes.
@@ -11,6 +23,122 @@ Newest first, one entry per day.
 - Named selectable Companions (`heroes.js`, `encounters.js`, `builds.js`, `game.js`, `draw.js`, `ui.js`, `story.js`, `data.js`, `assets/menus.css`): added `SKINS` palette overrides and 6 named advanced-path companions (Sir Bryn, Vespera, Kestrel, Sable, Lyra, Corvus), each with distinct visuals, a signature active combat skill, and a passive party aura, selectable in pairs on the dungeon door (`runDoor`) with Sable and Sir Bryn also visiting Hearthvale and Bellhaven.
 - Foundry Twins, The Bell Diver, and Familiars (`data.js`, `gear.js`, `encounters.js`, `story.js`, `builds.js`, `game.js`, `draw.js`, `ui.js`, `assets/menus.css`): added visible ward tether beams, rotating rune wards, kneeling recovery arcs, and Firewalk ground-flame waves for Scald & Quench; placed `foreman` (The Bell Diver) as the secret boss on The Tidewell's far bank with 2 boss-only drops (`foreman_anchor`, `foreman_helm`); added 6 unlockable Familiars (`Bag -> Familiars`) reusing existing creature sprites to follow the hero and widen loot pickup.
 - Checks: `node test.js`, `node server/test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, `node tools/balance.js --duels`, and `git diff --check` all pass. Captures inspected in headless Chrome: Assassin Moon Shuriken release/flight, Hearthvale (Flint, Forge anvil, Sable), Sunny Meadow (Clover), Dungeon door companion picker, Party run, Foundry Twins tether/wards, The Bell Diver in Tidewell, and Familiars menu.
+
+**The fourth front: the dragon's art and the maps at three times their width**
+
+- `hearth-art` (thread "Arts from Astra") is merged too. Its own entry is below.
+- The Bellfoundry rooms keep the wide layouts and the foundry themes. The bell of the Casting Hall hangs over the arena, not over the middle of the map.
+- The Sump is a boss room like the others now: guards on the approach, a flag, then the Bell Diver. He no longer comes in as a wave.
+- In a boss room the door waits for the boss alone. The guards can be passed.
+- Peal's falling bell, the anchor and the air bells use the bounds of the arena.
+- The bot gives the same boss times as before: the Bell Diver 40 to 49 seconds at level 15, the dragon 21 to 32 in three-star Epic gear, and 41 to 48 in a deep run in Mythic gear.
+- Checks: all the scripts named below pass again on this state. The bench drew 4,500 frames, none over 25 ms.
+- Captures inspected: the twins, the Sump and its boss, the falling bell, the breath of the dragon, the Charcoal Yard and Sunny Meadow.
+- Not checked: play by hand, Safari, a party. The time of a whole dungeon run on the wide maps is not measured, so the ranks may be too strict.
+
+**All three fronts in one: art, equipment, dungeons**
+
+- The owner asked to merge everything once the other threads were done. Branch `integration`: `dragon`, then `astra-art`, then the equipment work.
+- The equipment work was not committed in the main checkout, and it was mixed with an early copy of the dragon. It is saved as it was on the local branch `gear`. The merge took only its own lines.
+- What that thread built (it left no entry here): `gear.js` with named pieces and their icons, affixes, the Mythic rarity, monster materials and essences, the Bellsmith set that only the forge makes, forge tabs, and a codex of every piece found.
+- Choices in the merge:
+  - Loot on the ground has the pillar of the equipment work and the set color of the art round.
+  - The pieces that belong to one dungeon boss could never drop, because a run boss gave only set pieces. They now drop in deep runs. The Bell Diver had none, so he got the Sumpwalker Helm: 89 pieces.
+- Measured with a script that dodges, at level 50, with three-star sets of the new gear: the dragon falls in 21 to 32 seconds in Epic (45 to 72 with the old gear). In a deep run in Mythic the dragon takes 41 to 48 seconds and the Golem 10 to 17, and a hit takes 0 to 9% of the health.
+  The new gear makes fights about twice as short. Calibration is the next decision and is not in this merge.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass. The bench drew 4,500 frames, none over 25 ms.
+- Captures inspected: the twins, the dragon's breath, the deep door, the Hunt board, the bag and the forge. Not checked: play by hand, Safari, a party.
+
+**Deep runs, the Bell Diver, a second trick for Peal, and the Hunt loot for good**
+
+- The owner asked for the ideas of the backlog that were not built, and confirmed the missing Hunt loot: several bosses killed, nothing received.
+- Cause, measured with 240 simulated hunts on the old version: the gear fell 770 units away on average, off the screen, and leaving the arena erased it. The fix of earlier today covers that.
+  It did not cover a full bag: the gear still stayed on the ground. The gear of a Hunt or run boss may now overflow the bag, as a chest does, up to what a save keeps.
+- Deep runs (`DEEP` in `encounters.js`): the same dungeon after its first clear, with 1.7 times the health, 1.35 times the attack, bosses in their second phase from the start, Epic gear from every boss and double coins.
+  The record is kept beside the plain one, under the id of the dungeon with a `+`.
+- The Bell Diver is the boss of the fifth room of The Drowned Vein, in place of the Giant and its wave. A boss that is not in the last room opens the door and does not end the run.
+- Peal drops his bell between two sets of rings.
+- The monsters of a wave are now painted ahead, like the first ones of a room.
+- `tools/shot.sh` takes `rite:<boss>:<phase>:<frames>:<health>` for any boss with a rite. It replaces `dragon:`.
+- Not done on purpose: the Normal difficulty. The thread "Leafbound equipments" is changing what gear is worth, so a calibration now would be lost.
+- Measured with a script that dodges: the Bell Diver falls in 37 to 44 seconds at level 15 in Fine gear. In a deep run at level 50 with three-star Epic gear the Bell Diver takes 28 to 36 seconds, the Golem 33 to 48 and the dragon 89 to 119.
+  A hero who stands still gets no opening from any of them in 400 seconds.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass.
+  The bench drew 4,500 frames twice: one frame of 33 ms at the very start in the first pass, none over 25 ms in the second.
+- Captures inspected: the falling bell, the anchor, the flood, an opening and the door menu of a deep run. Not checked: play by hand, Safari, these fights with a party.
+**World one map expansion and the reference for the coast**
+
+- Tripled each of the 50 map widths from `2825081`. Total width grew from 101,250 to 303,750 world units. Kept the 960-unit camera, movement speeds and jump physics.
+- Rebuilt the routes with 719 platforms, up from 348. Median platform width grew from 200 to 500. Added 17 chests and kept the existing treasure IDs.
+- Added high paths and vertical scrolling to six main fields. Widened towns, rest stops, towers, water crossings and all 17 dungeon rooms. Moved gates, arrivals, residents, patrols and waves with their platforms.
+- Put 7 or 11 guards before each of nine arenas. Crossing the flag starts the encounter and closes the retreat until victory. Players can bypass guards. Boss attacks keep their local dimensions and timing. Added the flag to the minimap.
+- The Beacon Walk now spans six beacons, with eight seconds between lights. A scripted Knight lit all six in 24.9 seconds after clearing enemies. The old four-beacon wording in the lore notes predates this route.
+- Documented field, town, dungeon and boss dimensions for the second world in `README.md`. No second-world content or save format changes.
+- Checked portals and movement with the game physics, including dash requirements, landings and ropes. Tested activation and damage across arena boundaries. Fixed a projectile check that also blocked the twins' shots inside their own arena.
+- Passed `node test.js`, `node dungeons/test.js`, `node tools/balance.js --duels`, `git diff --check` and Chrome menu, story and timing checks. Chrome sampled 4,500 frames across all maps. Inspected captures of terraces, a crossing, towers, the approach with companions and the dragon fight.
+- No complete human playthrough or Safari check. The longer walks may affect leveling pace and timed dungeon ranks. Kept existing rank thresholds pending playtesting.
+
+**Auldcinder, The First Hearth and the road portals**
+
+- Built on `dragon` (`b990232`) in `~/projects/maple-story-hearth`, branch `hearth-art`. The equipment edits on `next` and Bellfoundry art on `astra-art` remain separate.
+- Drew twenty frames for Auldcinder. The wings fold as the head lowers. The cracked brass bell hangs from a woven cord. After the last hit, a breathing figure rests on the stone until the map changes. It cannot take hits or block the exit.
+- Replaced the mine doors at the summit with horned gates. Road portals have wings, blue glass and a six-frame current. Closed gates show a lock. Kept the one-way arrows, destination labels, level requirements and interaction keys.
+- Gave the five rooms a shared sunset, terraced peaks, lanterns, moving ash and stone platforms. The view advances along the ridge each room. The beacons mark the next flame and show the remaining burn time.
+- Marked the full dive radius on the ground and overhead ledges. The mark turns red and grows teeth when tracking stops. Fire walls show both edges and pass behind the player. Cinders highlight safe ledges. No changes to hit boxes, timing, damage, rewards or map geometry.
+- Added sprite boundary, frame uniqueness, worker preload and room cleanup checks. `tools/shot.sh poses knight,roost5,940,430,50,,10,dragonposes` captures all five poses.
+- Inspected Chrome captures of all five rooms, each attack, tracking and locked shadows, the sleeping dragon, both gate types, a high one-way portal, and beacons at full and low burn time. A scripted dash crossed the wall without damage.
+- Passed `node test.js`, `node dungeons/test.js`, `git diff --check` and `node tools/bench.js` in menu, story and timing modes. Chrome drew 4,500 frames across 50 maps. Median frame interval was 16.7 ms, maximum 16.8 ms, draw p95 1.5 ms.
+- Still open from brief 12.7: Hearthguard and Galefall gear art and effects, pending the equipment work. No manual playthrough, party clear or Safari check.
+
+**The First Hearth: a third dungeon, with a dragon**
+
+- The owner asked to merge `next` into `main` and to start the dragon. Pull request #1 is merged (`2a194d9`). The dragon is on the branch `dragon`, in the worktree `~/projects/maple-story-dragon`.
+  Reason: the owner opened the thread "Leafbound equipments" in the main checkout while this work was not committed there. Both edits met in `data.js`. This branch holds only the dragon's lines.
+  The main checkout still has an early copy of the dragon's edits, mixed with the gear work. It was not touched. Whoever commits there should keep this branch's version of those lines.
+- New dungeon `roost`, from level 50, behind the first clear of The Bellfoundry. The door is one ledge under the summit of Starfall Crags. It was on the summit first, but the Giant up there hit the hero on the way out.
+- New room rule: beacons. They are lit by touch, in order, and a flame lasts 6 seconds. `roomSealed()` is now the one test for a closed door.
+- New boss rite: Auldcinder, with Breath, Dive and, under half health, Cinders. A clean answer is the only way to a damage window.
+- Two sets: Hearthguard (Last Ember) and Galefall (Downdraft).
+- The Hunt board says only what opens a sealed dungeon, without the word "Sealed": three dungeons in one row overflowed the panel.
+- Fixed before the commit: the arrows for the side of a fire wall used characters that the bitmap font does not have, so nothing was drawn.
+- Measured with a script that dodges, in a run at level 50: 105 to 141 seconds in Fine gear, 45 to 72 seconds in three-star Epic gear, with one hit taken at most. A hero who never dodges gets no opening in 400 seconds.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass. The bench drew 4,500 frames, none over 25 ms.
+- Captures inspected: every phase of the dragon but the dive itself, the beacon room, the door, the Hunt board and the Forge. Not checked: play by hand, Safari, the dragon with a party.
+- The figure of the dragon, the fire, the shadow and the beacons are placeholders. `ASTRA_BRIEF.md` entry 12 asks for the real ones.
+
+**Bellfoundry theme, Foundry Twins poses/effects/HUD, Kilnheart & Coldcast sets, and entry 11 gear proposals (Astra round on `astra-art`)**
+
+- Fast-forwarded `astra-art` onto `next` (`3559911`) in `~/projects/maple-story-art`. Art and UI only: no hit boxes, damage, timings, map geometry, monster stats, or story lines changed.
+- **10a. Foundry Twins poses & defeat (`sprites.js`, `monsters.js`, `preload.js`)**:
+  - Expanded `kilnMage(f, pose, cold)` with distinct `open` (staggered recoil, hat/crown askew, wide eyes, dimmed weapon), `down` (kneeling flush on `y=0` with pooled robes, bowed head, shut eyes, planted staff / resting crystals), and `rise` (pushing off the floor as robes lift and eyes/weapon relight) poses, preloaded for `twins`/`twin`.
+  - Updated `monSprite`, `bossMotion` (shiver on `open`, rising ember/frost wisps during the last 1.2 s of `down`), and `drawDefeat` (bespoke dual-ring kneeling dissolution into rising embers for Scald and drifting frost petals for Quench).
+- **10b. Ward link & break cues (`draw.js`, `effects.js`, `story.js`)**:
+  - Replaced the single-color ward circle in `drawRite` with a faceted hexagonal ward shell tinted in the **sister's** element plus an arched animated rune tether flowing from the holding twin to the warded twin (frost-cyan tether from Quench shielding Scald; ember-orange tether from Scald shielding Quench, on separate arch heights so both stay legible). The tether strains and crackles while the holder casts, and an amber revival thread links them as a downed twin rises.
+  - Added purely visual `wardBreak` FX (shattering hex shards + scattered tether sparks) when a twin opens, and upgraded `drawTwin` nameplates into state-colored enamel pills (`OPEN!`, `BREAK!`, `<N>s`, or name, lifting cleanly above the hat when rising).
+- **10c. Firewalk, Icefall & foundry glaze (`story.js`, `encounters.js`, `draw.js`)**:
+  - Painted Scald's Firewalk (`art: 'firewalk'`) as a roaring low flame crest with trailing sparks, and differentiated twin ranged orbs (`twin: 'scald'|'quench'`) in fire and frost.
+  - Kept Icefall on `art: 'shard'` (preserving `test.js`) with a visual `ice: true` flag: rotating 6-spoke frost rune circle, 3-icicle glacial cluster descending along a cold beam, and triple glacial impact spire.
+  - Painted Quench's foundry glaze (`foundry: true`) with creeping floor frost teeth and pulsing emerald `▲` safe-ledge cues during the telegraph, erupting into glacial floor spikes on impact.
+- **10d. Bellfoundry theme & Ember Thicket door (`data.js`, `audio.js`, `scene.js`, `dungeons/scenes.js`, `draw.js`, `ui.js`, `preload.js`)**:
+  - Added three foundry themes (`foundryWarm`, `foundryCold`, `foundryHall`) with matching `AMBIENT` entries in `audio.js`, `ember` and split-room `foundry` ambient particles, riveted cast-iron gantry backdrops (`foundryArt(cold)`), and bespoke landmarks for all five rooms in `bellrootScenes.road`: beehive charcoal kilns (`forge1`), chilled bronze bell-blank racks (`forge2`), icy quench-sluice waterfalls (`forge3`), clay bell moulds with pouring molten bronze transitioning to encroaching frost (`forge4`), and a split fire-left / frost-right Casting Hall with a monumental unfinished split-temperature Bell suspended at center (`forge5`).
+  - Added a dedicated split bronze-and-glacier Bellfoundry Gate (`foundryDoor(sealed)`) topped with a cast-bronze bell keystone in Ember Thicket, all Bellfoundry rooms, and beside the mine door on the Hunt Board.
+- **10e. Paired twin boss bars & off-screen open cue (`draw.js`)**:
+  - Built `drawTwinBars` at top-center (clearing both the Run panel and Minimap) with symmetrically depleting Scald (ember) and Quench (frost) bars joined by a central split diamond ward-link clasp that fractures and pulses emerald when either twin opens, live per-twin state tags (`WARD`, `BREAK!`, `OPEN!`, `DOWN <N>s`), and a golden `RISING` bar while kneeling.
+  - Added a pulsing emerald screen-edge directional pill (`← SCALD OPEN!` / `QUENCH OPEN! →`) with remaining-window timer whenever an open twin is far across the hall.
+- **Kilnheart & Coldcast sets (`assets/menus.css`, `game.js`, `effects.js`, `draw.js`)**:
+  - Added flame-crest (`kiln`) and 8-point frost-star (`cold`) set insignias matching Veinwarden and Tidecaller, bespoke 4-piece combat FX for Backdraft (`backdraft`: fiery shock-ring with 6 curving flame petals) and Cold Snap (`coldsnap`: snapping 6-point glacial star & hex frost lock), and set-colored light pillars + `◆` gleams on floor set drops (`drawDrop`).
+- **Entry 11 — Gear look proposals (for Fable to fit sets/tiers to)**:
+  1. **Foundry Bellbrass**: blackened riveted iron & hammered bronze plate with a flared bell-collar gorget, glowing ember-seam breastplate, and weighted forge-apron faulds (matches Kilnheart / heavy Bellfoundry prestige).
+  2. **Rimeglass Weave**: deep-indigo frost-stitched mantle with faceted translucent ice-crystal pauldrons, a crystalline high collar, and drifting rime-vapor trim (matches Coldcast / high-pass caster & crit gear).
+  3. **Tidebound Shellplate**: scalloped sea-teal coral and mother-of-pearl lamellae with weathered brass diver rivets and translucent seafoam fin-ribbons on the cloak (matches Tidecaller / Tidewell & Drowned Vein upgrades).
+  4. **Cinderfox Mantle**: autumn-russet leather brigandine under a soot-edged hooded cloak with ember-tipped fox-ear cowl and ash-spark trim (matches Ember Thicket / agile skirmisher & back-attack gear).
+  5. **Starlight Bellringer**: midnight-velvet ceremonial coat inlaid with gold chime-rings, floating miniature bronze chime-halos behind the shoulders, and a crescent-bell mantle (matches a future third-dungeon or top-tier milestone look).
+- **Entry 6 review notes (for Fable)**:
+  - **Twins readability**: the sister-tinted hex wards, cross-room tethers, `wardBreak` shards, paired HUD clasp, and edge `OPEN!` arrow now make the link and post-interrupt target immediately clear visually. Small rule-side suggestion: floating a brief throttled `'Ward'` tag when hitting a non-casting warded twin (like `'Shell'` on Bulwark Beetle) would reinforce on the first swing why damage is cut before the player reads the top cue.
+  - **Forge price & gain readability**: the tabbed Forge layout shows prices and wallet cleanly without scrolling, but each `Refine` button currently shows the next rarity and cost without showing the exact stat delta (`+14 atk`, `+6 def`). Displaying the concrete `+stat` gain on the row or button would make the steep scrap/Crystal cost feel immediately transparent before clicking.
+- **Checks**: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (45 maps, 4,050 frames, frame median 16.7 ms, max 16.8 ms, draw median 0.9 ms, p95 1.5 ms, max 10.8 ms, zero frames over 25 ms, zero slow draws; Bellfoundry first draws: `forge1` 5.8 ms, `forge2` 5.8 ms, `forge3` 1.3 ms, `forge4` 1.3 ms, `forge5` 6.6 ms) all passed.
+- **Captures inspected in headless Chrome**: Twin pose sheet (`idle`, `tele`, `open`, `down`, `rise`), Casting Hall ward tethers & paired bars, live `Interrupt!` + `wardBreak` + `QUENCH OPEN! →` edge cue, Firewalk + Icefall + twin orbs + glaze telegraph, glaze impact spikes, kneeling & rising transitions, simultaneous defeat dissolution, Ember Thicket Bellfoundry door (sealed & open), all five Bellfoundry rooms (`forge1`–`forge5`), Hunt Board dual dungeon doors, Bag with Kilnheart/Coldcast insignias, and Backdraft + Cold Snap + floor set-drop FX.
+- **Not checked by hand**: live keyboard feel across a full Bellfoundry clear, party run against the Foundry Twins, Safari, and mobile viewports.
 
 **The Foundry Twins get their own figures**
 

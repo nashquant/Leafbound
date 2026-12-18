@@ -148,7 +148,7 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
 ### 9. The Drowned Vein: waves, two rooms and the Golem's shards
 
 - What runs: seven rooms. The Pump Hall (`vein6`, a second crossing) and The Lode (`vein7`) are new and use the theme `vein` as it is.
-  Four rooms hold waves: the next one comes in 1.2 seconds after the last foe falls. A white puff marks each foe that comes in (`update` in `game.js`).
+  Three rooms hold waves: the next one comes in 1.2 seconds after the last foe falls. A white puff marks each foe that comes in (`update` in `game.js`).
   The run panel shows the wave in a plain line and is wider in those rooms (`drawRun` in `draw.js`).
   Capture: `tools/shot.sh lode knight,vein7,500,430,20,,10,run:5:40`.
 - It needs: a way in for a wave that reads before the foe can hit (a crack in the wall, a drop from the dark), a call when a wave starts, and the wave count as part of the panel.
@@ -180,6 +180,34 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
 - The owner wants far more gear variety and named it joint work. Fable's side: the next sets come with the next dungeons, one pair each, and each set changes how a hero plays.
 - Your side: say in `WORKLOG.md` which looks you want to draw (a silhouette, a material, a theme). Fable will fit a set or a tier to a look that reads well, so propose freely.
 - Open ideas that need you first: a set per class, a shiny variant of a set piece, wings as the mark of a full set.
+
+### 12. The First Hearth and the dragon
+
+Status, 2026-12-18: built on `hearth-art` and merged, with the maps at three times their width. Open: the art of the Hearthguard and Galefall gear.
+
+- What runs: a third dungeon, from level 50, behind a door one ledge under the summit of Starfall Crags.
+  Five rooms: The Ash Stair (`roost1`, theme `ridge`), The Beacon Walk (`roost2`, `peak`), The Broken Span (`roost3`, a crossing, `ridge`), The Cinder Nest (`roost4`, `peak`) and The Hearthstone (`roost5`, `peak`).
+  Every room borrows a theme of the open world. `LORE.md` section 12 says what the place is. It contains spoilers.
+- The boss is Auldcinder (`RITES.dragon` in `story.js`, `DRAGON`), 150 by 112. Its poses today: idle, `tele` (it draws breath), `fly` (the leap, the dive and the flight home) and `daze` (an opening).
+- Everything here is Fable's placeholder. Captures: `tools/shot.sh dragon knight,roost5,700,430,50,,10,rite:dragon:rest:20`, with `inhale`, `breath`, `cinders`, `shadow`, `dive` or `open` in place of `rest`, and `tools/shot.sh beacon knight,roost2,500,430,50,,10,run:1:30`.
+- It needs, by priority:
+  1. The dragon (`MONART.dragon` in `sprites.js`). Copper and ember, old and heavy, not cruel. Keep the cracked bell on its neck. A fall of its own: it lies down, it does not burst.
+  2. The wall of fire (`art: 'fire'` in `drawHaz`). The player has to see where it begins and ends, because the dash goes through it. Today the flames repeat in a visible pattern.
+  3. The shadow of the dive, in its two states: it follows (dark) and it is locked (red). It is drawn on every surface under the dragon.
+  4. The cinders on the floor, and the arrows that show the side of a wall (`drawRite` in `draw.js`).
+  5. The beacons (`drawBeacon`): unlit, next, lit, and lit with less than two seconds left.
+  6. A theme for the five rooms: ash, cooled stone and warm light on a cold summit. Today it is night and rain, as in the open world.
+  7. Marks, looks and the 4-piece effects of Hearthguard (`ash`) and Galefall (`gale`), as in entry 7.
+
+### 13. The Bell Diver, the slipping bell and the deep runs
+
+- The Bell Diver (`foreman` in `sprites.js`, `RITES.diver` in `story.js`) is the boss of `vein4`. His idle and `tele` poses are yours and in use. Everything around them is Fable's placeholder:
+  the swinging anchor and its chain (`anchorShape` and the `anchor` art in `drawHaz`), the rising water and the air bell (`drawRite`), and no pose for an opening: wound in his chain, or out of air.
+  Captures: `tools/shot.sh diver knight,vein4,800,430,15,,10,rite:diver:flood:100`, with `haul`, `throw` or `open` in place of `flood`.
+- Peal's second trick (`slip` in `RITES.peal`): the bell that falls, and the green mark to stand on. Capture: `tools/shot.sh slip knight,perch,300,430,24,,10,rite:peal:slip:45`.
+- Green marks (`catchMark`) mean "stand here". Every other mark on the floor means "leave". Keep the two apart in color and shape.
+- The Hunt board has a picture for the first two dungeon doors only. The First Hearth needs the third. Capture: `tools/shot.sh hunts`, with the arguments of its header.
+- A deep run has no look of its own: the door menu has two plain buttons, and the run panel says "Deep". A deeper light in the rooms or a mark on the door would tell the player where they are.
 
 ## Rules the checks enforce
 

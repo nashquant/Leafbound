@@ -32,10 +32,48 @@ const folk = (kind, frame) => cast.frame(kind, frame);
 // Brass, glass and cloth use separate silhouettes even at Hunt-board scale (recovered from Astra's WIP).
 function kilnMage(f,pose,cold) {
   const lit=cold?'#b8fbff':'#ffdf75', mid=cold?'#619edb':'#ef5733', shadow=cold?'#333981':'#8a2443';
-  const wind=pose==='tele', z=[0,-2,-4,-1][f]-(wind?3:0);
-  at(0,z,0,()=>{
+  const dim=cold?'#5879a8':'#8c4c48';
+  const wind=pose==='tele', open=pose==='open', down=pose==='down', rise=pose==='rise';
+  if (down) { // kneeling on the foundry floor, robes pooled and weapon lowered
+    const breath=[0,.6,1,.4][f];
+    fill(Q(-25,0,[-20,-12,-6,-14],[8,-14,22,-10],[27,0],[0,2],[-25,0]),shadow);
+    fill(Q(-18,-2,[-13,-24,0,-28],[12,-27,18,-10],[14,0],[-14,0],[-18,-2]),mid,{in:()=>{
+      fill(P([-10,-24,0,-16,10,-23,4,-8,-5,-8]),shadow,off);
+      L(-7,-19,-9,-4,dim,1.4); L(7,-18,10,-4,dim,1.4);
+    }});
+    at(4,breath,0.22,()=>{
+      fill(P([-14,-25,0,-21,13,-26,8,-17,0,-15,-8,-17]),dim);
+      fill(E(0,-31,13,12),shadow);
+      fill(E(3,-30,9,7),'#231d40');
+      for (const x of [-1,7]) C(x-1.8,-30,x,-28.3,x+1.8,-30,dim,1.2);
+      if (cold) {
+        for(let i=-2;i<=2;i++) {
+          const x=i*5.5;
+          fill(P([x-3.5,-38,x*1.4,-54+Math.abs(i)*5,x+3.5,-37,x,-35]),i%2?shadow:mid);
+        }
+      } else {
+        fill(Q(-13,-34,[-22,-47,-26,-46],[-10,-49,-4,-52],[6,-54,11,-39]),shadow);
+        fill(Q(-19,-32,[-12,-41,10,-40],[19,-38,18,-34],[0,-37,-19,-32]),mid);
+        L(-9,-38,6,-40,dim,1.5);
+      }
+    });
+    // Arms braced downward; Scald leans on her planted staff, Quench's shards rest dimmed.
+    L(-6,-22,-15,-6,shadow,6); fill(E(-16,-5,3.6),dim);
+    L(10,-20,20,-9,shadow,6); fill(E(21,-8,3.6),dim);
+    if (cold) {
+      for (const [cx,cy] of [[-21,-13],[19,-18],[25,-8]]) fill(P([cx-2.5,cy,cx,cy-5,cx+2.5,cy,cx,cy+5]),mid);
+    } else {
+      L(20,0,26,-36,'#612438',3.8); L(21,-1,26,-35,dim,1.1);
+      fill(E(26,-38,3.2,4.2),mid); fill(E(26,-38,1.5,2),lit,off);
+    }
+    return;
+  }
+  const riseY = rise ? [8,5,2,-1][f] : 0;
+  const z = open ? 2+(f&1) : rise ? riseY : [0,-2,-4,-1][f]-(wind?4:0);
+  const lean = open ? -.16 : rise ? .12*(1-f/3) : 0;
+  at(open ? -3 : 0, z, lean, ()=>{
     for(const s of [-1,1]) {
-      at(0,-38,s*.19,()=>{
+      at(0,-38,s*(open?.34:rise?.26:.19),()=>{
         fill(Q(0,-4,[s*21,1],[s*(23+f),27],[s*12,21],[s*5,33]),shadow);
         L(s*18,3,s*19,20,mid,2);
       });
@@ -44,35 +82,48 @@ function kilnMage(f,pose,cold) {
       fill(P([-8,-38,0,-30,9,-38,3,-19,0,-8,-4,-20]),shadow,off);
       for(const s of [-1,1]) L(s*7,-31,s*12,-11,lit,1.6);
     }});
-    fill(E(0,-46,14,14),shadow);
-    fill(E(3,-45,10,8),'#231d40');
-    for (const x of [-1,8]) fill(E(x,-45,1.7,wind?3.5:2.3),lit,off);
-    if (cold) {
-      for(let i=-2;i<=2;i++) {
-        const x=i*6;
-        fill(P([x-4,-54,x*1.55,-75+Math.abs(i)*6,x+4,-53,x,-50]),i%2?mid:lit);
+    at(0,0,open?-.14:0,()=>{
+      fill(E(0,-46,14,14),shadow);
+      fill(E(3,-45,10,8),'#231d40');
+      for (const x of [-1,8]) {
+        if (open) { fill(E(x,-45,2.2,2.7),lit,off); fill(E(x,-45,1,1.3),'#ffffff',off); }
+        else fill(E(x,-45,1.7,wind||rise?3.5:2.3),lit,off);
       }
-    } else {
-      fill(Q(-14,-49,[-24,-66,-29,-66],[-12,-68,-6,-72],[6,-74,12,-56]),shadow);
-      fill(Q(-22,-46,[-15,-57,12,-56],[22,-54,21,-49],[0,-53,-22,-46]),mid);
-      L(-11,-54,8,-57,lit,2);
-    }
-    fill(P([-17,-39,0,-34,16,-40,10,-29,0,-25,-11,-29]),lit);
-    fill(E(0,-32,4),mid);
+      if (cold) {
+        for(let i=-2;i<=2;i++) {
+          const x=i*6;
+          fill(P([x-4,-54,x*1.55,-75+Math.abs(i)*6,x+4,-53,x,-50]),i%2?mid:lit);
+        }
+      } else {
+        fill(Q(-14,-49,[-24,-66,-29,-66],[-12,-68,-6,-72],[6,-74,12,-56]),shadow);
+        fill(Q(-22,-46,[-15,-57,12,-56],[22,-54,21,-49],[0,-53,-22,-46]),mid);
+        L(-11,-54,8,-57,lit,2);
+      }
+    });
+    fill(P([-17,-39,0,-34,16,-40,10,-29,0,-25,-11,-29]),open?mid:lit);
+    fill(E(0,-32,4),open?shadow:mid);
     for(const s of [-1,1]) {
-      const y=-26-(wind?14:0)+s*f;
-      L(s*8,-33,s*20,y,shadow,8);
-      fill(E(s*21,y,4.6),lit);
+      const y = open ? -17+s*2 : rise ? (s<0?-16:-36-f*2) : -26-(wind?14:0)+s*f;
+      const ax = open ? s*24 : s*20;
+      L(s*8,-33,ax,y,shadow,8);
+      fill(E(ax+s,y,4.6),open?mid:lit);
     }
     if (cold) {
-      for(let i=0;i<3;i++) {
-        const a=i*2.094+f*.22, x=25+8*Math.cos(a), y=-52+9*Math.sin(a);
-        fill(P([x-3,y,x,y-7,x+3,y,x,y+7]),lit);
+      const n = wind ? 4 : 3, rad = wind ? 11 : open ? 13 : 8, cy = open ? -34 : wind ? -56 : -52;
+      for(let i=0;i<n;i++) {
+        const a=i*(6.283/n)+f*(wind?.45:.22), x=24+rad*Math.cos(a), y=cy+rad*Math.sin(a);
+        fill(P([x-3,y,x,y-7,x+3,y,x,y+7]),open?mid:lit);
       }
     } else {
-      L(23,-7,25,-47,'#612438',4); L(24,-8,26,-47,lit,1.3);
-      fill(Q(25,-43,[12,-49,21,-62],[23,-55],[29,-68],[29,-58,34,-56],[36,-46,25,-43]),mid);
-      fill(E(25,-51,4,6),lit,off);
+      const tilt = open ? 9 : 0;
+      L(23,-7+tilt,25+tilt,-47+tilt,'#612438',4); L(24,-8+tilt,26+tilt,-47+tilt,open?dim:lit,1.3);
+      if (!open) {
+        const flameY = wind ? -72 : -68;
+        fill(Q(25,-43,[12,-49,21,-62],[23,-55],[29,flameY],[29,-58,34,-56],[36,-46,25,-43]),mid);
+        fill(E(25,-51,wind?5:4,wind?7.5:6),lit,off);
+      } else {
+        fill(E(25+tilt,-48+tilt,3.2,4),mid);
+      }
     }
   });
 }
@@ -458,26 +509,107 @@ const MONART = {
       if (pose === 'tele') for (const [x, y, u, v] of [[-18, -20, -23, -26], [8, -22, 12, -29], [-22, -2, -29, 0], [-6, -24, -5, -31]]) L(x, y, u, v, '#fff7c2', 2);
     });
   },
-  // Auldcinder. Fable's figure, until the art agent draws one: copper scales, an ember belly, and a cracked bell on a cord.
+  // Auldcinder. The neck, folded wing and jaw settle at different rates as the guardian lies down.
   dragon(f, pose) {
-    const hide = '#a8433a', dark = '#5b2340', belly = '#ffc069', gold = '#e9b44c', fly = pose === 'fly', daze = pose === 'daze', tele = pose === 'tele';
-    const b = fly ? 0 : [0, -1, -2, -1][f], flap = fly ? [-1.0, -0.45, 0.35, -0.3][f] : daze ? 0.75 : 0.28 + 0.05 * f, hy = daze ? 34 : tele ? -8 : 0, hx = daze ? 6 : tele ? -7 : 0;
-    const wing = (x, y, c, k) => at(x, y, flap * k, () => fill(Q(0, 0, [-12, -34, -40, -42], [-36, -28, -46, -22], [-34, -16, -40, -6], [-24, -6, -20, 2], [-8, 4, 0, 0]), c, { in: () => { for (const [u, v] of [[-39, -41], [-45, -22], [-39, -6]]) L(0, 0, u, v, dark, 1.6); } }));
-    wing(4, -48 + b, '#7c2f45', 0.8);
-    C(-22, -20 + b, -50, -2, -60, -22 + b, hide, 9); fill(P([-66, -20 + b, -60, -38 + b, -54, -21 + b]), gold); // the tail
-    if (!fly) for (const x of [-18, 12]) { fill(R(x - 6, -14, 13, 14, 4), dark); for (const u of [-3, 1, 5]) fill(P([x + u - 2, 0, x + u, -4, x + u + 2, 0]), '#fff1cf', off); }
-    fill(E(-4, -28 + b, 29, 21), hide, { in: () => { fill(E(6, -18 + b, 21, 14), belly, off); for (const y of [-25, -18, -11]) L(-8, y + b, 24, y + b, '#e08a45', 1.2); } });
-    for (const [x, y] of [[-27, -42], [-15, -49], [-2, -50]]) fill(P([x - 5, y + 5 + b, x - 1, y - 6 + b, x + 5, y + 4 + b]), gold);
-    C(14, -40 + b, 24, -62 + b + hy * 0.5, 36 + hx, -70 + b + hy, hide, 14);
-    fill(E(22, -36 + b, 7, 7.5), '#c98b3a', { in: () => L(22, -42 + b, 24, -30 + b, dark, 1) }); // the cracked bell
-    at(40 + hx, -74 + b + hy, daze ? 0.3 : tele ? -0.22 : 0, () => {
-      for (const [x, k] of [[-9, 1], [-2, 0.8]]) fill(Q(x, -6, [x - 8 * k, -14 * k, x - 15 * k, -24 * k], [x + 1, -15 * k, x + 6, -8]), gold);
-      if (tele) { fill(E(13, 9, 10, 5), dark); fill(E(13, 5, 8, 5), '#ffe08a', off); }
-      fill(E(0, 0, 14, 12), hide); fill(E(13, tele ? 0 : 4, 12, 7.5), hide, { in: () => { if (!tele) L(6, 8, 24, 7, dark, 1.2); } });
-      fill(E(20, tele ? -3 : 1, 1.3), dark, off);
-      if (daze) { L(-1, -5, 6, 1, '#fff1cf', 1.6); L(6, -5, -1, 1, '#fff1cf', 1.6); } else { fill(E(3, -3, 4, 4.4), '#ffe9a0'); fill(E(4.4, -3, 1.3, 3.4), dark, off); L(-2, -9, 8, -7, dark, 1.8); }
+    const air = pose === 'fly', inhale = pose === 'tele', tired = pose === 'daze', sleep = pose === 'sleep';
+    const rest = sleep ? (f + 1) / 4 : 0, bow = sleep ? .62 + .38 * rest : tired ? .62 : 0;
+    const beat = [0, 1, 0, -1][f], lift = air ? 6 : sleep ? -8 * rest : beat * (inhale ? 2 : 1);
+    const ink = '#401f38', wine = '#72263c', red = '#b83b31', copper = '#ec6033', rim = '#ffab50';
+    const bone = '#ffebaf', brass = '#f5a337', fire = '#fffbb8', shade = '#913244';
+    const plate = { ol: ink, hi: 1, sh: 2.5, shc: wine, shf: .6 };
+    const horn = (x,y,r) => at(x,y,0,()=>{
+      sc(r);
+      fill(Q(3,2,[-12,2,-24,-17],[-13,-10,-1,-10],[5,-5,3,2]), '#d48347', { ol: ink, hi: 1, in:()=>{
+        fill(Q(-25,-18,[-11,-6,4,-11],[3,-6],[-10,-2,-25,-18]), bone, off);
+        for (const a of [-10,-5,0]) C(a,-11,a+2,-6,a-3,-1,'#9b543c',.9);
+      } });
     });
-    wing(-6, -46 + b, '#c95a48', 1);
+    function wing(far) {
+      const flap = air ? [1.12,.7,.3,.82][f] : .88 - bow*.47 + beat*.04;
+      at(far ? 3 : -6,-36-(far ? lift : 0),far ? .32 : 0,()=>{
+        sc(far ? .83 : 1, flap);
+        fill(Q(0,0,[5,-26,-16,-46],[-24,-53,-52,-54],[-38,-47,-52,-30],[-41,-31,-48,-14],[-32,-21,-32,-6],[-17,-15,0,0]),far ? wine : red, {ol:ink,sh:3,in:()=>{
+          for (const [x,y] of [[-52,-54],[-52,-30],[-48,-14],[-32,-6]]) {
+            fill(Q(-16,-42,[x+6,y-9,x,y],[-31,-35,-16,-42]),far ? shade : '#ff8940',off);
+            C(-16,-43,-33,-34,x,y,ink,2.6);
+            C(-16,-44,-33,-35,x,y-1,far ? shade : copper,1.4);
+          }
+          fill(Q(-1,1,[-24,-22,-19,-45],[-15,-52,-2,-42]),wine,off);
+        }});
+        fill(Q(0,2,[-2,-28,-19,-43],[-33,-51,-54,-53],[-21,-57,-13,-48],[10,-32,5,-4]),far ? shade : copper,plate);
+        fill(Q(-18,-44,[-24,-51,-17,-60],[-18,-53,-10,-47]),bone,{ol:ink});
+        for (let i=0;i<3;i++) fill(Q(-3-i*2,-8-i*6,[-15-i*2,-10-i*6,-16-i*2,-21-i*6],[-6-i*2,-20-i*6,-3-i*2,-8-i*6]),far ? shade : red,plate);
+      });
+    }
+    wing(true);
+    const tip = -28 - lift - [2,0,-2,0][f] + rest*2;
+    fill(Q(-16,-35-lift,[-41,-12,-49,-16],[-57,-16,-56,tip],[-66,tip+21,-41,-6],[-26,-3,-12,-16]),red,{...plate,in:()=>{
+      C(-57,tip,-59,4,-23,-16,rim,4);
+      for(let i=0;i<4;i++) L(-49+i*5,-19,-51+i*5,-10,wine,1.3);
+    }});
+    fill(Q(-56,tip+4,[-69,tip-5,-60,tip-18],[-60,tip-11,-56,tip-10],[-52,tip-13,-53,tip-20],[-43,tip-7,-56,tip+4]),copper,{ol:ink,in:()=>{
+      fill(Q(-56,tip+5,[-63,tip-5,-55,tip-9],[-54,tip-4,-51,tip-5],[-52,tip,-56,tip+5]),fire,off);
+    }});
+    function paw(x,far) {
+      at(x,air ? -9+beat*2 : 0,air ? .4 : 0,()=>{
+        fill(Q(-8,-14,[-11,-22,0,-22],[9,-21,6,-13],[5,-8],[13,-6,10,0],[-5,0],[-10,-2,-8,-14]),far ? wine : red,plate);
+        if (!far) for (const v of [-17,-13]) C(-6,v,-2,v+4,5,v-1,rim,1.2);
+        for (const u of [-3,2,7]) fill(Q(u-2,0,[u-3,-5,u,-6],[u+4,-5,u+4,0]),far ? '#cf8558' : bone,{ol:ink,sh:1.5});
+      });
+    }
+    paw(-11,true); paw(28,true);
+    at(0,-lift,0,()=>{
+      const nx = 26 + bow*10 - (inhale ? 6 : 0), ny = -58 + bow*34 - (inhale ? 9 : 0);
+      fill(Q(-35,-22,[-27,-51,0,-45],[10,-44,nx-13,ny],[nx+9,ny-3],[39,-10,10,-7],[-28,-3,-35,-22]),red,{...plate,sh:4,in:()=>{
+        fill(Q(-14,-6,[21,-31,nx-4,ny],[nx+16,ny-2],[42,-1,2,-3]),inhale ? '#ffdc68' : rim,off);
+        for(let i=0;i<7;i++) C(2+i*2,-12-i*6,16+i,-7-i*6,36,-12-i*6,'#be5130',1.6);
+      }});
+      wing(false);
+      fill(E(-22,-20,14,13),red,{...plate,in:()=>{
+        for(const [x,y] of [[-30,-24],[-23,-26],[-17,-22],[-26,-18]]) C(x-3,y-2,x,y+3,x+3,y-2,rim,1.2);
+      }});
+    });
+    paw(-23,false); paw(10,false);
+    // A dark woven cord and the first bell, split from the lip.
+    at(23,-32-lift+bow*8,.1*beat-.28*bow,()=>{
+      C(-17,-12,-10,0,3,1,ink,4); C(-17,-12,-10,0,3,1,'#59b8b2',1.8);
+      fill(E(4,0,3.2),brass,plate); fill(E(5,15,3),brass,plate);
+      fill(Q(-5,13,[-2,10,-2,6],[4,-3,10,6],[10,10,14,13],[4,17,-5,13]),brass,{...plate,in:()=>{
+        fill(E(2,7,2,4),bone,off); C(-5,11,5,14,14,10,fire,1.6);
+        L(7,15,5,10,ink,1.6); L(5,10,8,9,ink,1.4); L(8,9,6,5,ink,1.4);
+      }});
+    });
+    const hx = 28+bow*9-(inhale ? 6 : 0), hy = -59-lift+bow*34-(inhale ? 8 : 0);
+    at(hx,hy,inhale ? -.24 : bow*.19,()=>{
+      horn(10,-10,.84);
+      for(const [x,y] of [[-9,-10],[-14,-3],[-15,5]]) {
+        fill(Q(x+8,y+8,[x-9,y+7,x-16,y-5],[x-6,y-2,x+3,y-8]),copper,plate);
+      }
+      fill(Q(-15,5,[-21,-12,-5,-17],[10,-22,17,-5],[22,12,4,15],[-9,17,-15,5]),copper,plate);
+      horn(-10,-9,1.15);
+      fill(Q(-10,-4,[-19,-14,-29,-9],[-21,-6,-19,0],[-17,3,-10,-4]),red,plate);
+      C(-23,-8,-18,-8,-14,-4,rim,1.4);
+      const gape = inhale ? 8+beat : tired ? 3 : 0;
+      fill(Q(0,7,[23,4],[22,15+gape,11,15+gape],[1,16+gape,0,7]),bone,{ol:ink,sh:2});
+      if (gape) {
+        fill(Q(3,6,[23,3],[20,11+gape,15,11+gape],[7,10+gape,3,6]),wine,{ol:ink});
+        fill(E(16,9+gape*.55,5,gape*.55),inhale ? fire : '#ff8462',off);
+      }
+      fill(Q(5,1,[11,0,17,-3],[26,-6,26,3],[27,9,18,10],[7,11,3,7]),'#ff8950',{...plate,in:()=>{
+        fill(E(21,1,2.1,1.6),wine,off); L(16,-1,19,-2,bone,1.5);
+      }});
+      if(!sleep) fill(P([8,9,12,10,10,14]),bone,{ol:ink});
+      fill(Q(-14,2,[-5,6,1,5],[-3,13,-13,15],[-11,12,-10,10],[-16,10,-19,5],[-14,6,-14,2]),rim,plate);
+      if(tired || sleep) C(-5,-3,0,2,6,-4,ink,2.4);
+      else {
+        fill(E(1,-4,6.2,6.8),'#fff6bd',{ol:ink,sh:1.5});
+        fill(E(2,-4,4.8,6),'#ffab25',off); fill(E(3,-5,2.7,5.6),ink,off);
+        fill(E(1,-7,1.9),'#fff',off); fill(E(4,-2,.85),fire,off);
+      }
+      fill(Q(-11,-8,[-6,-16,2,-12],[7,-9,9,-10],[7,-6,2,-8],[-5,-11,-11,-8]),bone,{ol:ink,sh:1.2});
+      fill(P([9,-15,13,-12,11,-7,7,-11]),'#61e4d2',{hi:1});
+      for(const [x,y] of [[-10,-3],[-7,1],[-4,4]]) fill(E(x,y,1),bone,off);
+    });
   },
 };
 // Palette cousins reuse a painter with the hue turned: [degrees, saturation factor, lightness shift].
@@ -535,6 +667,7 @@ function mon(type, f = 0, pose = '', big = false) {
     const d = MON[type], art = d.art || type, e = big ? ELITE.size : 1, k = e * (d.cast || d.size || 1);
     const paint = fn => () => { sc(k,k); fn(); if (d.hue) { recolor(tint(d.hue)); regionalMarks(type, f); } };
     if (d.cast) { const [w, h, ax, ay] = cast.box(art).map(v => Math.ceil(v * k * 1.14)); return sprite(w, h, ax, ay, paint(() => cast.paint(art, f, pose))); }
+    if (art === 'dragon') return sprite(144,128,72,121,paint(() => MONART.dragon(f,pose)));
     const w = Math.round((wpx(d.w) + 34) * e), h = Math.round((wpx(d.h) + 44) * e);
     return sprite(w, h, w >> 1, h - Math.round(6 * e), paint(() => MONART[art](f, pose)));
   });

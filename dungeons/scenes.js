@@ -889,6 +889,108 @@ const bellrootScenes = (() => {
         poly(hue,4,-4,18,-96,30,-66,18,-4);
         halo(0,-72,56,i%2?'112,232,255':'185,152,255',.28+.08*sin(t*2.4+i));
       });
+    } else if(id==='forge1') { // The Charcoal Yard: beehive brick kilns & glowing ember vents
+      for (let i=-2;i<=2;i++) run(x+i*136,GY,1,()=>{
+        rect(-9,-196,18,108,'#2e1c24'); rect(-5,-196,4,108,'#543238');
+        rect(-14,-196,28,7,'#1d131a');
+        ctx.beginPath(); ctx.moveTo(-42,0); ctx.quadraticCurveTo(-40,-96,0,-98);
+        ctx.quadraticCurveTo(40,-96,42,0); ctx.closePath(); path('#4b2528','#1e1118',1.6);
+        for (const ry of [-70,-46,-22]) rect(-34+Math.abs(ry+46)*.22,ry,68-Math.abs(ry+46)*.44,2,'#28141a');
+        oval(0,-20,16,20,'#ff6a22'); oval(0,-17,11,14,'#ffc954'); oval(0,-14,6,8,'#fff6bc');
+        for (let b=-10;b<=10;b+=5) rect(b-1,-38,2,38,'#24161e');
+        glow(()=>halo(0,-26,56,'255,112,32',.36+.08*sin(t*4+i)));
+      });
+    } else if(id==='forge2') { // The Cold Store: frosted storage racks of chilled bronze bell blanks
+      for (let i=-2;i<=2;i++) run(x+i*136,GY,1,()=>{
+        rect(-36,-156,7,156,'#1e334d'); rect(29,-156,7,156,'#1e334d');
+        for (const sy of [-128,-82,-36]) {
+          rect(-40,sy,80,7,'#315275'); rect(-38,sy,76,2,'#9adfff');
+          for (const bx of [-22,0,22]) {
+            poly('#6b98ba',bx-9,sy,bx-7,sy-20,bx-3,sy-26,bx+3,sy-26,bx+7,sy-20,bx+9,sy);
+            poly('#b6eaff',bx-3,sy-26,bx+3,sy-26,bx+6,sy-16,bx-1,sy-14);
+          }
+        }
+        for (let k=-2;k<=2;k++) poly('#b4eeff',k*15-3,-156,k*15+3,-156,k*15,-136-Math.abs(k)*3);
+        glow(()=>halo(0,-84,54,'122,220,255',.22+.06*sin(t*2.4+i)));
+      });
+    } else if(id==='forge3') { // The Sluice: icy iron quench-gates pouring meltwater into the pit
+      for (let i=-2;i<=2;i++) run(x+i*148,GY,1,()=>{
+        rect(-28,-220,10,220,'#1c3048'); rect(18,-220,10,220,'#1c3048');
+        rect(-32,-176,64,18,'#2c4868'); rect(-30,-174,60,3,'#8cd8f6');
+        rect(-18,-158,36,158,'rgba(116,228,255,.16)');
+        for (let j=0;j<7;j++) {
+          const p=(t*1.25+j/7+Math.abs(i)*.18)%1;
+          rect(-12+j*4,-154+p*146,2.2,16,'rgba(208,252,255,'+(.52*sin(p*3.14))+')');
+        }
+        for (const s of [-1,1]) oval(s*14,-6,18,7,'rgba(190,248,255,.22)');
+        glow(()=>halo(0,-14,48,'108,232,255',.24+.06*sin(t*3+i)));
+      });
+    } else if(id==='forge4') { // The Mould Floor: clay bell-moulds, pouring molten crucible & frost creeping right
+      for (let i=-2;i<=2;i++) run(x+i*134,GY,1,()=>{
+        const cold = i > 0;
+        // Heavy clay-and-iron bell mould on timber trestle
+        rect(-30,-14,60,14,'#2d1d24');
+        poly(cold?'#3c5674':'#683834',-24,-14,-18,-78,-8,-94,8,-94,18,-78,24,-14);
+        poly(cold?'#84c8eb':'#d47f44',-12,-74,0,-90,12,-74,8,-20,-8,-20);
+        for (const by of [-62,-36]) rect(-22,by,44,5,'#231b2c');
+        if (!cold) {
+          // Overhead crucible pouring a glowing bronze ribbon into the mould
+          rect(-1.5,-220,3,90,'#231926');
+          poly('#32222c',-16,-132,16,-132,11,-112,-11,-112);
+          rect(-2.2,-112,4.4,24,'#ffb544');
+          rect(-1,-112,2,24,'#fff4b2');
+          glow(()=>halo(0,-94,46,'255,134,42',.38+.08*sin(t*5+i)));
+        } else {
+          // Frost rime creeping over the right-hand moulds
+          for (let k=-1;k<=1;k++) poly('#a8ecff',k*12-4,-14,k*12,-42-Math.abs(k)*8,k*12+4,-14);
+          glow(()=>halo(0,-54,44,'126,222,255',.25+.06*sin(t*2.6+i)));
+        }
+      });
+    } else if(id==='forge5') { // The Casting Hall: warm kilns left, frosted quench pillars right, giant unfinished Bell at center
+      const cx = 320 - (cam - (arenaCenter() * PXS - LW / 2)) * 0.45;
+      // Left side: warm hearth braziers & molten crucibles
+      for (const dx of [-210, -125]) run(cx+dx,GY,1,()=>{
+        rect(-14,-185,28,185,'#381e24'); rect(-9,-185,5,185,'#643436');
+        poly('#26141b',-24,-74,24,-74,16,-54,-16,-54);
+        for (let j=-2;j<=2;j++) {
+          const h=34-Math.abs(j)*6+5*sin(t*5+j+dx);
+          poly('#ff6a22',-14,-74,j*7,-74-h,14,-74);
+          poly('#ffe27a',-7,-74,j*4,-74-h*.72,7,-74);
+        }
+        glow(()=>halo(0,-92,58,'255,116,34',.42+.08*sin(t*4+dx)));
+      });
+      // Right side: frosted quench columns & hanging glacier spikes
+      for (const dx of [125, 210]) run(cx+dx,GY,1,()=>{
+        rect(-14,-185,28,185,'#1d314a'); rect(-9,-185,5,185,'#3f6890');
+        for (let k=-2;k<=2;k++) poly('#a6eeff',k*6-3,-185,k*6+3,-185,k*6,-142-Math.abs(k)*6);
+        for (let k=-1;k<=1;k++) poly('#88dcff',k*10-4,0,k*10,-36-Math.abs(k)*8,k*10+4,0);
+        glow(()=>halo(0,-92,58,'108,218,255',.36+.08*sin(t*3+dx)));
+      });
+      // Centerpiece: monumental unfinished Bell suspended in its cracked split-temperature mould
+      run(cx,GY,1,()=>{
+        // Twin heavy gantry chains holding the bell yoke
+        for (const sx of [-28, 28]) {
+          rect(sx-2.5,-248,5,108,'#1b182a');
+          for (let cy=-240;cy<-142;cy+=10) rect(sx-4,cy,8,3,'#58526e');
+        }
+        rect(-42,-146,84,12,'#2c2438'); rect(-38,-144,76,3,'#9e8670');
+        // Bell crown & flaring bronze skirt
+        poly('#784c3c',-14,-134,14,-134,26,-106,40,-54,52,-36,-52,-36,-40,-54,-26,-106);
+        // Warm molten-bronze left flank & frost-rimed right flank
+        poly('#d67e3e',-14,-134,0,-134,0,-36,-52,-36,-40,-54,-26,-106);
+        poly('#4e82b0',0,-134,14,-134,26,-106,40,-54,52,-36,0,-36);
+        // Glowing seam cracks & rim highlights
+        curve('#ffcf68',2.2,-18,-112,-28,-80,-36,-44);
+        curve('#b8f4ff',2.2,18,-112,28,-80,36,-44);
+        rect(-48,-40,48,4,'#ffae4a'); rect(0,-40,48,4,'#94ebff');
+        // Heavy clapper & foundry pit plinth below
+        oval(0,-30,8,8,'#3a2e46','#d4a86e',1.4);
+        rect(-56,-10,112,10,'#221c30');
+        glow(()=>{
+          halo(-24,-78,66,'255,118,38',.34+.07*sin(t*3.2));
+          halo(24,-78,66,'102,216,255',.34+.07*cos(t*3.2));
+        });
+      });
     }
   }
   return {paint,live,watch,summit,road};

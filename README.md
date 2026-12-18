@@ -2,7 +2,7 @@
 
 # Leafbound
 
-A small side-scrolling action RPG that runs in the browser. It is an original game in the classic 2D platformer-MMO style: pick a class, fight monsters, pick up the loot they drop, level up, buy gear, follow two stories and face six bosses.
+A small side-scrolling action RPG that runs in the browser. It is an original game in the classic 2D platformer-MMO style: pick a class, fight monsters, pick up the loot they drop, level up, buy gear, follow two stories and face nine bosses.
 
 Created in [T3 Code](https://t3.codes).
 
@@ -135,7 +135,20 @@ At level 60 your path grants a mastery automatically. Check K for its effect on 
 - Lord charges a second C sweep by running or riding.
 - Assassin throws a returning shuriken with V. Use C on a marked target within three seconds for an extra strike.
 
+## Finding your way
+
+The minimap shows the entire route. The pale rectangle follows the visible area.
+Gold marks chests, violet marks portals and red marks enemies.
+Sunny Meadow, Whisperwood, Glowcave, Stormridge, Amberwood and Moonfall scroll vertically as well as horizontally.
+Look for ropes on broad platforms. The high routes lead to treasure and side roads.
+In a dungeon, watch for the next wave farther along the road. Dry banks break up the longer crossings.
+
 ## Bosses, hunts and the Night Market
+
+Follow the red flag on the minimap. Guards patrol the approach on the ground and on platforms.
+You can fight them or slip past. Crossing the flag starts the fight and closes the way back until the boss falls or yields.
+Guards stay outside. The boss cannot hit you or take damage before you enter.
+**T** still takes you to town. In a dungeon, it ends the run.
 
 The Crystal Golem telegraphs its quake. Be in the air when it lands, or block it. A ledge shakes too, and a dash along the floor does not escape it.
 Watch for two strikes below half health. While its shield is down, shards fall where you stand: keep moving. Below half health they fall in pairs.
@@ -143,7 +156,7 @@ Stand on the Thunder Ram's golden seal until it locks. Hold ↑ on the jump cue,
 Move out of the lightning zone on later breaks. A shielded boss survives even the strongest hit.
 
 At levels 30, 40 and 50, **N → Hunt board** in town unlocks repeatable hunts at fixed difficulty tiers.
-Meet the field goal, press N and enter the arena. What a hunt boss drops flies to you at once. With a full bag, its gear stays on the ground.
+Meet the field goal, press N and follow the guarded road to the arena. What a hunt boss drops flies to you at once, even with a full bag.
 Hunts reuse existing maps. The ordinary routes keep their original monsters and XP.
 Use T to pause a hunt in town. Leaving through a regular gate, starting another hunt, a knockout or reloading ends it.
 Gear from hunt bosses has one to three stars. Each star adds 15% to the gear stat.
@@ -200,8 +213,8 @@ One span of deep water somewhere is a way down. It costs nothing, and no map sho
 | Place | Lowest level | Gate | What it asks |
 | --- | --- | --- | --- |
 | Windmill Downs | 3 | Upper portal in Hearthvale, at level 3 | A long field with big packs. Two dash jumps in a row along the skyway reach the chest. |
-| Lantern Hollow | 8 | East end of the Downs, or the west ledge of Whisperwood | Three great trees. A dash from the second crown lands on the nest. |
-| Glimmer Shafts | 12 | East end of the Hollow, or the middle platform of Glowcave | The top ledges have no way up from inside. The portal on the Hollow's third crown lands there. |
+| Lantern Hollow | 8 | East end of the Downs, or the upper walk in Whisperwood | Three great trees. A dash from the second crown lands on the nest. |
+| Glimmer Shafts | 12 | East end of the Hollow, or the lower gallery of Glowcave | The top ledges have no way up from inside. The portal on the Hollow's third crown lands there. |
 | Millrace Stones | 5 | Second platform of the Downs, or the middle of the Hollow | The first crossing: plain jumps onto narrow stones. A shortcut past most of the Downs. The high stones ask for a dash, then for the full dash jump. |
 | Gale Steps | 17 | Rope ledge of the Downs, at level 15 | A second climb. The lower half is a stair. Above it every step is a gap, and a miss costs the climb. The portal to Stormridge asks for the dash. The summit, with the portal to Thunder Peak, asks for the full dash jump. Neither has a way back. |
 | Sunken Gallery | 18 | Platform in Stormridge, or the third island of the Flats | The second crossing: a dash at every other gap, onto stones as narrow as the hero. The chest on the high line asks twice for the full dash jump. |
@@ -209,24 +222,33 @@ One span of deep water somewhere is a way down. It costs nothing, and no map sho
 | Tidewater Flats | 20 | East end of the Thicket, or the platform in Bellhaven | The floor is flooded and slow. A dash jump from island to island keeps you dry. |
 | Starfall Crags | 50 | Platform in Thunder Peak, at level 50 | The last climb. The way up needs the dash, and the far chest needs a dash, a jump inside it and a second dash. |
 
+## Contracts and familiars
+
+Clover (Sunny Meadow), Sorrel (Whisperwood), Smith Flint (Hearthvale and Glowcave) and Penn (Stormridge) offer two contracts each.
+A contract asks for kills or materials and pays EXP, coins, forge materials and a named piece of gear.
+Flint's anvil in Hearthvale and the Town Forge in Bellhaven open the forge.
+
+**I → Familiars** shows six small creatures that follow you and widen your loot pickup. Visiting Bellhaven unlocks the first, and monster cards unlock the others.
+
 ## Dungeons
 
 A dungeon is a run of rooms behind a door. The rooms start over when you leave.
 The door asks how you go in: alone, or with a party.
 
-A party run sends two companions with you, one hero of each other class, at the level of the run and in plain gear of that level.
+A party run sends two companions with you, at the level of the run and in plain gear of that level.
+Pick any two of six at the door: Sir Bryn, Vespera, Kestrel, Sable, Lyra and Corvus. Each has one active skill and one bonus for you while the run lasts.
 The game plays them until other players can join. They keep to your footing, strike what comes near and cannot be hurt.
 Their hits use their own attack. The kill, its loot and its EXP are yours. The monsters of a party run have 80% more health.
 
-**The Drowned Vein** is behind a sealed door on the east ledge of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
+**The Drowned Vein** is behind a sealed door above the lower gallery of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
 The Hunt board in town says where the door is and keeps your best time and rank.
 
 - Monsters take your level when the run starts, and never stand below level 15.
 - There are seven rooms. A door stays sealed until its room is clear.
 - A run is harder than the wild at the same level: its monsters have 50% more health and 20% more attack.
-- Four rooms hold waves. The next wave walks in when the last foe falls, and the door waits for the last wave.
+- Three rooms hold waves. In a boss room the guards can be passed: the door waits for the boss alone. The next wave walks in when the last foe falls, and the door waits for the last wave.
 - The second and fourth rooms are crossings over deep water. Their doors are open, and a fall returns you to the last bank.
-- The fifth room holds a Giant. The sixth holds a Giant with two Salve Moths that mend it.
+- The fifth room ends with the Bell Diver. Jump his anchor on its way out and on its way back. When the water rises, stand in the air bell. Under half health a second bell follows the first. The sixth room holds a Giant with two Salve Moths that mend it.
 - The last room holds the Crystal Golem, grown to your level with four times the health and 1.3 times the attack.
 - A knockout starts the room again. The third knockout ends the run and costs nothing else.
 - **T** leaves the run. There is no way back in to the same run.
@@ -244,16 +266,31 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 - A twin who falls alone kneels and stands up after 8 seconds with 30% of her health. While she kneels, the other has no ward. The run ends when both are down.
 - Each twin drops a piece of a set of this dungeon.
 
+**The First Hearth** is the third dungeon, from level 50. Its door is near the top of Starfall Crags and opens after your first clear of The Bellfoundry.
+
+- It has five rooms under the same rules: two rooms with waves, a room with beacons, a crossing and The Hearthstone.
+- The Beacon Walk has six beacons. Touch them in order. Reach the next one within eight seconds or start again. The door waits for the beacons and for the foes.
+- The Hearthstone holds Auldcinder, a dragon. It takes little damage until you answer one of its attacks without being hit.
+  - Breath: a wall of fire crosses the room from floor to roof. Only a dash goes through it. An arrow at the edge of the screen shows the side it comes from. A clean dash leaves the dragon out of breath.
+  - Dive: its shadow follows you and turns red when it stops. Leave it. A clean escape leaves its claws stuck.
+  - Under half health the breath has two walls, the dive comes twice, and cinders burn the floor: climb a ledge, then leave it, because the dive follows at once.
+
+**Deep runs.** After your first clear of a dungeon, its door also offers a deep run.
+
+- Foes have 70% more health and hit 35% harder than in a standard run.
+- Every boss fights from the start as it does under half health.
+- Every boss leaves two pieces, Epic at least: one of a set of the dungeon and one that only this boss has. A clear pays double coins. A deep run keeps its own best time and rank.
+
 ## Equipment, sets and the forge
 
-88 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
+90 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
 
 - **Snapshot item level (`ilvl`).** When a piece drops or is forged, its item level locks to the level of the encounter or hero. The same named weapon dropped at level 50 rolls much stronger primary stats and secondary affixes than a copy dropped at level 20.
 - **Secondary affixes & unique passives.** Fine and higher gear rolls 1 to 3 secondary stats (ATK, DEF, HP, MP, Crit, Speed, Damage, Back Attack, Skill Damage, Coins, HP/MP on kill). Exclusive pieces also carry unique passives (e.g. *Stoneward*, *Resonant*, *Sparkstrike*, *Shatteredge*, *Finisher*, *Lifedrinker*).
 - **Rarity shines & visuals.** Rare, Epic and Mythic gear carry animated shimmers and glints in the menus, rising loot pillars on the ground, custom armor outfits & weapon tints on the hero, and subtle in-world rarity auras (sapphire glints, violet motes, radiant solar-gold arcs).
 - **Exclusive sources:**
   - **Field Drop (16 pieces):** biome-matched drops from regular monsters and Giants.
-  - **Boss Only (18 pieces):** signature drops tied to each boss (never from field mobs, chests or shops).
+  - **Boss Only (20 pieces):** signature drops tied to each boss (never from field mobs, chests or shops). The bosses of a dungeon leave theirs in a deep run only.
   - **Dungeon Only (30 pieces):** 24 named set pieces across 6 dungeon sets plus 6 dungeon relics.
   - **Chest Only (12 pieces):** hidden treasures exclusive to valley, dash-parkour and secret chests.
   - **Craft Only (12 pieces):** Forge-exclusive Masterworks (including the **Bellsmith** set and Mythic endgame pieces) that never drop anywhere.
@@ -270,7 +307,7 @@ A set piece shows the name of its set in the bag. The bag lists the sets you wea
 | Galefall | The First Hearth | +8% critical chance | **Downdraft**: landing from a jump strikes foes around you, once a second. |
 | Bellsmith | **Craft Only** | +10% skill damage | **Resonance**: casting a skill restores 8% max MP and rings a golden pulse. |
 
-**I → Forge** opens the forge in town, and **I → Codex** tracks all 88 unique pieces by source with discovery hints:
+**I → Forge** opens the forge in town, and **I → Codex** tracks all 90 unique pieces by source with discovery hints:
 
 - **Salvage & Bulk Dismantle** breaks spare gear into scrap, rarity essences (**Temper Dust**, **Arcane Essence**, **Aether Core**, **Radiant Prism**), regional monster materials, and rare Crystals on Epic+ Boss/Dungeon gear. Bulk dismantle safely skips sets, Boss-only, Craft-only and Mythic pieces.
 - **Attune** upgrades a lower-level piece's snapshot item level (and affixes) up to your current hero level.
@@ -319,22 +356,44 @@ What it does not do yet:
 - When two browsers play the same hero at once, the last save wins.
 - Players do not see each other. Shared maps are an idea in `BACKLOG.md`.
 
+## Map design standard for the next world
+
+Use the first world's playable distances as the reference. A viewport spans 960 world units.
+Keep movement, sprite scale and camera zoom consistent across regions.
+
+| Route | Reference width | Layout |
+| --- | ---: | --- |
+| Town or rest stop | 3,600–5,100 | Keep services together. Use the outer platforms for gates and landmarks. Keep the ground safe. |
+| Main field | 6,480–9,000 | Connect a continuous ground route with broad upper paths. Put a branch or treasure above the road. |
+| Side road or climb | 4,500–12,000 | Teach a traversal skill, then combine it with a pack, a climb or a crossing. |
+| Dungeon room | 4,200–7,200 | Move waves toward the exit. Give long water crossings dry banks and timed routes reachable intermediate goals. |
+| Boss map | 2,880–4,500 | Put guards on at least two levels. Reserve the final 960–1,500 units for the fight. |
+
+- Aim for 500 units of standing room on a typical platform. Use longer decks for fighting and narrow landings for precision jumps.
+- Allow 85 units of rise and about 100 units of gap for an ordinary uphill jump. Use ropes for larger rises.
+- Keep 240 units above the highest platform on a scrolling climb. Check the camera at both ends.
+- Set `arena` to the flag's world coordinate. Base attacks on `arenaLeft()`, `arenaCenter()` and `arenaWidth()`.
+- Keep treasure IDs stable. Check inbound landings, exits, monster patrols and the required dash level with `node test.js`.
+
+For the planned coast, use Hearthvale as the size reference for Driftmoor and Dusk Watch for Buoy Line.
+Use the dry banks in Millrace Stones for Slackwater and the guarded approach in The Hearthstone for Lull's Rest.
+
 ## What is in the game
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 33 maps, 24 regular monster types, 8 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
+- 50 maps including 17 dungeon rooms, 24 regular monster types, 10 bosses, level cap 60. Nine maps scroll vertically. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
-- Gear in 4 slots, 6 tiers and 4 rarities; monsters, chests and quests give it, the shop sells the common version.
+- 90 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Monsters, chests, quests and the forge give them, the shop sells the common version, and a codex keeps count.
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
-- Two dungeons of seven and five rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The second ends in a fight against a pair of bosses.
-- Four gear sets from the dungeons, each with a two-piece bonus and a four-piece effect. A forge salvages, refines and makes gear.
+- Three dungeons of five to seven rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The first has a second boss on the way, the second ends in a fight against a pair of bosses, the third against a dragon. Each has a deep run after the first clear.
+- Six gear sets from the dungeons and one that only the forge makes, each with a two-piece bonus and a four-piece effect. The forge salvages, refines and makes gear.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 
@@ -343,7 +402,7 @@ What it does not do yet:
 | File | Role |
 | --- | --- |
 | `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
-| `gear.js` | Equipment catalog (88 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
+| `gear.js` | Equipment catalog (90 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
 | `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |
@@ -404,6 +463,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
   Use `tools/shot.sh travel ranger,town,680,,30,,30,places,,5,,,seenall` for the travel list with every place, and `tools/shot.sh watch ranger,watch,620,-590,30,,60,,,5` for the top of the tall map.
   Use `tools/shot.sh room knight,vein5,300,,34,,0,run:4:60` for a dungeon run at its fifth room. End it with `:party` for a party run or `:door` for the menu of the door.
+  Use `tools/shot.sh dragon knight,roost5,500,430,50,,10,rite:dragon:breath:60` for one phase of the dragon (rest, inhale, breath, cinders, shadow, dive, open). A last `:0.4` sets its health to 40%.
   The thirteenth field sets story flags, for example `dusk+handbell`. `tools/cast.sh` draws a sheet of cast poses.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 

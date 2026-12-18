@@ -18,6 +18,13 @@ function paintWorker() {
     const frames = (n, paint) => { for (let i = 0; i < n; i++) paint(i); };
     if (map) {
       const { theme: id, plats, ropes, spawns, chests } = maps[map], th = scene.TH(id);
+      if (maps[map].room === 'roost' || maps[map].portals.some(q => q.dungeon === 'roost')) {
+        if (!prepared.has('hearthGate')) {
+          prepared.add('hearthGate');
+          scene.portalArt(0,'hearthLocked');
+          frames(6, i => scene.portalArt(i,'hearth'));
+        }
+      }
       if (id === 'watch') frames(3, i => scene.cloudArt(id, i));
       if (!th.stage) { // a stage theme has a painted backdrop, made on the main thread
         scene.skyArt(id);
@@ -25,14 +32,17 @@ function paintWorker() {
         if (th.far === 'hills') { scene.landmarkArt(id); if (id === 'meadow') scene.sailArt(); }
         if (th.cloud) frames(3, i => scene.cloudArt(id, i));
         if (th.roof) scene.roofArt(id);
-        if (th.far === 'cave') scene.fallsArt(id);
+        if (th.far === 'cave' && !id.startsWith('foundry')) scene.fallsArt(id);
         if (th.tree === 'giant') frames(2, i => scene.canopyArt(id, i));
-        frames(4, i => scene.propArt(id, i));
+        if (id !== 'vein' && !id.startsWith('foundry')) frames(4, i => scene.propArt(id, i));
         if (th.leaf) frames(3, i => scene.bushArt(id, i));
       }
       if (map === 'race') scene.millArt(true);
       if (id === 'vein') { scene.mineArt(false); scene.mineArt(true); }
-      if (maps[map].portals.some(q => q.door || q.dungeon)) { scene.mineDoor(true); scene.mineDoor(false); }
+      if (id === 'foundryWarm' || id === 'foundryHall') scene.foundryArt(false);
+      if (id === 'foundryCold' || id === 'foundryHall') scene.foundryArt(true);
+      if (maps[map].portals.some(q => (q.door && maps[map].room !== 'foundry') || (q.dungeon && q.dungeon !== 'foundry'))) { scene.mineDoor(true); scene.mineDoor(false); }
+      if (maps[map].portals.some(q => q.dungeon === 'foundry') || maps[map].room === 'foundry') { scene.foundryDoor(true); scene.foundryDoor(false); }
       scene.groundArt(id);
       for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
       for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
@@ -60,9 +70,10 @@ function paintWorker() {
       if (!prepared.has('portal')) {
         prepared.add('portal');
         frames(6, scene.portalArt);
+        scene.portalArt(0,'roadLocked');
       }
       const twins = spawns.some(([type]) => monsters[type].ai === 'twins') ? [['quench']] : []; // the second twin joins when the fight starts
-      for (const [type] of [...spawns, ...twins]) {
+      for (const [type] of [...spawns, ...(maps[map].waves || []).flat(), ...twins]) {
         const d = monsters[type], n = d.cast ? 8 : 4;
         frames(n, i => actors.mon(type, i));
         if (!d.boss && !d.prop && !prepared.has('mob/'+type)) {
@@ -80,8 +91,9 @@ function paintWorker() {
           else if (!d.boss) frames(n, i => actors.mon(type, i, '', true));
         } else if (d.boss) {
           frames(4, i => actors.mon(type, i, 'tele'));
-          if (d.ai === 'dragon') for (const pose of ['fly', 'daze']) frames(4, i => actors.mon(type, i, pose));
+          if (d.ai === 'dragon') for (const pose of ['fly', 'daze', 'sleep']) frames(4, i => actors.mon(type, i, pose));
           if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
+          if (d.ai === 'twins' || d.ai === 'twin') for (const pose of ['open', 'down', 'rise']) frames(4, i => actors.mon(type, i, pose));
         } else frames(4, i => actors.mon(type, i, '', true));
       }
     }

@@ -144,6 +144,7 @@ A stair under the bell tower leads down to roots as thick as houses and the old 
 
 **Mini-boss · Peal and the practice bell.** Peal stole Neri's handbell. When he raises it overhead, a gold ring rolls along the floor.
 Jump it. Three rings in a row at the end. This is Vesper's wave at toy scale.
+Between sets the bell slips from his paws. Whoever stands under it catches it, and he jumps down after it.
 Melee heroes reach him when he drops to the floor to gloat after each set. Losing costs nothing. Peal laughs and the hero restarts at the Grove entrance.
 
 **Neri** "He only takes it when I practise badly. He takes it a lot."
@@ -428,3 +429,35 @@ Built on 2026-12-17, after the owner asked for a harder dungeon and for a room w
 
 - Two sets: Kilnheart (fire: damage, and a burst on a critical hit) and Coldcast (ice: critical chance, and a freeze on a back attack).
 - Open thread for the story: whose bell is in the mould. It should tie to the bell the second story is about. Not decided.
+
+## 11b. The Bell Diver (halfway down The Drowned Vein)
+
+Built on 2026-12-18 for the figure that Astra drew and no fight used.
+
+- He was the foreman of the mine. When the low road drowned, he put on the bell suit and went down to bring his crew up, with one anchor and a chain to mark the way back.
+- He is still looking. The pumps of the Sump obey him: he floods the room to dive, and an air bell comes up for each miner he once counted.
+- He takes the hero for one of them who will not come along. The anchor is a hand held out. It only hurts because he forgot his strength.
+- He is out of air as often as anyone. That is when he stops, and when he can be stopped.
+
+## 12. The First Hearth (a dungeon, from level 50)
+
+Built on 2026-12-18. The owner asked for a dragon. The rest was left to Fable.
+
+### What it is
+
+- The first fire of the valley. Before there was a foundry, people climbed the crags with a lantern each and came down with a flame from this hearth.
+- The furnace of The Bellfoundry was lit from it. That is why the furnace never went out, and why the door opens only to a hero who has stood in front of that furnace.
+- The six beacons of the second room are the old way up. They were lit one from the other, so the last climber could still see the way back. No flame there ever lasted long.
+
+### Auldcinder
+
+- The dragon is the hearth. It never hoarded anything: people came to it, took fire and left a thing they valued.
+- The last gift hangs from its neck on a cord: a cracked bell, the first one the foundry poured and the only one it got wrong. The dragon likes the sound.
+- Nobody has come up in ninety winters. It takes a visitor without a lantern for someone who comes to put it out.
+- The fight is a lesson in fire: go through it, do not stand under it, do not stay where it lands. A hero who learns that is let in close.
+- It is not killed. It lies down on the stone and lets the hero pass, and it is awake again for the next run.
+
+### What it gives
+
+- Two sets: Hearthguard (the fire that does not go out: Last Ember) and Galefall (the dive: Downdraft).
+- Open thread: the bell in the mould of section 11 would be the first one poured since the cracked one. Not decided.
