@@ -25,7 +25,7 @@ function restoreStory(p, s) { // saved data is untrusted: only known flags, only
 function seenBefore(p, id) {
   const m = MAPS[id], s = p.story;
   if (m.hub) return id === 'town' || p.bellVisited;
-  if (m.wild) return false; // wild places are newer than any such save
+  if (m.wild || m.room) return false; // wild places are newer than any such save, and a dungeon room is no place
   const proof = { perch: s.handbell, stair: s.branch === 'stair' || s.vesper, nave: s.branch === 'nave' || s.vesper, sounding: s.ladder, chamber: s.chamber, packrun: s.wickLit, glass: s.wickLit, hall: s.hallSeen }[id];
   if (proof !== undefined) return !!proof;
   if (m.zone) return !!s[seenFlag(m.zone)];
@@ -35,6 +35,8 @@ function seenBefore(p, id) {
 // Why a portal will not open, or null when it does.
 function portalLock(q, p = G.p) {
   const s = p.story;
+  if (q.after && p.q.i <= QUESTS.findIndex(o => o.name === q.after)) return 'The miners sealed this door. Finish the quest ' + q.after + ' first.';
+  if (q.door && runOf() && !G.hunt.done && G.map.clear !== false && roomFoes()) return 'The door is sealed until the room is clear.';
   if (q.need && !s[q.need]) return q.to === 'landing' ? 'Odo will not row without the handbell.' : q.to === 'chamber' ? 'Wick bars the way.' : q.to === 'hall' ? 'Someone is buried in the drift. Help her first.' : 'This way is not open yet.';
   if (q.branch && s.branch && s.branch !== q.branch && !s.duel) return "Wick's lamp is already down there. Take your own way.";
   if (p.lvl < q.level) return q.to === 'landing' ? 'Odo: Tide would have you. Come back heavier. (Level ' + q.level + ')' : 'This road opens at level ' + q.level + '.';
@@ -236,11 +238,14 @@ function echoCast(p, sk, mult) {
   p.echoT = ECHO_CD;
   later(0.32, () => { if (G.p !== p) return; fx('pulse', p.x, p.y - 30, 0.4, { radius: 70, color: '#74ffe9' }); castSkill(p, sk, mult * 0.5); sfx('bellTeal'); });
 }
-// Glass Step: one short hop in mid-air on a pane of frost.
+// One short hop in mid-air. A Ranger has one from the first level (Skyhop). Glass Step gives every hero one more, on a pane of frost.
+const hops = p => (p.cls === 'ranger') + !!p.story.hoarfang;
 function glassStep(p) {
-  if (!p.story.hoarfang || p.hop || p.ground || p.rope || p.grace > 0 || p.hurtT >= 0.75) return false;
-  p.hop = true; p.vy = -540; p.jumping = true; p.jumpBuffer = 0;
-  fx('pane', p.x, p.y, 0.4); sfx('jump');
+  if (p.hop >= hops(p) || p.ground || p.rope || p.grace > 0 || p.hurtT >= 0.75) return false;
+  const own = p.cls === 'ranger' && !p.hop;
+  p.hop = (p.hop || 0) + 1; p.vy = -540; p.jumping = true; p.jumpBuffer = 0;
+  if (own) { dust(p.x, p.y, 6); teach(p); } else fx('pane', p.x, p.y, 0.4);
+  sfx('jump');
   return true;
 }
 

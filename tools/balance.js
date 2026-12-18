@@ -41,7 +41,7 @@ function start(cls, n, level, map, x, diff = 1) {
 }
 
 // A deliberately simple leveling route. Patrol the ground in both directions until a level threshold.
-// Use X and C and loot with Z. No quests, bosses, shops or manual equips.
+// Use X and C and walk over loot. No class ability, quests, bosses, shops or manual equips.
 // The optional exploration route walks back through early zones, then loops through the west via Stormridge.
 function patrol(cls, n, build) {
   const p = start(cls, n, 1, 'town', MAPS.town.start);
@@ -74,7 +74,6 @@ function patrol(cls, n, build) {
     const c = CLASSES[cls].skills[0];
     keys.KeyC = near && p.cdT[c.id] <= 0 && p.mp >= c.mp;
     keys.Space = !keys.KeyC && !G.map.hub;
-    keys.KeyZ = true;
     if (!build?.noTonics) {
       if (p.hp < .5*p.maxHp && p.inv.hp) pressed.Digit1 = true;
       if (p.mp < .25*p.maxMp && p.inv.mp) pressed.Digit2 = true;

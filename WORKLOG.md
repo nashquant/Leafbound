@@ -3,6 +3,50 @@
 Newest first, one entry per day.
 
 ## 2026-12-17
+**Class abilities on Z and a drawing list for Astra**
+
+- The owner asked to record what Astra has to draw and said that map creation and game strategy continue on Fable's side. In the same turn: "I think the combat is still too simple."
+- `ASTRA_BRIEF.md` is rewritten as the current drawing list. The first handoff in it was done by `d2248fa` and the animation commits, so the old text was stale. Git history keeps it.
+  Entries: class ability poses and icons, deep water, the dungeon (door, theme, boss, result panel), a look for star gear, the nine side roads that borrow a theme, the account screens, and two blocks that are not started (second world, traps).
+  Every capture command in it was run. The summits of Gale Steps and Starfall Crags were viewed to confirm the claim that their backdrops run out.
+- Reading of the combat complaint: a fight was one held attack key, four powers on cooldown and one dodge, the same for every class. The owner had designed one ability per class in the backlog. That design is now built as the first answer.
+- Knight, Brace: hold Z on the ground. A hit from the front loses 70% and does not push. Slow walk, no attack, no cover for the back.
+  A hit within 0.22 seconds of raising the shield is a deflect: no damage, a stunned attacker (not a boss) and 50% more damage for 1.5 seconds. A lowered shield rests 0.6 seconds before the next deflect, so tapping Z is no permanent parry.
+- Mage, Gather: hold Z and stand still. Mana returns at 15% per second. Three seconds start a Surge of 35% more damage for 8 seconds. A step or a hit ends the charge.
+  Decision: 3 seconds, not the 5 the owner suggested. Reason: a charge that long rarely completes at the current pace of a fight. `GATHER` in `data.js` holds the numbers.
+- Ranger, Skyhop: a second jump on ↑, once per jump. It reuses the hop of the late story (`glassStep`), which now counts hops. A Ranger who earns the story hop has two.
+- Decision: the name Brace, not Guard. The Paladin already has a guard and a skill named Sun Parry, and one word must mean one thing.
+- Z no longer reaches for loot. `tools/balance.js` held Z for loot and would have braced every Knight for the whole run, so it now walks over loot.
+- HUD: the last slot shows the ability with a borrowed icon. The skills menu names it in the aside. The full text is a tooltip there, because one more line overflows the aside. The first use of an ability says one line.
+- Placeholders painted by Fable, listed for Astra: a gold arc for the shield, a ring and motes for the charge, a violet halo for the Surge.
+- `hurtPlayer` takes the attacker as a fourth argument so a deflect can stun it. Only body contact passes it. A deflected shot or boss hit costs nothing and stuns nobody.
+- Passed `node test.js` (new block for the three abilities), `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus` and `--story`, `node tools/balance.js --duels` and `git diff --check`.
+  `node tools/bench.js` drew 3,330 frames over 37 maps. One frame was slow: the first frame of the first map, 33.3 ms. Draw time is unchanged (median 1.1 ms, p95 1.5 ms).
+- Inspected captures of a braced Knight with the first-use line, the charge ring, the Surge, a Ranger in the air and the skills menu of two classes.
+- Not checked: any of it played by hand. The numbers are first guesses, and the deflect window is the one most likely to need a change. No duel in `tools/balance.js` uses an ability.
+- Not done: no map changed for the Ranger's reach. The reach tests use a Knight, so every route works for every class, and a Ranger skips some routes marked as needing a dash.
+- `BACKLOG.md` has three further candidates for combat depth (a third hit, monsters that ask for an answer, interrupts). None is built. The owner has not said whether the complaint is about the hero or the monsters.
+- The owner then asked that Astra review Fable's work too. Entry 10 of `ASTRA_BRIEF.md` is that request: every placeholder and label Fable made, and a designer's read of whether each new mechanic shows on screen.
+- The owner asked for a push. The dungeon and this block go out as one commit on `next`: the two share nine files, and a split by hunk would be the only gain.
+
+**The Drowned Vein, a first dungeon**
+
+- The owner said the account server stays on their machine for now, asked for the commits and asked to go on with dungeons. They did not answer the open questions in the backlog, so each took Fable's proposed default.
+- Commits, on a new branch `next` (not pushed, `main` untouched): `7607386` contribution rules and license, `a8d7c1e` Astra's monster animations, `9054dde` accounts, the double-tap dash, the side roads and deep water. The monster commit was split out of the shared files hunk by hunk, and its tree passed `node test.js` and `node dungeons/test.js` on its own before the commit.
+- Open from the earlier block "Public repo and contribution rules": the rewritten history (`47631aa`) is still not pushed. If the owner pushes it, `next` has to be rebased onto it. The trees are the same, so the rebase is clean.
+- Dungeon: a run of rooms behind a door, alone. `DUNGEONS` in `encounters.js` names the rooms. The rooms are maps with `room`, so they reuse map loading, deep water and the reach test, and they are no place: not on the world map, not on the travel list, not in `seen`.
+- A run lives in `G.hunt` beside the Hunts, and `spec.rooms` tells the two apart (`runOf`). That reused the level-scaled spawns, the HUD line and star gear. Every Hunt branch that would misread a run has a guard: the boss arena button, respawns and the knockout.
+- Rules: the run takes the hero's level when it starts, never below 15. A door (`door: true`) is sealed until the room is clear, except in the crossing (`clear: false`). A knockout starts the room again, and the third ends the run with no coin loss. T leaves the run with no return portal. No foe comes back, and a room has only the Giant it names.
+- Decision: the level of the hero instead of a fixed level 55. Reason: the owner has to be able to play it now, with any hero past the Golem quest. The lowest level is the Golem's.
+- Boss: the Crystal Golem, grown along the wild curve with twice the health and 1.3 times the attack. Its rite is laid out for the floor and ledges of Crystal Depths, so the last room copies them. A new boss needs art from Astra.
+- Reward: coins by rank (S, A or B from the clock and the knockouts, par 300 seconds), a Crystal, an Epic piece on the first clear, and boss gear with a star per Hunt level reached. `STAR_LVL` adds a fourth star at level 55 that only the dungeon drops. A save keeps `runs` (clears, best time, best rank) and accepts four stars.
+- Door: on the east ledge of Glowcave, sealed until Elder Mira's quest "Heart of the Cave" is done (`after` on a portal). Finishing the quest says that a door opened. The Hunt board says where the door is and shows the record.
+- `tools/shot.sh` has `run:<room>:<frames>` to capture a run at a room.
+- Passed `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus` and `--story`, `node tools/balance.js --duels` and `git diff --check`. `node tools/bench.js` drew 3,330 frames over 37 maps with no slow frame.
+- Inspected captures of the door, rooms one, two and five, the world map inside a room and the Hunt board.
+- Not checked: a whole run played by hand. The par time, the boss numbers and the coin reward are estimates. Not built: a pool of rooms, difficulty ranks, the daily double, parties, a new boss.
+- State: the dungeon is not committed.
+
 **Accounts on a small server, deep water, two crossings and a harder Gale Steps**
 
 - The owner made accounts a priority, because more people will play and contribute. Next in their order: another world and more maps, with harder platforming there. Higher platforms should take a very good dash. A map can be a row of very narrow platforms, and a hero who falls goes back to the start of the map. They also asked for the dungeon idea to be refined in the backlog, with no work on it now.
@@ -25,7 +69,7 @@ Newest first, one entry per day.
 - Passed `node test.js`, `node server/test.js`, `node tools/accounts.js`, `node dungeons/test.js`, `node tools/bench.js --menus` and `--story`, and `git diff --check`. `node tools/bench.js` drew 2,880 frames over 32 maps with no slow frame.
 - Inspected captures of the title with the account line, the sign-up form, both crossings, the Gale Steps summit ledges and the world map.
 - Not checked: manual play, Safari, the server on a real host, and the feel of the hardest gaps in a hand. The simulation proves they can be done, not that they are fun.
-- State: nothing here is committed.
+- State: committed as `9054dde` on `next`.
 
 **Double-tap dash, new keys, seven side roads and a backlog**
 
@@ -44,7 +88,7 @@ Newest first, one entry per day.
 - Inspected captures of the HUD, the skill menus, each new map, the world map in a town and in a field, and the travel list with no place and with every place entered.
 - Not checked: manual play and Safari. Known risk: two quick taps to nudge the hero on a narrow ledge also dash.
 - Added `BACKLOG.md` at the owner's request. It holds their new ideas (accounts and multiplayer, levels up to 100 and more worlds, places opened by quests, harder platforming on older maps, one ability per class on Z), the ideas parked earlier and the four residents that wait for placement.
-- State: nothing here is committed. The working tree also holds Astra's interrupted monster animation pass (`monsters.js` and edits in eleven tracked files), which has no worklog entry yet.
+- State: committed as `9054dde` on `next`. Astra's monster animation pass is `a8d7c1e`, with its own entry below.
 
 **Monster animations**
 

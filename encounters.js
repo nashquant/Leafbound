@@ -87,7 +87,47 @@ function startHunt(i) {
   say('Hunt started! ' + huntGoal(G.hunt), '#ffd571'); sfx('portal');
   return true;
 }
+// A dungeon is a run of rooms behind a door, alone. It takes the hero's level when the run starts, like a wild place, with a lowest level.
+// A run lives in G.hunt beside the Hunts: { spec, id, room, lives, falls, t, lvl, stars }. spec.rooms tells the two apart.
+// par: seconds for the best rank. T leaves the run, and three knockouts end it.
+const DUNGEONS = { vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein4', 'vein5'], par: 300 } };
+const runOf = () => G.hunt?.spec.rooms ? G.hunt : null;
+const roomFoes = () => G.mons.filter(m => !m.dead && !m.d.prop).length;
+const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function startRun(id) {
+  const spec = DUNGEONS[id], p = G.p, lvl = Math.max(spec.level, p.lvl), best = p.runs[id];
+  loadMap(spec.rooms[0], 130, GROUND, null, { spec, id, room: 0, lives: 3, falls: 0, t: 0, lvl, stars: STAR_LVL.filter(l => l <= lvl).length });
+  say(spec.name + (best ? ` · best ${clock(best.best)}, rank ${best.rank}` : '') + '. T leaves the run.', '#ffd571');
+}
+function nextRoom(q) { const h = G.hunt; h.room++; loadMap(q.to, q.tx, q.ty, null, h); }
+function runStats(d, h) { // a boss keeps its shape and grows along the wild curve: twice the health and 1.3 times the attack of its own level
+  if (!d.boss) return wildStats(d, h.lvl);
+  const from = wildCurve(d.lvl), to = wildCurve(h.lvl), k = i => to[i] / from[i];
+  return { ...d, lvl: h.lvl, gear: TIER_LVL.findLastIndex(l => l <= h.lvl), hp: Math.round(d.hp * k(1) * 2), atk: Math.round(d.atk * k(2) * 1.3), xp: Math.round(d.xp * k(3)) };
+}
+function runKnockout(h) { // the room starts again, twice. The third knockout ends the run and costs nothing else
+  const p = G.p; p.hp = p.maxHp; p.mp = p.maxMp; sfx('down'); h.falls++;
+  if (--h.lives > 0) { loadMap(G.mapId, ...G.entry, null, h); return say(`Knocked out! The room starts again. ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} left.`, '#ff9a9a'); }
+  loadMap(p.home, MAPS[p.home].start);
+  say('Knocked out! The run is over. Nothing was lost.', '#ff9a9a');
+}
+const runRank = h => h.falls === 0 && h.t <= h.spec.par ? 'S' : h.falls <= 1 && h.t <= h.spec.par * 1.5 ? 'A' : 'B';
+function finishRun(h) {
+  const p = G.p, rank = runRank(h), old = p.runs[h.id], coins = Math.round(wildCurve(h.lvl)[4] * 40 * { S: 2, A: 1.5, B: 1 }[rank]);
+  h.done = true; h.rank = rank; p.coins += coins; p.crystals++;
+  p.runs[h.id] = { clears: (old?.clears || 0) + 1, best: Math.min(old?.best || 1e6, Math.round(h.t)), rank: old && 'SAB'.indexOf(old.rank) < 'SAB'.indexOf(rank) ? old.rank : rank };
+  if (!old) { // the first clear always pays the best rarity
+    const it = { s: SLOTS[ri(0, 3)], t: TIER_LVL.findLastIndex(l => l <= h.lvl), r: 3, ...(h.stars && { stars: h.stars }) };
+    p.bag.push(it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
+  }
+  say(`Dungeon clear! Rank ${rank} in ${clock(h.t)}. +${coins} coins and a Crystal.`, '#96ffbf'); sfx('quest'); save();
+}
 function huntGoal(h) {
+  if (h.spec.rooms) {
+    if (h.done) return `Clear! Rank ${h.rank} · ${clock(h.t)} · the door leads out`;
+    const left = roomFoes(), sealed = G.map.clear !== false && left;
+    return `Room ${h.room + 1}/${h.spec.rooms.length} · ${sealed ? left + (left > 1 ? ' foes' : ' foe') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
+  }
   if (h.done) return 'Hunt complete! Collect loot, then T for town';
   if (h.n === h.spec.goal) return 'N   Enter the boss arena';
   if (h.stage >= 0) return 'Defeat ' + MON[h.spec.bosses[h.stage]].name;
@@ -95,13 +135,14 @@ function huntGoal(h) {
 }
 function enterArena() {
   const h = G.hunt;
-  if (!h || h.n < h.spec.goal || h.done) return false;
+  if (!h || h.spec.rooms || h.n < h.spec.goal || h.done) return false;
   h.n = 0; h.stage++;
   const type = h.spec.bosses[h.stage];
   loadMap(type === 'golem' ? 'depths' : 'peak', 130, GROUND, null, h);
   sfx('portal'); return true;
 }
 function huntStats(d, h) {
+  if (h.spec.rooms) return d.prop ? d : runStats(d, h);
   const s = h.spec, boss = d.boss;
   const hp = boss ? (d.ai === 'slam' ? 8200 : 10500) * (1 + (h.stars-1) * 0.42) : s.hp * (d.fly ? 0.8 : 1);
   return { ...d, lvl: s.level, gear: 5, hp: Math.round(hp),
@@ -121,6 +162,12 @@ function wildStats(d, lvl) {
 }
 function huntKill(m) {
   const h = G.hunt;
+  if (h?.spec.rooms) { // a dungeon room: the last foe opens the door, and the boss ends the run
+    if (h.done) return;
+    if (m.d.boss) finishRun(h);
+    else if (!roomFoes() && G.map.clear !== false) { say('The room is clear. The door is open.', '#96ffbf'); sfx('quest'); }
+    return;
+  }
   if (!h || h.done || h.n === h.spec.goal) return;
   if (h.stage < 0) {
     if (!h.spec.elite || m.d.elite) h.n++;

@@ -13,6 +13,11 @@ This file holds no story spoilers.
 - State: there is no dungeon. The closest things are the three Hunts, which are timed runs inside fields that already exist, and the boss rooms of the story.
   The `dungeons/` folder holds only art, despite its name.
 
+State, 2026-12-17: the smallest first slice is built. The Drowned Vein has five fixed rooms behind a door in Glowcave: two fight rooms, a crossing, a Giant and the Crystal Golem.
+The owner said to go ahead without answering the questions below, so Fable took its own proposal as the default for each: solo, free entry, three knockouts, the fourth gear star from level 55.
+Two things differ from the proposal. The run takes the hero's level, with a lowest level of 15, so the owner can play it with any hero. The ranks are results (S, A, B by clock and knockouts), not difficulties.
+Not built: a pool of rooms, difficulty ranks, the daily double, parties, a new boss, the tower. The questions below are still open and can change the slice.
+
 Fable's proposal:
 
 - What it is. A run of rooms behind a door in the world. The hero goes in, the rooms are theirs alone, and everything resets on the way out.
@@ -97,10 +102,31 @@ Open questions for the owner:
 - Ranger: a second jump in the air. Press ↑ twice for a higher jump than any other class.
 - Knight: a defence with the shield that the other classes lack.
 - Mage: hold the key to recover mana, or hold it for about 5 seconds to gain amplified magic power for a while.
-- Fable: Z still does one thing today. It reaches loot from farther away and catches it in the air.
-- Fable: a second jump reaches a ledge two tiers up. Every rope ledge and every `dash` mark then needs a reach test per class.
-- Fable: the Paladin path already owns a guard. The Knight ability has to differ from it or replace it.
-- Fable: 5 seconds of standing still is long at the current pace of a fight. Try a shorter charge first.
+
+State, 2026-12-17: built after the owner said "the combat is still too simple". `README.md` section "Class abilities" has the rules.
+Fable's choices, all open to the owner:
+
+- The Knight's defence is Brace: a held shield that cuts front hits by 70%, plus a timed deflect that stuns the attacker. The Paladin keeps its own guard on C and B.
+- The Mage's charge takes 3 seconds, not 5. Five seconds of standing still is long at the pace of a fight. `GATHER.time` in `data.js` is the number.
+- The Mage gets both halves of the idea: mana returns while the key is held, and a full charge starts the damage bonus.
+- The Ranger's second jump is on ↑, not on Z. Z does nothing for a Ranger.
+- The story hop of the late game still exists. A Ranger who earns it has two hops in the air.
+- Z no longer reaches for loot.
+
+Not done:
+
+- No map was changed for the Ranger. The reach tests use a Knight, so every route still works for every class. A Ranger now skips some routes that are marked as needing a dash.
+- The abilities have no pose of their own. `ASTRA_BRIEF.md` entry 1 lists the art.
+
+### Combat depth, after the class abilities
+
+- The owner, 2026-12-17: "I think the combat is still too simple."
+- Fable's reading of the state: a fight is one held attack key, four powers on cooldown and one dodge. Monsters walk at the hero, rush or shoot. No monster asks for a specific answer.
+- Fable's candidates, none built. Each is small and uses art that exists:
+  1. A third hit. The basic attack alternates two strikes today. A third strike that hits harder and pushes would give Space a rhythm.
+  2. Monsters that ask for an answer. A shelled monster that only a hit from behind hurts in full. A monster that explodes when it dies. A monster that heals its pack.
+  3. Interrupts. A hit during a wind-up cancels the attack and stuns. It rewards reading the telegraph with offence, not only with a dodge.
+- Open: which of the three the owner wants first, and whether the complaint is about the hero's moves or about the monsters.
 
 ## Parked earlier
 

@@ -91,7 +91,7 @@ const MARKET = [
   { id: 'eclipse', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, note: 'A crescent moon and starry wings' },
 ];
 const visibleArmor = p => MARKET.find(it => it.id === p.look)?.look || p.eq.armor?.t || 0;
-const itemLevel = it => it.stars ? HUNTS[it.stars-1].level : TIER_LVL[it.t];
+const itemLevel = it => it.stars ? STAR_LVL[it.stars-1] : TIER_LVL[it.t];
 function canBuyLook(p, it) {
   return G.mapId === 'bell' && p.lvl >= it.lvl && !p.wardrobe.includes(it.id) &&
     p.coins >= it.coins && p.crystals >= it.crystals && p.horns >= it.horns;

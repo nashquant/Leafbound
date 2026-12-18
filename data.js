@@ -16,6 +16,15 @@ const WEST_LVL = 15, TRAIT_LVL = 40;
 const EVADE = { time: 0.16, distance: 112, cd: 1.25, window: 0.55, bonus: 0.5, tap: 0.25 };
 // A skill's `key` names its slot in saves, forks and paths. KEYS maps a slot to the key that fires it: the fourth power sits on X.
 const ATTACK = 'Space', KEYS = { D: 'KeyX', C: 'KeyC', V: 'KeyV', B: 'KeyB' };
+// One ability per class, outside the skill list. The Knight and the Mage hold CLASS_KEY on the ground (Brace, Gather). The Ranger presses jump again in the air.
+const CLASS_KEY = 'KeyZ';
+const BRACE = { cut: 0.7, slow: 0.4, deflect: 0.22, rest: 0.6, stun: 1.2, riposte: 1.5, bonus: 0.5 }; // deflect: seconds after the shield goes up; rest: seconds the shield must stay down before the next deflect
+const GATHER = { time: 3, mp: 0.15, surge: 8, bonus: 0.35 }; // mp: share of max MP per second
+const ABILITY = {
+  knight: { name: 'Brace', key: 'Z', icon: 'ironskin', tip: 'Brace: hits from the front lose 70%. Raise the shield just before a hit to deflect it.', desc: 'Hold Z to brace behind the shield: hits from the front lose 70% and do not push you. Brace just before a hit to deflect it: no damage, a stunned attacker and 50% more damage for a moment.' },
+  ranger: { name: 'Skyhop', key: '↑↑', icon: 'fleet', tip: 'Skyhop: one more jump in the air, once per jump.', desc: 'Press jump again in the air for a second jump.' },
+  mage: { name: 'Gather', key: 'Z', icon: 'well', tip: 'Gather: mana returns fast. Three seconds without a step or a hit start a Surge.', desc: 'Hold Z and stand still to gather mana fast. Three seconds of it give a Surge: 35% more damage for 8 seconds.' },
+};
 const keyName = sk => KEYS[sk.key].slice(3);
 const FINISHER_LVL = 15;
 const CHARGE_TIME = 0.3; // duration of Dawn Guard's forward rush
@@ -62,6 +71,7 @@ const CLASSES = {
 const SLOTS = ['weapon', 'armor', 'hat', 'charm'];
 const RARITY = [{ name: 'Common', color: '#6b7280', mult: 1 }, { name: 'Fine', color: '#2f8f3a', mult: 1.3 }, { name: 'Rare', color: '#2f7fd6', mult: 1.7 }, { name: 'Epic', color: '#9b51e0', mult: 2.2 }];
 const TIER_LVL = [1, 3, 8, 14, 20, 26], TIER_COST = [15, 80, 300, 1100, 2800, 6500];
+const STAR_LVL = [30, 40, 50, 55]; // the level a star asks for. The first three match the Hunts. The fourth drops only in a dungeon.
 const GEAR = {
   weapon: { label: 'attack', base: [4, 10, 18, 30, 46, 66], price: 1 },
   armor: { label: 'defense', base: [1, 4, 8, 14, 22, 32], price: 0.8, names: ['Cloth Tunic', 'Leather Vest', 'Chain Mail', 'Plate Armor', 'Aegis Plate', 'Stormguard'] },
@@ -134,7 +144,8 @@ const MAPS = {
   cave: { name: 'Glowcave', w: 2800, theme: 'cave',
     plats: [[240, 345, 280], [560, 260, 220], [900, 345, 300], [1300, 260, 260], [1340, 130, 220], [1640, 345, 240], [1960, 260, 300], [2360, 345, 260]], ropes: [[1400, 130, 260]],
     npcs: [{ id: 'wick', x: 1050, y: 345, if: 'walk1', not: 'walk2' }],
-    portals: [{ x: 60, to: 'wood', tx: 2650 }, { x: 2740, to: 'ridge', tx: 130 }, { x: 1500, y: 130, to: 'depths', tx: 130 }, { x: 1760, y: 345, to: 'shafts', tx: 2250 }],
+    portals: [{ x: 60, to: 'wood', tx: 2650 }, { x: 2740, to: 'ridge', tx: 130 }, { x: 1500, y: 130, to: 'depths', tx: 130 }, { x: 1760, y: 345, to: 'shafts', tx: 2250 },
+      { x: 2080, y: 260, to: 'vein1', tx: 130, dungeon: 'vein', after: 'Heart of the Cave' }], // dungeon: this door starts a run. after: it opens once that quest is done
     spawns: [['moth', 8, 180, 1500], ['spore', 4, 700, 2100], ['crag', 7, 1600, 2650]] },
   depths: { name: 'Crystal Depths', w: 1400, theme: 'depths', plats: [[240, 345, 220], [940, 345, 220]], ropes: [],
     portals: [{ x: 60, to: 'cave', tx: 1440, ty: 130 }], spawns: [['golem', 1, 800, 1000], ['crag', 2, 400, 1300]] },
@@ -288,6 +299,30 @@ const MAPS = {
     ropes: [], chests: [{ id: 'gallery1', x: 1670, y: 175, t: 4, dash: 1 }, { id: 'gallery2', x: 550, y: 90, t: 5, dash: 2 }],
     portals: [{ x: 70, to: 'ridge', tx: 1050, ty: 345 }, { x: 2930, to: 'flats', tx: 1190, ty: 345 }],
     spawns: [['crag', 2, 1620, 1760, null, 345], ['moth', 4, 400, 2600], ['wisp', 2, 900, 2300]] },
+  // The Drowned Vein: the rooms of a dungeon (encounters.js: DUNGEONS). room: the dungeon it belongs to. A room is no place on the map and never on the travel list.
+  // door: the way on. It is sealed until the room is clear, unless the room says clear: false. Monsters take the level of the run.
+  vein1: { name: 'The Adit', w: 1600, theme: 'cave', tune: 'cave', room: 'vein',
+    plats: [[300,345,220],[640,260,200],[980,345,240],[1260,260,180]], ropes: [],
+    portals: [{ x: 1530, to: 'vein2', tx: 130, door: true }],
+    spawns: [['crag', 4, 500, 1400, null, 430], ['moth', 3, 500, 1400], ['spore', 1, 660, 820, null, 260]] },
+  // The crossing room. Its door is open: the water is the lock. A fall goes back to this room's own door.
+  vein2: { name: 'The Flooded Drift', w: 2200, theme: 'depths', tune: 'cave', room: 'vein', clear: false, pits: [[280, 1920]],
+    plats: [[350,345,70],[530,260,60],[780,260,50],[950,345,60],[1120,345,150],[1450,345,50],[1600,260,60],[1790,345,60]], ropes: [],
+    portals: [{ x: 2130, to: 'vein3', tx: 130, door: true }],
+    spawns: [['wisp', 2, 700, 1700], ['moth', 2, 500, 1800]] },
+  vein3: { name: 'The Crystal Gallery', w: 1700, theme: 'cave', tune: 'cave', room: 'vein',
+    plats: [[280,345,200],[560,260,180],[820,175,200],[1100,260,180],[1360,345,200]], ropes: [],
+    portals: [{ x: 1630, to: 'vein4', tx: 130, door: true }],
+    spawns: [['spore', 1, 580, 720, null, 260], ['spore', 1, 840, 1000, null, 175], ['spore', 1, 1120, 1260, null, 260], ['crag', 4, 500, 1500, null, 430], ['wisp', 2, 600, 1400]] },
+  vein4: { name: 'The Sump', w: 1400, theme: 'depths', tune: 'cave', room: 'vein',
+    plats: [[300,345,200],[600,260,200],[900,345,200]], ropes: [],
+    portals: [{ x: 1330, to: 'vein5', tx: 130, door: true }],
+    spawns: [['crag', 1, 700, 900, null, 430, true], ['moth', 3, 500, 1200]] },
+  // The last room has the floor and ledges of Crystal Depths, because the Golem's rite is laid out for them. Its door leads out.
+  vein5: { name: 'The Heart of the Vein', w: 1400, theme: 'depths', tune: 'cave', room: 'vein',
+    plats: [[240,345,220],[940,345,220]], ropes: [],
+    portals: [{ x: 1330, to: 'cave', tx: 2080, ty: 260, door: true }],
+    spawns: [['golem', 1, 800, 1000], ['crag', 2, 400, 1300]] },
 };
 // Scenery per map. sky: gradient top to horizon. sun/fog: "r,g,b". far: backdrop style. tree: prop style. tile: ground style.
 const THEMES = {

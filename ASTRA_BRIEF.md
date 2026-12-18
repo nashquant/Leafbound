@@ -1,115 +1,172 @@
 # Leafbound · Look and UI
 
-## Handoff to Astra, 2026-12-17
+## Drawing list for Astra, 2026-12-17 (second handoff)
 
-The owner calls the look the main appeal of this game. They named two shortfalls: the menus, and the starting town with its two residents.
-Raise both to the level of Bellhaven and the story cast. Then give the tall map a look of its own.
-You own every sprite and every screen. Fable keeps story text, builds, map geometry and balance.
+The first handoff of this date is done: commit `d2248fa` and the animation commits after it. `git log -- ASTRA_BRIEF.md` keeps that text.
+This list replaces it. It holds what the work since then needs from an artist.
+Everything below runs today. It uses art that already exists, or plain shapes that Fable drew as placeholders.
+You own every sprite and every screen. Fable keeps story text, builds, map geometry, combat rules and balance.
 
 ## What the owner said
 
 Translated from Portuguese. The order is the order in which it was said.
 
-- 2026-12-16, about the local story build: "I felt we regressed in the starting town. It looked better before. You are going back to the old drawings. That must not happen."
-- Then, more precisely: "Elder Mira and the shop are very different from Neri." "Bellhaven is much more polished."
-- Same day: "This is a task for Astra." Fable had started a redraw of both residents and stopped. None of it is in the code.
-- 2026-12-17, about the pushed build: "What is missing is more talent in the UI." Movement feels fluid and nothing regressed. "The characters are getting more interesting."
-- 2026-12-17, about maps: height has to be functional. "Treasure has to be hard to reach. Portals have to stand up there."
 - Still binding from earlier rounds: all art is original and drawn in code, no paid assets, and wings or shiny cosmetics attract players.
 - The owner wants to discover the story by playing. Keep the plot out of chat replies. `LORE.md` and `story.js` hold it.
+- 2026-12-17, about maps: "Treasure has to be hard to reach. Portals have to stand up there." A crossing is a row of very thin platforms. A hero who falls goes back to the start.
+- 2026-12-17, about dungeons: they are "very relevant". The first one is built.
+- 2026-12-17: "Record what Astra has to draw. Map creation and game strategy continue here." Here means Fable's side.
+- 2026-12-17, about combat: "I think the combat is still too simple." The class abilities of entry 1 are the first answer. More combat changes may follow.
+- 2026-12-17, after reading this list: "Ask him to review your work too." Entry 10 is that request.
 
 ## State of the repository
 
-- `main` at `c2a8ff1` is pushed. It added the story: 12 maps in four places, 9 monsters, 4 rite bosses and residents who speak through a portrait box. It also added back attacks and round damage numbers in a system font.
-- This checkout holds uncommitted work on top of it: 13 changed files and this brief. Field monsters hit 1, 2 or 3 times as hard by difficulty. A tonic waits 6 seconds. From a town the hero travels to any place already entered. Maps can be tall (`top`) and level-synced (`wild`). Dusk Watch is the first such map.
-- Treat that work as the baseline. If it is still uncommitted when you start, ask the owner for a commit first. Your art then lands in its own commit.
-- The owner has not judged Dusk Watch or the new difficulty yet. Both may still change.
-- `WORKLOG.md` has the details, newest first. `README.md` sections Code, Checks and Art describe the files and the paint pipeline.
+- Branch `next` is three commits ahead of `main` (`1615f7d`): `7607386` (contribution rules), `a8d7c1e` (your monster animations) and `9054dde` (accounts, the double-tap dash, nine side roads, deep water). Nothing is pushed.
+- Uncommitted on top of `next`: the first dungeon and the class abilities. Ask the owner for a commit before you start. Your art then lands in its own commit.
+- The owner has not played the crossings, the dungeon or the class abilities yet. Numbers and rules may change. The shapes named below are stable enough to draw.
+- `WORKLOG.md` has the details, newest first. `BACKLOG.md` holds the ideas that are not scheduled. `README.md` sections Code, Checks and Art describe the files and the paint pipeline.
 
 ## The list
 
-The order is Fable's reading of the owner's words. The owner may change it.
+The order is Fable's reading of what a player sees most. The owner may change it.
 
-### 1. Menus and HUD
+### 1. Class abilities
 
-The owner gave no detail beyond "more talent". Restyle one screen first and show it before the rest. The owner approved the hero art the same way: one hero and one monster first.
+One ability per class, outside the skill list: `ABILITY`, `BRACE` and `GATHER` in `data.js`. The placeholders are in `drawHero` in `draw.js`.
 
-- Menus are DOM: `show`, `pixelize` and `paint` in `ui.js`, one function per screen, styles in `index.html`. Every size is a multiple of `--u`, one art pixel. The HUD and the minimap are canvas: `drawHud` in `draw.js`. The key help under the canvas is plain HTML in the browser's font.
-- See a screen: `tools/shot.sh <name> knight,town,600,,30,,30,<fn>`. `fn` is one of `slots` (title), `newhero`, `bag`, `skills`, `forks` (skill tree), `tree` (talents), `stats` (attributes), `armory`, `hunts`, `shop`, `world`, `places`.
-- The others: `tools/shot.sh market knight,bell,336,,40,,30,market`, `tools/shot.sh cards knight,town,700,,50,,5,album:charm`, `tools/shot.sh paths mage,bell,850,,40,,45,paths,archmage,3,fire`, `tools/shot.sh neri knight,bell,735,,20,,30,talk` (speech box).
-- New since your last pass, all of it plain. Menus: the speech box with a portrait (`speak`), the travel list (`places`) and a world map that takes clicks. HUD: the tonic wait on slots 1 and 2, the tall minimap and the `▼ Look below` hint.
-- World map, every place shown: `tools/shot.sh world knight,town,600,,50,,30,world,,,,,seenall+seenGrove+seenBelfry+seenRise+seenPass`. The Dusk Watch label crowds Stormridge and Glowcave. A grey label marks a place never entered.
-- Travel list: `tools/shot.sh travel knight,town,600,,30,,30,places,,,,,seenall`. It is 22 plain buttons in rows.
+- Knight, Brace. The Knight holds Z on the ground. The shield is up, the walk is slow and there is no attack. A hit that lands within 0.22 seconds of raising the shield is a deflect.
+  - Today: the idle pose with a gold arc in front of the hero. The arc is thicker and whiter during the deflect window. `Deflect!` borrows the `link` effect.
+  - Wanted: a shield-up pose for the Knight, the Paladin and the Lord, with a slow walk behind the shield. A flash for the deflect. An impact for a braced hit.
+  - The Paladin's Dawn Guard keeps its own ellipse and aura (`p.guardT`). The two must read as different things.
+  - Your monster wind-up pose is also named `brace` in `monsters.js`. Rename neither. The hero pose can take another name.
+- Mage, Gather. The Mage holds Z and stands still. Mana returns fast. Three seconds fill a charge and start a Surge of 8 seconds with more damage. A step or a hit ends the charge.
+  - Today: the idle pose, a ring over the head that fills, four rising motes, and a violet halo during the Surge. `Surge!` borrows the `pulse` effect.
+  - Wanted: a looping pose for the Mage, the Archmage and the Warlock. A charge that reads without the ring. A Surge aura that differs from the mastery glow and from `drawPathAura`.
+- Ranger, Skyhop. The Ranger presses jump again in the air.
+  - Today: the jump pose and the common `dust` puff. The story hop of the late game keeps its `pane` effect.
+  - Wanted: a puff or a feather burst of its own. A tucked second-jump pose is optional.
+- HUD. The last slot shows the ability (`drawHud` in `draw.js`). Its icons are borrowed from `ICONART` in `scene.js`: `ironskin`, `fleet` and `well`. The labels `SKYHOP` and `GATHER` touch the slot edge. The Ranger's key chip reads `↑↑`.
+  - Wanted: three icons and a slot that fits a six-letter label.
+- Skills menu (`skills` in `ui.js`). The ability is one line under the dash help. The full text sits only in a tooltip, because the aside is full: one more line fails `node tools/bench.js --menus`.
+  - Wanted: a designed place for the name, the key and the description.
+- Class cards on the new-hero screen (`classCards` in `ui.js`) only add the ability name to the skill line.
+- See: `tools/shot.sh brace knight,gallery,150,,20,KeyZ,20`, `tools/shot.sh gather mage,town,600,,20,KeyZ,100`, `tools/shot.sh surge mage,town,600,,20,KeyZ,200`, `tools/shot.sh hop ranger,town,600,,20,ArrowUp,14`, `tools/shot.sh skills mage,town,600,,30,,30,skills`.
 
-Rules the checks enforce:
+### 2. Deep water
+
+A map with `pits` has water in place of the floor. A hero who falls in returns to where they entered the map (`washed` in `game.js`).
+Three maps use it: Millrace Stones, Sunken Gallery and The Flooded Drift.
+
+- Today: `drawPits` in `draw.js` paints one gradient band for every theme. The fall is a burst of white dots. The return has no effect at all: the hero is simply back at the entrance.
+- Wanted: water per theme (a mill stream in the meadow, still water in the cave). An edge where the floor meets the water. A splash. Something that shows the hero being carried back.
+- The minimap band is enough.
+- See: `tools/shot.sh race knight,race,200,,10,,60`, `tools/shot.sh gallery knight,gallery,150,,20,,60`.
+
+### 3. The dungeon, The Drowned Vein
+
+Five rooms behind a door in Glowcave: `DUNGEONS` in `encounters.js`, rooms `vein1` to `vein5` in `data.js`.
+
+- The door. It is the common portal with another label (`drawPortal` in `draw.js`). Sealed, it is dimmed like any locked portal.
+  The doors between rooms (`door: true`) are the same portal. They stay sealed while foes remain.
+  - Wanted: a door of its own with a sealed state and an open state. The same for the doors between rooms.
+- The rooms borrow the `cave` and `depths` themes whole, so the dungeon looks like Glowcave and Crystal Depths.
+  - Wanted: one theme for a flooded mine. A theme is one entry in `THEMES` and the `theme` field of a map.
+- The boss is the Crystal Golem with other numbers.
+  - Wanted: a boss of its own, with the pose set the Golem has. Fable writes its mechanic first. Ask before you draw.
+- The goal line and the result are text: `huntGoal` in `encounters.js`, shown by the HUD. The end of a run is the line `Clear! Rank S`.
+  - Wanted: a result panel with the rank, the clock, the knockouts and the reward. Fable wires it.
+- The Hunt board shows one text line per dungeon (`hunts` in `ui.js`).
+- See: `tools/shot.sh door knight,cave,2080,260,20,,30`, `tools/shot.sh room knight,vein5,300,,34,,0,run:4:60`, `tools/shot.sh board knight,town,600,,40,,30,hunts`.
+
+### 4. Gear above the shop tiers
+
+- An item can carry one to four stars (`STAR_LVL` in `data.js`). Hunts give up to three. The dungeon gives the fourth from level 55.
+- A star piece uses the art of its tier: `gearArt(slot, tier)` for the icon and `outfit(cls, tier, adv, armor)` in `heroes.js` for the hero. A four-star piece looks like the piece from the shop.
+- Wanted: a visible step per star on the icon and on the hero. Trim, a glow or wings fit here.
+- Later, with the second world: tiers above 5. Names are text. Icons and outfits are art.
+
+### 5. Side roads that borrow a theme whole
+
+Nine maps reuse the theme of the place they branch from. Fable changed no art for them.
+
+| Map | Theme | Note |
+| --- | --- | --- |
+| Windmill Downs | `meadow` | |
+| Millrace Stones | `meadow` | deep water |
+| Lantern Hollow | `wood` | |
+| Glimmer Shafts | `cave` | |
+| Sunken Gallery | `depths` | deep water |
+| Gale Steps | `ridge` | tall |
+| Ember Thicket | `amber` | |
+| Tidewater Flats | `moon` | |
+| Starfall Crags | `peak` | tall |
+
+- Wanted first: a tall backdrop for Gale Steps and Starfall Crags. They slide the one-screen `ridge` and `peak` strips down, the fault Dusk Watch had before your pass.
+- Wanted next: one landmark per side road, so it does not read as its parent map.
+- The world map has a mark for each of them (`paintAtlas` in `ui.js`). Fable placed the marks with icons that exist. Review positions, icons and labels.
+- See: `tools/shot.sh steps knight,steps,700,-590,30,,60`, `tools/shot.sh crags knight,crags,1350,-760,50,,60`, and the world map with `tools/shot.sh world knight,town,600,,50,,30,world,,,,,seenall+seenGrove+seenBelfry+seenRise+seenPass`.
+
+### 6. Accounts
+
+- `account.js` builds the account line of the title screen and the sign-in form. Its styles are functional lines in `assets/menus.css`.
+- They show only when the game is served by `node server/server.js`. Opened as a file, the game has no account line.
+- Wanted: the look of the other menus.
+- `node tools/accounts.js` fills `#accName` and `#accPass` and presses the buttons by their text. Keep those, or update the tool in the same change.
+
+### 7. Not started: a second world, levels 60 to 100
+
+- It is not designed. Do not draw for it before Fable adds its place list to `LORE.md`.
+- Expected size, for planning only: one town, four or five themes, about ten monsters with the pose set of today, two or three bosses, and the gear tiers of entry 4.
+
+### 8. Not started: traps
+
+- Ideas in `BACKLOG.md`: a stone that falls after the hero lands, a stone that moves, a gust in the storm maps, water that rises on a clock.
+- Each needs a small sprite or effect when Fable builds it. There is nothing to draw yet.
+
+### 9. Left from the first handoff
+
+- Optional: drawn digits for the damage numbers. They use a system font (`drawTexts` in `draw.js`).
+- Clover, Sorrel, Flint and Penn are drawn and wait for a place in the fields. That part is Fable's.
+
+### 10. Review of Fable's work
+
+The owner asked for this review. Fable is not an artist and judged none of it by eye in play.
+
+- Everything Fable painted or laid out since your last pass. Treat it as placeholder and replace what reads badly:
+  - the shield arc, the charge ring, the motes and the Surge halo (`drawHero` in `draw.js`);
+  - the water band (`drawPits` in `draw.js`) and the white burst of a fall (`washed` in `game.js`);
+  - the ability slot and the wide key chip of the HUD (`drawHud` in `draw.js`);
+  - the dash and ability lines in the skills aside, and the ability name on the class cards (`ui.js`);
+  - the dungeon line of the Hunt board, the run line of the HUD and the dungeon door label;
+  - the marks of the nine side roads on the world map (`paintAtlas` in `ui.js`);
+  - the account line and the sign-in form (`account.js`, `assets/menus.css`).
+- The new mechanics, read as a designer. Play each once and write what does not read on screen. Do not change a rule or a number: write the finding in `WORKLOG.md` and Fable changes it.
+  - Brace: can a player see the deflect window, and tell a deflect from a braced hit?
+  - Gather: can a player see the charge end when they move or get hit?
+  - Skyhop: can a player see that the second jump is spent?
+  - Deep water: can a player tell water from floor before the first fall? Do the thin stones of a crossing read as places to stand?
+  - The dungeon: does a sealed door read as sealed? Does the run line (`Room 2/5 · 3 foes · 3 tries · 1:23`) read at a glance?
+- Text. Fable wrote every label, hint and menu line of these features. Flag any that is too long for its box or reads badly beside your lettering.
+
+## Rules the checks enforce
 
 - `node tools/bench.js --menus` presses real buttons by class and by `onclick` text. Restyling is free. If you rename a class or a handler, update `tools/menus.js` in the same change.
-- The body of these screens must not scroll: skills, paths, skill tree, talents, attributes, album, armory, market, world, places, hunts.
+- The body of a menu screen must not scroll. The same check fails on overflow.
 - `node tools/bench.js --story` fails when a story line or the world map leaves its box.
-- Keyboard play stays: arrows move, Enter presses, the first `.go` button takes the focus, and the focus stays after an action.
-- The bitmap font has 81 glyphs: `A-Z a-z 0-9 ! ? . , : + - / ' ( ) % × ↑ ◆ ★ · ▲ ▼`. Any other character leaves a gap. There is no `↓`, `"` or `;`.
-- The world map is a 480x210 canvas. `paintAtlas` holds every position and returns the click targets: the label's width, from 36 above the point to 16 below. `world()` hit-tests them.
-
-### 2. Elder Mira and the shopkeeper
-
-They are the first two faces of the game and they stand in both towns. In Bellhaven they stand beside Neri and Wick.
-
-- Old painter: `folk(kind, frame)` in `sprites.js`, two frames each. Cast painters: `dungeons/art.js`, read through `bellroot.frame(id, frame, pose)`, eight frames each.
-- Users of `folk`: `drawNpc` in `draw.js`, the warm-up list in `preload.js`, and `paint` in `ui.js` for `data-pic="folk:elder"` (Elder Mira's menu and `VOICE.mira`).
+- The HUD and the canvas labels use the bitmap font of `px.js`. A character it lacks leaves a gap. It has no `"`.
 - `node dungeons/test.js` asks for eight distinct, uncropped frames of every cast sprite.
-- See all four in one frame: `tools/shot.sh bell knight,bell,850,,20,,60`. Elder Mira's portrait: `tools/shot.sh mira knight,town,1130,,20,,30,talk`.
-
-### 3. Hearthvale
-
-- `drawTown` against `drawBellhaven` in `draw.js`. Sprites: `houseArt`, `stallArt`, `lampArt`, `fenceArt`, `signArt` and `bellTowerArt` in `scene.js`. Palette: `town` and `bell` in `THEMES` (`data.js`).
-- Bellhaven has a centrepiece, strings of lanterns and a dusk palette. Hearthvale has three houses with smoke, two lamps, a fence and a sign. Both towns use the same stall.
-- See: `tools/shot.sh town knight,town,950,,20,,60` beside the Bellhaven capture above.
-
-### 4. Dusk Watch and tall maps
-
-Dusk Watch (`watch` in `data.js`) is 1500 world units wide. Its view climbs 1000 units above the first screen, 667 art pixels. It borrows the `meadow` theme whole, so a map named for dusk shows a noon sky.
-
-- `drawBack` in `draw.js` keeps the sky still and sinks each layer by a share of the climb: clouds and birds 0.1, far hills 0.2, landmarks, waterfalls and mid strips 0.3. Fog, trees, bushes, roofs and canopies move with the world. A flat fill stands in for the land under the hills.
-- Result: the backdrop is the one-screen meadow sliding down. The first tiers hold up. Halfway up, hills and windmills sit at the bottom edge. At the summit two thirds of the frame is plain sky, and nothing tells the height.
-- See: `tools/shot.sh foot knight,watch,150,,30,,60`, `tools/shot.sh low knight,watch,1000,175,30,,60`, `tools/shot.sh mid knight,watch,800,-80,30,,60`, `tools/shot.sh top knight,watch,700,-590,30,,60`.
-- Wanted: a backdrop made for height, and a look that fits the name. A new theme starts as one entry in `THEMES` and the `theme` field of the map.
-- The world layer is moved by `-CAMY` as one piece. Draw world things with `X()` and `Y()`. `CAMY` is 0 on a map of one screen.
-- The sign at the summit reuses the tally post (`SIGNS.count` in `draw.js`).
-- Only if the owner extends these rules to the old maps: every other theme needs a tall version. Stage themes (`grove`, `belfry`, `glass`, `pass`) are painted by `drawStage`, which does not sink. Roofs (`cave`, `depths`) and giant canopies (`wood`, `amber`) stay with the first screen.
-
-### 5. Art painted by Fable, for your review
-
-Fable is not an artist. Treat all of this as placeholder. The first three entries were missing from the older list in `WORKLOG.md`.
-
-- Wick, Chimeling and the Hanging Flame: `wick`, `chime` and `flame` in `dungeons/art.js`. Wick's pose is `act:light`, with the acts `raise`, `daze` and `sit` and the lights `blue`, `amber` and `out`.
-  See: `tools/cast.sh cast "neri:0 odo:0 wick:0 wick:0:raise wick:0:daze wick:0:sit:out wick:0::amber chime:0 flame:0" 2`. The sheet cuts tall poles at its top edge.
-- The split of your three concept scenes into far and near layers: `dungeons/scenes.js`, composed by `drawStage` in `draw.js`.
-- Three item icons, Nectar Drop, Chime Shard and Rime Fang: `itemArt` in `scene.js`.
-- The signs: `SIGNS` in `draw.js`, rectangles only.
-- Cinder: the Ember Fox sprite with a gold square for a bell (`drawFolk` in `draw.js`).
-- Four recoloured monsters, the `hue` rows of `MON`: `tools/shot.sh hues knight,meadow,600,,1,,1,hues`.
-- The rite warnings, the flood and the bell ripples: `drawRite`, `drawFlood` and the `ripple` branch of `drawFx` in `draw.js`.
-- The world-map places and the damage numbers: `tools/shot.sh nums knight,meadow,700,,20,,30,nums`.
-
-### 6. Art the story still lacks
-
-- Residents on the old fields for Elder Mira's 12 quests, so she is not the only hand-in. Number and identity are open. Fable wires the quests once the sprites exist.
-- The ending dressing: `LORE.md` section 9, "Art, by priority", entry 7, and entry 6 of the older list in `WORKLOG.md`. The names stay out of this brief on purpose.
-
-### 7. Optional, not asked by the owner
-
-- Drawn digits for the damage numbers. They use Arial Rounded today and fall back to the browser's sans-serif (`drawTexts` in `draw.js`).
-- A look for a portal with no way back. Every portal looks the same, and both ways out of Dusk Watch are one-way.
+- `node test.js` checks that the paint worker preloads every monster pose. A new hero pose needs the same care in `preload.js`.
 
 ## Done means
 
 - `node test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `node tools/bench.js --story` and `git diff --check` pass.
-- `node tools/bench.js` stays near today's numbers: 23 maps drawn, frame median 16.7 ms, draw median 1.0 ms, draw p95 1.5 ms.
+- `node tools/bench.js` stays near today's numbers: 37 maps, 3,330 frames, frame median 16.7 ms, draw median 1.1 ms, draw p95 1.5 ms.
 - You looked at a capture of every screen and scene you changed. `tools/out/` is ignored by git.
 - `WORKLOG.md` records what changed and what nobody checked by hand.
 
 ## Not yours unless the owner says so
 
-- Map geometry (`plats`, `ropes`, `chests`, `portals`, `spawns`), `DIFF`, monster numbers, story lines and flags. `node test.js` climbs every tall map with the real jump physics, so a moved ledge can fail it. If a ledge reads badly, write it in `WORKLOG.md`.
-- Taking the Dusk Watch rules to the old maps. It waits for the owner's verdict on the pilot. The rules stand in the comment above `watch` in `data.js`.
+- Map geometry (`plats`, `ropes`, `chests`, `portals`, `spawns`, `pits`), `DIFF`, monster numbers, story lines and flags.
+  `node test.js` walks every map with the real jump and dash physics, so a moved ledge can fail it. If a ledge reads badly, write it in `WORKLOG.md`.
+- The numbers of the class abilities, the dungeon rules and its rewards.
 - Parked by the owner: Mirror Arena, bank and bag expansion, more classes.

@@ -394,7 +394,7 @@ function drawNpc(n) {
 function drawPortal(q) {
   const locked = G.p && !q.returning && !!portalLock(q);
   const oneWay = !q.returning && !MAPS[q.to].portals.some(r => r.to === G.mapId);
-  const x = X(q.x), y = Y(q.y || GROUND), name = (q.returning ? 'T · ' : '') + (G.p && G.p.lvl < q.level ? 'Lv ' + q.level + ' · ' : '') + MAPS[q.to].name, w = tw(name) + 10;
+  const x = X(q.x), y = Y(q.y || GROUND), name = (q.returning ? 'T · ' : '') + (G.p && G.p.lvl < q.level ? 'Lv ' + q.level + ' · ' : '') + (q.dungeon ? DUNGEONS[q.dungeon].name + ' · Lv ' + DUNGEONS[q.dungeon].level + '+' : MAPS[q.to].name), w = tw(name) + 10;
   glow(() => halo(x, y - 36, 44, '150,120,255', 0.28 + 0.06 * Math.sin(G.t * 3)));
   if (locked) ctx.globalAlpha = 0.47;
   blit(portalArt(anim(9, 6)), x, y + 1);
@@ -642,6 +642,7 @@ function drawHero(p) {
     }
   }
   if (p.guardT > 0 || p.dash > 0) drawPathAura(p);
+  if (p.surgeT > 0) glow(() => halo(0, -24, 38 + Math.sin(G.t * 9) * 3, '180,140,255', 0.3));
   drawPose(p);
   if (p.look && !p.rope) drawLookLight(p);
   if (p.guardT > 0) {
@@ -649,6 +650,18 @@ function drawHero(p) {
     ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffe492'; ctx.stroke();
     ctx.fillStyle = 'rgba(255,226,118,.12)'; ctx.fill();
     for (let i = 0; i < p.guardHits; i++) ptxt('◆', i * 9 - (p.guardHits - 1) * 4.5, -57, '#ffdf71', 0.5);
+  }
+  // Placeholders for the class abilities, until each has a pose: a shield arc in front of a braced Knight, a charge ring over a gathering Mage.
+  if (p.brace) {
+    const hot = p.deflectT > 0;
+    ctx.beginPath(); ctx.ellipse(p.face * 12, -26, 10, 31, 0, -Math.PI / 2, Math.PI / 2, p.face < 0);
+    ctx.lineWidth = hot ? 3 : 2; ctx.strokeStyle = hot ? '#fffbe0' : '#ffe492'; ctx.stroke();
+  }
+  if (p.gather) {
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -66, 7, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(40,30,80,.7)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -66, 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.gatherT / GATHER.time); ctx.strokeStyle = '#d2b6ff'; ctx.stroke();
+    for (let i = 0; i < 4; i++) { const t = (G.t * 0.9 + i / 4) % 1; rect(Math.sin(i * 2.4 + G.t * 3) * 14, -4 - t * 50, 1.5, 2, `rgba(190,160,255,${1 - t})`); }
   }
   ctx.restore();
 }
@@ -1074,8 +1087,8 @@ function drawHud() {
   bar(222, y + 5, 94, max ? 1 : p.xp / need, '#c98a12', max ? 'EXP MAX' : `EXP ${p.xp}/${need}`);
   blit(coinArt(0), 229, y + 33); ptxt(`${p.coins}`, 238, y + 31, '#ffd23f');
   const order = Object.keys(KEYS); // slots in keyboard order
-  const slots = [['Space'], ...c.skills.filter(s => s.key).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map(s => [keyName(s), s]), ['Dash'], ['1', null, 'hp'], ['2', null, 'mp'], ['Z']];
-  slots.forEach(([key, sk, pot], i) => {
+  const slots = [['Space'], ...c.skills.filter(s => s.key).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map(s => [keyName(s), s]), ['Dash'], ['1', null, 'hp'], ['2', null, 'mp'], [ABILITY[p.cls].key, null, null, ABILITY[p.cls]]];
+  slots.forEach(([key, sk, pot, own], i) => {
     const x = 320 + i * 35, cx = x + 16, cy = y + 19, dash = key === 'Dash', wide = dash || key === 'Space';
     const locked = sk && !p.skills[sk.id];
     const left = dash ? p.cdT.evade : pot ? p.cdT[pot] : sk && !locked ? p.cdT[sk.id] : 0;
@@ -1101,7 +1114,13 @@ function drawHud() {
       blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx, cy + (weaponIcon(p) === 'knight' ? 5 : -2));
       ptxt('SPACE',cx,cy+12,'#cccff6',.5,null);
     }
-    else { blit(coinArt(0), cx+2, cy+3); ptxt('LOOT', cx, cy+12, '#cccff6', .5, null); }
+    else { // the class ability: lit while it works, with a bar for the Mage's charge and Surge
+      const lit = p.brace || p.gather || p.surgeT > 0 || p.riposteT > 0 || (p.cls === 'ranger' && !p.ground && !p.rope && p.hop < hops(p));
+      blit(iconArt(own.icon), cx+3, cy);
+      ptxt(own.name.toUpperCase(), cx, cy+12, lit ? '#ffe47d' : '#cccff6', .5, null);
+      if (p.gather) rect(x+1, y+31, 30*clamp(p.gatherT/GATHER.time,0,1), 2, '#d2b6ff');
+      else if (p.surgeT > 0) rect(x+1, y+31, 30*clamp(p.surgeT/GATHER.surge,0,1), 2, '#b48cff');
+    }
     if (left > 0 && !dash) {
       const duration = pot ? TONIC_CD : skillCooldown(p,sk);
       ctx.save(); ctx.beginPath(); ctx.roundRect(x+1,y+5,30,29,3); ctx.clip();
@@ -1111,8 +1130,9 @@ function drawHud() {
       ctx.restore();
     }
     if (!wide) {
-      enamel(x+1,y+5,11,11,3,locked?'#918faa':'#ffe18b','#412849');
-      ptxt(key,x+6.5,y+14,INK,.5,null);
+      const chip = key.length > 1 ? 15 : 11; // the Ranger's ability sits on two presses of jump
+      enamel(x+1,y+5,chip,11,3,locked?'#918faa':'#ffe18b','#412849');
+      ptxt(key,x+1+chip/2,y+14,INK,.5,null);
     }
   });
   if (p.path === 'lord') {

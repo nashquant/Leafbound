@@ -2,7 +2,7 @@
 # Screenshot of a game scene in headless Chrome, for checking art changes. Output: tools/out/<name>.png (default SIZE=1280,754 DPR=1).
 # usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look,flags(+)>
 #   flags: story flags set before the map loads, e.g. dusk+handbell+stair. seenall: every place is on the travel list. fn talk: speak to the nearest resident (the Elder, a shop and the market open their menus). fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
-#   fn: recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
+#   fn: recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
 python3 - "$T/.." "$O" <<'PY'
@@ -85,6 +85,12 @@ inject = r'''<script>
   if (fn.startsWith('until:')) { // until:<phase>:<extra frames>:<boss health 0..1> runs a rite to one of its phases
     const [, phase, extra = 0, hp = 1] = fn.split(':'), m = G.mons.find(m => m.seal);
     if (m) { m.hp = Math.floor(m.d.hp * +hp); for (let i = 0; i < 1800 && m.seal.phase !== phase; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } for (let i = 0; i < +extra; i++) advanceFrame(1 / 60); }
+  }
+  if (fn.startsWith('run:')) { // run:<room>:<frames>[:world] starts the dungeon whose room this map is, at that room. world opens the map menu there.
+    const [, room, extra, menu] = fn.split(':'), id = MAPS[map].room, spec = DUNGEONS[id];
+    p.q.i = QUESTS.length; startRun(id); G.hunt.room = +room; loadMap(spec.rooms[+room], +x, y ? +y : GROUND, null, G.hunt);
+    for (let i = 0; i < +extra; i++) advanceFrame(1 / 60);
+    if (menu) world();
   }
   if (fn.startsWith('album:')) { for (const id in CARDS) p.defeats[id] = cardGoal(id); album(fn.slice(6)); } // album:<slot> shows that tab with every card earned
   else if (F[fn]) F[fn](); else if (SCREENS[fn]) SCREENS[fn]();

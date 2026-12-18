@@ -22,7 +22,7 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 | E | Enter a portal, talk, read a sign or open a chest |
 | Space | Tap to attack or hold to alternate two attack animations |
 | X, C, V, B | Class skills. C from the start, V from level 8, X at level 15 and B on advancement at level 30. |
-| Z | Pick up loot from a little farther (walking over loot picks it up) |
+| Z | Class ability: the Knight braces, the Mage gathers. The Ranger's ability is a second press of ↑ in the air. |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
 | I | Bag, weapon forms, monster cards and wardrobe |
 | K | Skills, passive tree, attributes, class paths and free resets in town |
@@ -38,6 +38,21 @@ Tap a skill near the end of an attack to queue it, even if you keep holding Spac
 A hit on a monster's back deals 25% more and shows **Back!**. A monster that chases you stops for a moment to turn around.
 Slow monsters turn slowly. Dodge a rush, jump over the monster, dash through it or stun it to reach its back.
 Damage numbers are round and blend two colours: yellow for a normal hit, orange for a back attack and red for a critical hit.
+
+## Class abilities
+
+Each class has one ability outside its skill list. It costs no skill point and no mana, and it is there from level 1.
+Walking over loot picks it up, so Z no longer reaches for loot.
+
+- **Knight · Brace.** Hold Z on the ground to brace behind the shield. A hit from the front loses 70% of its damage and does not push you.
+  A braced Knight walks at 40% speed and cannot attack. The shield does not cover the back.
+  Brace no more than 0.22 seconds before a hit and you **deflect** it: no damage, the attacker is stunned for 1.2 seconds, and your hits deal 50% more for 1.5 seconds.
+  A boss is not stunned. A shield that just went down needs 0.6 seconds before it can deflect again.
+- **Ranger · Skyhop.** Press ↑ again in the air for a second jump, once per jump. Two jumps clear two tiers of platforms.
+- **Mage · Gather.** Hold Z on the ground and stand still. Mana returns at 15% of the maximum per second.
+  Three seconds without a step or a hit start a **Surge**: 35% more damage for 8 seconds. Gathering again refreshes it.
+
+The last slot of the HUD shows the ability. The first use explains it in one line.
 
 ## Dash and follow-up attacks
 
@@ -174,6 +189,23 @@ The fall costs a tenth of their health and never knocks them out. Loot that woul
 | Tidewater Flats | 20 | East end of the Thicket, or the platform in Bellhaven | The floor is flooded and slow. A dash jump from island to island keeps you dry. |
 | Starfall Crags | 50 | Platform in Thunder Peak, at level 50 | The last climb. The way up needs the dash, and the far chest needs a dash, a jump inside it and a second dash. |
 
+## Dungeons
+
+A dungeon is a run of rooms behind a door. You go in alone, and the rooms start over when you leave.
+
+**The Drowned Vein** is behind a sealed door on the east ledge of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
+The Hunt board in town says where the door is and keeps your best time and rank.
+
+- Monsters take your level when the run starts, and never stand below level 15.
+- There are five rooms. A door stays sealed until its room is clear.
+- The second room is a crossing over deep water. Its door is open, and a fall returns you to that room's own door.
+- The fourth room holds a Giant. The last holds the Crystal Golem, grown to your level with twice the health and 1.3 times the attack.
+- A knockout starts the room again. The third knockout ends the run and costs nothing else.
+- **T** leaves the run. There is no way back in to the same run.
+- The clock never fails a run. It sets the rank: S with no knockout in 5 minutes, A with one knockout at most in 7.5 minutes, B otherwise.
+- A clear pays coins by rank, double at S, and a Crystal for the Night Market. The first clear also puts an Epic piece in your bag.
+- The boss drops gear with one star per Hunt level you have reached (30, 40, 50). From level 55 it drops ★★★★ gear, which no Hunt gives.
+
 ## Beyond Bellhaven
 
 A second story starts the first time you enter Bellhaven. Talk to residents and read signs with **E**.
@@ -217,7 +249,7 @@ What it does not do yet:
 
 ## What is in the game
 
-- 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill.
+- 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
 - 32 maps, 20 regular monster types, 6 bosses, level cap 60. Three maps are tall. Ten keep their monsters at the hero's level. Two are crossings over deep water.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery.
@@ -228,6 +260,7 @@ What it does not do yet:
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
+- One dungeon of five rooms, with a clock, three tries and its own gear star.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 
@@ -238,7 +271,7 @@ What it does not do yet:
 | `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
 | `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
-| `encounters.js` | Boss attack phases, shield openings and hunts. |
+| `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |
 | `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
 | `story.js` | Beyond Bellhaven: story flags, residents and their lines, the dusk bell and the boss rites. |
 | `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
@@ -264,6 +297,8 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 - `node test.js` checks gameplay, both western gates, return portals, trait effects, saves, jump height and dash distance at 30, 60, 90, 120 and 144 simulated frames per second.
   It walks every level-synced map with the real jump and dash physics, from each way in: every portal and platform must be reachable, and each chest and marked portal must need exactly the skill its `dash` mark names.
   It checks deep water: the fall and its price, the return portal, loot, and that no way in, way out or walking monster stands in it.
+  It checks the dungeon: the quest that opens the door, the level of a run, sealed doors, knockouts, T, the reward, the record in a save, and that every room's door can be reached.
+  It checks the class abilities: the deflect window and its rest, a braced hit from the front and from the back, mana and the Surge of a gathering Mage, and the Ranger's second jump.
   It checks travel, level-synced monsters and the view of a tall map.
   It also plays the second story from the first dusk to the scenes after the ending, and checks back attacks and cards.
   It fails when `tools/trial.html` or `tools/balance.js` stop loading a game file that `index.html` loads.
@@ -291,6 +326,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh nums knight,meadow,700,,20,,30,nums` for a normal hit, a back attack and a critical hit side by side.
   Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
   Use `tools/shot.sh travel ranger,town,680,,30,,30,places,,5,,,seenall` for the travel list with every place, and `tools/shot.sh watch ranger,watch,620,-590,30,,60,,,5` for the top of the tall map.
+  Use `tools/shot.sh room knight,vein5,300,,34,,0,run:4:60` for a dungeon run at its fifth room.
   The thirteenth field sets story flags, for example `dusk+handbell`. `tools/cast.sh` draws a sheet of cast poses.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 

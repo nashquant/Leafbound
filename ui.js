@@ -76,7 +76,7 @@ function speak(scene, i = 0) {
 }
 
 
-const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')}</i></button>`).join('')}</div>`;
+const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')} · ${ABILITY[id].name}</i></button>`).join('')}</div>`;
 function title() {
   const saves = Array.from({ length: HEROES }, (_, i) => loadSave(i));
   const slots = saves.map((s, i) => {
@@ -157,7 +157,8 @@ function skills() {
     '<strong class="points">✦ &nbsp;' + p.sp + ' skill points</strong>' +
     btn(label,'paths()',true,'go') + btn('Skill tree','skillTree()') + btn('Passive tree','talents()') +
     btn('Attributes · ' + pointsLeft(p),'attributeMenu()') +
-    '<div class="dashHelp"><b>Double tap ← or → · Dash</b><br>Dodge every ' + EVADE.cd + 's<br>X after a dodge · +' + EVADE.bonus * 100 + '%</div></aside><section>' + list + '</section></div>' +
+    '<div class="dashHelp" title="Dodge every ' + EVADE.cd + 's. ' + ABILITY[p.cls].desc + '"><b>Double tap ← or → · Dash</b><br>X after a dodge · +' + EVADE.bonus * 100 + '%<br>' +
+    '<b>' + ABILITY[p.cls].key + ' · ' + ABILITY[p.cls].name + '</b></div></aside><section>' + list + '</section></div>' +
     (path ? '<p class="' + (mastery(p)?'up':'sub') + '">★ ' + path.mastery[0] + ' · Lv ' + MAX_LVL + ' · ' + path.mastery[1] + '</p>' : ''), 'skills');
 }
 function paths() {
@@ -316,8 +317,13 @@ function hunts() {
       <div><span class="gold">${'★'.repeat(i+1)} Gear</span><br>
       ${btn(ready ? 'Start hunt' : 'Lv ' + h.level, `if (startHunt(${i})) closeUI()`, ready, ready ? 'go' : '')}</div></div>`;
   }).join('');
+  const doors = Object.keys(DUNGEONS).map(id => { // a dungeon is entered on foot: the board only says where its door is
+    const d = DUNGEONS[id], m = Object.values(MAPS).find(m => m.portals.some(q => q.dungeon === id)), r = p.runs[id];
+    if (portalLock(m.portals.find(q => q.dungeon === id))) return `<p>A sealed door waits in ${m.name}.</p>`;
+    return `<p>Dungeon · <b>${d.name}</b> · Lv ${d.level}+ · the door is in ${m.name}${r ? ` · best ${clock(r.best)}, rank ${r.rank}, cleared ${r.clears}×` : ''}</p>`;
+  }).join('');
   show(`<h2>Hunt board</h2><p>Clear the field goal, then press N to face the boss.</p>
-    ${cards}<p>Each star adds 15% to the gear stat. Hunts are repeatable.</p>
+    ${cards}${doors}<p>Each star adds 15% to the gear stat. Hunts are repeatable. The fourth star drops only in a dungeon, from level ${STAR_LVL[3]}.</p>
     <p class="sub">${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'Leaving through a field gate ends the hunt. T lets you take a break.'}</p>`,
     'hunts', 'Close', btn('Map (N)', 'world()'));
 }
@@ -331,7 +337,7 @@ function world() {
     : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.' : 'Click a place you have entered to travel there. Small marks are side roads.';
   const hunt = G.hunt;
   const board = btn('Travel list', 'places()', true, G.map.hub ? 'go' : '') + (G.map.hub ? btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
-    : hunt && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '');
+    : hunt && !hunt.spec.rooms && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '');
   show(`<h2>World map</h2><p>${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
     <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
     <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : storyGoal(p) ? '◆ ' + storyGoal(p) : 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
@@ -369,7 +375,7 @@ const placeNote = id => {
 function places() {
   const band = m => { const l = m.spawns.map(([type]) => MON[type]).filter(d => !d.prop).map(d => d.lvl), a = Math.min(...l), b = Math.max(...l); return m.wild ? ' · Lv ' + m.wild + '+' : l.length ? ' · Lv ' + a + (b > a ? '-' + b : '') : ''; };
   const open = id => G.p.seen.includes(id);
-  const list = Object.keys(MAPS).filter(id => id !== G.mapId && (open(id) || !MAPS[id].zone)).sort((a, b) => open(b) - open(a) || !!MAPS[b].hub - !!MAPS[a].hub);
+  const list = Object.keys(MAPS).filter(id => id !== G.mapId && !MAPS[id].room && (open(id) || !MAPS[id].zone)).sort((a, b) => open(b) - open(a) || !!MAPS[b].hub - !!MAPS[a].hub);
   const note = id => !open(id) ? 'via ' + gateOf(id) : MAPS[id].hub ? 'Town' : band(MAPS[id]).slice(3) || 'Explore';
   show(`<h2>Travel</h2><p>${G.map.hub ? 'Travel to any place you have entered.' : 'Travel leaves from a town.'} A place you have not entered shows where its gate is.</p>
     <div class="btns places">${list.map(id => btn('<span>' + MAPS[id].name + '</span><small>' + note(id) + '</small>', `if (travel('${id}')) closeUI()`, G.map.hub && open(id), MAPS[id].hub && open(id) ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));
@@ -383,7 +389,7 @@ function paintAtlas() {
     ridge: [283, 122, mon('wisp'), 0.84], peak: [285, 52, mon('ram'), 0.38], watch: [356, 89, mon('moth'), 0.8],
   };
   // Beyond Bellhaven: the rooms of one place share a node, and a place appears once the hero has been there.
-  const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || id;
+  const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || (MAPS[id].room ? 'cave' : id); // a dungeon room stands under the place that holds its door
   for (const z in far) points[z] = flag(seenFlag(z)) ? [...far[z], mon(ZONES[z][1]), 0.62] : [...far[z], null]; // unknown until then: a mark with no name
   // Side roads hang off the main map as small marks. Their names are in the hint line and in the travel list.
   const side = { downs: [264, 152], hollow: [363, 152], shafts: [460, 152], steps: [254, 108], crags: [368, 22], thicket: [178, 150], flats: [152, 116], race: [323, 141], gallery: [214, 122] };
