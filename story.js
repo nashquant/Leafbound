@@ -96,7 +96,7 @@ const FOLK = {
   clover: { name: 'Clover', k: 1.05 }, sorrel: { name: 'Sorrel', k: 1.08 }, flint: { name: 'Smith Flint', k: 1.08 }, penn: { name: 'Penn', k: 1.08 },
   sable: { name: 'Sable', comp: 'sable' }, bryn: { name: 'Sir Bryn', comp: 'bryn' },
   anvil: { name: 'Town Forge', sign: true },
-  buoy: { name: 'Mooring bell', sign: true },
+  buoy: { name: 'Mooring bell', sign: true }, cart: { name: 'Broken cart', sign: true },
   tally: { name: 'Scratched post', sign: true }, tally2: { name: 'Scratched stone', sign: true }, gauge: { name: 'Tide gauge', sign: true },
   wall: { name: "Keepers' wall", sign: true }, shelf: { name: 'Dry shelf', sign: true }, pot: { name: 'Cracked bell', sign: true },
   vent: { name: 'Warm vent', sign: true }, icewall: { name: 'Clear ice', sign: true }, rope: { name: 'Bell rope', sign: true }, count: { name: 'Counting post', sign: true },
@@ -198,7 +198,15 @@ const SCENES = {
   anvil: () => ({ lines: [[N, 'A warm brass anvil beside a low coal brazier. Spare gear can be dismantled, attuned or forged here.']], forgeBtn: true }),
   tally: () => ({ lines: [[N, 'Scratched into the dock post: W 1 · M 0'], [N, 'The second number has been left room to grow.']] }),
   tally2: s => ({ then: () => setFlag('tally2'), mark: !s.tally2, lines: [[N, 'Frost marks the ledge where a wolf pack fell. Scratched beside the gate: W 2 · M 1'], [N, 'And under it, smaller: you were busy']] }),
-  gauge: s => ({ lines: [[N, s.vesper ? 'The water sits well below the lowest mark. The stone there has never been dry before.' : 'Ninety marks, one for each winter. The water stands above every one of them.']] }),
+  cart: () => ({ lines: [
+    [N, 'The axle snapped at the high water mark. Forty round dents line the bed of the cart.'],
+    [N, 'A tide chart lies under the wheel. Someone has circled a cluster of wrecks and written two words in red.'],
+    [N, 'Still ringing.']
+  ] }),
+  gauge: (s, map) => map === 'kelpwood' ? { lines: [
+    [N, 'A fresh green line crosses the old marks. The water has moved for the first time in ninety winters.'],
+    [N, 'Ride the broad leaves up to the treetops. Watch the water below your feet. An orange glow means a fish is about to leap.']
+  ] } : ({ lines: [[N, s.vesper ? 'The water sits well below the lowest mark. The stone there has never been dry before.' : 'Ninety marks, one for each winter. The water stands above every one of them.']] }),
   wall: () => ({ lines: [[N, 'Ninety years of names and tallies. Every dusk, a keeper made a mark.'], [N, "Hale's column is the longest. Thirty years. It has no gaps."]] }),
   shelf: () => ({ lines: [[N, 'Lanterns. Wooden toys. One small shoe. Each carried out of the flood and set down dry.'], [N, 'Something large and careful has been keeping them.']] }),
   buoy: (s, map) => map === 'buoyline' ? { lines: [

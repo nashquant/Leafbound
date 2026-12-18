@@ -156,6 +156,7 @@ function drawClimb(id) {
 function drawBack(id, th) {
   if (['watch','steps','crags'].includes(G.mapId)) return drawClimb(G.mapId);
   const t = G.t, cam = G.cam * PXS;
+  if (G.tide) return kelpArt.forest(cam);
   if (id === 'coast') return coastArt.estuary(cam);
   if (th.stage) return drawStage(th);
   ctx.drawImage(skyArt(id).cv, 0, 0, LW, LH);
@@ -423,7 +424,9 @@ function tallyPost(x, y, marks) {
 const SIGNS = {
   tally(x,y) { tallyPost(x,y,1); },
   tally2(x,y) { blit(storyArt('stone'),x,y); },
+  cart: kelpArt.cart,
   gauge(x,y) {
+    if (G.tide) return kelpArt.gauge(x,y);
     blit(storyArt('gauge'),x,y);
     const h=y-(flag('vesper')?3:50);
     rect(x-7,h,15,2,'#72fff4');
@@ -517,7 +520,8 @@ function drawFolk(n, x, y, near) {
       return near && hint('E Forge', x, y - 54);
     }
     if (sc?.mark) ptxt('!', x, y - 66 + Math.round(Math.sin(G.t * 5) * 2), '#ffd23f', 0.5, INK, 2, true);
-    return near && hint('E Look', x, Math.max(16 + CAMY, y - (sc?.mark ? 86 : 70)));
+    const clearance = G.tide && n.id === 'gauge' ? 122 : sc?.mark ? 86 : 70;
+    return near && hint('E Look', x, Math.max(16 + CAMY, y - clearance));
   }
   if (n.id === 'cinder') { // the fox with a bell on its collar leads, then waits
     const g = G.mapId === 'rise' && G.guide, gx = g ? X(g.x) : x, flip = g ? (g.run ? g.face < 0 : true) : true;
@@ -2120,6 +2124,7 @@ function drawMinimap(map, p) {
   for(const [a,b] of map.pits || []) rect(px(a),py(GROUND),px(b)-px(a),3,'#2a93a8');
   for(const [x,y,w] of map.plats) ledge(px(x),py(y),Math.max(2,Math.round(w*sx)));
   for(const [x,a,b] of map.ropes) rect(px(x),py(a),1,py(b)-py(a),'#f4c285');
+  if (G.tide) for (const [x,w] of map.pads) rect(px(x),py(G.tide.y),w*sx,2,'#adff5d');
   if (arenaBoss()) {
     const x = px(map.arena), y = py(GROUND);
     rect(x,y-10,1,10,'#ffdb87'); rect(x+1,y-10,5,4,'#f04a47');
@@ -2306,6 +2311,7 @@ function drawHud() {
   // map name
   if (runOf()) drawRun(G.hunt);
   else drawMapLabel(p,map);
+  if (G.tide) kelpArt.meter();
   const { mx, span } = drawMinimap(map, p);
   // Keep the summit clear for enemy health bars and interaction prompts.
   const qx = map.top ? mx - 8 : LW - 5, qy = map.top ? 15 : span + 32;
@@ -2399,13 +2405,15 @@ function draw() {
   if (sh) ctx.translate(Math.round((hash(G.t * 60) - 0.5) * sh), Math.round((hash(G.t * 60 + 5) - 0.5) * sh));
   if (id === 'town') drawTown();
   if (id === 'bell') drawBellhaven();
-  if (G.mapId === 'driftmoor') coastArt.harbor();
+  if (G.tide) kelpArt.banks();
+  else if (G.mapId === 'driftmoor') coastArt.harbor();
   else strip(groundArt(id), 1, GY - 8);
   if (G.mapId === 'slackwater') coastArt.wrecks();
   if (G.mapId === 'buoyline') coastArt.rigging();
   for (const [x,y,w] of G.map.plats) {
     if (x > G.cam + W + 20 || x + w < G.cam - 20) continue;
-    if (id === 'coast') coastArt.deck(X(x),Y(y),wpx(w));
+    if (G.tide) kelpArt.ledge(X(x),Y(y),wpx(w));
+    else if (id === 'coast') coastArt.deck(X(x),Y(y),wpx(w));
     else blit(platArt(id,wpx(w)),X(x),Y(y));
     if (G.map.pits && w<=140) {
       rect(X(x),Y(y),wpx(w),1.5,'#fff3af');
@@ -2445,7 +2453,8 @@ function draw() {
   drawFamiliar();
   if (p) drawHero(p);
   if (flooded()) drawFlood();
-  if (G.map.pits) drawPits();
+  if (G.tide) kelpArt.surface();
+  else if (G.map.pits) drawPits();
   for (const s of G.shots) drawShot(s);
   for (const h of G.haz) if (h.art !== 'fire') drawHaz(h);
   for (const o of G.fx) if (!behindHero(o)) drawFx(o);

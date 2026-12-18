@@ -522,7 +522,8 @@ function world() {
   const coastTip = {
     driftmoor: 'Head east through the Slackwater. Take the upper gate on the far bank to climb Buoy Line.',
     slackwater: 'The high gate on the last deck leads to Buoy Line. The lower gate leads home.',
-    buoyline: 'Follow the gold ropes to the home gate. Jump when the boards under a bell flash red.'
+    buoyline: 'Follow the gold ropes up. At the top, head left for Kelpwood or right for Driftmoor.',
+    kelpwood: 'Ride a leaf at high tide to reach the crowns. Move away from orange light below the water.'
   }[G.mapId];
   show(`<h2>World map</h2><p>${coastTip ? COAST_NAME + ' · ' : ''}${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
     <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
@@ -582,6 +583,7 @@ function paintAtlas() {
   if (G.p.seen.includes('driftmoor')) points.driftmoor = [52, 47, houseArt(1), 0.21];
   if (G.p.seen.includes('slackwater')) side.slackwater = [78, 25];
   if (G.p.seen.includes('buoyline')) side.buoyline = [24, 20];
+  if (G.p.seen.includes('kelpwood')) side.kelpwood = [14, 46];
   if (G.p.seen.includes('tidewell')) side.tidewell = [206, 133]; // a hidden place has no mark until the hero has been there
   for (const id in side) points[id] = [...side[id], null];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);

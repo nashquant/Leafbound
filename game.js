@@ -393,7 +393,7 @@ function movePlayer(p, ax, dt) {
       if (p.trait === 'gallop' && p.dashHit.size <= 4) p.dash += 0.09;
     }
   } else if (p.hurtT < 0.75) {
-    const wade = flooded() && grounded && p.y === GROUND ? 0.72 : 1; // knee-deep water
+    const wade = grounded && p.y === GROUND ? (G.tide ? .83 - .25 * G.tide.level : flooded() ? .72 : 1) : 1;
     const thornSlow = grounded && p.y === GROUND && G.haz.some(h => h.k === 'bramble' && Math.abs(p.x - h.x) < h.r) ? 0.55 : 1;
     const target = ax * p.spd * wade * thornSlow * (p.brace ? BRACE.slow : 1);
     const slip = p.slipT > 0 && grounded && p.y === GROUND ? 0.28 : 1;
@@ -414,6 +414,9 @@ function movePlayer(p, ax, dt) {
     let land = pitAt(p.x) ? GROUND + 40 : GROUND; // deep water has no floor: the hero sinks out of sight first
     if (p.dropT <= 0) for (const [x, y, w] of G.map.plats)
       if (p.x > x - 6 && p.x < x + w + 6 && py <= y && y < land) land = y;
+    // A rising leaf may have crossed the hero's feet since the previous physics step.
+    if (G.tide && p.dropT <= 0 && G.tide.y < land && (py <= G.tide.previous || py === G.tide.y) && padAt(p.x))
+      land = G.tide.y;
     if (p.y >= land) {
       if (land > GROUND) return washed(p);
       if (p.vy > 380) {
@@ -779,9 +782,9 @@ function mend(m, dt) {
   return true;
 }
 // A rush commits to the marked spot. Recovery leaves time for a counter.
-const RUSH = { beetle: 170, mirebeetle: 170, boar: 275, shaleboar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190, bulwark: 170, dunecrab: 180, gullet: 270 };
+const RUSH = { beetle: 170, mirebeetle: 170, boar: 275, shaleboar: 275, fox: 235, owl: 215, moth: 185, pip: 160, chime: 175, rime: 300, glasscrag: 190, bulwark: 170, dunecrab: 180, gullet: 270, kelpling: 190 };
 function rushArc(type, progress) {
-  return type === 'fox' || type === 'pip' || type === 'chime' ? Math.sin(progress*Math.PI)*31 : 0;
+  return type === 'kelpling' ? Math.sin(progress*Math.PI)*52 : type === 'fox' || type === 'pip' || type === 'chime' ? Math.sin(progress*Math.PI)*31 : 0;
 }
 function rush(m, dt) {
   const p = G.p, range = RUSH[m.type], { fly, dive } = m.d;
@@ -822,6 +825,40 @@ function applyPoison(m, baseAtk) {
   m.poisonDps = Math.max(m.poisonDps || 0, Math.max(2, Math.round(baseAtk * 0.28)));
   if (!(m.poisonTick > 0)) m.poisonTick = 0.5;
 }
+// Glowfins swim to a fixed mark during the warning. Only the leap can hurt the hero.
+function breach(m, dt) {
+  const p = G.p, water = G.tide.water;
+  if (!m.plan) {
+    m.recover = Math.max(0, m.recover - dt);
+    m.y = m.hov = water + 37 - Math.min(1, m.recover * 4) * 29 + Math.sin(m.ph * 4) * 3;
+    if (m.recover) return false;
+    const aim = clamp(p.x, m.lo, m.hi), dx = aim - m.x;
+    m.rushT -= dt;
+    if (Math.abs(p.x - aim) < 34 && Math.abs(dx) < 200 && p.y >= water - 156 && m.rushT <= 0 && G.t >= G.nextRush) {
+      m.plan = { x: aim, fromX: m.x, warn: .95, windup: .95, progress: 0 };
+      G.nextRush = G.t + 1.3;
+      sfx('spit');
+    } else {
+      if (Math.abs(dx) > 5) m.face = Math.sign(dx);
+      m.x += clamp(dx, -m.d.spd * dt, m.d.spd * dt);
+      return false;
+    }
+  }
+  const q = m.plan;
+  if (q.warn > 0) {
+    q.warn = Math.max(0, q.warn - dt);
+    m.x = q.x + (q.fromX - q.x) * (q.warn / q.windup) ** 2;
+    m.y = m.hov = water + 37;
+    if (!q.warn) fx('splash', q.x, water, .42);
+    return false;
+  }
+  q.progress = Math.min(1, q.progress + dt / .88);
+  m.y = m.hov = water + 37 - 4 * 196 * q.progress * (1 - q.progress);
+  if (q.progress < 1) return true;
+  fx('splash', m.x, water, .42);
+  m.plan = null; m.recover = 1.1; m.rushT = 1.7;
+  return false;
+}
 function updMon(m, dt) {
   const d = m.d, p = G.p, dx = p.x - m.x, dist = Math.abs(dx);
   if (m.ice > 0 && m.ice <= dt) fx('thaw',m.x,m.y,.32,{ w:d.w, h:d.h });
@@ -849,8 +886,8 @@ function updMon(m, dt) {
   if (m.emerge > 0) m.emerge -= dt;
   if (d.prop) return;
   if (m.listen > 0) { m.listen -= dt; m.moving = false; m.cast = 0; m.plan = null; return; } // the dusk ring: the whole valley listens
-  if (m.lurk) { // a Knothop poses as a flower until someone comes close or hurts it
-    if (dist > 150 && m.hp === d.hp) return;
+  if (m.lurk) {
+    if ((dist > 150 || (m.type === 'kelpling' && Math.abs(p.y - m.y) > 78)) && m.hp === d.hp) return;
     m.lurk = false; m.emerge = .28; m.aggro = 3; dust(m.x, m.y, 6); sfx('spit');
   }
   if (m.stun > 0 || m.lift > 0) {
@@ -868,6 +905,7 @@ function updMon(m, dt) {
     return;
   }
   if (d.boss) { tickBossEngine(m, dt); m.behavior(m, dt); if (m.seal) return; }
+  else if (d.breach && G.tide) { if (!breach(m, dt)) return; }
   else if (!(d.shot && monShot(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
     if (dist < (d.shot ? d.shot.range : m.type === 'puff' || m.type === 'venompuff' ? 108 : 255) &&
         Math.abs(p.y - m.y) < (d.fly || d.shot?.lob ? 190 : 60)) m.aggro = Math.max(m.aggro, 1.4);
@@ -1067,6 +1105,23 @@ function killMon(m) {
   if (d.spare) spare(m);
 }
 
+// Each leaf floats just above the water. Hold at either end of the cycle so a crossing never needs a frame-perfect jump.
+const TIDE = { beat: 4, low: 400, high: 295 };
+function tideAt(time) {
+  const beat = TIDE.beat, t = time % (4 * beat), phase = Math.floor(t / beat), u = t / beat - phase;
+  const rise = (1 - Math.cos(Math.PI * u)) / 2;
+  const level = [0, rise, 1, 1 - rise][phase];
+  const y = TIDE.low + (TIDE.high - TIDE.low) * level;
+  return { t, phase, remaining: beat * (1 - u), level, y, water: y + 16 };
+}
+const padAt = x => G.map.pads.find(([a,w]) => x > a - 6 && x < a + w + 6);
+function moveTide(dt) {
+  const old = G.tide.y, p = G.p;
+  G.tide = tideAt(G.tide.t + dt);
+  G.tide.previous = old;
+  if (p.ground && p.y === old && padAt(p.x)) p.y = G.tide.y;
+}
+
 // ---------- world ----------
 function townPortal() {
   const p = G.p, trip = G.returnTrip;
@@ -1079,7 +1134,7 @@ function townPortal() {
     loadMap(trip.id, trip.x, trip.y, trip);
     p.hurtT = 0.7;
   } else {
-    const field = { id: G.mapId, x: p.x, y: p.y, ground: p.ground, entry: G.entry, bank: G.bank, hunt: G.hunt, mons: G.mons, drops: G.drops, respawns: G.respawns };
+    const field = { id: G.mapId, x: p.x, y: p.y, ground: p.ground, entry: G.entry, bank: G.bank, tide: G.tide, hunt: G.hunt, mons: G.mons, drops: G.drops, respawns: G.respawns };
     loadMap(p.home, MAPS[p.home].start);
     G.returnTrip = field;
     say('Press T to return to ' + MAPS[field.id].name + '.', '#ffdf8d');
@@ -1114,6 +1169,10 @@ function settle(p, x, y, ground = true) { // the hero at rest at a place, with t
 // Until they stand on one, that is the way in. The fall takes half of the health they have, so it never knocks them out.
 const pitAt = x => !!G.map.pits && G.map.pits.some(([a, b]) => x > a && x < b);
 function spanAt(x, y) { // the ends of the surface under a footing: a stone, or the floor between two waters
+  if (G.tide && y === G.tide.y) {
+    const leaf = padAt(x);
+    if (leaf) return [leaf[0], leaf[0] + leaf[1]];
+  }
   if (y < GROUND) { const q = G.map.plats.find(([a, b, w]) => b === y && x > a - 6 && x < a + w + 6); return q ? [q[0], q[0] + q[2]] : [x, x]; }
   let a = 20, b = G.map.w - 20;
   for (const [p0, p1] of G.map.pits || []) { if (p1 <= x) a = Math.max(a, p1); if (p0 >= x) b = Math.min(b, p0); }
@@ -1145,6 +1204,7 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.hunt = hunt; G.sleeping = null;
   G.mapId = id; G.map = MAPS[id];
   G.landedT = G.t; G.ferryT = -Infinity;
+  G.tide = G.map.pads ? trip?.tide || tideAt(0) : null;
   G.nextShot = G.nextRush = G.freeze = G.shake = 0;
   G.returnTrip = null; G.pending = [];
   G.mons = trip?.mons || []; G.drops = trip?.drops || []; G.respawns = trip?.respawns || [];
@@ -1181,6 +1241,7 @@ function update(dt) {
   if (G.freeze > 0) { const slow = Math.min(dt, G.freeze); G.freeze -= slow; dt -= slow * 0.88; } // hit-stop: a short slow motion, so key presses are not lost
   G.t += dt;
   if (runOf() && !G.hunt.done) G.hunt.t += dt;
+  if (G.tide) moveTide(dt);
   updPlayer(dt);
   if (runOf()) tendBeacons(G.hunt, dt);
   if (G.paused) return; // a menu opened this frame

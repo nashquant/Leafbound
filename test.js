@@ -6,10 +6,10 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
-    GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
+    TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
@@ -1104,12 +1104,61 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(p.story.coastPass && p.home === 'driftmoor' && p.seen.includes('slackwater'));
   portal('buoyline'); assert(G.mapId === 'buoyline');
   portal('slackwater'); assert(G.mapId === 'slackwater' && p.y === 260, 'back on the high deck');
-  portal('buoyline'); portal('driftmoor');
+  portal('buoyline'); portal('kelpwood');
+  assert(G.mapId === 'kelpwood' && g.loadSave().seen.includes('kelpwood'));
+  portal('buoyline'); assert(G.mapId === 'buoyline' && p.y === -760, 'return to the summit');
+  portal('driftmoor');
+  assert(g.travel('kelpwood') && p.x === 165, 'town travel opens after visiting the forest');
+  portal('driftmoor');
   assert(G.mapId === 'driftmoor' && g.loadSave().seen.includes('buoyline'));
   assert(g.travel('buoyline') && p.x === 150 && p.y === GROUND, 'travel starts at the foot of the climb');
   const old = JSON.parse(store[g.SAVE_KEY]); delete old.story.coastPass;
   store[g.SAVE_KEY] = JSON.stringify(old);
-  assert(!g.loadSave().seen.includes('buoyline'), 'an old travel list cannot bypass the ferry');
+  assert(!g.loadSave().seen.some(id => ['buoyline','kelpwood'].includes(id)), 'an old travel list cannot bypass the ferry');
+}
+
+// Standing on a leaf, jumping and dropping through it all use the moving surface.
+{
+  const map = g.MAPS.kelpwood, { beat, low, high } = g.TIDE;
+  for (const [a,w] of map.pads) {
+    assert(map.pits.some(([l,r]) => l < a && r > a+w), 'the leaf stays inside the channel');
+    const p = runner('kelpwood',a+w/2,low);
+    step(beat*2+.1); assert(p.ground && p.y === high, 'the leaf lifts a rider to the crown');
+    step(beat*2); assert(p.ground && p.y === low && !G.washT, 'a falling leaf keeps its rider');
+  }
+  let p = runner('kelpwood',1500,low);
+  step(beat*1.5);
+  const y = p.y;
+  assert(y < low && y > high);
+  G.paused = true; step(1); G.paused = false; assert(p.y === y && G.tide.y === y);
+  p.home = 'driftmoor'; tap('KeyT');
+  const paused = G.returnTrip.tide.y;
+  step(4); assert(!G.tide, 'the estuary clock stays in the field');
+  tap('KeyT'); assert(p.ground && p.y === paused && G.tide.y === paused, 'return trip restores the tide');
+  G.mons.length = 0;
+  keys.ArrowUp = pressed.ArrowUp = true; step(.25); release(); assert(!p.ground && p.y < G.tide.y);
+  step(.6); assert(p.ground && p.y === G.tide.y, 'land again while the water is rising');
+  G.bank = [780,GROUND]; tap('ArrowDown'); step(.65);
+  assert(p.y === GROUND && p.x === 780, 'dropping through a leaf washes back to the bank');
+  const vault = () => {
+    const h = runner('kelpwood',1500,low);
+    keys.ArrowUp = pressed.ArrowUp = true; step(.9); release();
+    assert(h.y === low, 'the crown is out of reach at low tide');
+    step(2*beat);
+    keys.ArrowUp = pressed.ArrowUp = true; step(.9); release();
+    assert(h.y === 210, 'the same jump reaches the crown at high tide');
+  };
+  vault();
+  p = runner('kelpwood',1480,low); p.lvl = 55; g.calcStats(p); p.hp = p.maxHp;
+  const fish = g.spawnMon('glowfin',1340,1860,GROUND); fish.rushT = 0;
+  step(.25); assert(fish.plan?.x === p.x && !p.hurtN, 'the glow marks a position before the leap'); g.draw();
+  p.x -= 110; step(1.65);
+  assert(fish.x === 1480 && fish.recover > 0 && !p.hurtN, 'moving off the mark dodges the leap');
+  p.x = fish.x; step(4.5); assert(p.hurtN === 1, 'standing on a marked leaf costs one hit');
+  p = runner('kelpwood',1500,low);
+  const sprout = g.spawnMon('kelpling',1500,1500,210);
+  step(.3); assert(sprout.lurk, 'a Kelpling stays hidden above a passing player');
+  g.settle(p,1410,210); step(.1); assert(!sprout.lurk && sprout.emerge > 0, 'approaching on the same branch wakes it');
 }
 
 // The wind strikes once at the end of the warning. The dive stays on its original deck.
@@ -1173,7 +1222,9 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     const p = G.p, m = g.MAPS[id], banks = []; let left = 20; // the floor between spans of deep water
     for (const [a, b] of m.pits || []) { banks.push([left, GROUND, a - left]); left = b; }
     const surf = [...banks, [left, GROUND, m.w - 20 - left], ...m.plats], nb = surf.length - m.plats.length;
-    const on = (x, y) => surf.findIndex(([qx, qy, qw], i) => y === qy && (i < nb ? x >= qx && x <= qx + qw : x > qx - 6 && x < qx + qw + 6));
+    const fixed = surf.length;
+    for (const [x,w] of m.pads || []) surf.push([x,g.TIDE.low,w]);
+    const on = (x, y) => surf.findIndex(([qx, qy, qw], i) => y === (i < fixed ? qy : G.tide.y) && (i < nb ? x >= qx && x <= qx + qw : x > qx - 6 && x < qx + qw + 6));
     // A surface has the same exits wherever we arrived. Reuse its simulated moves across entrances and skill levels.
     g.loadMap(id, x, y); G.mons.length = 0;
     const seen = new Set([on(x, y)]), kinds = ['jump', 'dash', 'combo'].slice(0, level + 1);
@@ -1190,9 +1241,12 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
       }
       if (i >= nb) for (let x = sx + 5; x <= sx + sw; x += 30) moves.push([x, 0, 'drop']);
       for (const r of m.ropes) for (const [a, b] of [[r[1], r[2]], [r[2], r[1]]]) if (on(r[0], a) === i) exits.add(on(r[0], b));
-      for (const [x, d, kind] of moves) for (const wait of kind === 'dash' || kind === 'combo' ? [6, 24] : [0]) {
+      // A rider can wait on a leaf until either end of the tide, without using a jump.
+      const starts = i < fixed ? [0] : [0, 2*g.TIDE.beat];
+      for (const start of starts) for (const [x, d, kind] of moves) for (const wait of kind === 'dash' || kind === 'combo' ? [6, 24] : [0]) {
         if (G.mapId !== id) { g.loadMap(id, x, sy); G.mons.length = 0; }
-        g.settle(p, Math.max(21, Math.min(m.w - 21, x)), sy);
+        if (m.pads) G.tide = g.tideAt(start);
+        g.settle(p, Math.max(21, Math.min(m.w - 21, x)), i < fixed ? sy : G.tide.y);
         G.bank = [130, GROUND]; release(); g.clearInput();
         const code = d < 0 ? 'ArrowLeft' : 'ArrowRight', twice = () => { keys[code] = false; tap(code); tap(code); keys[code] = true; };
         if (kind === 'drop') pressed.ArrowDown = true;
@@ -1697,7 +1751,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     const poses=['hurt'];
     if (!d.cast) poses.push('blink');
     if (d.shell) poses.push('exposed');
-    if (d.shot || g.RUSH[type]) poses.push('brace');
+    if (type === 'kelpling') poses.push('root');
+    if (d.shot || d.breach || g.RUSH[type]) poses.push('brace');
     for (const elite of [false,true]) for (const pose of poses) {
       const s=g.mon(type,0,pose,elite);
       withinBounds(s);

@@ -43,7 +43,7 @@ function paintWorker() {
       if (id === 'foundryCold' || id === 'foundryHall') scene.foundryArt(true);
       if (maps[map].portals.some(q => (q.door && maps[map].room !== 'foundry') || (q.dungeon && q.dungeon !== 'foundry'))) { scene.mineDoor(true); scene.mineDoor(false); }
       if (maps[map].portals.some(q => q.dungeon === 'foundry') || maps[map].room === 'foundry') { scene.foundryDoor(true); scene.foundryDoor(false); }
-      if (map !== 'driftmoor') scene.groundArt(id);
+      if (map !== 'driftmoor' && !maps[map].pads) scene.groundArt(id);
       if (id !== 'coast') for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
       for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
       if (chests) frames(2, scene.chestArt);
@@ -89,9 +89,10 @@ function paintWorker() {
           prepared.add('mob/'+type);
           for (const elite of [false,true]) {
             actors.mon(type,0,'hurt',elite);
+            if (type === 'kelpling') frames(4, i => actors.mon(type,i,'root',elite));
             if (d.shell) actors.mon(type,0,'exposed',elite);
             if (!d.cast) actors.mon(type,0,'blink',elite);
-            if (d.shot || d.mend || rushes[type]) actors.mon(type,0,'brace',elite);
+            if (d.shot || d.mend || d.breach || rushes[type]) actors.mon(type,0,'brace',elite);
           }
           if (d.shot) frames(2, i => scene.shotArt(d.shot.k,i));
         }

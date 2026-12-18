@@ -839,7 +839,7 @@ const coastArt = (() => {
       oval(u,h,3,3,brass,ink,1);
     }
     // Mark the turns where the ascent doubles back across a channel.
-    for(const [x,y,d] of [[2850,345,1],[4830,175,-1],[2390,-250,1],[4480,-760,-1]]) {
+    for(const [x,y,d] of [[2850,345,1],[4830,175,-1],[2390,-250,1]]) {
       if (!visible(x,52) || Y(y)<CAMY || Y(y)>CAMY+LH+39) continue;
       at(X(x),Y(y),()=>{
         ctx.scale(d,1);
@@ -1018,5 +1018,6 @@ const coastArt = (() => {
     });
     ctx.restore();
   }
-  return { estuary, ferry, mooring, mapLabel, harbor, deck, wrecks, rigging, tidewell };
+  return { estuary, ferry, mooring, mapLabel, harbor, deck, wrecks, rigging, tidewell,
+    paint: { stamp, at, ramp, path, line, oval, box, wrap, lantern } };
 })();

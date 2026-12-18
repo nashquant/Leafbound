@@ -353,7 +353,17 @@ Jump when the boards beneath a hanging bell flash red. A dash through the gust a
 - Stun a Dune Crab or get behind its claw. A frontal hit deals a quarter of its normal damage.
 - Let a Gullet mark your position, step aside, then attack while it recovers on the deck.
 - Look for a chest at the western turn. At the summit, dash left across the gap for the second chest.
-- The summit gate takes you straight to Driftmoor. After the first visit, town travel returns you to the foot of Buoy Line.
+- At the summit, the left gate opens Kelpwood and the right gate returns to Driftmoor.
+- After your first visit to either field, you can travel there directly from town.
+
+**Kelpwood** has three channels and six broad leaves. The tide holds low, rises, holds high and falls, four seconds each.
+Read the gauge at the entrance or watch the countdown below the map name.
+
+- Cross on the leaves at low tide. Stay aboard as the water rises, then jump to the high branches for two chests.
+- Take the stone bridge across the middle channel to avoid the fish. Wading slows you down most at high tide.
+- Step out of the orange marks before a Glowfin leaps. Attack it as it falls back into the water.
+- A Kelpling hides among the fronds until you approach its branch or land a hit. A Giant guards the eastern crown.
+- Inspect the broken cart above the last bank. The far gate returns you to Driftmoor.
 
 ## Accounts
 
@@ -405,7 +415,7 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 53 maps including 17 dungeon rooms, 26 regular monster types, 10 bosses, level cap 60. Ten maps scroll vertically. Thirteen keep their monsters at the hero's level. The Tidewell is hidden beneath the Sunken Gallery.
+- 54 maps including 17 dungeon rooms, 35 regular monster types, 14 bosses, level cap 60. Ten maps scroll vertically. Fourteen keep their monsters at the hero's level. The Tidewell is hidden beneath the Sunken Gallery.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Some monsters have shells, some explode when defeated and some heal their pack.
 - Ranged enemies commit to their aim during the warning.
@@ -440,6 +450,7 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 | `effects.js` | Animates class skills, projectiles, auras and trails in sync with combat. |
 | `monsters.js` | Monster movement, attack cues, hit reactions and defeat animations. |
 | `coast.js` | Odo’s ferry, the floating harbor, shipwrecks, coastal parallax and arrival titles. |
+| `kelpwood.js` | Drowned forest, moving leaves, tide display and Glowfin warnings. |
 | `draw.js` | Composes the cached sprites each frame: backdrop, world, effects, particles, HUD. |
 | `preload.js` | Prepares neighboring maps, character animations and effects in a Web Worker. |
 | `account.js` | Sign-up, sign-in and the sync of hero slots with the account server. Does nothing when the game is opened as a file. |
