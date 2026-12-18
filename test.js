@@ -1463,7 +1463,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     const special = adv === 'lord' ? 'ride/7' : adv === 'paladin' ? 'signature/5' : 'signature/5/upper';
     assert(made.includes(prefix + 'lift/5/upper') && made.includes(prefix + special), 'preload both skills for ' + adv);
   }
-  for (const [type, d] of Object.entries(g.MON)) if (!d.prop && !d.hero) assert(made.includes('m' + type + '0'), `the worker paints ${d.name}`); // a boss in a hero's shape has no sprite of its own
+  for (const [type, d] of Object.entries(g.MON)) if (!d.prop) assert(made.includes('m' + type + '0'), `the worker paints ${d.name}`);
   for (const [type,d] of Object.entries(g.MON)) if (!d.boss && !d.prop) {
     const poses=['hurt'];
     if (!d.cast) poses.push('blink');

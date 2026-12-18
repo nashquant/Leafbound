@@ -22,6 +22,11 @@ This file holds no story spoilers.
 - State: The Drowned Vein has seven rooms, waves in four of them, tougher monsters and a Golem with four times the health. Estimated at 6 to 11 minutes. Not measured with a player.
 - State: The Bellfoundry is the second dungeon, from level 30, behind the first clear of The Drowned Vein. It has its own two sets. Not measured with a player.
 - Not built: a harder rank of the same dungeon with better set drops, a key or a daily limit.
+- Ideas from Astra's lost round, The Split Furnace (12 rooms, level 35). The code is not in the game. The design is worth a third dungeon:
+  - Valve rooms. Two or three valves on ledges turn in a fixed order. The next one lights up when the last one turns, and the door opens after the valves and the patrols are done.
+  - Patrols. Each bell brings a different mix of foes after a two-second warning, never on top of the hero.
+  - A boss every three or four rooms: the fire mage alone, the ice mage alone, The Bell Diver (`foreman` in `sprites.js`, drawn and not used yet), then both mages.
+  - Opposite answers. Most spells ask the hero to leave a marked place. Shelter asks the hero to stand inside it.
 - Open: the owner said the drop of the Hunts hardly falls. A Hunt boss drops one piece every time. Which drop was missing?
 
 ### Bosses: two mechanics each, and rooms with a pair of bosses

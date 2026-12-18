@@ -150,9 +150,9 @@ const MON = {
   bulwark: { name: 'Bulwark Beetle', lvl: 14, hp: 210, atk: 31, xp: 70, coin: [22, 40], spd: 40, w: 62, h: 39, mat: 'shell', gear: 3, shell: 0.25 },
   cinder: { name: 'Cinderpuff', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
   foam: { name: 'Foampuff', lvl: 19, hp: 215, atk: 42, xp: 122, coin: [38, 64], spd: 70, w: 46, h: 42, mat: 'fuzz', gear: 4, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
-  // The Foundry Twins. hero: they stand in a hero's shape (a path of the Mage) until they have a figure of their own. tint: the color of their ward. See RITES.twins in story.js.
-  scald: { name: 'Scald', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 40, h: 62, gear: 5, boss: true, ai: 'twins', hero: 'archmage', tint: '255,128,56' },
-  quench: { name: 'Quench', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 40, h: 62, gear: 5, boss: true, ai: 'twin', hero: 'warlock', tint: '110,200,255' },
+  // The Foundry Twins. tint: the color of their ward. See RITES.twins in story.js.
+  scald: { name: 'Scald', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twins', art: 'kiln', size: 0.85, tint: '255,128,56' },
+  quench: { name: 'Quench', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };

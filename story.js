@@ -467,8 +467,8 @@ RITES.twins = {
   start(m) {
     const o = spawnMon('quench', G.map.w - m.x, G.map.w - m.x);
     m.seal = { rite: 'twins', phase: 'ward', pair: [m, o], n: 0, shotT: TWINS.shot }; o.seal.lead = m;
-    for (const t of [m, o]) { t.y = t.baseY = GROUND; t.puppet = Object.assign(newPlayer('mage'), { lvl: t.d.lvl, path: t.d.hero, adv: true }); riteShut(t); }
-    twinStep(m.seal, 'rest', 2.8, 'Scald and Quench ward each other. A heavy hit breaks a spell.');
+    for (const t of [m, o]) { t.y = t.baseY = GROUND; riteShut(t); }
+    twinStep(m.seal, 'rest', 2.8, 'Each wards the other. A heavy hit breaks a spell.');
   },
   update(m, dt) {
     const q = m.seal, p = G.p, pair = q.pair, hard = pair.some(t => t.hp <= t.d.hp / 2);

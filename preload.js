@@ -61,9 +61,9 @@ function paintWorker() {
         prepared.add('portal');
         frames(6, scene.portalArt);
       }
-      for (const [type] of spawns) {
+      const twins = spawns.some(([type]) => monsters[type].ai === 'twins') ? [['quench']] : []; // the second twin joins when the fight starts
+      for (const [type] of [...spawns, ...twins]) {
         const d = monsters[type], n = d.cast ? 8 : 4;
-        if (d.hero) continue; // drawn as a hero: no monster sprite to prepare
         frames(n, i => actors.mon(type, i));
         if (!d.boss && !d.prop && !prepared.has('mob/'+type)) {
           prepared.add('mob/'+type);
@@ -80,7 +80,7 @@ function paintWorker() {
           else if (!d.boss) frames(n, i => actors.mon(type, i, '', true));
         } else if (d.boss) {
           frames(4, i => actors.mon(type, i, 'tele'));
-          if (d.ai !== 'slam') frames(4, i => actors.mon(type, i, 'charge'));
+          if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
         } else frames(4, i => actors.mon(type, i, '', true));
       }
     }

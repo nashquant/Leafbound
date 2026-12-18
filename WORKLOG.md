@@ -3,6 +3,17 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**The Foundry Twins get their own figures**
+
+- Merged `astra-art` (`ebd3b05`, then `1c00bc9`): the recovered painters `kiln`, `hoar` and `foreman`. The rules for agents live in the owner's global setup, not in this repo.
+- The first cue of the fight is shorter: it covered the run panel.
+- Scald and Quench now use Astra's fire and ice mages. The placeholder that drew them as two heroes is gone, with its exceptions in the preload, the defeat effect and the tests.
+  Their hit box grew from 40 by 62 to 56 by 84 to match the figures. The rules of the fight did not change.
+- The rebuilt round was checked against the records from before the reset: line counts match in all nine files, and the hash matches in four (`sprites.js`, `ui.js`, `assets/menus.css`, `LORE.md`).
+  Its last room fails to draw. The owner decided to delete the branch `astra-recovered` (`fa42665`) after this merge. `BACKLOG.md` keeps the design of its dungeon.
+- The Bell Diver is drawn and has no fight yet.
+- Checks: the list of the block below, without the duels. Captures inspected: the twins while one casts, and one twin on her knees.
+
 **Merge of the new agent's art round, and Hunt loot that no longer gets lost**
 
 - The owner put a new agent (Gemini) on the drawing list that was Astra's. Its commit `e805705` on `astra-art` is merged here. It changes art and UI only: no rule, map geometry, monster stats or story line.
@@ -43,6 +54,7 @@ Newest first, one entry per day.
 - Checks: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (40 maps, 3,600 frames, frame median 16.7 ms, max 16.8 ms, zero frames over 25 ms, draw median 1.0 ms, p95 1.5 ms, Tidewell first draw 3.8 ms) all passed.
 - Captures inspected in headless Chrome: Tidewell near/far banks, Foampuff and watery fuse, Sunken Gallery sink eddy and water-plunge transition, 50% fall wash, Dungeon door Solo/Party chooser, Party run HUD/companions/digits, Solo clear panel, Forge Refine & Make tabs, Bag set cards/insignias, Dash `USED` and Footwork flash states, Crystal Golem ledge quake and Shardfall warning/impact, The Pump Hall, The Lode, and the World Map with Tidewell.
 - Not checked by hand: live keyboard feel of dash chains, companion combat readability over a full 10-minute Drowned Vein clear, Safari, and mobile viewports.
+- Recovery & guardrails (same round): recovered Astra's full prior uncommitted WIP verbatim (all 9 files, 446 insertions / 74 deletions) on branch `astra-recovered` (`fa42665`), ported Astra's Fire & Ice Mage (`kiln`, `hoar`) and Bell Diver (`foreman`) painters into `sprites.js` on `astra-art` so they are ready for Fable, and added `AGENTS.md` with strict multi-agent worktree and non-destructive git rules.
 
 **Later the same day: gear sets and a forge, a longer and harder dungeon, a second answer for the Golem, and the cap back at 60**
 

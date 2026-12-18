@@ -5,7 +5,7 @@ function monSprite(m) {
   const d = m.d, active = m.moving || d.fly;
   let pose = '', frame = 0;
   if (d.boss || d.prop) {
-    pose = m.bs === 'walk' ? '' : m.bs;
+    pose = m.seal?.casting ? 'tele' : m.bs === 'walk' ? '' : m.bs;
     frame = Math.floor(m.ph * (m.bs === 'charge' ? 17 : 5)) % (d.cast ? 8 : 4);
   } else if (d.shell && (m.stun > 0 || m.ice > 0 || m.lift > 0)) pose = 'exposed';
   else if (m.hitT > .09 || m.stun > 0 || m.lift > 0) pose = 'hurt';
@@ -129,6 +129,7 @@ function chargeShot(m,x,y) {
 
 function bossMotion(m) {
   const q = m.seal;
+  if (q?.phase === 'down') { ctx.translate(0,3); ctx.rotate(.2); ctx.scale(1.08,.72); } // a twin on her knees
   if (!q || q.rite) return;
   if (m.bs === 'tele') {
     const k = clamp(1-q.left/.85,0,1);
@@ -271,7 +272,6 @@ function shockArcs(r,f) {
 
 // Render from the last contact point. The live enemy has already left the simulation.
 function drawDefeat(m,x,y,f) {
-  if (m.d.hero) return; // a boss in a hero's shape has no sprite of its own yet
   const d=m.d, w=wpx(d.w), h=wpx(d.h), r=Math.max(12,(w+h)*.25);
   if (x < -w-100 || x > LW+w+100) return;
   const body = mon(m.type,0,d.boss ? '' : 'hurt',d.elite);

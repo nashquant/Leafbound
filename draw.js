@@ -575,7 +575,7 @@ function drawRite(m) {
     return;
   }
   if (q.rite === 'twins') { // the ward: a ring in her color
-    if (q.phase === 'ward') { ctx.save(); ctx.strokeStyle = `rgba(${m.d.tint},.85)`; ctx.lineWidth = 1.5; ctx.fillStyle = `rgba(${m.d.tint},.12)`; ctx.beginPath(); ctx.arc(x, y - 26, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    if (q.phase === 'ward') { ctx.save(); ctx.strokeStyle = `rgba(${m.d.tint},.85)`; ctx.lineWidth = 1.5; ctx.fillStyle = `rgba(${m.d.tint},.12)`; ctx.beginPath(); ctx.arc(x, y - 30, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
     return;
   }
   if (q.rite === 'peal') {
@@ -696,16 +696,14 @@ function drawBossCue(q) {
   ptxt(text, LW/2, 44, accent, 0.5);
   rect((LW-w)/2+5, 48, (w-10)*Math.max(0,q.left/q.duration), 2, accent);
 }
-function drawFigure(m) { // a boss in a hero's shape, until it has a figure of its own
-  const a = m.puppet, q = m.seal, down = q.phase === 'down';
-  Object.assign(a, { x: m.x, y: m.y, face: m.face, ground: true, gather: !!q.casting, gatherT: G.t, hurtT: down ? 0.9 : 0 });
-  glow(() => halo(X(m.x), Y(m.y) - 26, q.casting ? 30 + 6 * Math.sin(G.t * 12) : 22, m.d.tint, down ? 0.1 : q.casting ? 0.7 : 0.4));
-  drawHero(a);
-  ptxt(down ? `${m.d.name} · down ${Math.ceil(q.downT)}` : m.d.name, X(m.x), Y(m.y) - 54, down ? '#ffd23f' : '#ffffff', 0.5);
+function drawTwin(m, x, y) { // her light, her name and the seconds until she stands up: the bars at the top do not say who is where
+  const q = m.seal, down = q.phase === 'down';
+  glow(() => halo(x, y - 28, q.casting ? 42 + 6 * Math.sin(G.t * 12) : 32, m.d.tint, down ? 0.1 : q.casting ? 0.7 : 0.4));
+  ptxt(down ? `${m.d.name} · down ${Math.ceil(q.downT)}` : m.d.name, x, y - (down ? 48 : 74), down ? '#ffd23f' : '#ffffff', 0.5);
 }
 function drawMon(m) {
   const d = m.d, x = X(m.x), y = Y(m.y), top = y - wpx(d.h) - (d.boss ? 0 : 5);
-  if (d.hero) return drawFigure(m);
+  if (m.seal?.rite === 'twins') drawTwin(m, x, y);
   drawCreature(m,x,y);
   if (d.prop || m.lurk) return;
   if (m.markUntil > G.t) {

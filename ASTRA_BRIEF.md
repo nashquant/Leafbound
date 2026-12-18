@@ -15,7 +15,7 @@ You own every sprite and every screen. Fable keeps story text, builds, map geome
 - Entries 10 and 11 are open. That round started from `79e3acf`, before they existed. Start the next one from `next`.
 - Entries 4 and 5 keep the state written in them. The second world is on hold, because the level cap stays at 60.
 - Never run `git reset --hard` or `git clean` on a checkout with uncommitted changes. Commit or stash them first, even if they look like a duplicate.
-- Astra's last, uncommitted round was lost that way. Its edits survive only as text in the thread. If you restore them, use a new branch and skip the Hunt reward fix: `next` has it.
+- Astra's last, uncommitted round was lost that way and then rebuilt. Its mages and The Bell Diver are in `next`. `BACKLOG.md` keeps the design of its dungeon.
 
 ## What the owner said
 
@@ -165,12 +165,11 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
 - The boss is a pair, Scald and Quench (`RITES.twins` in `story.js`, `TWINS`). Each wards the other. One winds up a spell, and a heavy hit on her breaks it and drops the ward of the other, 700 units away.
   A spell that is not broken has to be dodged: Firewalk (flames along the floor, both ways) or Icefall (three marks on the hero, and a glaze on the floor under half health).
   A twin who falls alone kneels and stands up after 8 seconds, unless the other falls first. While one kneels, the other has no ward.
-- Placeholders, all Fable's: the twins are drawn as the two paths of the Mage (`drawFigure` in `draw.js`, `hero` on the monster), with a halo and a ring in their color (`tint`).
+- The figures are Astra's recovered mages (`kiln` and `hoar` in `sprites.js`), with a halo, a ring in their color (`tint`) and a name (`drawTwin` in `draw.js`). Placeholders, all Fable's:
   Firewalk borrows Peal's golden ring, Icefall borrows the lightning column and the glaze borrows Hoarfang's. Two half bars share the top of the screen.
   Captures: `tools/shot.sh twins knight,forge5,750,430,30,,10,run:4:200` and `tools/shot.sh fdoor knight,thicket,1420,430,30,,30`.
 - It needs, by priority:
-  1. The two figures. Twins, clearly a pair and clearly not the player's Mage: one of fire and one of ice. Poses: idle, cast (2.6 seconds of wind-up), open, kneeling, standing up and the fall of both.
-     A monster with `hero` skips the monster sprites (`preload.js`, `drawDefeat`). Give them sprites and remove `hero` from the two rows in `data.js`.
+  1. Poses. Idle and cast exist. Open, kneeling, standing up and the fall of both do not: a kneeling twin is the idle figure, tilted and flattened (`bossMotion` in `monsters.js`).
   2. The ward and its link. The player has to see that each twin holds the ward of the other, and which ward just fell. Today it is a ring.
   3. The two spells and the glaze, in fire and in ice.
   4. The door in Ember Thicket and a theme for the five rooms: a foundry where the warm wood meets the cold pass. Today the door is the mine door.
