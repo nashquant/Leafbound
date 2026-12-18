@@ -135,7 +135,7 @@ function sailArt() {
 // A distant waterfall sits behind both rows of pillars. Only the glints and mist move.
 function fallsArt(id) {
   return spr('falls' + id, () => sprite(192, 291, 96, 0, () => {
-    const th = TH(id), base = th.sky[1], light = id === 'depths' ? '#53eedc' : '#70bfff';
+    const th = TH(id), base = th.sky[1], light = id === 'depths' ? '#53eedc' : id === 'tidewell' ? '#3fd9e0' : '#70bfff';
     const water = mix(base, light, 0.37), edge = mix(base, light, 0.52);
     for (const [x, y, w] of [[-42, 0, 6], [-32, 0, 16], [-12, 0, 3], [13, 0, 7], [26, 0, 15]]) {
       fill(R(x, y, w, 200), water, off);
@@ -320,6 +320,27 @@ const PROP = {
       D(-7, -46, '#ffffff', 1, 6); D(12, -30, '#ffffff', 1, 4);
     });
   },
+  tide(th, v) {
+    return sprite(88, 104, 44, 98, () => {
+      const h = 44 + (v % 3) * 14, coral = ['#4ee8dc', '#ff9080', '#70c8ff', '#72f5c0'][v % 4];
+      fill(E(0, -3, 24, 6), '#10273b', { sh: 2 });
+      // Wet sea-carved basalt spire with dripping ledges and barnacles.
+      fill(P([-18, -2, -14, -h * 0.68, -5, -h, 6, -h * 0.85, 14, -h * 0.45, 19, -2]), '#1a3f56', { sh: 3, in: () => {
+        fill(P([-12, -2, -10, -h * 0.65, -4, -h + 2, 1, -2]), '#2b617a', off);
+        for (let k = 0; k < 5; k++) D(-8 + k * 4, -8 - (k * 9) % Math.max(12, h - 14), '#57b8c9', 2, 1);
+      } });
+      // Swaying bioluminescent kelp fronds rising behind the stone.
+      for (const [kx, kh] of [[-12, h + 10], [11, h * 0.78 + 8]]) {
+        C(kx, -4, kx + (v & 1 ? 6 : -6), -kh * 0.55, kx + (v & 1 ? -4 : 4), -kh, '#1b7a78', 3);
+        C(kx, -4, kx + (v & 1 ? 6 : -6), -kh * 0.55, kx + (v & 1 ? -4 : 4), -kh, '#5de6d4', 1.2);
+      }
+      // Sea-coral fan & glowing pearl nodules at the wet base.
+      for (const [cx, cy, r] of [[-11, -11, 4], [-5, -16, 4.5], [10, -12, 3.8], [15, -7, 3]]) {
+        fill(E(cx, cy, r, r * 0.8), coral, { ol: '#113047', sh: 1 });
+        D(cx - 1, cy - 1, '#eaffff');
+      }
+    });
+  },
   rock(th, v) {
     return sprite(96, 126, 48, 120, () => {
       const h = 62 + v * 13, c = th.stone;
@@ -358,6 +379,7 @@ function decoArt(id, v, f) { // small things on the ground line: v 0..3, f sways
       else if (v === 2) { fill(R(-1, -5, 3, 5), '#f3e6d0', { sh: 0 }); fill(AND(E(0, -5, 6, 5), R(-7, -11, 14, 6)), th.leaf ? '#e5484d' : '#9a8ad9', { sh: 1, in: () => { D(-3, -8, '#ffffff', 2, 1); D(2, -9, '#ffffff'); } }); fill(R(4, -3, 2, 3), '#f3e6d0', { sh: 0 }); fill(AND(E(5, -3, 3, 3), R(1, -7, 8, 4)), '#e5484d', { sh: 0 }); }
       else { fill(BL([-7, 0, -6, -5, -1, -8, 5, -6, 7, 0]), th.stone, { sh: 2, in: () => fill(E(-2, -6, 3, 1.5), lt(th.stone, 0.35), off) }); for (const x of [-8, 7, 9]) L(x, 0, x, -4, g); }
     } else if (v === 1 && th.tree === 'crystal') { for (const [x, h, c] of [[-3, 9, '#7fe3ff'], [2, 13, '#c59bff'], [6, 7, '#8fffd8']]) fill(P([x - 2, 0, x, -h, x + 2, 0]), c, { sh: 1, hi: 1 }); }
+    else if (v === 1 && th.tree === 'tide') { for (const [x, h, c] of [[-4, 8, '#4be6da'], [1, 11, '#7ff6ff'], [5, 6, '#ff9885']]) { L(x, 0, x, -h, '#145568', 2); fill(E(x, -h, 2.2), c, { ol: '#113047', sh: 0 }); } }
     else { for (const [x, r] of v === 0 ? [[-5, 3], [1, 4], [6, 2.5]] : v === 2 ? [[0, 5], [-7, 2.5]] : [[-3, 2.5], [4, 3]]) fill(AND(E(x, 0, r, r * 0.9), R(-13, -12, 26, 12)), th.stone, { sh: 1, in: () => D(x - 1, -r * 0.6, lt(th.stone, 0.4)) }); }
   }));
 }
@@ -468,6 +490,13 @@ function platArt(id, w) {
     } else {
       fill(P([2, 6, w - 2, 6, w - 8, 13, w * 0.5, 17, 8, 13]), dirt, { sh: 2 });
       fill(R(-4, 0, w + 8, 8, 2), g, { sh: 2, hi: 1, in: () => { for (let x = 14; x < w; x += 22) L(x, 2, x + 2, 7, dk(g, 0.3)); } });
+      if (id==='vein') {
+        L(0,1,w,1,'#ffe1a6',1.6);
+        for (let x=5;x<w;x+=24) {
+          fill(R(x-3,1,7,9,1),'#534053',{hi:1});
+          fill(E(x,4,1.55),'#ffd273',off);
+        }
+      }
       if(id==='watch') {
         L(-1,2,w+1,2,'#fff1b0',1.2);
         for(let i=0;i<n;i++) at((i+.5)*q,9,0,()=>{
@@ -792,6 +821,100 @@ function fenceArt() {
 }
 
 // ---------- world objects ----------
+// The Drowned Vein. Repeat the mine supports behind the playfield, never at platform height.
+function mineArt(hoist) {
+  return spr('mine/'+hoist,()=>sprite(256,300,0,0,()=>{
+    const wood='#393044', edge='#674549', rivet='#b0754d';
+    for (const x of [17,239]) {
+      fill(R(x-9,0,18,300),wood,{sh:3});
+      for (let j=-6;j<9;j+=5) L(x+j,0,x+j,300,edge,1);
+      for (let y=26;y<288;y+=70) {
+        fill(R(x-11,y,22,10,1),'#1e2839');
+        for (const dx of [-7,7]) fill(E(x+dx,y+4,1.4),rivet,off);
+      }
+      const s=x===17?1:-1;
+      for (const y of [53,249]) {
+        L(x,y+(y<100?56:-56),x+s*53,y,wood,13);
+        L(x,y+(y<100?56:-56),x+s*53,y,edge,2);
+      }
+    }
+    for (const y of [41,53,248]) {
+      fill(R(0,y,256,10),wood,{sh:2,ol:false});
+      L(0,y+1,256,y+1,edge,1.4);
+      for (let i=8;i<256;i+=24) fill(E(i,y+5,1.3),rivet,off);
+    }
+    for (let i=0;i<3;i++) C(18,40,128,128+i*21,237,40,'#131b30',1.8);
+    for (const [x,h] of [[55,101],[201,127]]) {
+      L(x,59,x,h,'#101a2a',2);
+      fill(R(x-6,h,12,19,3),'#ec843d',{ol:wood,sh:3});
+      fill(R(x-3,h+3,6,12,2),'#ffe698',off);
+      for (const y of [h,h+17]) fill(R(x-8,y,16,3,1),edge);
+    }
+    if (!hoist) {
+      for (let i=0;i<8;i++) {
+        const dx=63+i*18, top=176+hash(i)*33;
+        fill(P([dx,252,dx-7,top+19,dx+5,top,dx+15,top+26,dx+13,252]),'#276271',{ol:'#192d48',sh:3});
+        L(dx+4,top+6,dx+1,241,'#44909a',2);
+      }
+      return;
+    }
+    // Counterweight and a slack hoist line.
+    for (const x of [98,114]) L(x,0,x,160,'#172739',2);
+    fill(E(106,157,10),edge,{ol:wood,sh:2});
+    fill(E(106,157,5),rivet,off);
+    C(106,164,103,186,116,174,wood,4);
+    C(106,164,103,185,116,174,rivet,1);
+    for (let i=0;i<10;i++) fill(P([169+i*6,244,171+i*6,225-hash(i)*10,181+i*6,244]),'#488a8a',{ol:wood,sh:2});
+    fill(P([161,226,237,226,227,242,172,242]),edge,{ol:wood,sh:3});
+    for (const x of [182,216]) {
+      fill(E(x,243,6),wood); fill(E(x,243,2.5),rivet,off);
+    }
+  }));
+}
+
+function mineDoor(sealed) {
+  return spr('mineDoor/'+sealed,()=>sprite(80,88,40,82,()=>{
+    const bronze='#c4763d', light=sealed?'#ff7042':'#4cffe0', iron='#32314e';
+    fill(P([-28,0,-28,-49,-16,-65,16,-65,28,-49,28,0]),'#091229',{sh:1});
+    if (sealed) {
+      for (let x=-20;x<=20;x+=8) {
+        fill(R(x-3,-51,6,50),iron,{sh:1});
+        L(x-2,-51,x-2,-1,'#787695',1);
+      }
+    } else {
+      for (let i=0;i<5;i++) {
+        const w=22-3*i;
+        fill(R(-w,-54+i*4,2*w,54-i*6,6),mix('#173a56','#69ffe5',i*.2),off);
+      }
+      for (let i=0;i<4;i++) {
+        const w=7+i*5;
+        fill(P([-w,-15+i*4,w,-15+i*4,w+4,-11+i*4,-w-4,-11+i*4]),iron,{hi:1});
+      }
+    }
+    for (const s of [-1,1]) at(0,0,0,()=>{
+      sc(s,1);
+      fill(P([21,-2,21,-48,11,-59,0,-60,0,-69,16,-69,32,-51,32,0]),bronze,{hi:2,sh:3});
+      fill(P([24,-2,24,-47,13,-62,0,-62,0,-66,15,-66,29,-50,29,0]),'#743745',off);
+      for (const y of [-51,-26,-9]) {
+        fill(R(20,y,14,9,1),iron,{hi:1});
+        fill(E(27,y+4,2),GOLD,{sh:1});
+      }
+      fill(P([25,-3,32,-19,36,-14,33,-2]),light,{hi:2});
+      if (sealed) for (let i=-5;i<=5;i++) at(i*4,-32+i*3,.62,()=>{
+        fill(SUB(E(0,0,4.5,2.7),E(0,0,2.4,1)),i%2?'#aa754a':'#edba6d',{ol:'#321f35',sh:0});
+      });
+    });
+    fill(P([-12,-63,0,-78,12,-63,0,-50]),bronze,{hi:2});
+    fill(P([-7,-63,0,-73,7,-63,0,-54]),light,{hi:2,sh:3});
+    if (sealed) {
+      fill(SUB(E(0,-37,7,9),E(0,-37,4,6)),GOLD);
+      fill(R(-10,-36,20,17,3),bronze,{hi:2,sh:3});
+      fill(R(-8,-34,16,12,2),light,off);
+      fill(U(E(0,-30,3),R(-1.5,-30,3,7)),iron,off);
+    }
+  }));
+}
+
 function portalArt(f) {
   return spr('po' + f, () => sprite(64, 90, 32, 82, () => {
     const st = '#8d8a9c';
@@ -951,6 +1074,29 @@ function boomArt(f) { // explosion, 6 frames
 }
 function puffArt(k) { return spr('pf' + k, () => sprite(16, 16, 8, 8, () => fill(E(0, 0, 2 + k * 1.5), '#ffffff', { ol: false, sh: 1, shc: '#b9b3c9' }))); } // dust puff, 4 sizes
 const ICONART = { // HUD slot icons
+  brace() {
+    fill(Q(0,-9,[5,-6,8,-6],[8,4,0,9],[-8,4,-8,-6],[-5,-6,0,-9]),'#ffbd45',{sh:1,in:()=>{
+      fill(Q(0,-7,[4,-4,6,-5],[6,3,0,7],[-6,3,-6,-5],[-4,-4,0,-7]),'#218fad',off);
+      fill(P([0,-7,0,7,-5,2,-6,-5]),'#294579',off);
+      star(5,'#fff6a2'); star(2,'#fff');
+    }});
+  },
+  skyhop() {
+    for (const s of [-1,1]) at(0,0,0,()=>{
+      sc(s,1);
+      fill(Q(1,6,[1,-2,9,-7],[9,1,5,1],[7,0,9,0],[6,6,1,6]),'#74f5c6',{ol:'#193959',sh:0});
+      C(2,4,5,-2,8,-4,'#fffdda',1.5);
+    });
+    fill(P([0,-9,5,-4,0,-6,-5,-4]),'#ffda65',off);
+  },
+  gather() {
+    fill(P([0,-9,6,0,0,9,-6,0]),'#9455eb',{ol:'#ffd79a',sh:0,in:()=>{
+      fill(P([0,-9,6,0,0,0]),'#d9bcff',off);
+      fill(P([-6,0,0,0,0,9]),'#6ceaff',off);
+      star(4,'#fff');
+    }});
+    for (const s of [-1,1]) at(7*s,4*s,0,()=>star(2.5,'#bafaff'));
+  },
   evade() {
     for (const x of [-8,-2,4]) fill(P([x,-6,x+6,0,x,6,x+2,0]),x===4?'#fff4b4':'#65f7ee',{ol:'#153265',sh:0});
   },
@@ -1019,12 +1165,12 @@ const ICONART = { // HUD slot icons
 };
 const iconArt = id => spr('ic' + id, () => sprite(22, 22, 11, 11, ICONART[id]));
 
-return { GY, TH, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
+return { GY, TH, mineArt, mineDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
 }
 
 const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND });
-const { GY, TH, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
+const { GY, TH, mineArt, mineDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;

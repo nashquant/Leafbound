@@ -14,6 +14,22 @@ function feather(x, y, length, width, angle, fill, edge) {
   ctx.lineTo(length*.35,-width*.32); finishShape('#fffce3');
   ctx.restore();
 }
+// One trailing plume per star on the highest-rated piece. Keep the equipment and cosmetic silhouettes intact.
+function starMantle(p) {
+  let stars=0;
+  for (const s of SLOTS) stars=Math.max(stars,p.eq[s]?.stars || 0);
+  if (!stars || p.rope || p.dash>0) return;
+  ctx.save(); ctx.scale(p.face,1);
+  ctx.translate(p.look?-22:-9,-19);
+  const beat=Math.sin(G.t*4)*.09;
+  for (let i=stars-1;i>=0;i--) {
+    const a=.39+beat-i*.229, n=28+i*3, x=-n*Math.cos(a), y=-n*Math.sin(a);
+    glow(()=>halo(x,y,9,'255,193,49',.48));
+    feather(-1,0,n-4,5.4,Math.PI+a+.117,i===3?'#80fff3':'#fff2a0','#ce783e');
+    flashPoint(x,y,5,'#be5530'); flashPoint(x,y,3.7,'#ffffbc');
+  }
+  ctx.restore();
+}
 function drawPathAura(p) {
   ctx.save();
   if (p.path === 'lord') {
@@ -242,9 +258,256 @@ function drawPact(o) {
   flashPoint(4,-4,3,'#fff');
 }
 
+// The leading edge stays white only while the next blow can be deflected.
+function shieldGlint(p) {
+  ctx.save();
+  ctx.scale(p.face,1); ctx.translate(20,-16);
+  glow(()=>halo(4,-2,24,'255,184,42',.72));
+  ctx.beginPath(); ctx.moveTo(0,-16); ctx.lineTo(10,-12); ctx.quadraticCurveTo(11,6,0,16);
+  ctx.strokeStyle='#fffacc'; ctx.lineWidth=2.6; ctx.stroke();
+  flashPoint(10,13-25*p.deflectT/BRACE.deflect,7);
+  flashPoint(0,-1,6,'#fff');
+  ctx.restore();
+}
+// Three cut stones draw in light, then fly apart on an interruption.
+function focusStone(x,y,r,amount) {
+  ctx.save(); ctx.translate(x,y); ctx.scale(r,r);
+  ctx.beginPath(); ctx.moveTo(0,-1); ctx.lineTo(.72,0); ctx.lineTo(0,1); ctx.lineTo(-.72,0);
+  finishShape('#39235e','#fff2aa',.2);
+  ctx.clip();
+  rect(-1,1-amount*2,2,2,'#c07cff');
+  rect(0,1-amount*2,1,2,'#72f5ff');
+  if (amount >= 1) flashPoint(0,0,.92,'#fff');
+  ctx.restore();
+}
+function gatherLight(charge) {
+  const pulse = Math.sin(G.t*6);
+  glow(()=>halo(0,-66,18+charge*16,'157,92,255',.38+charge*.36));
+  for (const side of [-1,1]) for (let i=0;i<6;i++) {
+    const t = (G.t*.92+i/6)%1, sweep = Math.sin(Math.PI*t);
+    const x = side*(16*(1-t)+sweep*(18+4*Math.cos(9*t+G.t*4)));
+    flashPoint(x,-3-64*t,(2+charge*3)*sweep,i%2?'#fff0fc':'#8afcff');
+  }
+  for (let i=0;i<3;i++) {
+    const x = (i-1)*12, y = -68+Math.abs(i-1)*3+pulse;
+    const amount = clamp(charge*3-i,0,1);
+    focusStone(x,y,5.5+amount*1.6,amount);
+  }
+}
+function surgeAura(p) {
+  ctx.save(); ctx.globalAlpha *= Math.min(1,p.surgeT*2);
+  ctx.translate(0,-25);
+  for (let i=0;i<3;i++) {
+    const a = G.t*3.1+i*2*Math.PI/3, x = Math.cos(a)*36, y = Math.sin(a)*28;
+    lightArc(36,28,a,1.54,3,'#b25aff');
+    glow(()=>halo(x,y,17,'158,91,255',.95));
+    focusStone(x,y,6,1);
+  }
+  ctx.restore();
+}
+
+// Keep the entire damage boundary visible while the lit tip travels down the fuse (or swells for a Foampuff).
+function burnFuse(x,y,r,k,water = false) {
+  ctx.save(); ctx.translate(x,y);
+  const tau = 2*Math.PI, a = k*tau-Math.PI/2;
+  if (water) {
+    const swell = 8 + 7 * ease(k) + Math.sin(G.t * 36) * k * 1.4;
+    ctx.beginPath(); ctx.arc(0,0,r,0,tau);
+    ctx.fillStyle = 'rgba(28,176,214,'+(.10+.17*k)+')'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#154969'; ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#6fe8f5'; ctx.stroke();
+    if (k>0) {
+      ctx.beginPath(); ctx.arc(0,0,r,-Math.PI/2,a);
+      ctx.strokeStyle = '#e4ffff'; ctx.lineWidth = 2.6; ctx.stroke();
+      flashPoint(Math.cos(a)*r,Math.sin(a)*r,5,'#dfffff');
+    }
+    glow(()=>halo(0,0,swell*2.1,'78,236,255',.52+.35*k));
+    ctx.beginPath(); ctx.arc(0,0,swell,0,tau); finishShape('rgba(104,232,248,.68)','#e8ffff',2);
+    ctx.beginPath(); ctx.ellipse(-swell*.32,-swell*.32,swell*.32,swell*.18,-.5,0,tau);
+    finishShape('#ffffff');
+    for (let i=0;i<5;i++) {
+      const ang = G.t*4 + i*tau/5, d = swell + 4 + (1-k)*12;
+      ctx.beginPath(); ctx.arc(Math.cos(ang)*d,Math.sin(ang)*d,1.8+k,0,tau);
+      finishShape('#c8ffff','#1f7fa3',.9);
+    }
+    ctx.restore();
+    return;
+  }
+  const tip = -8-26*(1-k);
+  ctx.beginPath(); ctx.arc(0,0,r,0,tau);
+  ctx.fillStyle = 'rgba(230,59,26,'+(.09+.16*k)+')'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#6e2834'; ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#ff9758'; ctx.stroke();
+  if (k>0) {
+    ctx.beginPath(); ctx.arc(0,0,r,-Math.PI/2,a);
+    ctx.strokeStyle = '#fff7ab'; ctx.lineWidth = 2.5; ctx.stroke();
+    flashPoint(Math.cos(a)*r,Math.sin(a)*r,5);
+  }
+  ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(tip*.5,tip);
+  ctx.lineWidth=4; ctx.strokeStyle='#451e36'; ctx.stroke();
+  ctx.lineWidth=1.5; ctx.strokeStyle='#ffda88'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,9,0,tau); finishShape('#442639','#ff8144',2);
+  flashPoint(0,0,4+k*4,'#ff9943');
+  glow(()=>halo(tip*.5,tip,12+8*k,'255,108,12',.93));
+  flashPoint(tip*.5,tip,10+2*Math.sin(G.t*62));
+  ctx.restore();
+}
+
+function salveCross(x,y,r) {
+  for (const [pad,c] of [[1.3,'#076858'],[0,'#efffcf']]) {
+    const w=r*.34+pad;
+    rect(x-w,y-r-pad,w*2,2*(r+pad),c); rect(x-r-pad,y-w,2*(r+pad),w*2,c);
+  }
+}
+function gatherSalve(x,y,k) {
+  glow(()=>halo(x,y,25+12*k,'57,249,151',.27+.29*k));
+  for (let i=0;i<3;i++) {
+    const a=G.t*3+i*2.094, r=35-14*k;
+    salveCross(x+r*Math.cos(a),y+r*.67*Math.sin(a),3+2*k);
+  }
+}
+
+function drawCombatEffect(o,f) {
+  const k = 1-(1-f)**3;
+  if (o.k==='mend') {
+    const m=o.source, ox=wpx(m.x-o.x), oy=wpx(m.y-m.d.h/2-o.y);
+    ctx.translate(ox,oy);
+    for (const ally of o.group) {
+      if (ally.dead) continue;
+      const x=wpx(ally.x-o.x)-ox, y=wpx(ally.y-ally.d.h/2-o.y)-oy;
+      if (ally!==m) {
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(x/2,y/2-36,x,y);
+        ctx.strokeStyle='#128571'; ctx.lineWidth=4; ctx.stroke();
+        ctx.strokeStyle='#afff9b'; ctx.lineWidth=2; ctx.stroke();
+        flashPoint(x*k,y*k-72*k*(1-k),7);
+      }
+      glow(()=>halo(x,y,24,'60,235,143',.68));
+      salveCross(x,y-18*f,7);
+    }
+  } else if (o.k==='detonate') {
+    const r = wpx(o.radius), reach = (.19+.81*k)*r;
+    if (o.water) {
+      glow(()=>halo(0,0,reach*1.22,'58,220,255',1-f));
+      for (let i=0;i<12;i++) {
+        const a = i*Math.PI/6, d = reach*(.68+.28*hash(i));
+        ctx.save(); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(d*.82,0,Math.max(2,d*.26*(1-f*.5)),3.5*(1-f*.4),0,0,6.284);
+        finishShape(i%2 ? '#72f0ff' : '#dffeff','#1c7fa8',1.3);
+        flashPoint(d+2,0,3.6*(1-f),'#e8ffff'); ctx.restore();
+      }
+      for (let i=0;i<3;i++) lightArc(reach,reach,i*2.094+f*1.4,2.15,3,'#48d2f0');
+      flashPoint(0,0,reach*.85*(1-f),'#ebffff');
+    } else {
+      glow(()=>halo(0,0,reach*1.27,'255,90,19',1-f));
+      for (let i=0;i<12;i++) {
+        const a = i*Math.PI/6, d = reach*(.7+.26*hash(i));
+        ctx.save(); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(d*f,-4); ctx.lineTo(d*.73,-6);
+        ctx.lineTo(d,0); ctx.lineTo(d*.66,5); ctx.lineTo(d*f,3);
+        finishShape(i%2 ? '#ffad27' : '#ffdf63','#f34625',1.8);
+        flashPoint(d+2,0,4*(1-f)); ctx.restore();
+      }
+      for (let i=0;i<3;i++) lightArc(reach,reach,i*2.094+f,2.07,3,'#ff571f');
+      flashPoint(0,0,reach*(1-f),'#fff6ac');
+    }
+  } else if (o.k==='glance') {
+    // A short blue ricochet follows the facing side of the shell.
+    lightArc(5+k*5,15,-.3,1.43,2,'#85f4ff');
+    for (let i=0;i<4;i++) {
+      const a=-1.29+i*.52;
+      feather(Math.cos(a)*k*24,Math.sin(a)*k*24,10*(1-f),2.6*(1-f),a,'#e1ffff','#51cde9');
+    }
+  } else if (o.k==='interrupt') {
+    // Split the warning ring and throw both halves away from the interrupted foe.
+    for (const side of [-1,1]) {
+      ctx.save(); ctx.scale(side,1); ctx.translate(3+17*k,side*6*k);
+      ctx.rotate(side*k*.58);
+      lightArc(18,18,1.41,2.82,3.6,'#ff7936');
+      for (let j=-1;j<2;j++) flashPoint(12+12*k,19*j*k,5*(1-f));
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.moveTo(8,-31); ctx.lineTo(-9,1); ctx.lineTo(0,1);
+    ctx.lineTo(-8,30); ctx.lineTo(11,-5); ctx.lineTo(2,-5);
+    finishShape('#fff7df','#e66035',1.6);
+  }
+}
+
 function drawClassEffect(o,f) {
   const expand = ease(f);
-  if (o.k === 'pact') drawPact(o);
+  if (o.k === 'splash') {
+    ctx.translate(0,-9);
+    for (const side of [-1,1]) {
+      ctx.save(); ctx.scale(side,1);
+      for (let i=0;i<8;i++) {
+        const u = (i+1)/8, x = (7+u*43)*f, y = Math.min(1,f*(f-.93)*(180-70*u));
+        ctx.beginPath(); ctx.ellipse(x,y,2.6*(1-f),4.6*(1-f),u*.84,0,6.284);
+        finishShape('#58cee2','#edffff');
+      }
+      lightArc(4+f*48,6,0,Math.PI,2,'#6ed6ff');
+      ctx.restore();
+    }
+  } else if (o.k === 'wash') {
+    // The camera can jump an entire room. Bring foam in from the side of the fall.
+    for (let i=0;i<3;i++) {
+      const u=clamp(f*1.5-i*.17,0,1);
+      ctx.save(); ctx.translate(125*(1-u)**3,-6-i*6);
+      lightArc(35+u*12,8+i*3,Math.PI*.93+u*4,3.4,4*(1-u),'#42c8ea');
+      flashPoint((1-u)*32,-10*u,5*(1-u),'#eeffff');
+      ctx.restore();
+    }
+  } else if (o.k === 'shieldHit' || o.k === 'deflect') {
+    const perfect = o.k === 'deflect', length = perfect ? 38 : 16;
+    ctx.translate(29,-17);
+    glow(()=>halo(0,0,length,'255,203,60',.88*(1-f)));
+    if (perfect) {
+      flashPoint(0,0,24*(1-f),'#fff');
+      lightArc(12+expand*17,20+expand*17,1.42,2.84,2.5,'#ffd25c');
+    }
+    for (let i=0;i<7;i++) {
+      const a = (i-3)*.49, d = (1-(1-f)**3)*length*(i%2 ? 1 : .68);
+      feather(d*Math.cos(a),d*Math.sin(a)+f*f*9,13*(1-f),3*(1-f),a,
+        perfect?'#fffed5':'#ffd588',perfect?'#ffcb52':'#e96522');
+    }
+  } else if (o.k === 'scatter' || o.k === 'surge') {
+    const complete = o.k === 'surge';
+    for (let i=-1;i<=1;i++) {
+      const x = i*(12+expand*30), y = -68+(complete ? 42*expand : 32*f*f)+Math.abs(i)*4;
+      if (complete) {
+        flashPoint(x,y,13*(1-f),'#ffbaff'); flashPoint(x,y,8*(1-f),'#fff');
+      } else if (f<1) focusStone(x,y,5*(1-f),clamp(o.charge*3-i-1,0,1));
+    }
+    if (complete) {
+      ctx.translate(0,-24);
+      for (let i=0;i<3;i++) lightArc(56*expand,44*expand,i*2.094+f*3,1.9,4,'#bf80ff');
+    }
+  } else if (o.k === 'skyhop') {
+    const spread = 1-(1-f)**5;
+    for (const side of [-1,1]) {
+      ctx.save(); ctx.scale(side,1);
+      for (let i=3;i>=0;i--) {
+        const a = -.85+i*.33+f*.94, x = 3+f*f*30;
+        feather(x,2+f*12,(12+spread*26-i*5)*(1-f*f),8*(1-f),a,i%2?'#64e8b5':'#dbfff0','#16979d');
+        flashPoint(9+spread*(20+i*4),-6+i*7+f*f*12,3*(1-f));
+      }
+      ctx.restore();
+    }
+  } else if (o.k === 'mend' || o.k === 'detonate' || o.k === 'glance' || o.k === 'interrupt') drawCombatEffect(o,f);
+  else if (o.k === 'aftershock') { // Veinwarden 4pc: crystalline shock ring & ground shards on the third strike
+    const r = wpx(o.radius) * (.25 + .75 * expand);
+    glow(() => halo(0, -8, r * .9, '127,227,255', .42 * (1 - f)));
+    ctx.beginPath(); ctx.ellipse(0, -2, r, r * .22, 0, 0, 6.284);
+    ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 3.2 * (1 - f) + .6; ctx.stroke();
+    ctx.strokeStyle = '#ecffff'; ctx.lineWidth = 1.4 * (1 - f) + .3; ctx.stroke();
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const u = clamp(f * 1.6 - i * .14, 0, 1);
+      if (u <= 0 || u >= 1) continue;
+      const sx = side * (22 + i * 24), h = (26 - i * 4) * Math.sin(Math.PI * Math.sqrt(u));
+      ctx.beginPath(); ctx.moveTo(sx - 5, 0); ctx.lineTo(sx + side * 3, -h); ctx.lineTo(sx + 6, 0);
+      finishShape('#7fe3ff', '#e8ffff', 1.1);
+      flashPoint(sx + side * 3, -h, 3.5 * (1 - u), '#ffffff');
+    }
+  }
+  else if (o.k === 'pact') drawPact(o);
   else if (o.k === 'hex' || o.k === 'sunburst') {
     const gold = o.k === 'sunburst', r = (gold ? 91 : o.big ? 40 : 29)*expand;
     ctx.rotate(f*.9);

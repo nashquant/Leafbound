@@ -60,21 +60,21 @@ const FORM_STATS = [
   { label: 'Heavy', delay: 1.5, damage: 1.45, reach: 1.3, life: 0.9, icon: 'slam' },
 ];
 const formCooldown = (p, form) => (p.path === 'assassin' ? 0.24 : CLASSES[p.cls].cd) * form.delay / (1 + p.attrs.agility / 100);
-function basicAttack(p) {
+function basicAttack(p, finish = false) {
   const fists = p.path === 'assassin', reach = p.path === 'lord' ? 126 : fists ? 80 : 78;
   const fast = p.form === 1, heavy = p.form === 2;
   const form = FORM_STATS[p.form];
   p.atkT = formCooldown(p, form);
-  const mult = (fists ? 0.78 : 1) * form.damage;
+  const mult = (fists ? 0.78 : 1) * form.damage * (finish ? FINISH.mult : 1);
   if (closeRange(p)) {
-    melee(p, reach * form.reach, fast ? 1 : heavy ? 5 : 2, mult);
+    melee(p, reach * form.reach * (finish ? FINISH.reach : 1), (fast ? 1 : heavy ? 5 : 2) + (finish ? 2 : 0), mult);
     if (fists || p.path === 'lord') {
       fx(fists ? 'talons' : 'thrust', p.x, p.y - 28, Math.min(p.atkT, 0.22),
         { face: p.face, reach: reach * form.reach, reverse: p.motion === 'follow' });
-    } else fx('slash', p.x + p.face * 40, p.y - 34, 0.2, { face: p.face, big: heavy, reverse: p.motion === 'follow' });
+    } else fx('slash', p.x + p.face * 40, p.y - 34, 0.2, { face: p.face, big: heavy || finish, reverse: p.motion === 'follow' });
     sfx('swing');
   } else {
-    shoot(p, p.cls === 'ranger' ? 'arrow' : 'bolt', 1, mult, heavy ? 5 : 1);
+    shoot(p, p.cls === 'ranger' ? 'arrow' : 'bolt', 1, mult, (heavy ? 5 : 1) + (finish ? 2 : 0));
     G.shots.at(-1).life = form.life;
     fx(p.cls === 'ranger' ? 'loose' : 'sigil', p.x + p.face * 32, p.y - 28, 0.24,
       { face: p.face, reverse: p.motion === 'follow' });
@@ -91,7 +91,7 @@ const MARKET = [
   { id: 'eclipse', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, note: 'A crescent moon and starry wings' },
 ];
 const visibleArmor = p => MARKET.find(it => it.id === p.look)?.look || p.eq.armor?.t || 0;
-const itemLevel = it => it.stars ? HUNTS[it.stars-1].level : TIER_LVL[it.t];
+const itemLevel = it => it.stars ? STAR_LVL[it.stars-1] : TIER_LVL[it.t];
 function canBuyLook(p, it) {
   return G.mapId === 'bell' && p.lvl >= it.lvl && !p.wardrobe.includes(it.id) &&
     p.coins >= it.coins && p.crystals >= it.crystals && p.horns >= it.horns;
@@ -147,7 +147,7 @@ const FORKS = {
   ],
   D: [
     [['swift','Rapid','-20% cooldown'], ['force','Force','+20% damage']],
-    [['reset','Footwork','Recharge Shift on cast'], ['storm','Storm','Blast around you after 0.5s']],
+    [['reset','Footwork','Return the air dash on cast'], ['storm','Storm','Blast around you after 0.5s']],
   ],
 };
 const FORK_RANKS = [3,6];
@@ -169,13 +169,13 @@ function triggerFork(p, key, mult) {
   if (effect === 'link') {
     for (const sk of CLASSES[p.cls].skills) if (sk.key === 'C' || (key === 'B' && sk.key === 'V')) p.cdT[sk.id] = 0;
   }
-  if (effect === 'reset') p.cdT.evade = 0;
+  if (effect === 'reset') { if (p.airDash || !p.ground) p.dashFlash = 0.5; p.airDash = false; }
   if (effect === 'ward') raiseGuard(p, 0.45, 1, mult * 0.4);
   if (effect === 'arc') later(0.23, () => {
     const m = targets(p.x,p.y-25,320)[0];
     if (!m) return;
     fx('spark',0,0,0.25,{pts:[[p.x,p.y-40],[m.x,m.y-m.d.h/2]]});
-    hitMon(m, mult * 0.7);
+    hitMon(m, mult * 0.7, 'spark');
   });
   if (effect === 'storm') later(0.5, () => wave(p.x,p.y-28,215,mult*0.65,'#87ddff'));
 }

@@ -25,13 +25,14 @@ module.exports = async function () {
     const p = G.p;
     p.lvl = 60; p.sp = 59; calcStats(p);
     p.hp = p.maxHp; p.mp = p.maxMp;
-    press('Space'); await frame(); check(p.ground,'Space must leave the hero still');
+    press('Space'); await frame(); check(p.ground && p.atkT > 0,'Space must attack and leave the hero still');
+    p.atkT = 0;
     press('ArrowUp'); await frame(); check(!p.ground && p.vy < 0,'Jump with Up');
-    press('ShiftLeft'); press('KeyD'); await frame();
+    press('ArrowRight'); await frame(); press('ArrowRight'); press('KeyX'); await frame();
     check(p.evadeT > 0 && p.airDash,'Air dash');
     for (let j = 0; j < 80 && p.evadeT > 0; j++) await frame();
     const finisher = CLASSES[cls].skills.find(sk => sk.key === 'D');
-    check(p.cdT[finisher.id] > 0 && p.motion === 'finisher' && p.linkT <= 0,'Dash into D');
+    check(p.cdT[finisher.id] > 0 && p.motion === 'finisher' && p.linkT <= 0,'Dash into X');
     loadMap('town', MAPS.town.start);
     press('KeyK'); checkMenu('skills');
     click('.go'); checkMenu('paths');
@@ -83,6 +84,8 @@ module.exports = async function () {
     for(const slot of SLOTS.slice(1)){click('[onclick*=\''+slot+'\']');checkMenu('album');}
     press('KeyI'); click('[onclick="armory()"]'); checkMenu('armory');
     click('[onclick*="setForm,2"]'); check(p.form === 2,'Heavy'); press('Escape');
+    p.bag.push({ s: 'hat', t: 0, r: 0 }); press('KeyI'); click('[onclick="forge()"]'); check(G.ui === 'forge' && G.paused, 'Forge');
+    click('[onclick*="salvage"]'); check(p.scrap === 1 && G.ui === 'forge', 'Salvage'); press('KeyI'); check(G.ui === 'bag', 'I returns to the bag'); press('Escape');
     p.x = 80; press('KeyE'); await frame(); check(G.mapId === 'moon','West exit');
     press('KeyT'); await frame(); check(G.mapId === 'bell' && G.returnTrip?.id === 'moon','T recall');
     press('KeyN'); checkMenu('world'); press('KeyN');
@@ -102,6 +105,12 @@ module.exports = async function () {
     press('KeyN'); checkMenu('world'); click('[onclick*="enterArena()"]'); await frame();
     check(G.mapId === 'peak' && G.hunt.stage === 0,'Hunt arena');
     press('KeyT'); await frame();
+    p.q.i = QUESTS.length; loadMap('cave', 2080, 260); press('KeyE'); await frame(); checkMenu('rundoor');
+    click('[onclick*=",true"]');
+    check(runOf()?.allies.length === 2 && !G.paused && G.mapId === 'vein1', 'Party run');
+    for (let j = 0; j < 40; j++) await frame();
+    check(runOf().allies.every(a => Math.abs(a.x - p.x) < 400), 'Companions keep up');
+    press('KeyT'); await frame(); check(!G.hunt, 'T leaves the party run');
     title(); click('.slot:nth-child(' + (n+1) + ') .play');
     check(G.p !== p && G.p.look === 'tide' && G.p.form === 2 && G.p.cards.weapon === 'fox' && G.p.forks.C.length === 2 && G.p.forks.D.length === 2 && G.p.trait === p.trait && G.p.home === 'bell' && G.mapId === 'bell','Load saved hero');
     await frame();

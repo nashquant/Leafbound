@@ -41,7 +41,7 @@ function start(cls, n, level, map, x, diff = 1) {
 }
 
 // A deliberately simple leveling route. Patrol the ground in both directions until a level threshold.
-// Use X and C and loot with Z. No quests, bosses, shops or manual equips.
+// Use X and C and walk over loot. No class ability, quests, bosses, shops or manual equips.
 // The optional exploration route walks back through early zones, then loops through the west via Stormridge.
 function patrol(cls, n, build) {
   const p = start(cls, n, 1, 'town', MAPS.town.start);
@@ -73,8 +73,7 @@ function patrol(cls, n, build) {
     const near = G.mons.some(m => Math.abs(p.y - m.y) < 90 && (m.x-p.x)*(dir || p.face) >= -10 && (m.x-p.x)*(dir || p.face) < reach);
     const c = CLASSES[cls].skills[0];
     keys.KeyC = near && p.cdT[c.id] <= 0 && p.mp >= c.mp;
-    keys.KeyX = !keys.KeyC && !G.map.hub;
-    keys.KeyZ = true;
+    keys.Space = !keys.KeyC && !G.map.hub;
     if (!build?.noTonics) {
       if (p.hp < .5*p.maxHp && p.inv.hp) pressed.Digit1 = true;
       if (p.mp < .25*p.maxMp && p.inv.mp) pressed.Digit2 = true;
@@ -104,11 +103,11 @@ function duel(cls, n, diff, mode = 'original') {
     keys.ArrowLeft = dx < -75 || (dx < 0 && p.face > 0);
     const c = CLASSES[cls].skills[0];
     keys.KeyC = Math.abs(dx) < 120 && p.cdT[c.id] <= 0 && p.mp >= c.mp;
-    keys.KeyX = !keys.KeyC && Math.abs(dx) < (cls === 'knight' ? 118 : 305);
+    keys.Space = !keys.KeyC && Math.abs(dx) < (cls === 'knight' ? 118 : 305);
     if (mode === 'react') {
       const q = ram.seal;
       if (q.phase !== 'open') {
-        keys.KeyX = keys.KeyC = false;
+        keys.Space = keys.KeyC = false;
         keys.ArrowRight = q.x > p.x + 15; keys.ArrowLeft = q.x < p.x - 15;
         const jumpNow = q.phase === 'charge' || (q.phase === 'aim' && q.left < 0.08);
         if (jumpNow && !keys.ArrowUp) pressed.ArrowUp = true;

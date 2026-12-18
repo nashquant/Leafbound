@@ -9,7 +9,7 @@ const FERRY_LVL = 26, NORTH_LVL = 36;
 const WALK = ['ridge', 'cave', 'wood', 'meadow']; // after the ending Wick walks home the long way, one old road at a time
 const walkStop = s => WALK[[s.walk1, s.walk2, s.walk3].filter(Boolean).length]; // where she waits now
 const flag = id => !!G.p?.story[id];
-const flooded = () => !!G.map.flood && !flag('vesper'); // the tide falls once Vesper is in tune
+const flooded = () => G.map.flood === 'always' || (!!G.map.flood && !flag('vesper')); // the belfry's tide falls once Vesper is in tune
 const shown = o => (!o.if || flag(o.if)) && (!o.not || !flag(o.not)); // residents, portals and packs that depend on the story
 function setFlag(id, note) {
   if (flag(id)) return;
@@ -25,7 +25,7 @@ function restoreStory(p, s) { // saved data is untrusted: only known flags, only
 function seenBefore(p, id) {
   const m = MAPS[id], s = p.story;
   if (m.hub) return id === 'town' || p.bellVisited;
-  if (m.wild) return false; // wild places are newer than any such save
+  if (m.wild || m.room) return false; // wild places are newer than any such save, and a dungeon room is no place
   const proof = { perch: s.handbell, stair: s.branch === 'stair' || s.vesper, nave: s.branch === 'nave' || s.vesper, sounding: s.ladder, chamber: s.chamber, packrun: s.wickLit, glass: s.wickLit, hall: s.hallSeen }[id];
   if (proof !== undefined) return !!proof;
   if (m.zone) return !!s[seenFlag(m.zone)];
@@ -35,6 +35,9 @@ function seenBefore(p, id) {
 // Why a portal will not open, or null when it does.
 function portalLock(q, p = G.p) {
   const s = p.story;
+  if (q.after && p.q.i <= QUESTS.findIndex(o => o.name === q.after)) return 'The miners sealed this door. Finish the quest ' + q.after + ' first.';
+  if (q.cleared && !p.runs[q.cleared]) return 'This door opens to a hero who has cleared ' + DUNGEONS[q.cleared].name + '.';
+  if (q.door && runOf() && !G.hunt.done && G.map.clear !== false && roomFoes()) return 'The door is sealed until the room is clear.';
   if (q.need && !s[q.need]) return q.to === 'landing' ? 'Odo will not row without the handbell.' : q.to === 'chamber' ? 'Wick bars the way.' : q.to === 'hall' ? 'Someone is buried in the drift. Help her first.' : 'This way is not open yet.';
   if (q.branch && s.branch && s.branch !== q.branch && !s.duel) return "Wick's lamp is already down there. Take your own way.";
   if (p.lvl < q.level) return q.to === 'landing' ? 'Odo: Tide would have you. Come back heavier. (Level ' + q.level + ')' : 'This road opens at level ' + q.level + '.';
@@ -236,11 +239,14 @@ function echoCast(p, sk, mult) {
   p.echoT = ECHO_CD;
   later(0.32, () => { if (G.p !== p) return; fx('pulse', p.x, p.y - 30, 0.4, { radius: 70, color: '#74ffe9' }); castSkill(p, sk, mult * 0.5); sfx('bellTeal'); });
 }
-// Glass Step: one short hop in mid-air on a pane of frost.
+// One short hop in mid-air. A Ranger has one from the first level (Skyhop). Glass Step gives every hero one more, on a pane of frost.
+const hops = p => (p.cls === 'ranger') + !!p.story.hoarfang;
 function glassStep(p) {
-  if (!p.story.hoarfang || p.hop || p.ground || p.rope || p.grace > 0 || p.hurtT >= 0.75) return false;
-  p.hop = true; p.vy = -540; p.jumping = true; p.jumpBuffer = 0;
-  fx('pane', p.x, p.y, 0.4); sfx('jump');
+  if (p.hop >= hops(p) || p.ground || p.rope || p.grace > 0 || p.hurtT >= 0.75) return false;
+  const own = p.cls === 'ranger' && !p.hop;
+  p.hop = (p.hop || 0) + 1; p.vy = -540; p.jumping = true; p.jumpBuffer = 0;
+  if (own) { fx('skyhop', p.x, p.y, 0.46); teach(p); } else fx('pane', p.x, p.y, 0.4);
+  sfx('jump');
   return true;
 }
 
@@ -428,6 +434,83 @@ const RITES = {
         ['wick', "Call it even. Don't tell Neri I was counting."],
         [N, again ? 'Hoarfang settles. He likes a race, now and then.' : 'Frost gathers under your feet and holds: the Glass Step.']] }));
     },
+  },
+};
+// The Foundry Twins: two bosses, one fight. Each wards the other, so a twin under her ward takes almost nothing.
+// One of them winds up a spell. A heavy hit on her breaks it, and the ward she holds falls: the other twin is open for a moment, across the room.
+// A spell that is not broken has to be dodged. A twin who falls alone stands up again, unless the other falls within `down` seconds. While one is down, the other has no ward.
+// cast, window, rest, down: seconds. back: the share of health a twin stands up with. shot: seconds between the shots of the twin who is not casting, once either is under half.
+const TWINS = { cast: 2.6, window: 5.5, rest: 1.4, down: 8, back: 0.3, shot: 2.2 };
+const twinOf = m => (m.seal.lead || m).seal.pair.find(t => t !== m);
+function twinStep(q, step, seconds, cue) { q.step = step; q.left = q.duration = seconds; if (cue) q.cue = cue; }
+function twinFalls(m) { // true: she kneels and the fight goes on. false: the other is down already, so both fall for good
+  const o = twinOf(m);
+  if (o.seal.phase === 'down') { killMon(o); return false; }
+  m.hp = 0; m.seal.phase = 'down'; m.seal.floor = 0; m.seal.casting = false; m.seal.downT = TWINS.down;
+  floatText(m.x, m.y - m.d.h - 20, 'Down!', '#ffd23f'); sfx('slam'); G.shake = 0.3;
+  say(`${m.d.name} is down. Bring ${o.d.name} down before she stands up again!`, '#ffd23f');
+  return true;
+}
+function twinSpell(m, hard) { // returns how long the spell lasts and how to answer it
+  const p = G.p, atk = m.d.atk;
+  if (m.type === 'scald') { // Firewalk: flames run along the floor, both ways
+    const walk = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'ring', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 }); sfx('dash'); };
+    walk(); if (hard) later(0.7, walk);
+    return [hard ? 2.6 : 1.9, hard ? 'Firewalk, twice! Jump the flames' : 'Firewalk! Jump the flames'];
+  }
+  for (let i = 0; i < 3; i++) later(i * 0.5, () => shard(m, G.p.x)); // Icefall: three marks, each where the hero stands
+  if (hard) later(1.5, () => zone(1.3, atk * 0.9, 'glaze', hero => hero.y > GROUND - 8));
+  return [hard ? 3 : 2.1, hard ? 'Icefall, then glaze! Keep moving, then leave the floor' : 'Icefall! Step out of the marks'];
+}
+RITES.twin = { start(m) { m.seal = { rite: 'twins', phase: 'ward' }; }, update() {} }; // the second twin: the first one runs the fight
+RITES.twins = {
+  start(m) {
+    const o = spawnMon('quench', G.map.w - m.x, G.map.w - m.x);
+    m.seal = { rite: 'twins', phase: 'ward', pair: [m, o], n: 0, shotT: TWINS.shot }; o.seal.lead = m;
+    for (const t of [m, o]) { t.y = t.baseY = GROUND; riteShut(t); }
+    twinStep(m.seal, 'rest', 2.8, 'Each wards the other. A heavy hit breaks a spell.');
+  },
+  update(m, dt) {
+    const q = m.seal, p = G.p, pair = q.pair, hard = pair.some(t => t.hp <= t.d.hp / 2);
+    for (const t of pair) {
+      const s = t.seal, o = twinOf(t);
+      t.face = Math.sign(p.x - t.x) || t.face;
+      if (s.phase === 'down') {
+        if ((s.downT -= dt) > 0) continue;
+        t.hp = Math.round(t.d.hp * TWINS.back); s.phase = 'ward'; riteShut(t);
+        floatText(t.x, t.y - t.d.h - 20, 'She stands up!', '#ff9a9a'); sfx('spit');
+        continue;
+      }
+      const open = o.seal.phase === 'down' || (q.step === 'window' && q.target === t);
+      if (open && s.phase !== 'open') { s.phase = 'open'; burst(t.x, t.y - 30, 22, { k: 1, c: '255,219,99' }); floatText(t.x, t.y - t.d.h - 20, 'Break!', '#92ffbe'); sfx('quest'); }
+      if (!open && s.phase === 'open') { s.phase = 'ward'; riteShut(t); }
+    }
+    const up = pair.filter(t => t.seal.phase !== 'down');
+    q.left -= dt;
+    if (q.step === 'cast') {
+      const c = q.caster, o = twinOf(c);
+      if (c.seal.phase === 'down') return twinStep(q, 'rest', TWINS.rest);
+      if (hard && o.seal.phase !== 'down' && (q.shotT -= dt) <= 0) { // the twin who is not casting keeps the hero busy
+        q.shotT = TWINS.shot; const x = o.x + o.face * 16, y = o.y - 40, dx = p.x - x, dy = p.y - 24 - y, n = Math.hypot(dx, dy) || 1;
+        G.haz.push({ k: 'shot', art: 'gust', x, y, vx: dx / n * 300, vy: dy / n * 300, g: 0, life: 2.6, atk: o.d.atk * 0.6 }); sfx('spit');
+      }
+      if (c.seal.broken) {
+        c.seal.casting = c.seal.broken = false; floatText(c.x, c.y - c.d.h - 30, 'Interrupt!', '#ffffff', '#ffb347'); sfx('quest');
+        if (o.seal.phase === 'down') return twinStep(q, 'rest', TWINS.rest + 1.2, `${c.d.name}'s spell breaks. Strike her!`);
+        q.target = o;
+        return twinStep(q, 'window', TWINS.window, `${o.d.name} lost her ward! Cross the room and strike`);
+      }
+      if (q.left > 0) return;
+      c.seal.casting = false;
+      const [time, answer] = twinSpell(c, hard);
+      return twinStep(q, 'rest', TWINS.rest + time, answer);
+    }
+    if (q.left > 0) return;
+    if (q.step === 'window') { q.target = null; return twinStep(q, 'rest', TWINS.rest, 'The ward is back.'); }
+    const c = up.length > 1 ? pair[q.n++ % 2] : up[0]; // they take turns, and one alone casts every time
+    if (!c) return;
+    q.caster = c; c.seal.casting = true; c.seal.broken = false; sfx('spit');
+    twinStep(q, 'cast', TWINS.cast * (hard ? 0.8 : 1), `${c.d.name} casts ${c.type === 'scald' ? 'Firewalk' : 'Icefall'}. Break it with a heavy hit!`);
   },
 };
 function otherTier(x, tier) { // a surface near x that is not the one the hero stands on

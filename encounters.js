@@ -13,9 +13,14 @@ function beginSeal(m, first) {
 }
 function onSeal(p, q) { return Math.abs(p.x - q.x) <= sealRadius && p.ground && p.y === GROUND; }
 function phaseTime(q, phase, seconds) { q.phase = phase; q.left = q.duration = seconds; }
+// Shardfall, the Golem's second answer: while its shield is down, crystals fall where the hero stands. gap: seconds between two marks. warn: seconds from the mark to the fall.
+// ahead: an enraged Golem marks a second spot, this far along the hero's way.
+const SHARDS = { n: 3, first: 0.5, gap: 1, warn: 0.9, ahead: 85 };
+function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', x: clamp(x, 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
 function openShield(m) {
   m.bs = 'walk';
   phaseTime(m.seal, 'open', 4);
+  if (m.type === 'golem') { m.seal.shards = SHARDS.n; m.seal.shardT = SHARDS.first; }
   burst(m.x, m.y - 40, 26, { k: 1, c: '255,219,99' });
   floatText(m.x, m.y - m.d.h, 'Break!', '#92ffbe');
   sfx('quest');
@@ -23,7 +28,9 @@ function openShield(m) {
 function impact(m) {
   G.shake = 0.23; sfx('slam'); fx('slam', m.x, m.y, 0.5);
   const p = G.p;
-  if (safe(p) || (m.type === 'golem' ? p.y <= GROUND - 30 : Math.abs(p.x - m.x) >= 112 || p.y <= GROUND - 56)) return true;
+  // A quake shakes every surface, ledges too: only a hero in the air is clear of it. A dash along the floor is not.
+  if (m.type === 'golem' ? !p.ground && p.y <= GROUND - 30 : safe(p) || Math.abs(p.x - m.x) >= 112 || p.y <= GROUND - 56) return true;
+  if (p.hurtT > 0) return false; // already reeling: no second blow, and no opening
   const guarded = p.guardT > 0;
   hurtPlayer(m.d.atk * 1.5, Math.sign(p.x - m.x) || -m.face, true);
   return guarded;
@@ -69,6 +76,11 @@ function updateSeal(m, dt) {
       }
       break;
     case 'open':
+      if (q.shards > 0 && (q.shardT -= dt) <= 0) {
+        q.shards--; q.shardT = SHARDS.gap; sfx('spit');
+        shard(m, p.x);
+        if (q.enraged) shard(m, p.x + (Math.sign(p.vx) || p.face) * SHARDS.ahead);
+      }
       if (q.left <= 0) beginSeal(m, false);
       break;
   }
@@ -78,7 +90,7 @@ function updateSeal(m, dt) {
 const HUNTS = [
   { level: 30, name: 'Crystal fault', field: 'cave', bosses: ['golem'], goal: 10, hp: 360, atk: 73, xp: 360, reward: 5200 },
   { level: 40, name: 'Moonlit hunt', field: 'moon', bosses: ['ram'], goal: 1, elite: true, hp: 480, atk: 92, xp: 510, reward: 8800 },
-  { level: 50, name: 'Twin tempests', field: 'ridge', bosses: ['golem','ram'], goal: 12, hp: 600, atk: 113, xp: 680, reward: 9700 },
+  { level: 50, name: 'Ridge tempest', field: 'ridge', bosses: ['ram'], goal: 12, hp: 600, atk: 113, xp: 680, reward: 9700 },
 ];
 function startHunt(i) {
   const spec = HUNTS[i];
@@ -87,21 +99,148 @@ function startHunt(i) {
   say('Hunt started! ' + huntGoal(G.hunt), '#ffd571'); sfx('portal');
   return true;
 }
+// A dungeon is a run of rooms behind a door, alone or with a party. It takes the hero's level when the run starts, like a wild place, with a lowest level.
+// A run lives in G.hunt beside the Hunts: { spec, id, room, lives, falls, t, lvl, stars }. spec.rooms tells the two apart.
+// par: seconds for the best rank. T leaves the run, and three knockouts end it.
+// sets: the sets its boss can drop. Each drop is a piece of one of them.
+const DUNGEONS = {
+  vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein6', 'vein4', 'vein7', 'vein5'], par: 600, sets: ['warden', 'tide'] },
+  foundry: { name: 'The Bellfoundry', level: 30, rooms: ['forge1', 'forge2', 'forge3', 'forge4', 'forge5'], par: 600, sets: ['kiln', 'cold'] },
+};
+// A run is harder than the wild at the same level: every foe but the boss has this much more health and attack. boss: its health against a foe of its own level.
+// The numbers aim at a run of about ten minutes.
+// A sealed room can hold waves (data.js: waves). The next one walks in when the last foe falls, and the door stays sealed while it is on its way.
+const RUN = { hp: 1.5, atk: 1.2, boss: 4, wave: 1.2 };
+const runSet = h => h.spec.sets[ri(0, h.spec.sets.length - 1)];
+const runOf = () => G.hunt?.spec.rooms ? G.hunt : null;
+const roomFoes = () => G.mons.filter(m => !m.dead && !m.d.prop).length + G.respawns.length; // in a run, the only foes on their way are the next wave
+function nextWave(h) {
+  const rows = G.map.waves?.[h.wave];
+  if (!rows) return false;
+  h.wave++;
+  for (const [type, n, x0, x1, , at, giant] of rows) for (let i = 0; i < n; i++) G.respawns.push({ type, zone: [x0, x1, at], giant, t: RUN.wave });
+  say(`Wave ${h.wave + 1} of ${G.map.waves.length + 1}!`, '#ffb36b'); sfx('spit');
+  return true;
+}
+const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+// A party run. Until other players can join, the game sends companions: one hero of each other class, at the level of the run, in plain gear of that level.
+// They keep to the hero's footing with a leap, so they cannot fall, and no monster aims at them. Their hits use their own attack.
+// The kill, its loot and its EXP go to the hero. hp: the health of every monster of a party run. rest: how much slower than a player they strike.
+const PARTY = { hp: 1.8, rest: 1.25, gap: 70, sight: 300, leap: 0.32 };
+function companions(p, lvl) {
+  return Object.keys(CLASSES).filter(cls => cls !== p.cls).map(cls => {
+    const a = newPlayer(cls); a.lvl = lvl;
+    for (const s of ['weapon', 'armor']) a.eq[s].t = TIER_LVL.findLastIndex(l => l <= lvl);
+    calcStats(a); a.hp = a.maxHp;
+    return a;
+  });
+}
+function startRun(id, party = false) {
+  const spec = DUNGEONS[id], p = G.p, lvl = Math.max(spec.level, p.lvl), best = p.runs[id];
+  loadMap(spec.rooms[0], 130, GROUND, null, { spec, id, room: 0, lives: 3, falls: 0, t: 0, lvl, stars: STAR_LVL.filter(l => l <= lvl).length, allies: party ? companions(p, lvl) : null });
+  say(spec.name + (best ? ` · best ${clock(best.best)}, rank ${best.rank}` : '') + '. T leaves the run.', '#ffd571');
+}
+function runDoor(id) { // the door asks how the hero goes in
+  const d = DUNGEONS[id], p = G.p, lvl = Math.max(d.level, p.lvl), tier = TIER_LVL.findLastIndex(l => l <= lvl), rec = p.runs[id];
+  const others = Object.keys(CLASSES).filter(cls => cls !== p.cls);
+  const mates = others.map(cls => CLASSES[cls].name).join(' & ');
+  const setTags = d.sets.map(s => `<b style="--tone:${SETS[s].color}">${SETS[s].name}</b>`).join(' · ');
+  const partyCast = [others[0], null, others[1]].map(cls => cls
+    ? `<canvas class="mate" data-pic="hero:${cls}::${tier}:${tier}"></canvas>`
+    : `<canvas class="lead" data-pic="hero:"></canvas>`).join('');
+  show(`<h2>${d.name}</h2>
+    <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span>${rec ? `<span class="up">Best ${clock(rec.best)} · ${rec.rank}</span>` : ''}</div>
+    <div class="cards modes">
+      <div class="card mode solo">
+        <div class="stage soloStage"><canvas class="lead" data-pic="hero:"></canvas></div>
+        <b>Solo run</b>
+        <small>Standard monster health · Your own pace</small>
+        ${btn('Enter alone', `closeUI();startRun('${id}')`, true, 'go')}
+      </div>
+      <div class="card mode party">
+        <div class="stage partyStage">${partyCast}</div>
+        <b>Party run</b>
+        <small>Lv ${lvl} ${mates} join · +${Math.round((PARTY.hp - 1) * 100)}% monster HP</small>
+        ${btn('Enter with a party', `closeUI();startRun('${id}',true)`)}
+      </div>
+    </div>`, 'rundoor', 'Not now');
+}
+function updAlly(a, i, dt) {
+  const p = G.p, h = G.hunt, ranged = !closeRange(a);
+  for (const k of ['atkT', 'swing', 'chainT', 'landing']) a[k] -= dt;
+  if (p.ground || !h.foot) h.foot = [p.x, p.ground ? p.y : GROUND];
+  const [fx0, fy] = h.foot, [s0, s1] = spanAt(fx0, fy);
+  // A blade needs a foe on this footing. A bow or a staff aims a little up or down.
+  const foe = G.mons.filter(m => !m.dead && !m.d.prop && Math.abs(m.x - (ranged ? a.x : fx0)) < PARTY.sight &&
+    (ranged ? Math.abs(m.y - m.d.h / 2 - (fy - 26)) < 120 : m.y > fy - 90 && m.y - m.d.h < fy + 10 && m.x > s0 - 40 && m.x < s1 + 40))
+    .sort((m, n) => Math.abs(m.x - a.x) - Math.abs(n.x - a.x))[0];
+  const side = Math.sign(a.x - (foe?.x ?? fx0)) || 1;
+  const tx = clamp(foe && !ranged ? foe.x + side * 48 : fx0 + (i ? -1 : 1) * PARTY.gap, s0, s1);
+  if (a.leapT > 0) {
+    const k = clamp(1 - (a.leapT -= dt) / PARTY.leap, 0, 1);
+    a.x = a.from[0] + (tx - a.from[0]) * k; a.y = a.from[1] + (fy - a.from[1]) * k - Math.sin(k * Math.PI) * 50;
+    a.vy = k < 0.5 ? -1 : 1; a.ground = false;
+    if (k >= 1) { a.y = fy; a.vy = 0; a.ground = true; a.landing = 0.12; }
+  } else if (a.y !== fy || a.x < s0 - 6 || a.x > s1 + 6) { a.leapT = PARTY.leap; a.from = [a.x, a.y]; a.vx = 0; }
+  else {
+    const dx = tx - a.x, go = Math.abs(dx) > 6 && a.swing <= 0;
+    a.vx = go ? Math.sign(dx) * a.spd : 0;
+    if (go) { const step = Math.min(Math.abs(dx), a.spd * 1.1 * dt); a.x += Math.sign(dx) * step; a.stride += step; a.face = Math.sign(dx); }
+    if (foe && a.atkT <= 0 && (ranged || Math.abs(foe.x - a.x) < 70 + foe.d.w / 2)) {
+      a.face = Math.sign(foe.x - a.x) || a.face;
+      const n = G.shots.length;
+      attack(a); a.atkT *= PARTY.rest;
+      for (const s of G.shots.slice(n)) s.y = foe.y - foe.d.h / 2;
+    }
+  }
+}
+function nextRoom(q) { const h = G.hunt; h.room++; loadMap(q.to, q.tx, q.ty, null, h); }
+function runStats(d, h) { // a boss keeps its shape and grows along the wild curve: RUN.boss times the health and 1.3 times the attack of its own level
+  const from = wildCurve(d.lvl), to = wildCurve(h.lvl), k = i => to[i] / from[i];
+  const w = wildStats(d, h.lvl);
+  const s = d.boss ? { ...d, lvl: h.lvl, gear: TIER_LVL.findLastIndex(l => l <= h.lvl), hp: Math.round(d.hp * k(1) * RUN.boss), atk: Math.round(d.atk * k(2) * 1.3), xp: Math.round(d.xp * k(3)) }
+    : { ...w, hp: Math.round(w.hp * RUN.hp), atk: Math.round(w.atk * RUN.atk) };
+  return h.allies ? { ...s, hp: Math.round(s.hp * PARTY.hp) } : s;
+}
+function runKnockout(h) { // the room starts again, twice. The third knockout ends the run and costs nothing else
+  const p = G.p; p.hp = p.maxHp; p.mp = p.maxMp; sfx('down'); h.falls++;
+  if (--h.lives > 0) { loadMap(G.mapId, ...G.entry, null, h); return say(`Knocked out! The room starts again. ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} left.`, '#ff9a9a'); }
+  loadMap(p.home, MAPS[p.home].start);
+  say('Knocked out! The run is over. Nothing was lost.', '#ff9a9a');
+}
+const runRank = h => h.falls === 0 && h.t <= h.spec.par ? 'S' : h.falls <= 1 && h.t <= h.spec.par * 1.5 ? 'A' : 'B';
+function finishRun(h) {
+  const p = G.p, rank = runRank(h), old = p.runs[h.id], coins = Math.round(wildCurve(h.lvl)[4] * 40 * { S: 2, A: 1.5, B: 1 }[rank]);
+  h.done = true; h.rank = rank; h.coins = coins; p.coins += coins; p.crystals++;
+  p.runs[h.id] = { clears: (old?.clears || 0) + 1, best: Math.min(old?.best || 1e6, Math.round(h.t)), rank: old && 'SAB'.indexOf(old.rank) < 'SAB'.indexOf(rank) ? old.rank : rank };
+  if (!old) { // the first clear always pays the best rarity
+    const it = { s: SLOTS[ri(0, 3)], t: TIER_LVL.findLastIndex(l => l <= h.lvl), r: 3, set: runSet(h), ...(h.stars && { stars: h.stars }) };
+    h.prize = it.s;
+    p.bag.push(it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
+  }
+  say(`Dungeon clear! Rank ${rank} in ${clock(h.t)}. +${coins} coins and a Crystal.`, '#96ffbf'); sfx('quest'); save();
+}
 function huntGoal(h) {
-  if (h.done) return 'Hunt complete! Collect loot, then T for town';
+  if (h.spec.rooms) {
+    if (h.done) return `Clear! Rank ${h.rank} · ${clock(h.t)} · the door leads out`;
+    const left = roomFoes(), sealed = G.map.clear !== false && left, waves = G.map.waves && sealed ? `wave ${h.wave + 1}/${G.map.waves.length + 1} · ` : '';
+    return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? left + (left > 1 ? ' foes' : ' foe') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
+  }
+  if (h.done) return 'Hunt complete! T for town';
   if (h.n === h.spec.goal) return 'N   Enter the boss arena';
   if (h.stage >= 0) return 'Defeat ' + MON[h.spec.bosses[h.stage]].name;
   return h.spec.elite ? 'Find and defeat the Giant' : 'Defeat foes   ' + h.n + ' / ' + h.spec.goal;
 }
 function enterArena() {
   const h = G.hunt;
-  if (!h || h.n < h.spec.goal || h.done) return false;
+  if (!h || h.spec.rooms || h.n < h.spec.goal || h.done) return false;
   h.n = 0; h.stage++;
   const type = h.spec.bosses[h.stage];
   loadMap(type === 'golem' ? 'depths' : 'peak', 130, GROUND, null, h);
   sfx('portal'); return true;
 }
 function huntStats(d, h) {
+  if (h.spec.rooms) return d.prop ? d : runStats(d, h);
   const s = h.spec, boss = d.boss;
   const hp = boss ? (d.ai === 'slam' ? 8200 : 10500) * (1 + (h.stars-1) * 0.42) : s.hp * (d.fly ? 0.8 : 1);
   return { ...d, lvl: s.level, gear: 5, hp: Math.round(hp),
@@ -121,6 +260,12 @@ function wildStats(d, lvl) {
 }
 function huntKill(m) {
   const h = G.hunt;
+  if (h?.spec.rooms) { // a dungeon room: the last foe opens the door, and the boss ends the run
+    if (h.done) return;
+    if (m.d.boss) finishRun(h);
+    else if (!roomFoes() && G.map.clear !== false && !nextWave(h)) { say('The room is clear. The door is open.', '#96ffbf'); sfx('quest'); }
+    return;
+  }
   if (!h || h.done || h.n === h.spec.goal) return;
   if (h.stage < 0) {
     if (!h.spec.elite || m.d.elite) h.n++;

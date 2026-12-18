@@ -1,7 +1,7 @@
 'use strict';
 // A Blob keeps the same painters usable from file:// without a server or a second copy of the art code.
 function paintWorker() {
-  let kit, actors, scene, maps, monsters;
+  let kit, actors, scene, maps, monsters, rushes;
   const prepared = new Set();
   function sendFrames() {
     for (const [key, s] of kit.SPR) postMessage({ key, s }, [s.d.buffer]);
@@ -9,7 +9,7 @@ function paintWorker() {
   }
   self.onmessage = ({ data }) => {
     if (data.maps) {
-      maps = data.maps; monsters = data.MON;
+      maps = data.maps; monsters = data.MON; rushes = data.RUSH;
       kit = makePaintKit();
       actors = makeActors(kit, data);
       scene = makeScene(kit, actors, data);
@@ -30,6 +30,9 @@ function paintWorker() {
         frames(4, i => scene.propArt(id, i));
         if (th.leaf) frames(3, i => scene.bushArt(id, i));
       }
+      if (map === 'race') scene.millArt(true);
+      if (id === 'vein') { scene.mineArt(false); scene.mineArt(true); }
+      if (maps[map].portals.some(q => q.door || q.dungeon)) { scene.mineDoor(true); scene.mineDoor(false); }
       scene.groundArt(id);
       for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
       for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
@@ -58,15 +61,26 @@ function paintWorker() {
         prepared.add('portal');
         frames(6, scene.portalArt);
       }
-      for (const [type] of spawns) {
+      const twins = spawns.some(([type]) => monsters[type].ai === 'twins') ? [['quench']] : []; // the second twin joins when the fight starts
+      for (const [type] of [...spawns, ...twins]) {
         const d = monsters[type], n = d.cast ? 8 : 4;
         frames(n, i => actors.mon(type, i));
+        if (!d.boss && !d.prop && !prepared.has('mob/'+type)) {
+          prepared.add('mob/'+type);
+          for (const elite of [false,true]) {
+            actors.mon(type,0,'hurt',elite);
+            if (d.shell) actors.mon(type,0,'exposed',elite);
+            if (!d.cast) actors.mon(type,0,'blink',elite);
+            if (d.shot || d.mend || rushes[type]) actors.mon(type,0,'brace',elite);
+          }
+          if (d.shot) frames(2, i => scene.shotArt(d.shot.k,i));
+        }
         if (d.cast) { // story bosses have their own poses; their flames and helpers arrive with them
           if (type === 'wick') { for (const pose of ['raise', 'daze']) frames(8, i => actors.mon(type, i, pose)); frames(8, i => actors.mon('flame', i)); }
           else if (!d.boss) frames(n, i => actors.mon(type, i, '', true));
         } else if (d.boss) {
           frames(4, i => actors.mon(type, i, 'tele'));
-          if (d.ai !== 'slam') frames(4, i => actors.mon(type, i, 'charge'));
+          if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
         } else frames(4, i => actors.mon(type, i, '', true));
       }
     }
@@ -83,7 +97,10 @@ function paintWorker() {
         actors.hero(cls, 'lift', i, tier, adv, armor, true);
         if (adv && adv !== 'lord') actors.hero(cls, 'signature', i, tier, adv, armor, cls !== 'knight');
         actors.hero(cls, 'finisher', i, tier, adv, armor, true);
+        actors.hero(cls, 'third', i, tier, adv, armor, true);
       });
+      const poses = cls === 'knight' ? ['shield','march'] : cls === 'mage' ? ['gather'] : ['skyhop'];
+      for (const pose of poses) frames(pose === 'skyhop' ? 1 : actors.IDLE_F, i => actors.hero(cls, pose, i, tier, adv, armor));
       if (adv === 'assassin') actors.hero(cls, 'cast', actors.SWING_F >> 1, tier, adv, armor);
       if (adv === 'lord') {
         frames(8, i => {
@@ -137,7 +154,7 @@ function startPainter() {
     else if (s && key.startsWith('hero/') && !key.startsWith(currentOutfit)) return;
     else if (s && !SPR.has(key)) SPR.set(key, bake(s.d, s.w, s.h, s.ax, s.ay, s.k));
   };
-  worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS });
+  worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS, RUSH });
   return {
     starting: () => !failed && starting,
     prepare(id, p) { // id: the map the hero is on
@@ -148,7 +165,7 @@ function startPainter() {
         requestedOutfit = currentOutfit;
         worker.postMessage({ player });
       }
-      for (const { to } of [{ to: id }, ...map.portals]) if (!requested.has(to)) {
+      for (const { to } of [{ to: id }, ...map.portals, ...(map.sinks || [])]) if (!requested.has(to)) {
         requested.add(to);
         worker.postMessage({ map: to });
       }

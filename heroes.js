@@ -409,6 +409,27 @@ function guard() {
     });
   });
 }
+// A forward-facing kite shield. The crest changes with the path, the gold rim marks the blocking side.
+function kiteShield(K) {
+  const lord = K.adv === 'lord', paladin = K.adv === 'paladin';
+  const enamel = lord ? '#c43349' : paladin ? '#2857cb' : '#177b99';
+  outline(Q(0,-16, [5,-12,10,-12], [11,7,0,16], [-11,7,-10,-12], [-5,-12,0,-16]),gold,()=>{
+    paint(P([-11,-12,0,-16,11,-12,10,-9,0,-12,-10,-9]),cream);
+    paint(Q(0,-13,[4,-10,8,-10],[8,5,0,13],[-8,5,-8,-10],[-4,-10,0,-13]),enamel);
+    paint(Q(0,-13,[-4,-10,-8,-10],[-8,5,0,13]),dk(enamel,.46));
+    C(9,-10,9,4,0,14,cream,1);
+    for (const side of [-1,1]) at(0,0,0,()=>{
+      sc(side,1);
+      paint(P([0,-2,7,-7,6,-2,1,2]),cream);
+      paint(P([1,2,6,0,2,5]),gold);
+      paint(E(7.6,-10.7,.9),white);
+    });
+    paint(P([0,-10,2.2,-3,0,10,-2.2,-3]),gold);
+    if (lord) paint(P([-5,-10,-3,-8,0,-11,3,-8,5,-10,4,-6,-4,-6]),cream);
+    if (paladin) star(0,-8,4,white);
+    jewel(0,-1,2.65,lord?'#ff6046':paladin?'#69ffff':'#8fffc9');
+  });
+}
 function lance(angle) {
  at(0,0,angle,()=>{
    outline(R(-1.22,-31,2.44,41,0.8),'#af4734',()=>{ L(-0.55,-24,-0.55,9,'#ffbd70',0.62); for(const y of [-25,-10,-6,6,8])paint(R(-2,y,5,1.7),gold);});
@@ -602,7 +623,15 @@ function costume(cls, adv, armor) {
 }
 // The same stride drives both the normal pose and the feet under a moving attack.
 function legs(K, state, f) {
-  if (state === 'run') {
+  if (state === 'shield' || state === 'march') {
+    const phase = f * Math.PI / 4, walking = state === 'march';
+    const step = walking ? Math.sin(phase) : 0, lift = walking ? 2.1*Math.cos(phase) : 0;
+    leg(4+step*2,.32+step*.4,Math.max(0,lift),K,true);
+    leg(-5-step*2,-.45-step*.36,Math.max(0,-lift),K,false);
+  } else if (state === 'skyhop') {
+    leg(2,1.1,3.5,K,true);
+    leg(-3,-1.05,2,K,false);
+  } else if (state === 'run') {
     const a = f / RUN_F * Math.PI * 2, step = Math.sin(a), lift = 3.5 * Math.cos(a);
     leg(1.2 + 2.6*step, step*0.9, Math.max(0,lift), K, true);
     leg(-1.8 - 2.6*step, -step*0.9, Math.max(0,-lift), K, false);
@@ -648,9 +677,9 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
       fa += [0.12, 0.55, 0.78, 0.44][f]; th += [0.08, 0.12, 0.03, -0.13][f];
     }
     if (st === 'hurt') { eye = 2; ba = 2.2; fa = 1.6; dx = -1; wav = 2; }
-    const follow = st === 'follow', finisher = st === 'finisher';
+    const follow = st === 'follow', finisher = st === 'finisher', third = st === 'third';
     const lift = st === 'lift', signature = st === 'signature';
-    const striking = st === 'atk' || st === 'cast' || follow || finisher || lift || signature;
+    const striking = st === 'atk' || st === 'cast' || follow || finisher || third || lift || signature;
     if (striking) {
       const t = f / (SWING_F - 1), q = t * 3, TH = [-1.25, 0.63, 1.72, 1.96]; // q runs along four key poses
       eye = 3; dx = Math.sin(t * Math.PI) * 2.2; lean = lerpA([-0.11,0.04,0.16,0.07], q); wav = 3 * Math.sin(t * Math.PI);
@@ -746,6 +775,52 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         bob = -(signature ? 4 : 1.8)*accent;
       }
     }
+    // The last basic swing lands low. X retains its rising cut or overhead release.
+    if (third) {
+      const q = f*3/(SWING_F-1), key = (...values) => lerpA(values,q);
+      bob = key(1.4,-1,2.1,.4); dx = key(-1,-.5,3,0);
+      lean = key(-.09,-.13,.21,.02); wav = key(1,4,6,.5); eye = 3;
+      if (path === 'lord') {
+        fa = key(.2,.67,1.69,.77); th = key(.42,.99,1.37,.72);
+        dx = key(0,-.5,1,0); lean = key(-.09,-.08,.1,.02);
+        trail = null;
+      } else if (cls === 'knight') {
+        const swing = path === 'paladin' ? [-.64,-.09,1.42,1.07] : [-.96,-.32,1.81,1.23];
+        fa = key(3.07,2.52,1.36,.97); ba = key(.41,.73,-1.45,-.43);
+        th = lerpA(swing,q); trail = f>1 && f<5 ? [lerpA(swing,q-.88),th] : null;
+      } else if (path === 'assassin') {
+        fa = key(2.52,2.13,.35,1.08); ba = key(-.81,.16,2.04,-.14);
+        bob = key(.8,-2,3.4,.5); lean = key(-.09,.08,.31,.05);
+      } else if (cls === 'ranger') {
+        // Hold the drawn string, then snap the elbow back as the bow recoils.
+        fa = key(1.14,1.75,1.61,1.28); ba = key(1.09,.37,-1.84,.28);
+        th = key(-.45,-.12,.28,.11); arrow = f<3; pull = arrow ? 6+f*1.8 : 0;
+        lean = key(.05,.1,-.16,0); dx = key(1,1,-2,0);
+        if (path === 'marksman') th -= .21;
+      } else {
+        fa = key(2.3,2.68,1.16,1.05); ba = key(-.29,1.25,-1.17,-.38);
+        th = path === 'warlock' ? key(-.8,-1.1,1.2,.5) : key(-.31,.12,1.29,.56);
+        flare = key(.6,2.6,3.7,.5); bob = key(1,-2.5,1.6,0);
+        if (path === 'archmage') {
+          bob = key(.1,-5,-3,0); ba = key(-.6,-2.7,-1.8,-.2);
+          th = key(.4,.63,1.07,.37);
+        }
+      }
+    }
+    const shield = st === 'shield' || st === 'march', gather = st === 'gather';
+    if (shield) {
+      const phase = f*Math.PI/4;
+      bob = 1.3 + (st === 'march' ? .65*Math.cos(phase*2) : .45*Math.sin(phase));
+      lean = .135; dx = -.6; eye = 3; wav = 2+Math.cos(phase);
+      ba = -.85; fa = 1.83; th = path === 'lord' ? -.15 : -.36;
+    } else if (gather) {
+      const phase = f*Math.PI/4;
+      bob = -4.7 + 1.7*Math.cos(phase); lean = -.035; wav = 2 + 1.6*Math.sin(phase);
+      eye = 1; ba = -1.82 + .18*Math.sin(phase); fa = 1.91 - .14*Math.sin(phase);
+      th = .3 + .06*Math.cos(phase); flare = .72 + .38*Math.sin(phase);
+    } else if (st === 'skyhop') {
+      lean = -.21; dx = 2; wav = 5; ba = -1.86; fa = 1.86; th = .54;
+    }
     if (st === 'ride') {
       const stride = f*Math.PI/4;
       th = 1.26 + .095*Math.sin(stride); fa = 1.16 + .11*Math.cos(stride);
@@ -779,11 +854,15 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         paint(E(2.4,3.6,1.6,0.62),cream);
       });
     }
+    else if (gather) pose(() => {
+      leg(3,.45,1.25,K,true);
+      leg(-4,-.32,.35,K,false);
+    });
     else if (!upper) legs(K,striking ? 'strike' : st,f);
     pose(() => {
       const held = () => {
         if (path === 'lord') lance(th);
-        else if (path === 'warlock') at(0,0,striking ? (th-.55)*.35 : 0,() => tome(striking ? Math.PI*f/(SWING_F-1) : 0));
+        else if (path === 'warlock') at(0,0,striking ? (th-.55)*.35 : 0,() => tome(striking ? Math.PI*f/(SWING_F-1) : gather ? Math.PI*f/8 : 0));
         else if (cls === 'knight') sword(tint,th,adv);
         else if (cls === 'mage') staff(tint,th,flare);
         else if (path !== 'assassin') bow(tint,th,pull,arrow);
@@ -791,7 +870,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
       const windup = path !== 'lord' && cls === 'knight' && (st === 'atk' || st === 'cast') && f <= 1;
       if (windup) arm(K,6.5,fa,held);
       torso(K);
-      arm(K,-6.3,ba);
+      arm(K,-6.3,ba,shield ? held : null);
       at(-6.4,-16, -ba*0.22, () => shoulder(K.A,armor));
       head(K,eye,wav);
       if (trail) {
@@ -801,8 +880,9 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false) {
         paint(DZ(ARC(6,-16,21,r,mid,a1),0.84*lvl),c);
         paint(DZ(ARC(6,-16,r-4,r-1,mid,a1),lvl),white);
       }
-      if (!windup) arm(K,6.5,fa,held);
-      if(path==='paladin') {
+      if (!windup) arm(K,6.5,fa,shield ? null : gather && path === 'warlock' ? () => at(4,4,0,held) : held);
+      if (shield) at(18,-19,-.1,()=>kiteShield(K));
+      else if(path==='paladin') {
         if (signature) at(-2,-4,-.24,guard); else guard();
       }
       if(path==='lord')coronet();

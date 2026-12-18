@@ -599,19 +599,19 @@ const bellrootScenes = (() => {
     }
   }
   // Two continuous paintings for the climb. The camera reveals more sky above each tower.
+  function cloudBank(x,y,k,c,edge) {
+    run(x,y,k,()=>{
+      oval(0,0,76,3,c);
+      for(let i=0;i<9;i++) {
+        const r=6+rnd(x+i)*17;
+        const a=i*13-54;
+        oval(a,-r*.33,r*1.23,r*.64,edge);
+        oval(a,-r*.33+2,r*1.28,r*.62,c);
+      }
+      oval(20,6,55,1.8,c);
+    });
+  }
   function watch(layer) {
-    function bank(x,y,k,c,edge) {
-      run(x,y,k,()=>{
-        oval(0,0,76,3,c);
-        for(let i=0;i<9;i++) {
-          const r=6+rnd(x+i)*17;
-          const a=i*13-54;
-          oval(a,-r*.33,r*1.23,r*.64,edge);
-          oval(a,-r*.33+2,r*1.28,r*.62,c);
-        }
-        oval(20,6,55,1.8,c);
-      });
-    }
     if(layer===0) {
       rect(0,0,680,530,gradient(0,470,'#161741','#343075','#824890','#db6b8c','#ffba74','#fba06c'));
       for(let i=0;i<400;i++){
@@ -629,7 +629,7 @@ const bellrootScenes = (() => {
       glow(()=>halo(503,331,91,'255,162,51',.57));
       for(let i=0;i<23;i++) {
         const y=121+rnd(91+i)*250;
-        bank(10+rnd(32+i)*669,y,.4+rnd(i)*1.12, y<208?'#9c669d85':'#ffad9499','#ffdfae99');
+        cloudBank(10+rnd(32+i)*669,y,.4+rnd(i)*1.12, y<208?'#9c669d85':'#ffad9499','#ffdfae99');
       }
       for(let i=0;i<38;i++){
         const x=i*20-29,y=282+(i%3)*29+64*rnd(i+469);
@@ -637,7 +637,7 @@ const bellrootScenes = (() => {
         poly('#c37697',x,y,x-19,y+25,x-30,y+69,x-8,y+39,x-11,y+63);
       }
       rect(0,300,680,220,gradient(300,220,'#ff977400','#fe9a86ab','#784f88'));
-      for(let i=0;i<12;i++) bank(i*67,357+51*rnd(i+61),1.35,'#ffb793','#ffe599');
+      for(let i=0;i<12;i++) cloudBank(i*67,357+51*rnd(i+61),1.35,'#ffb793','#ffe599');
       for(let i=0;i<17;i++){
         const x=i*51-42;
         const h=rnd(31+i)*82;
@@ -691,7 +691,7 @@ const bellrootScenes = (() => {
       for(const [x,y,k] of [[144,244,.89],[631,345,1.21],[364,488,.66],[50,682,1.33],[625,756,1.52]]) spire(x,y,k);
       for(let i=0;i<28;i++) {
         const x=rnd(i+75)*840, y=212+rnd(179+i)*560;
-        bank(x,y,.46+rnd(130+i),y<417?'#b27ba09c':'#775589ab','#efa8a07d');
+        cloudBank(x,y,.46+rnd(130+i),y<417?'#b27ba09c':'#775589ab','#efa8a07d');
       }
       for(let i=0;i<24;i++) {
         const x=i*38,y=735+rnd(i+760)*53;
@@ -700,5 +700,196 @@ const bellrootScenes = (() => {
       }
     }
   }
-  return {paint,live,watch};
+  // Gale Steps and Starfall Crags share the parallax distances of Dusk Watch.
+  function summit(layer,night) {
+    const mist=night?'#898dda55':'#f7ada599', rim=night?'#baedff66':'#ffe9bdad';
+    if (!layer) {
+      rect(0,0,680,520,night ? gradient(0,496,'#111634','#353471','#506a99','#172d5a') :
+        gradient(0,498,'#64488b','#c6627e','#f39559','#ffcb79','#ffe2a2'));
+      if (night) {
+        for (let i=0;i<285;i++) {
+          const x=rnd(i+91)*680,y=rnd(i+701)*285;
+          if (i%16) oval(x,y,.64,.72,'#d3faff'); else sparkle(x,y,1.5+2*rnd(i),'#fff8aa');
+        }
+        for(let j=0;j<3;j++) {
+          const g=gradient(6,156,'#68ffd500','#53ebd535','#8d79f100');
+          for(let x=0;x<680;x+=2) {
+            const y=92+39*sin(.012*x+j*.53)+23*cos(.021*x);
+            rect(x,y-83,2,84+18*rnd(x),g);
+            rect(x,y,2,2,'#afffee30');
+          }
+        }
+        halo(230,94,94,'111,227,255',.68);
+        oval(230,94,35,35,'#c6ecff');
+        oval(235,90,32,32,'#e2fbff');
+        for(const [x,y,r] of [[218,82,6],[233,111,8],[247,105,3]]) oval(x,y,r,r,'#b5dcf5');
+        oval(230,94,63,8,null,'#a8ffff',1.5,-.35);
+        sparkle(176,110,6,'#fffabc');
+      } else {
+        halo(483,131,146,'255,199,82',.86);
+        oval(483,131,37,37,'#ffeb9b'); oval(483,131,32,32,'#fffad0');
+        for(let i=0;i<6;i++) {
+          const x=190+i*18,y=77+Math.abs(3-i)*8;
+          for(const s of [-1,1]) curve('#893c5a',1,x,y,x+3*s,y-4,x+7*s,y-3);
+        }
+      }
+      for(let i=0;i<14;i++) cloudBank(rnd(i+102)*690,145+rnd(i+85)*314,.5+rnd(i+14),mist,rim);
+      for(let j=0;j<2;j++) for(let i=0;i<11;i++) {
+        const x=i*76+rnd(i+43)*28, y=194+j*88+rnd(i*3+j)*84;
+        poly(night?'#323967':'#bf6672',x-112,540,x,y,x+109,540);
+        poly(night?'#4a5590':'#e38370',x,y,x+109,540,x+13,434,x-7,y+43);
+      }
+      return;
+    }
+    function pinnacle(x,y,w) {
+      const shade=night?'#242a55':'#74425b', lit=night?'#40518a':'#a85e5c';
+      poly(shade,x-w,822,x-w*.6,y+91,x-w*.36,y+10,x,y,x+w*.34,y+7,x+w*.58,y+190,x+w,822);
+      poly(lit,x,y,x+w*.34,y+7,x+w*.58,y+190,x+w,822,x+w*.3,822,x+w*.16,y+110);
+      for(let i=0;i<11;i++) {
+        const dx=x+(rnd(x+i)-.5)*w*.63;
+        poly('#21193a45',dx,y+12,dx+7,y+50,dx+5,y+120+rnd(i)*160);
+      }
+      if(night) {
+        for(const [off,h] of [[-18,33],[14,40],[1,78]]) run(x+off,y+21,1,()=>{
+          ctx.rotate(off*.022);
+          poly('#4775ba',-11,0,-10,-h*.7,0,-h,12,-h*.7,10,0);
+          poly('#8ed9ef',0,-h,12,-h*.7,0,-5,-4,-h*.66);
+          poly('#defaff',0,-h,10,-h*.7,2,-h*.76,-10,-h*.7);
+          sparkle(0,-h,4,'#a7ffff');
+        });
+      } else {
+        oval(x,y+5,w*.38,8,'#d08163');
+        rect(x-2,y-88,4,95,'#6b384e');
+        oval(x,y-88,4,4,'#ffcd72');
+        poly('#bf354b',x+2,y-85,x+32,y-78,x+67,y-81,x+46,y-69,x+53,y-63,x+32,y-64,x+2,y-72);
+        poly('#ffe08e',x+8,y-83,x+13,y-82,x+13,y-69,x+8,y-70);
+        sparkle(x+25,y-73,6,'#ffd998');
+      }
+    }
+    if(!night) {
+      curve('#784458',3,129,265,249,377,439,198);
+      curve('#784458',1,129,238,249,350,439,171);
+      for(let j=0;j<17;j++){
+        const t=j/17,u=1-t;
+        rect(129*u*u+498*u*t+439*t*t,238*u*u+700*u*t+171*t*t,2,30,'#784458');
+      }
+    }
+    for(const dy of [0,256,512]) {
+      for(const [x,y,w] of [[122,254,128],[445,192,102],[719,295,120]]) pinnacle(x+(dy?74*sin(x+dy):0),y+dy,w+dy*.065);
+      for(let i=0;i<7;i++) cloudBank(rnd(i+dy)*840,256+dy+rnd(i+234)*168,.74+rnd(i)*.88,mist,rim);
+    }
+  }
+  // Landmarks scroll behind paths, chests and enemies.
+  function road(id,t,cam) {
+    if (id==='hollow') {
+      for(let i=0;i<15;i++) {
+        const x=i*101+20-cam*.61;
+        if(x>-20 && x<660) lantern(x,94+38*sin(i*4)+3*sin(t*2+i),.85+.3*rnd(i));
+      }
+      return;
+    }
+    const x=334-(cam-(G.map.w*PXS-LW)/2)*.29;
+    if(id==='race' || id==='downs') {
+      run(x,GY-10,id==='race'?1.12:1.55,()=>{
+        if (id==='race') {
+          for(const side of [-1,1]) {
+            poly('#674140',side*7,-64,side*19,14,side*30,14,side*12,-64);
+            rect(side*14-3,-60,6,72,'#ae6337');
+          }
+          ctx.translate(0,-36);ctx.rotate(-t*.7);blit(millArt(true),0,0);
+        } else {
+          blit(landmarkArt('meadow'),0,0);
+          ctx.translate(0,-58);ctx.rotate(t*.68);blit(sailArt(),0,0);
+        }
+      });
+    } else if(id==='shafts') {
+      run(x,0,1,()=>{
+        for(const dx of [-38,38]) {
+          rect(dx-2,0,4,173,'#211e38');rect(dx,0,1,173,'#b58254');
+        }
+        for(let j=-3;j<=3;j++) {
+          const k=36+j*3;
+          poly('#59bfcc',j*9-7,157,j*10,154-k,j*9+9,157);
+          poly('#93ffff',j*10,154-k,j*9+7,157,j*9,157);
+        }
+        poly('#5b3845',-48,145,48,145,36,186,-36,186);
+        for (const y of [144,174]) rect(-46,y,92,6,'#b4754d');
+        for (const dx of [-36,0,36]) oval(dx,147,2,2,'#ffc463');
+        halo(0,123,68,'69,227,255',.45);
+      });
+    } else if(id==='gallery') {
+      for (let i=-2;i<=2;i++) run(x+i*120,GY,1,()=>{
+        rect(-12,-180,24,180,'#244057');
+        rect(-6,-178,4,170,'#426579');
+        curve('#385969',16,-1,-166,61,-246,121,-166);
+        rect(-18,-177,36,13,'#43667a');
+        rect(-18,-154,36,4,'#c18a67');
+        oval(0,-165,5,7,'#79cfc2');
+      });
+    } else if(id==='tidewell') {
+      // Sunken cistern arches and subterranean tide-spouts pouring from the Gallery above.
+      for (let i=-2;i<=2;i++) run(x+i*135,GY,1,()=>{
+        rect(-14,-196,28,196,'#0e283c');
+        rect(-8,-192,5,184,'#1b455e');
+        curve('#173b52',18,0,-174,67,-252,135,-174);
+        rect(-20,-184,40,12,'#1e4d66');
+        oval(0,-172,5,6,'#52e3df');
+        halo(0,-172,26,'68,230,235',.32+.08*sin(t*2+i));
+        // Dripping kelp curtains hanging off the archways.
+        for (let k=-1;k<=1;k+=2) {
+          const sway = sin(t*1.6+i+k)*3;
+          curve('#185e68',2.2,k*13,-172,k*14+sway,-130,k*12+sway*1.5,-92-Math.abs(i)*8);
+        }
+        if (i%2===0) {
+          rect(-4,-245,8,245,'rgba(82,226,238,.18)');
+          for (let j=0;j<6;j++) {
+            const p=(t*1.1+j/6+Math.abs(i)*.2)%1;
+            rect(-2+sin(j*3)*2,-235+p*228,2,12,'rgba(190,252,255,'+(.45*sin(p*3.14))+')');
+          }
+          halo(0,-14,44,'74,230,240',.26+.07*sin(t*3+i));
+        }
+      });
+    } else if(id==='flats') {
+      for(const dir of [-1,1]) run(x+dir*116,GY,1,()=>{
+        poly('#282247',-32,8,-17,-143,17,-143,32,8);
+        for(let i=0;i<4;i++) rect(-18-i*3,-128+i*37,36+i*6,10,'#7d5076');
+        rect(-13,-173,26,31,'#ffdb8d');
+        for(const dx of [-11,0,11]) rect(dx,-173,2,31,'#5d375f');
+        poly('#392855',-24,-173,0,-199,24,-173);
+        rect(-24,-147,48,8,'#31203f');
+        halo(0,-155,58,'255,179,79',.56+.14*sin(t));
+      });
+    } else if(id==='thicket') {
+      for (let i=-1;i<=1;i++) run(x+i*71,GY,i ? .68 : 1,()=>{
+        poly('#58334c',-22,0,-12,-106,13,-106,24,0);
+        for(const y of [-101,-86,-30]) rect(-19,y,38,7,'#cf7d48');
+        for(let j=-2;j<=2;j++) {
+          const h=67-14*Math.abs(j)+7*sin(t*4+j);
+          poly('#ec4e2b',-14,-100,j*15,-100-h,19,-100);
+          poly('#ffd358',-7,-100,j*9,-92-h*.75,8,-100);
+        }
+        poly('#482c41',-29,-106,29,-106,17,-91,-17,-91);
+        halo(0,-131,55,'255,115,21',.58);
+      });
+    } else if(id==='vein6') { // The Pump Hall: weathered brass pump pipes & glowing pressure valves
+      for (let i=-2;i<=2;i++) run(x+i*128,GY,1,()=>{
+        rect(-9,-205,18,205,'#253447'); rect(-4,-205,4,205,'#45647c');
+        for (const y of [-158,-96,-42]) { rect(-14,y,28,9,'#9f673c'); rect(-12,y+2,24,2,'#f2be74'); }
+        oval(0,-128,9,9,'#232138'); oval(0,-128,6.5,6.5,'#75e6dd');
+        halo(0,-128,24,'92,238,230',.25+.08*sin(t*3+i));
+        const p = (t*.75+Math.abs(i)*.3)%1;
+        halo(11,-96-p*26,10+p*12,'180,248,255',.22*(1-p));
+      });
+    } else if(id==='vein7') { // The Lode: raw crystal seams bursting through the mine walls
+      for (let i=-2;i<=2;i++) run(x+i*122,GY,1,()=>{
+        const hue = i%2 ? '#7fe3ff' : '#b79cff', hi = i%2 ? '#dfffff' : '#f1e4ff';
+        poly('#1a2a40',-34,0,-22,-66,22,-66,34,0);
+        poly(hue,-18,-4,-28,-84,-8,-112,6,-4);
+        poly(hi,-8,-112,-14,-74,-2,-4,4,-4);
+        poly(hue,4,-4,18,-96,30,-66,18,-4);
+        halo(0,-72,56,i%2?'112,232,255':'185,152,255',.28+.08*sin(t*2.4+i));
+      });
+    }
+  }
+  return {paint,live,watch,summit,road};
 })();

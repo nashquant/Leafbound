@@ -6,12 +6,12 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'draw.js', 'preload.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
-    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, setCtx: c => { ctx = c; } };`)();
+    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
 Math.random = () => 0.5; // deterministic rolls: no crit, coin drops, no rare drops
@@ -86,18 +86,19 @@ for (const gap of [18, 95]) {
 }
 {
   const p = runner();
-  keys.KeyX = true; p.atkT = 0.055; pressed.KeyC = true;
+  keys.Space = true; p.atkT = 0.055; pressed.KeyC = true;
   frame(1 / 30); frame(1 / 30);
   assert(p.motion === 'cast' && p.cdT.cleave > 0, 'a skill tap near cooldown wins over held attack');
   pressed.ArrowUp = true; keys.ArrowLeft = true; g.clearInput(); frame(1 / 60);
   assert(p.ground && p.vx === 0, 'focus loss discards keys and pending taps');
 }
 
-// Traversal and combat share Shift, even before a hero chooses a path.
+// A double tap of an arrow dashes, even before a hero chooses a path.
 {
   const p = runner('town', 75);
   keys.Space = pressed.Space = true; frame(1/60);
-  assert(p.ground && !p.rope, 'Space has no movement binding');
+  assert(p.ground && !p.rope && p.atkT > 0, 'Space attacks and never moves the hero');
+  keys.Space = false;
   keys.ArrowUp = pressed.ArrowUp = true; frame(1/60);
   assert(!p.ground && G.mapId === 'town', 'jumping at a gate never enters it');
   g.loadMap('watch', 700, -80); G.mons = []; release();
@@ -111,103 +112,134 @@ for (const gap of [18, 95]) {
 }
 for (const fps of [30,60,90,120,144]) {
   const p = runner('town', 660);
-  pressed.ShiftRight = keys.ShiftRight = true;
+  pressed.ArrowRight = true; frame(1/fps);
+  assert(!p.evadeT && p.x === 660, 'one tap never dashes');
+  pressed.ArrowRight = true;
   for(let i=0; i<Math.ceil(.3*fps); i++) frame(1/fps);
   assert(Math.abs(p.x-660-g.EVADE.distance) < 1e-6 && p.ground, 'dash distance at '+fps+' Hz');
-  pressed.ShiftLeft = true; step(.2);
-  assert(Math.abs(p.x-772)<.01, 'both Shift keys share one cooldown');
-  step(1.4); assert(Math.abs(p.x-772)<.01, 'holding Shift never repeats');
+  keys.ArrowRight = true; step(.5); release();
+  assert(p.x < 772 + p.spd * .51, 'holding the arrow walks and never repeats the dash');
+}
+{
+  const p = runner('town', 660);
+  tap('ArrowRight'); step(.3); tap('ArrowRight');
+  assert(!p.evadeT, 'two slow taps are two steps');
+  tap('ArrowLeft');
+  assert(!p.evadeT, 'a tap each way is a turn');
+  tap('ArrowLeft');
+  assert(p.evadeT > 0 && p.face === -1 && g.safe(p), 'the second tap sets the direction');
+  step(.17); const x = p.x; dash(-1); step(.17);
+  assert(Math.abs(x - p.x - g.EVADE.distance) < 1e-6 && p.linkT > 0, 'a second dash needs no wait');
 }
 {
   const p = runner('town', 660);
   keys.ArrowUp = pressed.ArrowUp = true; step(.1);
-  pressed.ShiftLeft = true; step(.2);
-  assert(!p.ground && p.airDash && Math.abs(p.y - (GROUND-106.5)) < .01, 'a dash preserves jump height');
-  p.cdT.evade = 0; tap('ShiftLeft');
-  assert(!p.evadeT, 'no second air dash even after Footwork');
+  dash(1); step(.2);
+  const t = .3 + 1/60;
+  assert(!p.ground && p.airDash && Math.abs(p.y - (GROUND - 625*t + 900*t*t)) < .01, 'a dash preserves the jump arc');
+  dash(1);
+  assert(!p.evadeT, 'one air dash per jump');
   step(.45); release(); assert(p.ground && !p.airDash);
-  p.face = -1; p.x = 30; tap('ShiftLeft'); step(.17);
+  p.x = 30; dash(-1); step(.17);
   assert.strictEqual(p.x,20,'dash stops at the world edge');
-  step(1.3); tap('ShiftLeft'); g.loadMap('town',660);
-  assert(!p.evadeT && !p.linkT && p.cdT.evade > 0, 'travel clears movement and the bonus but preserves cooldown');
+  step(1.3); dash(1); g.loadMap('town',660);
+  assert(!p.evadeT && !p.linkT, 'travel clears movement and the bonus');
+  dash(1); step(.03); keys.ArrowUp = pressed.ArrowUp = true; step(.05);
+  assert(!p.ground && p.evadeT > 0, 'a jump starts inside a ground dash');
+  release(); step(.8);
+  assert(p.ground && p.x > 660 + g.EVADE.distance - 1, 'the dash jump keeps the full dash');
 }
 {
   const p = runner('town',600);
   const m = g.spawnMon('beetle',650,650,GROUND), hp=m.hp;
-  m.rushT=9; tap('ShiftLeft'); step(.16);
-  assert(p.x > m.x && p.hp === p.maxHp && m.hp === hp, 'evade crosses a foe without dealing or taking damage');
+  m.rushT=9; dash(1); step(.16);
+  assert(p.x > m.x && p.hp === p.maxHp && m.hp === hp, 'a dodge crosses a foe without dealing or taking damage');
   assert(!g.safe(p), 'the invulnerable window ends promptly');
   const other = runner('town',600);
   const foe = g.spawnMon('beetle',709,709,GROUND);
   foe.rushT=9;
-  tap('ShiftLeft'); step(.14);
-  assert(other.evadeT > 0 && g.safe(other) && other.hurtN === 0, 'contact near the end of the dash stays safe');
+  dash(1); step(.14);
+  assert(other.evadeT > 0 && g.safe(other) && other.hurtN === 0, 'contact near the end of the dodge stays safe');
   step(.04);
   assert(!other.evadeT && other.hurtN === 1, 'finishing inside a foe exposes the hero again');
+  const third = runner('town',480);
+  dash(1); step(.17);
+  const wall = g.spawnMon('beetle',650,650,GROUND);
+  wall.rushT=9; dash(1); step(.1);
+  assert(g.safe(third) && third.hurtN === 0, 'a second dash protects as well');
 }
 {
   const p = runner('town',600);
-  p.lvl=30; g.advance('paladin'); tap('ShiftRight'); step(.2);
-  assert(p.guardT <= 0 && p.dash <= 0 && p.cdT.evade > 0, 'Shift never grants the Paladin charge guard');
+  p.lvl=30; g.advance('paladin'); dash(1); step(.2);
+  assert(p.guardT <= 0 && p.dash <= 0, 'a dash never grants the Paladin charge guard');
 }
 {
   const p = runner('town', 590);
   g.hurtPlayer(12, -1);
   const hp = p.hp;
   assert(p.vx < 0 && hp < p.maxHp);
-  keys.ArrowRight = true; tap('ShiftRight'); release();
+  dash(1);
   assert(p.evadeT > 0 && p.vx > 0 && p.vy < 0, 'dash out of knockback without cancelling the vertical arc');
   step(.2);
-  assert(p.hurtN === 1 && p.hp < p.maxHp && p.hurtT < .8 && p.cdT.evade > 0, 'recovery costs a dash and preserves the hit');
+  assert(p.hurtN === 1 && p.hp < p.maxHp && p.hurtT < .8, 'recovery preserves the hit');
 }
+// The fourth power lives in slot D of saves and forks. Its key is X.
 for (const cls of Object.keys(g.CLASSES)) {
   const sk = g.CLASSES[cls].skills.find(s => s.key==='D');
   const p = G.p = g.newPlayer(cls);
   g.clearInput(); g.loadMap('town',620);
-  p.lvl = 14; p.sp = 13; g.calcStats(p); tap('KeyD');
-  assert(!p.skills[sk.id] && p.cdT[sk.id]<=0, 'D is gated by level');
+  p.lvl = 14; p.sp = 13; g.calcStats(p); tap('KeyX');
+  assert(!p.skills[sk.id] && p.cdT[sk.id]<=0, 'X is gated by level');
+  tap('KeyD');
+  assert(p.atkT <= 0, 'D does nothing');
   g.gainXp(p, g.xpNeed(14));
-  assert(p.skills[sk.id]===1 && p.sp===14, 'free D at 15');
+  assert(p.skills[sk.id]===1 && p.sp===14, 'free X power at 15');
   g.save();
   const old=JSON.parse(store[g.SAVE_KEY]); delete old.skills[sk.id]; delete old.forks.D;
   store[g.SAVE_KEY]=JSON.stringify(old);
   const restored=g.loadSave();
-  assert(restored.skills[sk.id]===1 && restored.sp===14 && !restored.forks.D.length, 'pre-D save retains its points');
+  assert(restored.skills[sk.id]===1 && restored.sp===14 && !restored.forks.D.length, 'a save from before the fourth power retains its points');
   while(p.skills[sk.id]<6) assert(g.learn(sk.id));
   assert(g.chooseFork('D',0,'force') && g.chooseFork('D',1,'reset'));
   g.save(); assert.deepStrictEqual(g.loadSave().forks.D,['force','reset']);
-  pressed.ShiftLeft = pressed.KeyD = true; step(.2);
-  assert(p.motion==='finisher' && p.cdT.evade<=0 && p.cdT[sk.id]>0, 'D queues inside a dash and Footwork readies Shift');
-  assert(g.refundBuild() && p.skills[sk.id]===1 && !p.forks.D.length && p.sp===14, 'D refunds only purchased ranks');
+  tap('ArrowRight'); pressed.ArrowRight = pressed.KeyX = true; step(.2);
+  assert(p.motion==='finisher' && p.cdT[sk.id]>0, 'X queues inside a dash');
+  release(); step(1.2); p.cdT[sk.id] = 0; p.mp = p.maxMp;
+  keys.ArrowUp = pressed.ArrowUp = true; step(.1); dash(1); step(.03);
+  assert(!p.ground && p.airDash, 'the jump spends its air dash');
+  pressed.KeyX = true; step(.25);
+  assert(!p.ground && !p.airDash && p.cdT[sk.id] > 0, 'Footwork returns the air dash on cast');
+  release(); step(1);
+  assert(g.refundBuild() && p.skills[sk.id]===1 && !p.forks.D.length && p.sp===14, 'the X power refunds only purchased ranks');
   const hit = linked => {
     const p=G.p=g.newPlayer(cls); p.lvl=15; g.calcStats(p); p.mp=p.maxMp;
     g.loadMap('town',linked ? 588 : 700);
-    if(linked) { tap('ShiftLeft'); step(.21); }
+    if(linked) { dash(1); step(.21); }
     const m=g.spawnMon('crag',747,747,GROUND); m.face=-1; m.hp=5000;
-    tap('KeyD'); step(.1); g.draw();
+    tap('KeyX'); step(.1); g.draw();
     if(cls==='mage') assert(m.stun>1 && m.ice>1,'Frost Seal freezes normal targets');
     if(cls==='ranger') assert(G.shots.filter(s=>s.k==='wind').length===2,'wind blades fly both ways');
-    const mp=p.mp; tap('KeyD'); assert(p.mp>=mp,'no second cast during cooldown');
+    const mp=p.mp; tap('KeyX'); assert(p.mp>=mp,'no second cast during cooldown');
     return 5000-m.hp;
   };
   const base=hit(false), boosted=hit(true);
-  assert(base>0 && Math.abs(boosted-base*1.5)<=1, cls+' dash bonus');
+  assert(base>0 && Math.abs(boosted-base*1.5)<=1, cls+' dodge bonus');
   const h=G.p=g.newPlayer(cls); g.loadMap('town',640);
-  keys.KeyX=true; step(g.CLASSES[cls].cd+.06);
+  keys.Space=true; step(g.CLASSES[cls].cd+.06);
   assert.strictEqual(h.motion,'follow', 'held attacks alternate poses'); release();
-  h.lvl=15; g.calcStats(h); h.mp=h.maxMp; h.atkT=0;
-  keys.KeyX=true; tap('ShiftLeft'); step(.17); tap('KeyD'); step(.52); release();
-  assert(h.motion==='finisher' && h.cdT[sk.id]>0 && h.linkT<=0, 'D takes priority over a held attack after a dash');
+  h.lvl=15; g.calcStats(h); h.mp=h.maxMp; h.atkT=h.chainT=0; // a fresh chain: a finisher recovers longer and would outlast this window
+  dash(1); keys.Space=true; step(.17); tap('KeyX'); step(.52); release();
+  assert(h.motion==='finisher' && h.cdT[sk.id]>0 && h.linkT<=0, 'X takes priority over a held attack after a dodge');
 }
 {
   const p = G.p = g.newPlayer('mage');
   g.loadMap('town', 580);
   p.lvl = 15; p.form = 2; g.calcStats(p); p.mp = p.maxMp;
-  tap('ShiftLeft'); step(.2); tap('KeyX'); step(.4); tap('KeyD'); step(.38);
-  assert(G.fx.some(o => o.k === 'link'), 'a timely D keeps its bonus through a heavy attack');
+  dash(1); step(.2); tap('Space'); step(.4); tap('KeyX'); step(.38);
+  assert(G.fx.some(o => o.k === 'link'), 'a timely X keeps its bonus through a heavy attack');
   step(1.5); p.cdT.frostseal = 0;
-  tap('ShiftRight'); step(.8); tap('KeyD');
-  assert(p.cdT.frostseal > 0 && !G.fx.some(o => o.k === 'link'), 'late D still casts without the bonus');
+  dash(1); step(.8); tap('KeyX');
+  assert(p.cdT.frostseal > 0 && !G.fx.some(o => o.k === 'link'), 'late X still casts without the bonus');
 }
 
 // map data is consistent: portals lead somewhere, ropes join two surfaces, quests name real things
@@ -242,7 +274,7 @@ for (const cls in g.CLASSES) for (const map in g.MAPS) {
   for (const sk of g.CLASSES[cls].skills) g.learn(sk.id);
   assert(Object.values(p.skills).every(v => v > 0), `${cls}: every skill learned`);
   g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; g.loadMap(map, 400);
-  keys.KeyX = keys.KeyC = keys.KeyV = keys.ArrowRight = true; pressed.ArrowUp = true;
+  keys.Space = keys.KeyC = keys.KeyV = keys.ArrowRight = true; pressed.ArrowUp = true;
   step(3); g.draw(); release();
   keys.KeyB = true; for (let i = 0; i < 50; i++) { step(1 / 60); g.draw(); } release(); // the advanced skill, drawn on every frame
 }
@@ -253,7 +285,7 @@ g.loadMap('meadow', 870);
 G.mons.length = 0;
 const m = g.spawnMon('puff', 900, 900);
 m.y = m.baseY = GROUND;
-keys.KeyX = true; step(2); release();
+keys.Space = true; step(2); release();
 assert(m.dead, 'two sword hits kill a Bumblepuff');
 assert.strictEqual(p.xp, 6);
 const coin = G.drops.find(d => d.k === 'coin');
@@ -261,7 +293,9 @@ assert(coin, 'a coin dropped');
 G.mons.length = 0; p.x = coin.x + 40; p.y = coin.fy; p.vy = 0; step(1);
 assert.strictEqual(p.coins, 0, 'loot out of reach stays on the ground');
 keys.KeyZ = true; step(0.2); release();
-assert.strictEqual(p.coins, 4, 'Z picks up loot from farther away');
+assert.strictEqual(p.coins, 0, 'Z no longer reaches for loot: it is the class key');
+p.x = coin.x + 10; step(0.2);
+assert.strictEqual(p.coins, 4, 'walking over loot picks it up');
 // walking over landed loot picks it up; a full bag leaves gear on the ground
 G.drops.push({ k: 'item', id: 'fuzz', x: p.x, y: GROUND, vx: 0, vy: 0, fy: GROUND, t: 30 }, { k: 'gear', it: { s: 'hat', t: 0, r: 0 }, x: p.x, y: GROUND, vx: 0, vy: 0, fy: GROUND, t: 30 });
 const fuzz0 = p.inv.fuzz, bag0 = p.bag.length + (p.eq.hat ? 1 : 0); step(0.5);
@@ -298,7 +332,7 @@ p.bag.push({ s: 'armor', t: 5, r: 3 }); assert.strictEqual(g.equip(0), false, 't
 
 // quests: accept, progress on kills, reward on completion; collect quests hand items in
 assert.strictEqual(g.questReady(p), false); g.questAccept();
-for (let i = 0; i < 5; i++) { const x = g.spawnMon('puff', 900, 900); x.hp = 1; p.x = 880; p.y = GROUND; p.vy = 0; p.face = 1; keys.KeyX = true; step(0.6); release(); }
+for (let i = 0; i < 5; i++) { const x = g.spawnMon('puff', 900, 900); x.hp = 1; p.x = 880; p.y = GROUND; p.vy = 0; p.face = 1; keys.Space = true; step(0.6); release(); }
 assert(g.questReady(p), 'five kills finish First Steps');
 const tonics = p.inv.hp; assert.strictEqual(g.questComplete().name, 'First Steps');
 assert.deepStrictEqual([p.q.i, p.q.st, p.inv.hp], [1, 'new', tonics + 3]);
@@ -327,13 +361,34 @@ for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
     if (jump && !keys.ArrowUp) { pressed.ArrowUp = true; jumps++; }
     keys.ArrowUp = jump;
     keys.KeyC = open && p.cdT.cleave <= 0 && p.mp >= 6;
-    keys.KeyX = open && !keys.KeyC;
+    keys.Space = open && !keys.KeyC;
     step(1/60);
     if (!open && b.seal.phase === 'open') breaks++;
     if (!(i % 15)) g.draw();
   }
   release(); assert(b.dead && jumps && breaks, boss + ' can be beaten by dodging and countering');
   assert(G.drops.some(d => d.k === 'gear' && d.it.r >= 2), boss + ' drops rare gear');
+}
+
+{ // The Golem's two answers. A quake shakes every surface, so a dash along the floor and a stand on a ledge are no way out. While the shield is down, shards fall where the hero stands.
+  g.clearInput(); p = G.p = g.newPlayer('knight'); p.lvl = 25; g.calcStats(p); g.loadMap('depths', 130);
+  const b = G.mons.find(m => m.type === 'golem'), ledge = g.MAPS.depths.plats[0], S = g.SHARDS;
+  const quake = (y, ground, dash = 0) => {
+    Object.assign(b.seal, { phase: 'quake', left: 0.001, double: false }); Object.assign(p, { x: ledge[0] + ledge[2] / 2, y, ground, vx: 0, vy: 0, hurtT: 0, evadeT: dash, hp: p.maxHp });
+    const n = p.hurtN; frame(1 / 60); return [p.hurtN - n, b.seal.phase];
+  };
+  assert.deepStrictEqual(quake(GROUND, true), [1, 'quake'], 'a quake strikes a hero on the floor');
+  assert.deepStrictEqual(quake(GROUND, true, g.EVADE.time), [1, 'quake'], 'a dash along the floor does not escape it');
+  assert.deepStrictEqual(quake(ledge[1], true), [1, 'quake'], 'a ledge shakes too');
+  assert.deepStrictEqual(quake(GROUND - 60, false), [0, 'open'], 'a hero in the air is clear, and the shield opens');
+  const marks = () => G.haz.filter(h => h.art === 'shard' && h.t > 0);
+  p.y = GROUND; p.ground = true; p.hurtT = 0; let n = p.hurtN; step(S.first + 0.05);
+  assert(marks().length === 1 && Math.abs(marks()[0].x - p.x) < 5 && b.seal.shards === S.n - 1, 'a shard marks the spot where the hero stands');
+  p.x += 80; step(S.warn); assert(p.hurtN === n, 'a step away from the mark is enough');
+  p.hurtT = 0; step(S.gap); assert(p.hurtN === n + 1, 'a hero who stays on the next mark is struck');
+  b.hp = Math.floor(b.d.hp * 0.4); b.seal.left = 0; frame(1 / 60); assert(b.seal.phase === 'quake' && b.seal.enraged && b.seal.double, 'under half health the Golem quakes twice');
+  quake(GROUND - 60, false); p.y = GROUND; p.ground = true; p.hurtT = 0; p.face = 1; step(S.first + 0.05);
+  assert(marks().length === 2 && Math.abs(Math.abs(marks()[0].x - marks()[1].x) - S.ahead) < 5, 'and its shards fall in pairs: one on the hero, one a step ahead');
 }
 
 // Class advancement unlocks B and raises stats once.
@@ -364,7 +419,7 @@ p = G.p = g.newPlayer('knight'); p.lvl = 30; g.calcStats(p); g.loadMap('meadow',
 Math.random = () => 0.01; const el = g.spawnMon('puff', 500, 500), second = g.spawnMon('puff', 500, 500); Math.random = () => 0.5;
 assert(el.d.elite && !second.d.elite, 'one elite at a time'); assert.deepStrictEqual([el.d.name, el.hp, el.d.w], ['Giant Bumblepuff', 18 * g.ELITE.hp, 56]);
 G.mons.length = 0; G.mons.push(el); el.y = el.baseY = GROUND; el.x = 450; p.x = 400; p.y = GROUND; p.face = 1; p.hurtT = 9;
-keys.KeyX = true; step(2); g.draw(); release();
+keys.Space = true; step(2); g.draw(); release();
 assert(el.dead && G.drops.some(d => d.k === 'gear' && d.it.r >= 1), 'elite drops gear'); assert.strictEqual(g.MON.puff.hp, 18, 'the base monster is untouched');
 
 // save round trip, tampered and corrupt saves
@@ -407,6 +462,8 @@ for (const [cls, path] of [['knight','paladin'], ['ranger','marksman'], ['mage',
   assert.deepStrictEqual([g.loadSave().path, g.loadSave().trait, g.loadSave().home], [path, null, 'town']);
 }
 function tap(code) { pressed[code] = true; frame(1 / 120); }
+// Two short taps of one arrow, as a player makes them.
+function dash(dir) { const code = dir < 0 ? 'ArrowLeft' : 'ArrowRight'; tap(code); tap(code); }
 function portal(to) {
   const q = G.map.portals.find(q => q.to === to);
   G.p.x = q.x; G.p.y = q.y || GROUND; G.p.ground = true; G.p.vy = 0;
@@ -450,15 +507,59 @@ function portal(to) {
   const beetle = g.spawnMon('beetle', 545, 545);
   beetle.y = beetle.baseY = GROUND; beetle.rushT = 0;
   step(0.1); assert(beetle.plan?.warn > 0); const dest = beetle.plan.x;
+  assert.strictEqual(g.monSprite(beetle),g.mon('beetle',0,'brace')); g.draw();
   h.x = 770; step(0.95);
   assert(beetle.recover > 0 && beetle.x === dest && h.hp === h.maxHp);
   const owl = g.spawnMon('owl', 620, 620); owl.rushT = G.nextRush = 0;
   step(0.1); assert(owl.plan); owl.stun = 1; step(0.1); assert(!owl.plan);
   const shooter = g.spawnMon('shade', 510, 510); shooter.shotT = 0;
   step(0.1); assert(shooter.cast > 0);
-  h.x = 370; step(0.5); assert(G.haz[0].vx > 0, 'moving behind the shooter dodges the shot');
+  assert.strictEqual(g.monSprite(shooter),g.mon('shade',0,'brace')); g.draw();
+  h.x = 370; step(0.5); assert(shooter.recoil>0); g.draw();
+  assert(G.haz[0].vx > 0, 'moving behind the shooter dodges the shot');
   const thorn = g.spawnMon('thorn', 442, 442); thorn.baseY = thorn.y = GROUND; thorn.face = -1; // it already faces the hero: no turn to wait for
   step(0.1); assert(thorn.x > 442 && thorn.face < 0);
+}
+
+// Hit poses do not affect collision, loot, or the direction an enemy is facing.
+{
+  const h = runner('meadow',600);
+  h.crit=0;
+  const m = g.spawnMon('thorn',800,800,GROUND);
+  m.face=1; m.shotT=0;
+  g.hitMon(m,.1);
+  assert(m.heavyHit && m.hitDir===1 && m.x===800 && m.face===1);
+  assert.strictEqual(g.monSprite(m),g.mon('thorn',0,'hurt'));
+  step(.12); g.draw(); assert(m.cast>0);
+  m.stun=m.ice=.4;
+  step(.15); g.draw(); assert(!m.cast && !G.haz.length);
+  step(.3); g.draw(); assert(G.fx.some(o=>o.k==='thaw') && !G.haz.length);
+  step(.4); assert(!G.fx.some(o=>o.k==='thaw'));
+  g.hitMon(m,.1,'fire');
+  g.hitMon(m,999);
+  assert(m.dead && !m.impact && G.respawns.length===1 && G.drops.length>0);
+  const loot=G.drops.length;
+  for (let i=0;i<45;i++) { step(1/60); g.draw(); }
+  assert(!G.mons.includes(m) && !G.fx.some(o=>o.k==='die') && G.drops.length===loot);
+}
+for (const [path,trait,key,impact] of [
+  ['archmage','fire','C','fire'], ['archmage','water','B','water'], ['archmage','wind','C','wind'],
+  ['archmage','fire','D','water'], ['archmage','wind','V','spark'],
+  ['marksman','split','D','wind'], ['warlock','siphon','B','shadow'],
+]) {
+  const p=G.p=g.newPlayer(g.PATHS[path].cls);
+  g.clearInput(); g.loadMap('meadow',600); G.mons=[];
+  p.lvl=g.TRAIT_LVL; assert(g.advance(path)); assert(g.chooseTrait(trait));
+  const m=g.spawnMon('puff',key==='B'?790:675,key==='B'?790:675,GROUND);
+  m.hp=1; m.d.spd=0;
+  const sk=g.CLASSES[p.cls].skills.find(s=>s.key===key);
+  p.skills[sk.id]=1; g.cast(sk);
+  for(let i=0;i<38 && !m.dead;i++) step(1/60);
+  assert(m.dead && G.fx.some(o=>o.k==='die' && o.m===m));
+  assert.strictEqual(m.impact,impact,path+' '+key+' uses the element of the finishing hit');
+  for(let i=0;i<18;i++) { step(1/30); g.draw(); }
+  g.loadMap('town',600);
+  assert(!G.fx.length && !G.pending.length);
 }
 
 // Compare the same cast with and without each modifier on stationary, high-HP targets.
@@ -555,7 +656,7 @@ function exercise(path, trait, key, dx = 65) {
   assert(g.learn('rain') && g.setForm(2));
   g.loadMap('meadow', 400); G.mons = [];
   assert(!g.refundBuild() && !g.setForm(1));
-  tap('KeyX'); assert.strictEqual(G.shots[0].pierce,5);
+  tap('Space'); assert.strictEqual(G.shots[0].pierce,5);
   step(1); tap('KeyC'); assert.strictEqual(G.shots.length,3);
   assert(G.shots.every(s => s.pierce === 3 && s.mult === 1.1));
   const back = G.p = g.loadSave();
@@ -651,7 +752,7 @@ function exercise(path, trait, key, dx = 65) {
 {
   const tags = f => [...fs.readFileSync(`${__dirname}/${f}`, 'utf8').matchAll(/<script src="(?:\.\.\/)?([\w/.]+)">/g)].map(m => m[1]);
   const trial = tags('tools/trial.html'), balance = fs.readFileSync(`${__dirname}/tools/balance.js`, 'utf8');
-  for (const f of tags('index.html')) if (!['ui.js', 'preload.js'].includes(f)) assert(trial.includes(f), 'tools/trial.html loads ' + f);
+  for (const f of tags('index.html')) if (!['ui.js', 'preload.js', 'account.js'].includes(f)) assert(trial.includes(f), 'tools/trial.html loads ' + f);
   for (const f of ['data', 'game', 'paths', 'encounters', 'builds', 'story']) assert(balance.includes(`'${f}'`), 'tools/balance.js loads ' + f);
 }
 
@@ -676,6 +777,7 @@ for (const [i,spec] of g.HUNTS.entries()) {
     b.seal.phase = 'open'; g.hitMon(b,10000);
     const item = G.drops.find(d=>d.k === 'gear').it;
     assert(item.stars === i+1 && item.r >= 2 && g.itemLevel(item) === spec.level);
+    assert([...h.bag, ...Object.values(h.eq)].includes(item), 'the boss piece goes straight to the hero, so leaving the arena cannot erase it');
     h.bag.push(item); g.save();
     assert.deepStrictEqual(g.loadSave().bag.at(-1),item);
   }
@@ -756,11 +858,11 @@ for (const cls of Object.keys(g.CLASSES)) {
   }
   assert.strictEqual(looks.size, outfits.length);
   assert(g.advance());
-  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
+  for (const [state,n] of Object.entries({ idle: 8, blink: 1, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, third: 6, climb: 2, hurt: 1 })) {
     for (let f = 0; f < n; f++) {
       withinBounds(g.hero(cls,state,f,5,true,5));
       if (state === 'run' || state === 'jump') withinBounds(g.actors.footwork(cls,state,f,5,true,5));
-      if (['atk','follow','cast','lift','finisher'].includes(state)) {
+      if (['atk','follow','cast','lift','finisher','third'].includes(state)) {
         withinBounds(g.hero(cls,state,f,5,true,5,true));
         withinBounds(g.actors.footwork(cls,'strike',f,5,true,5));
       }
@@ -774,7 +876,7 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   }
   // Exercise the same layered sprites as drawPose, including wide cosmetic wings.
   const special = id === 'lord' ? 'ride' : 'signature';
-  for (const state of ['cast','lift',special]) {
+  for (const state of ['cast','lift','third',special]) {
     const poses = new Set(), n = state === 'ride' ? 8 : 6;
     for (let f=0; f<n; f++) {
       const upper = state !== special || spec.cls !== 'knight';
@@ -786,7 +888,7 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   }
   const sprite = g.hero(spec.cls, 'idle', 0, 3, id, 3);
   assert.notStrictEqual(fingerprint(sprite), fingerprint(g.hero(spec.cls, 'idle', 0, 3, false, 3)));
-  for (const [state,n] of Object.entries({ idle: 8, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, climb: 2, hurt: 1 })) {
+  for (const [state,n] of Object.entries({ idle: 8, run: 8, jump: 4, atk: 6, cast: 6, lift: 6, evade: 4, follow: 6, finisher: 6, third: 6, climb: 2, hurt: 1 })) {
     for (let f = 0; f < n; f++) withinBounds(g.hero(spec.cls, state, f, 5, id, 5));
   }
 }
@@ -948,37 +1050,173 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(up.lvl === 30 && up.gear === 5 && up.hp > owl.hp * 3 && up.atk > owl.atk * 3 && up.xp > owl.xp * 5, 'a low monster grows');
   assert(down.lvl === 10 && down.hp < wisp.hp && down.atk < wisp.atk && down.xp < wisp.xp && down.shot === wisp.shot, 'a high monster shrinks and keeps its shape');
   assert(g.wildStats(owl, g.MAX_LVL).atk > g.wildStats(owl, 50).atk, 'the curve reaches the last level');
-  // Surfaces the hero can stand on, starting at x: full jumps and steps off an end with one way held, and ropes.
-  const reach = (id, x, y = GROUND) => {
-    const p = G.p, m = g.MAPS[id], surf = [[20, GROUND, m.w - 40], ...m.plats];
-    const on = (x, y) => surf.findIndex(([qx, qy, qw], i) => y === qy && (!i || x > qx - 6 && x < qx + qw + 6));
-    const seen = new Set([on(x, y)]);
+  // Surfaces the hero can stand on, starting at x. Level 0: full jumps and steps off an end with one way held, drops through a ledge and ropes.
+  // Level 1 adds a dash in the air. Level 2 adds a dash on the ground with a jump inside it and a second dash in the air.
+  const reach = (id, x, y = GROUND, level = 0) => {
+    const p = G.p, m = g.MAPS[id], banks = []; let left = 20; // the floor between spans of deep water
+    for (const [a, b] of m.pits || []) { banks.push([left, GROUND, a - left]); left = b; }
+    const surf = [...banks, [left, GROUND, m.w - 20 - left], ...m.plats], nb = surf.length - m.plats.length;
+    const on = (x, y) => surf.findIndex(([qx, qy, qw], i) => y === qy && (i < nb ? x >= qx && x <= qx + qw : x > qx - 6 && x < qx + qw + 6));
+    const seen = new Set([on(x, y)]), kinds = ['jump', 'dash', 'combo'].slice(0, level + 1);
     for (const i of seen) {
-      const [sx, sy, sw] = surf[i], moves = [[sx - 4, -1, false], [sx + sw + 4, 1, false]];
-      for (let x = sx; x <= sx + sw; x += 10) moves.push([x, -1, true], [x, 1, true]);
+      if (i < 0) continue; // a move that ended in the air
+      const [sx, sy, sw] = surf[i], moves = [];
+      for (const d of [-1, 1]) {
+        if (i >= nb) moves.push([d < 0 ? sx - 4 : sx + sw + 4, d, 'step']);
+        for (let x = sx; x <= sx + sw; x += 10) for (const k of kinds) moves.push([x, d, k]);
+      }
+      if (i >= nb) for (let x = sx + 5; x <= sx + sw; x += 30) moves.push([x, 0, 'drop']);
       for (const r of m.ropes) for (const [a, b] of [[r[1], r[2]], [r[2], r[1]]]) if (on(r[0], a) === i) seen.add(on(r[0], b));
-      for (const [x, d, jump] of i ? moves : moves.slice(2)) {
-        g.loadMap(id, Math.max(21, Math.min(m.w - 21, x)), sy); G.mons.length = 0; release();
-        p.vx = d * p.spd; keys[d < 0 ? 'ArrowLeft' : 'ArrowRight'] = true; keys.ArrowUp = pressed.ArrowUp = jump;
-        for (let n = 0, air = false; n < 240 && !(air && p.ground); n++) { frame(1 / 60); air ||= !p.ground; }
+      for (const [x, d, kind] of moves) for (const wait of kind === 'dash' || kind === 'combo' ? [6, 24] : [0]) {
+        g.loadMap(id, Math.max(21, Math.min(m.w - 21, x)), sy); G.mons.length = 0; release(); g.clearInput();
+        const code = d < 0 ? 'ArrowLeft' : 'ArrowRight', twice = () => { keys[code] = false; tap(code); tap(code); keys[code] = true; };
+        if (kind === 'drop') pressed.ArrowDown = true;
+        else {
+          p.vx = d * p.spd; keys[code] = true;
+          if (kind === 'combo') { twice(); frame(1 / 60); }
+          keys.ArrowUp = pressed.ArrowUp = kind !== 'step';
+        }
+        for (let n = 0, air = false; n < 300 && !(air && p.ground); n++) {
+          if (n === wait && kind !== 'jump' && d && !p.ground) twice();
+          frame(1 / 60); air ||= !p.ground;
+        }
         seen.add(on(p.x, p.y));
       }
     }
     release();
     return (x, y = GROUND) => seen.has(on(x, y));
   };
+  // Side roads. No way in strands the hero, every ledge can be stood on, and a chest or a way out asks for exactly the skill its mark names:
+  // dash 1 needs a dash in the air, dash 2 needs the dash, the jump and the second dash. A chest with no mark needs neither, and a way out with no mark needs one dash at most.
+  for (const [id, m] of Object.entries(g.MAPS)) if (m.wild) {
+    runner();
+    const ways = [...new Set(Object.values(g.MAPS).flatMap(o => [...o.portals, ...(o.sinks || [])].filter(q => q.to === id).map(q => q.tx + ',' + (q.ty || GROUND))))].map(w => w.split(',').map(Number));
+    const most = Math.max(1, ...[...(m.chests || []), ...m.portals].map(c => c.dash || 0));
+    const can = ways.map(w => Array.from({ length: most + 1 }, (_, level) => reach(id, ...w, level)));
+    const some = (level, x, y) => can.some(c => c[level](x, y));
+    for (const [n, c] of can.entries()) for (const q of m.portals) assert(c[q.dash || 1](q.x, q.y), `${id}: from ${ways[n]} the way to ${q.to} can be reached`);
+    for (const q of m.portals) assert(!q.dash || !some(q.dash - 1, q.x, q.y), `${id}: the way to ${q.to} asks for its mark`);
+    assert(can.every(c => m.portals.some(q => !q.dash && c[1](q.x, q.y))), `${id}: some way out needs one dash at most`);
+    for (const q of m.plats) assert(some(most, q[0] + q[2] / 2, q[1]), `${id}: platform ${q} can be reached`);
+    for (const n of m.npcs || []) assert(some(0, n.x, n.y), `${id}: ${n.id} can be reached`);
+    for (const c of m.chests || []) {
+      const need = c.dash || 0;
+      assert(some(need, c.x, c.y), `${id}: chest ${c.id} can be reached`);
+      assert(!need || !some(need - 1, c.x, c.y), `${id}: chest ${c.id} asks for ${need > 1 ? 'the dash, the jump and the second dash' : 'the dash'}`);
+    }
+  }
+  // Deep water. Ways in and out stand on a bank, and no walker is asked to cross it.
+  for (const [id, m] of Object.entries(g.MAPS)) if (m.pits) {
+    const wet = x => m.pits.some(([a, b]) => x >= a && x <= b);
+    assert(m.pits.every(([a, b], i) => a < b && a > 20 && b < m.w - 20 && (!i || a > m.pits[i - 1][1])), `${id}: the spans of deep water are in order, inside the map`);
+    for (const q of m.portals) assert(q.y < GROUND || !wet(q.x), `${id}: the way to ${q.to} stands on a bank`);
+    for (const o of Object.values(g.MAPS)) for (const q of o.portals) if (q.to === id) assert(q.ty < GROUND || !wet(q.tx), `${id}: the way in from ${o.name} stands on a bank`);
+    for (const [type, , x0, x1, , at] of m.spawns) assert(g.MON[type].fly || at < GROUND || (at === GROUND && !wet(x0) && !wet(x1) && !m.pits.some(([a]) => a > x0 && a < x1)), `${id}: ${type} keeps to a bank or a stone`);
+  }
+  { // A fall carries the hero back to the last bank they stood on, for half of their health and never a knockout. Nothing else in the map changes.
+    const p = runner('race', 130), owl = g.spawnMon('owl', 2000, 2000, 100), fall = () => { p.x = 620; p.y = 300; p.ground = false; step(1); };
+    const paid = () => Math.abs(p.hp - p.maxHp * 0.5) < 2; // health comes back slowly while the hero stands
+    fall(); assert(p.x === 130 && p.y === GROUND && p.ground && paid() && G.mons.includes(owl) && G.mapId === 'race', 'a fall into deep water carries the hero back to the bank');
+    p.hp = 1; fall(); assert(p.x === 130 && p.hp >= 1 && p.hp < 2, 'deep water never knocks the hero out');
+    p.hp = p.maxHp; keys.ArrowRight = true; step(1.2); release(); assert(p.x >= 200 && p.x < 300 && paid(), 'walking off the bank is a fall too, and the hero comes back away from the brink');
+    p.x = 2400; p.y = GROUND; p.ground = true; step(0.1); fall(); assert(Math.abs(p.x - 2400) < 10, 'the far bank is the bank of a hero who crossed');
+    g.loadMap('race', 2470); G.mons.length = 0; fall(); assert(p.x === 2470, 'the far bank is the way in for a hero who came from there');
+    p.x = 1300; p.y = 345; p.ground = true; step(0.1); pressed.KeyT = true; frame(1 / 60); assert(G.mapId === 'town', 'a return portal opens from a stone');
+    pressed.KeyT = true; frame(1 / 60); assert(G.mapId === 'race' && p.x === 1300 && p.y === 345, 'and brings the hero back to it');
+    G.mons.length = 0; fall(); assert(p.x === 2470, 'a return portal is no new way in');
+    const kill = (x, y) => { const q = g.spawnMon('moth', x, x, y); g.hitMon(q, 1e6); return G.drops.at(-1); };
+    assert(kill(620, 300).got > 0 && !kill(1300, 300).got, 'loot over deep water flies to the hero, and loot over a stone lands on it');
+    g.loadMap('race', 130); G.mons.length = 0; const puff = g.spawnMon('puff', 200, 200, GROUND); p.x = 370; p.y = 345; puff.aggro = 9; step(3);
+    assert(puff.x <= 300, 'a walker on the bank does not follow the hero over deep water');
+    g.loadMap('meadow', 130); G.mons.length = 0; const free = g.spawnMon('puff', 200, 200, GROUND); p.x = 520; free.aggro = 9; step(3);
+    assert(free.x > 300, 'on a whole floor it still does');
+  }
+  { // One span of the Gallery's water is a way down. It costs nothing, and the place under it is on no list until the hero has been there.
+    for (const m of Object.values(g.MAPS)) for (const s of m.sinks || []) assert(g.MAPS[s.to].hidden && m.pits.some(([a, b]) => s.x0 >= a && s.x1 <= b) && !m.plats.some(([x, , w]) => x < s.x1 && x + w > s.x0), `${m.name}: a way down is open water over a hidden place`);
+    const p = runner('gallery', 130); G.mons.length = 0;
+    assert(!p.seen.includes('tidewell') && !Object.values(g.MAPS).some(m => m.portals.some(q => q.to === 'tidewell')), 'no road leads to the hidden place');
+    p.x = 710; p.y = 300; p.ground = false; step(1);
+    assert(G.mapId === 'tidewell' && p.hp === p.maxHp && p.ground && p.seen.includes('tidewell'), 'the way down costs nothing');
+    assert(g.arrival('tidewell')[0] === 160, 'travel knows the way back there');
+  }
+  // The dungeon. A quest opens its door. The run takes the hero's level, each room keeps its rule, and a room is no place on the map.
+  for (const [id, m] of Object.entries(g.MAPS)) if (m.room) {
+    runner();
+    const spec = g.DUNGEONS[m.room], i = spec.rooms.indexOf(id), door = m.portals.filter(q => q.door), can = [0, 1].map(level => reach(id, 130, GROUND, level));
+    assert(i >= 0 && door.length === 1 && m.portals.length === 1 && !m.wild && !m.zone, `${id}: a room of its dungeon, with one door`);
+    assert(i < spec.rooms.length - 1 ? door[0].to === spec.rooms[i + 1] && door[0].tx === 130 : !g.MAPS[door[0].to].room, `${id}: the door leads to the next room, and the last one leads out`);
+    assert(can[m.pits ? 1 : 0](door[0].x), `${id}: the door can be reached${m.pits ? ' with one dash at most' : ' with plain jumps'}`);
+    for (const q of m.plats) assert(can[1](q[0] + q[2] / 2, q[1]), `${id}: platform ${q} can be reached`);
+    assert([...m.spawns, ...(m.waves || []).flat()].every(q => q[2] >= 400 && g.MON[q[0]]) && (m.clear === false) === !!m.pits, `${id}: no foe stands at the way in, and only a crossing has an open door`);
+    assert(!m.waves || (m.clear !== false && m.waves.every(w => w.length)), `${id}: only a sealed room has waves`);
+  }
+  {
+    const p = runner('cave', 2080, 260), door = g.MAPS.cave.portals.find(q => q.dungeon), spec = g.DUNGEONS[door.dungeon], quest = g.QUESTS.findIndex(q => q.name === door.after);
+    const use = () => { pressed.KeyE = true; frame(1 / 60); }, at = x => { p.x = x; p.y = GROUND; p.ground = true; p.vx = p.vy = 0; };
+    // The open door asks how the hero goes in (ui.js: a menu, checked in tools/menus.js). Here the answer is given straight away.
+    const enter = (lvl, party) => { p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; g.loadMap('cave', 2080, 260); G.mons.length = 0; if (g.portalLock(door, p)) use(); else g.startRun(door.dungeon, party); return G.hunt; };
+    const toBoss = h => { h.room = spec.rooms.length - 1; g.loadMap(spec.rooms.at(-1), 130, GROUND, null, h); return G.mons.find(m => m.d.boss); };
+    const fell = m => { m.seal.phase = 'open'; m.hp = 1; g.hitMon(m, 1e6); };
+    assert(quest >= 0 && spec.rooms.length === 7 && spec.par === 600 && g.portalLock(door, p) && !enter(34) && G.mapId === 'cave', 'the door is sealed before its quest');
+    p.q = { i: quest, st: 'active', n: 1 }; G.log = []; assert(g.questComplete() && G.log.some(o => o.s === 'A sealed door has opened in Glowcave.') && !g.portalLock(door, p), 'the quest opens it and says so');
+    let h = enter(34);
+    assert(G.mapId === 'vein1' && h.spec === spec && h.lvl === 34 && h.stars === 1 && h.lives === 3 && !p.seen.includes('vein1'), "the door starts a run at the hero's level");
+    assert(G.mons.length && G.mons.every(m => m.d.lvl === 34), 'the foes of a room take that level');
+    const crag = G.mons.find(m => m.type === 'crag').d, wild = g.wildStats(g.MON.crag, 34);
+    assert(crag.hp === Math.round(wild.hp * g.RUN.hp) && crag.atk === Math.round(wild.atk * g.RUN.atk) * 2 && crag.xp === wild.xp, 'a foe of a run is tougher than the same foe in the wild'); // Normal doubles the attack of every plain foe
+    at(1530); use(); assert(G.mapId === 'vein1', 'a door is sealed while a foe stands');
+    // A sealed room can hold waves. The door waits for the last one, also while the next is on its way.
+    const wipe = () => { for (const m of [...G.mons]) g.hitMon(m, 1e6); G.haz.length = 0; };
+    const first = G.mons.length; G.log = []; wipe();
+    assert(h.wave === 1 && !G.mons.some(m => !m.dead) && g.roomFoes() === 7 && G.log.some(o => o.s === 'Wave 2 of 2!') && !G.log.some(o => o.s.startsWith('The room is clear')), 'the last foe of a wave calls the next one');
+    use(); assert(G.mapId === 'vein1' && g.huntGoal(h).includes('wave 2/2 · 7 foes'), 'the door stays sealed while a wave is on its way');
+    step(g.RUN.wave + 0.1); assert(G.mons.filter(m => !m.dead).length === 7 && first === 10 && !G.respawns.length && G.mons.every(m => m.dead || m.d.lvl === 34), 'the wave comes in at the level of the run');
+    wipe();
+    assert(!g.roomFoes() && !G.respawns.length && G.log.some(o => o.s.startsWith('The room is clear')), 'the last wave opens the door, and no foe comes back in a run');
+    use(); assert(G.mapId === 'vein2' && G.hunt === h && h.room === 1, 'the clear room lets the hero on, with the run');
+    p.x = 450; p.y = 300; p.ground = false; step(1); assert(p.x === 130 && G.mapId === 'vein2' && G.hunt === h, "a fall in the crossing goes back to that room's door");
+    at(2130); use(); assert(G.mapId === 'vein3' && h.room === 2 && g.roomFoes() > 0, 'the crossing room has an open door');
+    const coins = p.coins; g.hurtPlayer(1e6, 1);
+    assert(G.mapId === 'vein3' && G.hunt === h && h.lives === 2 && h.falls === 1 && p.hp === p.maxHp && p.x === 130 && g.roomFoes() > 0, 'a knockout starts the room again');
+    g.hurtPlayer(1e6, 1); g.hurtPlayer(1e6, 1); assert(G.mapId === 'town' && !G.hunt && p.coins === coins, 'the third knockout ends the run and costs no coins');
+    h = enter(34); pressed.KeyT = true; frame(1 / 60); assert(G.mapId === 'town' && !G.hunt && !G.returnTrip, 'T leaves the run for good');
+    h = enter(34); let boss = toBoss(h); const story = g.MON.golem, bag = p.bag.length, crystals = p.crystals;
+    assert(boss.d.lvl === 34 && boss.d.hp > story.hp * 2 && boss.d.atk > story.atk * 1.3, 'the boss of the run grows with the level');
+    at(1330); use(); assert(G.mapId === 'vein5', 'the last door is sealed too');
+    h.t = 100; fell(boss); const prize = p.bag.at(-1);
+    assert(boss.dead && h.done && h.rank === 'S' && p.crystals === crystals + 1 && p.coins > coins, 'the boss ends the run, and the run pays');
+    assert(h.coins > 0 && h.prize === prize.s); g.draw();
+    assert.deepStrictEqual(p.runs.vein, { clears: 1, best: 100, rank: 'S' });
+    assert(p.bag.length === bag + 1 && prize.r === 3 && prize.t === 5 && prize.stars === 1 && g.itemLevel(prize) === 30, 'the first clear pays the best rarity, with the star of its level');
+    assert(G.drops.some(d => d.k === 'gear' && d.it.stars === 1 && spec.sets.includes(d.it.set)) && spec.sets.includes(prize.set), 'the boss drops star gear of a set of this dungeon');
+    step(0.5); assert(Math.round(h.t) === 100, 'the clock stops with the run');
+    at(1330); use(); assert(G.mapId === 'cave' && !G.hunt && p.x === 2080 && p.y === 260, 'the last door leads out');
+    h = enter(57); boss = toBoss(h); h.falls = 2; h.t = 999; const owned = () => p.bag.length + Object.values(p.eq).filter(Boolean).length, own = owned(); fell(boss);
+    assert(h.stars === 4 && h.rank === 'B' && owned() === own + 1, 'a later clear pays the boss piece and no first prize');
+    assert.deepStrictEqual(p.runs.vein, { clears: 2, best: 100, rank: 'S' }, 'the record keeps the best time and rank');
+    const top = G.drops.find(d => d.k === 'gear' && d.it.stars === 4).it;
+    assert(g.itemLevel(top) === g.STAR_LVL[3] && g.gearStat(top) > g.gearStat({ ...top, stars: 3 }), 'the fourth star drops only here, past the Hunts');
+    p.bag.push(top); G.slot = 0; g.save(); const saved = g.loadSave();
+    assert(saved.bag.at(-1).stars === 4 && saved.runs.vein.clears === 2 && saved.runs.vein.rank === 'S' && !saved.seen.some(id => g.MAPS[id].room), 'a save keeps the record and the gear');
+    h = enter(5); assert(h.lvl === spec.level && h.stars === 0 && !h.allies && G.mons.every(m => m.d.lvl === spec.level), 'a low hero meets the lowest level of the dungeon');
+    // A party run: one companion of each other class at the level of the run. Their hits are their own, the kills are the hero's, and the foes are tougher.
+    const alone = G.mons[0]; h = enter(5, true); const mates = h.allies, same = G.mons.find(m => m.type === alone.type);
+    assert(mates.length === 2 && mates[0].cls !== mates[1].cls && mates.every(a => a.cls !== p.cls && a.lvl === spec.level && a.atk > g.newPlayer(a.cls).atk), 'a party run sends a hero of each other class at its level');
+    assert(same.d.hp === Math.round(alone.d.hp * g.PARTY.hp) && same.d.atk === alone.d.atk, 'its foes have more health and hit the same');
+    G.mons.length = 0; step(0.5); assert(mates.every(a => a.y === GROUND && Math.abs(a.x - p.x) < 100), 'the companions stand by the hero');
+    p.x = 400; p.y = 345; p.ground = true; step(0.6); assert(mates.every(a => a.y === 345 && a.x >= 300 && a.x <= 520 && a.ground), "they leap to the hero's footing");
+    const prey = g.spawnMon('moth', p.x + 150, p.x + 150, 300), hurt = p.hurtN; prey.hp = 1; p.xp = 0; p.atkT = 9; step(2);
+    assert(prey.dead && p.xp > 0 && p.hurtN === hurt && !G.freeze, 'a companion strikes with its own hand, and the kill is the hero’s');
+    g.hurtPlayer(1e6, 1); assert(G.hunt === h && mates.every(a => Math.abs(a.x - p.x) < 100), 'a knockout starts the room again for the whole party');
+    g.loadMap('town', 680);
+  }
   for (const [id, m] of Object.entries(g.MAPS)) if (m.top) {
     const p = runner(); p.lvl = 30; g.calcStats(p);
     g.loadMap(id, ...g.arrival(id));
     const giant = m.spawns.find(q => q[6]);
     assert.deepStrictEqual(G.mons.filter(q => q.d.elite).map(q => q.type), [giant[0]], `${id}: the Giant waits, and only one`);
-    assert(G.mons.every(q => q.d.lvl === 30 && (q.d.fly || q.y === q.zone[2])), `${id}: every monster at the hero's level, on its own surface`);
+    assert(G.mons.every(q => q.d.lvl === Math.max(30, m.wild) && (q.d.fly || q.y === q.zone[2])), `${id}: every monster at the hero's level, on its own surface`);
     p.lvl = 1; g.loadMap(id, ...g.arrival(id)); assert(G.mons.every(q => q.d.lvl === m.wild), `${id}: never below its own level`);
-    const ok = reach(id, ...g.arrival(id));
-    for (const q of m.portals) assert(ok(q.x, q.y), `${id}: the way to ${q.to} can be reached`);
-    for (const c of m.chests) assert(ok(c.x, c.y), `${id}: chest ${c.id} can be reached`);
-    for (const n of m.npcs || []) assert(ok(n.x, n.y), `${id}: ${n.id} can be reached`);
-    for (const q of m.plats) assert(ok(q[0] + q[2] / 2, q[1]), `${id}: platform ${q} can be reached`);
     // The view: the summit in sight, a jump that does not move it, and a long fall that never loses the hero.
     const top = m.plats.reduce((a, q) => q[1] < a[1] ? q : a);
     g.loadMap(id, top[0] + top[2] / 2, top[1]); G.mons.length = 0; step(1.5);
@@ -1007,19 +1245,238 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   keys.ArrowUp = pressed.ArrowUp = true; step(0.3); assert(G.camY === 0); release();
 }
 
+// One ability per class: Brace and a timed deflect for the Knight, Gather and Surge for the Mage, Skyhop for the Ranger.
+{
+  const { BRACE, GATHER } = g;
+  const hero = cls => { release(); const p = G.p = g.newPlayer(cls); p.lvl = 20; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; g.loadMap('meadow', 600); G.mons.length = 0; p.face = 1; return p; };
+  const blow = 100, hold = () => { keys.KeyZ = true; frame(1 / 60); };
+  let p = hero('knight');
+  const full = blow - p.def, foe = g.spawnMon('puff', 640, 640); foe.face = -1; foe.hp = 1e6;
+  hold(); assert(p.brace && p.deflectT > 0, 'the shield goes up with a short deflect window');
+  g.draw(); g.hurtPlayer(blow, -1, false, foe);
+  assert(G.fx.some(o => o.k === 'deflect')); g.draw();
+  assert(p.hp === p.maxHp && p.ground && foe.stun >= BRACE.stun && p.riposteT > 0, 'a deflect costs nothing and stuns the attacker');
+  let hp = foe.hp; g.hitMon(foe, 1); const strong = hp - foe.hp;
+  step(BRACE.riposte + 0.1); foe.stun = 9; foe.face = -1; hp = foe.hp; g.hitMon(foe, 1);
+  assert.strictEqual(strong, Math.round((hp - foe.hp) * (1 + BRACE.bonus)), 'hits after a deflect deal more for a moment');
+  G.mons.length = 0; step(0.4); assert(p.brace && p.deflectT <= 0, 'the deflect window closes while the shield stays up');
+  g.hurtPlayer(blow, -1);
+  assert(G.fx.some(o => o.k === 'shieldHit')); g.draw();
+  assert.strictEqual(p.maxHp - p.hp, Math.round(full * (1 - BRACE.cut)), 'a braced hit from the front loses most of its damage');
+  assert(p.ground && p.vy === 0 && p.hurtT < 0.75, 'and it does not push the Knight');
+  keys.ArrowRight = true; keys.Space = true; step(0.5);
+  assert(p.vx > 0 && p.vx <= p.spd * BRACE.slow + 1 && !G.shots.length && p.swing <= 0, 'a braced Knight walks slowly and does not attack');
+  keys.ArrowRight = keys.Space = false; step(0.3); hp = p.hp; g.hurtPlayer(blow, 1);
+  assert(hp - p.hp === full && !p.ground, 'the shield does not cover the back');
+  step(1.5); keys.KeyZ = false; frame(1 / 60); hold(); assert(p.brace && p.deflectT <= 0, 'a shield that just went down cannot deflect');
+  keys.KeyZ = false; step(BRACE.rest + 0.1); hold(); assert(p.deflectT > 0, 'a rested shield can');
+  keys.ArrowUp = pressed.ArrowUp = true; step(0.2); assert(!p.ground && !p.brace, 'no brace in the air');
+  tap('ArrowUp'); assert(!p.hop, 'a Knight has no second jump');
+
+  p = hero('mage'); p.mp = 0; hold(); assert(p.gather && !p.brace, 'only the Knight braces');
+  step(1); assert(p.mp > p.maxMp * GATHER.mp && p.mp < p.maxMp * (GATHER.mp + 0.05), 'gathering restores mana fast');
+  const spell = g.CLASSES.mage.skills[0].id; p.skills[spell] = 1; keys.KeyC = true; step(0.3); keys.KeyC = false; assert(!(p.cdT[spell] > 0) && p.swing <= 0, 'no casting while gathering');
+  g.draw();
+  keys.ArrowRight = true; frame(1 / 60); assert(!p.gather && p.gatherT === 0, 'a step ends the charge'); keys.ArrowRight = false;
+  assert(G.fx.some(o => o.k === 'scatter')); g.draw();
+  step(0.3); hold(); step(1); g.hurtPlayer(10, 1); frame(1 / 60); assert(!p.gather && p.gatherT === 0 && p.surgeT <= 0, 'a hit ends the charge');
+  keys.KeyZ = false; step(1.5); assert(p.ground); hold(); step(GATHER.time - 0.2); assert(p.surgeT <= 0); step(0.4); assert(p.surgeT > 0, 'a full charge starts a Surge');
+  keys.KeyZ = false; frame(1 / 60);
+  assert(G.fx.some(o => o.k === 'surge')); g.draw();
+  const dummy = g.spawnMon('puff', 640, 640); dummy.face = -1; dummy.stun = 99; dummy.hp = 1e6; hp = dummy.hp; g.hitMon(dummy, 1); const surged = hp - dummy.hp;
+  p.surgeT = 0; dummy.face = -1; hp = dummy.hp; g.hitMon(dummy, 1);
+  assert.strictEqual(surged, Math.round((hp - dummy.hp) * (1 + GATHER.bonus)), 'a Surge adds damage');
+
+  p = hero('ranger'); keys.ArrowUp = pressed.ArrowUp = true; step(0.3); assert(!p.ground);
+  tap('ArrowUp'); assert(p.hop === 1 && p.vy < -500, 'a Ranger jumps again in the air');
+  assert(G.fx.some(o => o.k === 'skyhop')); g.draw();
+  let vy = p.vy; tap('ArrowUp'); assert(p.vy > vy, 'once per jump');
+  let top = GROUND; for (let i = 0; i < 180 && !p.ground; i++) { top = Math.min(top, p.y); frame(1 / 60); }
+  assert(p.ground && !p.hop && GROUND - top > 170, 'the second jump clears two tiers');
+  release(); p.story.hoarfang = true; keys.ArrowUp = pressed.ArrowUp = true; step(0.3); tap('ArrowUp'); step(0.2); tap('ArrowUp');
+  assert.strictEqual(p.hop, 2, 'Glass Step gives a Ranger one more'); vy = p.vy; tap('ArrowUp'); assert(p.vy > vy);
+  release(); for (const cls in g.CLASSES) assert(g.ABILITY[cls].desc && g.ABILITY[cls].icon, cls + ' has a class ability');
+}
+
+// Sets, salvage and the forge.
+{
+  release(); const p = G.p = g.newPlayer('knight'); p.lvl = 40; g.loadMap('town', 680);
+  const piece = (s, set, r = 2) => ({ s, t: 5, r, ...(set && { set }) }), wear = set => { for (const s of g.SLOTS) p.eq[s] = piece(s, set); g.calcStats(p); p.hp = p.maxHp; };
+  wear(); const hp = p.maxHp, spd = p.spd;
+  p.eq.hat.set = 'warden'; g.calcStats(p); assert(p.maxHp === hp && g.setCount(p, 'warden') === 1, 'one piece of a set gives nothing');
+  p.eq.armor.set = 'warden'; g.calcStats(p); assert(Math.abs(p.maxHp / hp - 1.15) < 0.01 && p.spd === spd && !g.setFull(p, 'warden'), 'two pieces give the stat of the set');
+  const stand = (x, y = GROUND) => { const m = g.spawnMon('crag', x, x, y); m.hp = 1e6; m.stun = 99; return m; };
+  const strikes = () => { g.loadMap('meadow', 600); G.mons.length = 0; p.face = 1; p.atkT = p.chainT = 0; const front = stand(650), back = stand(520); keys.Space = true;
+    for (let i = 0; i < 300 && p.motion !== 'finisher'; i++) { frame(1 / 60); if (p.motion !== 'finisher') assert(back.hp === 1e6, 'a strike reaches the front only'); }
+    release(); p.motion = null; return [front, back]; };
+  assert(strikes()[1].hp === 1e6, 'the third strike alone does not reach behind');
+  wear('warden'); assert(g.setFull(p, 'warden') && Math.abs(p.maxHp / hp - 1.15) < 0.01);
+  const [front, back] = strikes(); assert(back.hp < 1e6 && front.hp < 1e6, 'Aftershock: with all four pieces the third strike shakes the foe behind too');
+  wear('tide'); assert(Math.abs(p.spd / spd - 1.08) < 0.001 && p.maxHp === hp, 'the other set gives its own stat');
+  g.loadMap('meadow', 600); G.mons.length = 0; let m = stand(660); p.cdT.riptide = 0;
+  dash(1); step(.2); const once = 1e6 - m.hp; assert(once > 0 && p.x > m.x && p.hp === p.maxHp, 'Riptide: a dash strikes the foe it passes');
+  dash(-1); step(.2); assert(1e6 - m.hp === once && p.cdT.riptide > 0, 'and rests before it strikes again');
+  step(2); dash(1); step(.2); assert(1e6 - m.hp > once, 'then it strikes again');
+  wear(); g.loadMap('meadow', 600); G.mons.length = 0; m = stand(660); dash(1); step(.2); assert(m.hp === 1e6, 'without the set a dash deals nothing');
+  // The forge works in a town and asks its price.
+  p.bag.length = 0; p.scrap = p.coins = p.crystals = 0; p.bag.push({ s: 'hat', t: 5, r: 1 });
+  assert(g.scrapOf({ s: 'hat', t: 5, r: 1 }) === 12 && g.scrapOf({ s: 'hat', t: 5, r: 3, stars: 2 }) === 96 && !g.salvage(0), 'the forge is closed in the field');
+  g.loadMap('town', 680); assert(g.salvage(0) && p.scrap === 12 && !p.bag.length && !g.salvage(0), 'salvage turns a spare piece into scrap');
+  const it = { s: 'armor', t: 5, r: 1 }; p.bag.push(it); let c = g.refineCost(it);
+  assert(c.scrap === 180 && c.coins > 0 && !c.crystals && !g.refine(0) && it.r === 1, 'refining asks for scrap and coins');
+  p.scrap = c.scrap; p.coins = c.coins; assert(g.refine(0) && it.r === 2 && !p.scrap && !p.coins, 'and raises the rarity by one step');
+  c = g.refineCost(it); p.scrap = c.scrap; p.coins = c.coins; assert(c.crystals === 1 && c.scrap === 480 && !g.refine(0), 'the last step also asks for a Crystal');
+  p.crystals = 1; assert(g.refine(0) && it.r === 3 && !p.crystals && g.refineCost(it) === null && !g.refine(0), 'the best rarity cannot be refined');
+  p.scrap = 1e4; p.coins = 1e6; p.crystals = 3; const def = p.def; assert(g.refine('armor') && p.eq.armor.r === 3 && p.def > def, 'a worn piece is refined in place');
+  p.scrap = g.craftCost(p).scrap; assert(g.craftCost(p).scrap === 48 && g.craft('hat') && !p.scrap, 'a Common piece is made from scrap');
+  assert.deepStrictEqual(p.bag.at(-1), { s: 'hat', t: 5, r: 0 });
+  p.scrap = 1e4; assert(!g.craft('hat', 'tide'), 'a set piece needs a piece of that set first');
+  p.eq.charm.set = 'tide'; c = g.craftCost(p, 'tide'); assert(c.scrap === 300 && c.crystals === 2 && g.craft('hat', 'tide') && p.crystals === 0, 'then the forge makes the missing piece, for Crystals');
+  assert.deepStrictEqual(p.bag.at(-1), { s: 'hat', t: 5, r: 2, set: 'tide', stars: 2 });
+  while (p.bag.length < g.BAG_MAX) p.bag.push({ s: 'hat', t: 0, r: 0 }); assert(!g.craft('hat'), 'a full bag makes nothing'); p.bag.length = 3;
+  p.bag.push({ s: 'hat', t: 5, r: 0, set: 'nowhere' }); G.slot = 0; g.save(); const saved = g.loadSave();
+  assert(saved.scrap === p.scrap && saved.eq.charm.set === 'tide' && saved.bag.some(o => o.set === 'tide') && !saved.bag.at(-1).set, 'a save keeps scrap and real sets only');
+  g.loadMap('town', 680);
+}
+
+// The Bellfoundry: a harder dungeon behind the first one. Its boss is a pair, and its sets have effects of their own.
+{
+  const p = runner('thicket', 1500), door = g.MAPS.thicket.portals.find(q => q.dungeon === 'foundry'), spec = g.DUNGEONS.foundry;
+  p.lvl = 30; g.calcStats(p); p.hp = p.maxHp;
+  assert(/cleared The Drowned Vein/.test(g.portalLock(door, p)), 'the second dungeon waits for the first');
+  p.runs.vein = { clears: 1, best: 500, rank: 'A' }; assert(!g.portalLock(door, p)); p.lvl = 29; assert(/level 30/.test(g.portalLock(door, p)), 'and for level 30'); p.lvl = 30;
+  g.startRun('foundry'); const h = G.hunt; h.room = spec.rooms.length - 1; g.loadMap(spec.rooms.at(-1), 130, GROUND, null, h);
+  const [scald, quench] = ['scald', 'quench'].map(t => G.mons.find(m => m.type === t)), q = scald.seal, T = g.TWINS;
+  assert(scald && quench && quench.x - scald.x === 700 && [scald, quench].every(t => t.seal.phase === 'ward' && t.d.lvl === 30 && t.d.boss), 'the twins stand at the two ends, each under the ward of the other');
+  p.hurtT = 1e6; // this hero is not here to dodge
+  const hit = (t, heavy) => { const hp = t.hp; p.x = t.x - 50; p.face = 1; g.heavy(heavy, () => g.hitMon(t, 1)); return hp - t.hp; };
+  const weak = hit(quench, false);
+  step(2.9); g.draw(); assert(q.step === 'cast' && q.caster === scald && scald.seal.casting && /Scald casts Firewalk/.test(q.cue), 'one of them winds up a spell');
+  hit(scald, false); assert(!scald.seal.broken, 'a plain hit does not break it');
+  hit(scald, true); step(0.05);
+  assert(q.step === 'window' && q.target === quench && quench.seal.phase === 'open' && scald.seal.phase === 'ward' && !scald.seal.casting && !G.haz.length, 'a heavy hit breaks the spell, and the ward she holds falls from the other twin');
+  assert(weak > 0 && hit(quench, false) > weak * 4, 'the open twin takes the whole hit');
+  step(T.window + 0.2); assert(quench.seal.phase === 'ward' && q.step === 'rest', 'the ward comes back'); // the hits stop the clock for a moment
+  step(T.rest + 0.1); assert(q.step === 'cast' && q.caster === quench, 'they take turns');
+  step(T.cast + 0.1); assert(q.step === 'rest' && G.haz.some(o => o.art === 'shard') && /Icefall/.test(q.cue), 'a spell that is not broken has to be dodged');
+  const fell = t => { t.seal.phase = 'open'; t.hp = 1; g.hitMon(t, 1e6); };
+  fell(scald); assert(!scald.dead && scald.seal.phase === 'down' && scald.hp === 0 && !h.done, 'a twin who falls alone kneels');
+  step(0.1); g.draw(); assert(quench.seal.phase === 'open', 'and the other has no ward while she is down');
+  g.hitMon(scald, 1e6); assert(scald.hp === 0 && !scald.dead, 'a kneeling twin cannot be hit');
+  step(T.down); assert(scald.seal.phase === 'ward' && scald.hp === Math.round(scald.d.hp * T.back) && quench.seal.phase === 'ward', 'she stands up again, and both wards are back');
+  fell(quench); step(0.1); fell(scald);
+  assert(scald.dead && quench.dead && h.done && G.drops.filter(d => d.k === 'gear' && spec.sets.includes(d.it.set)).length === 2, 'both down ends the run, and each drops a piece of a set of this dungeon');
+  // Kilnheart: more damage, and a critical hit bursts around the foe. Coldcast: more critical chance, and a back attack freezes.
+  g.loadMap('meadow', 400); G.mons.length = 0; p.hurtT = 0;
+  const wear = id => { for (const s of g.SLOTS) p.eq[s] = { s, t: 5, r: 2, ...(id && { set: id }) }; g.calcStats(p); return [p.atk, p.crit]; }, [atk, crit] = wear(null);
+  assert(Math.abs(wear('kiln')[0] / atk - 1.08) < 1e-9 && wear('cold')[1] === crit + 6, 'two pieces of the new sets give damage and critical chance');
+  wear('kiln'); p.crit = 100; p.x = 400;
+  const [a, b, far] = [460, 520, 900].map(x => { const m = g.spawnMon('beetle', x, x, GROUND); m.d = { ...m.d, hp: 1e6 }; m.hp = 1e6; return m; });
+  g.hitMon(a, 1); const main = 1e6 - a.hp, side = 1e6 - b.hp;
+  assert(main > 0 && side > main * 0.2 && side < main && far.hp === 1e6, 'Backdraft burns the foes around a critical hit, once');
+  wear('cold'); p.crit = 0; a.face = 1; a.ice = a.stun = 0; g.hitMon(a, 1);
+  assert(a.ice === g.SET_FX.snap && a.stun === g.SET_FX.snap, 'Cold Snap freezes a foe struck from behind');
+  a.ice = a.stun = 0; a.face = 1; g.hitMon(a, 1); assert(a.ice === 0, 'and the same foe does not freeze again at once');
+  wear(null); g.loadMap('town', 680);
+}
+// Combat depth: a third strike, interrupts, and three monsters that ask for an answer.
+{
+  const { FINISH, INTERRUPT } = g;
+  const hero = cls => { release(); const p = G.p = g.newPlayer(cls); p.lvl = 20; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; g.loadMap('meadow', 600); G.mons.length = 0; G.haz.length = 0; p.face = 1; return p; };
+  const dummy = (type, x, y = GROUND) => { const m = g.spawnMon(type, x, x, y); m.hp = 1e6; m.face = -1; m.stun = 99; return m; };
+  const dealt = (m, act) => { const hp = m.hp; act(); return hp - m.hp; };
+  let p = hero('knight'), foe = dummy('crag', 650);
+  const hits = []; let hp = foe.hp, rest = 0; keys.Space = true;
+  for (let i = 0; i < 300 && hits.length < 4; i++) { frame(1 / 60); if (foe.hp < hp) { hits.push([hp - foe.hp, p.motion]); hp = foe.hp; if (hits.length === 3) rest = p.atkT; } }
+  release();
+  assert.deepStrictEqual(hits.map(h => h[1]), ['atk', 'follow', 'finisher', 'atk'], 'a held attack is a chain of three strikes');
+  assert(Math.abs(hits[2][0] - hits[0][0] * FINISH.mult) <= 1 && hits[1][0] === hits[0][0], 'the third strike hits harder');
+  assert(Math.abs(rest - g.CLASSES.knight.cd * FINISH.rest) < 0.03, 'and takes longer to recover from');
+  step(1.2); keys.Space = true; step(0.1); release(); assert.strictEqual(p.motion, 'atk', 'a pause starts the chain again');
+
+  // A heavy hit on a wind-up interrupts. A plain hit does not.
+  const windup = () => ({ x: 600, y: GROUND, fromX: 660, fromY: GROUND, warn: 0.5, windup: 0.6, progress: 0 });
+  p = hero('knight'); let boar = g.spawnMon('boar', 660, 660, GROUND); boar.hp = 1e6; boar.face = -1; boar.plan = windup();
+  g.hitMon(boar, 1); assert(boar.plan && !(boar.stun > 0), 'a plain hit does not stop a wind-up');
+  p.chain = 1; p.chainT = 1; p.atkT = 0; tap('Space');
+  assert(!boar.plan && boar.stun > INTERRUPT.stun - 0.05 && p.motion === 'finisher', 'the third strike interrupts a rush that is winding up'); // the monster's own frame already ran
+  step(INTERRUPT.stun + 0.3); assert(!boar.plan, 'and the monster does not rush again at once');
+  p = hero('knight'); const power = g.CLASSES.knight.skills.find(k => k.key === 'D'); p.skills[power.id] = 1;
+  const thorn = g.spawnMon('thorn', 660, 660, GROUND); thorn.hp = 1e6; thorn.cast = 0.4; thorn.aimX = p.x; thorn.aimY = p.y;
+  tap('KeyX'); assert(thorn.cast === 0 && thorn.stun > INTERRUPT.stun - 0.05 && !G.haz.length, 'the X power interrupts a shot');
+  p = hero('ranger'); p.x = 300; boar = g.spawnMon('boar', 520, 520, GROUND); boar.hp = 1e6; boar.face = -1; boar.plan = { ...windup(), warn: 5, windup: 5 };
+  p.chain = 1; p.chainT = 1; p.atkT = 0; tap('Space'); assert(G.shots.at(-1)?.heavy && boar.plan, 'a ranged third strike carries the mark');
+  for (let i = 0; i < 60 && boar.plan; i++) frame(1 / 60); assert(!boar.plan && boar.stun > 0, 'and interrupts when it lands');
+  const golem = g.spawnMon('golem', 900, 900); G.heavy = true; golem.cast = 0.4; g.hitMon(golem, 1); G.heavy = false; assert(!(golem.stun > 0), 'a boss is not interrupted');
+
+  // Bulwark Beetle: the shell covers the front until the monster cannot act.
+  p = hero('knight'); const shell = dummy('bulwark', 650); shell.stun = 0;
+  assert.strictEqual(dealt(shell, () => g.hitMon(shell, 1)), Math.round(p.atk * g.MON.bulwark.shell), 'a hit from the front loses most of its damage on a shell');
+  shell.face = 1; assert.strictEqual(dealt(shell, () => g.hitMon(shell, 1)), Math.round(p.atk * (1 + g.backBonus(p))), 'a hit on its back lands in full');
+  shell.face = -1; shell.stun = 1; assert.strictEqual(dealt(shell, () => g.hitMon(shell, 1)), p.atk, 'a stunned monster has no shell');
+
+  // Cinderpuff: its death leaves a blast for the hero and for its own pack.
+  p = hero('knight'); let puff = g.spawnMon('cinder', 650, 650, GROUND); const mate = dummy('crag', 700);
+  g.hitMon(puff, 1e6); assert(puff.dead && G.haz.some(h => h.k === 'burst'), 'a dying Cinderpuff lights a fuse');
+  let hurt = p.hurtN; step(g.MON.cinder.burst.t - 0.15); assert(p.hurtN === hurt && mate.hp === 1e6, 'the fuse gives time to leave');
+  step(0.3); assert(p.hurtN === hurt + 1 && mate.hp < 1e6, 'the blast hits the hero and the monsters around it');
+  p = hero('knight'); puff = g.spawnMon('cinder', 650, 650, GROUND); g.hitMon(puff, 1e6); p.x = 400; hurt = p.hurtN; step(1.2);
+  assert.strictEqual(p.hurtN, hurt, 'a hero who steps back takes nothing');
+
+  // Salve Moth: it heals the hurt monsters near it, and a heavy hit on the wind-up stops the heal.
+  p = hero('knight'); p.x = 200; const hurtOne = dummy('crag', 900), moth = g.spawnMon('salve', 900, 900, 400);
+  const half = hurtOne.hp = Math.round(hurtOne.d.hp / 2), share = Math.round(hurtOne.d.hp * g.MON.salve.mend.share);
+  moth.shotT = 0; frame(1 / 60); assert(moth.mendT > 0, 'a Salve Moth winds up when a monster near it is hurt');
+  step(g.MON.salve.mend.time + 0.1); assert.strictEqual(hurtOne.hp, half + share, 'and heals it');
+  hurtOne.hp = half; moth.shotT = 0; frame(1 / 60); assert(moth.mendT > 0);
+  G.heavy = true; g.hitMon(moth, 0.01); G.heavy = false; assert(moth.mendT === 0 && moth.stun >= INTERRUPT.stun, 'a heavy hit stops the heal');
+  step(1); assert.strictEqual(hurtOne.hp, half, 'no heal after an interrupt');
+  moth.stun = 0; moth.shotT = 0; hurtOne.hp = hurtOne.d.hp; step(0.3); assert(!(moth.mendT > 0), 'nothing to heal, no wind-up');
+  for (const type of ['bulwark', 'cinder', 'salve']) assert(Object.values(g.MAPS).some(m => m.spawns?.some(e => e[0] === type)), type + ' lives on a map');
+  release();
+}
+
 // The paint worker gets only its own source: it must paint every map without a global from the page.
 {
   const made = [], inbox = {};
   new Function('self', 'postMessage', g.workerSource + '\npaintWorker();')(inbox, m => { if (m.key) made.push(m.key); });
-  inbox.onmessage({ data: { maps: g.MAPS, map: 'town', THEMES: g.THEMES, GROUND, MON: g.MON, ELITE: g.ELITE, ITEMS: g.ITEMS } });
+  inbox.onmessage({ data: { maps: g.MAPS, map: 'town', THEMES: g.THEMES, GROUND, MON: g.MON, ELITE: g.ELITE, ITEMS: g.ITEMS, RUSH: g.RUSH } });
   for (const map in g.MAPS) inbox.onmessage({ data: { map } });
   for (const [adv,{cls}] of Object.entries(g.PATHS)) {
     inbox.onmessage({data:{player:{cls, tier:4, adv, armor:4}}});
     const prefix = g.actors.outfit(cls,4,adv,4);
+    const poses = { knight: ['shield','march'], mage: ['gather'], ranger: ['skyhop'] };
+    for (const state of poses[cls]) {
+      const n = state === 'skyhop' ? 1 : 8, frames = new Set();
+      for (let f=0; f<n; f++) {
+        assert(made.includes(prefix + state + '/' + f), adv + ' preloads ' + state);
+        const sprite = g.hero(cls,state,f,5,adv,8);
+        withinBounds(sprite); frames.add(fingerprint(sprite));
+      }
+      assert.strictEqual(frames.size,n,adv+' distinct '+state+' frames');
+    }
+    for (let f=0; f<6; f++) {
+      assert(made.includes(prefix+'third/'+f+'/upper'),adv+' preloads the third strike');
+      const body = state => fingerprint(g.hero(cls,state,f,4,adv,4,true));
+      assert.notStrictEqual(body('third'),body('finisher'),adv+' keeps X distinct');
+    }
     const special = adv === 'lord' ? 'ride/7' : adv === 'paladin' ? 'signature/5' : 'signature/5/upper';
     assert(made.includes(prefix + 'lift/5/upper') && made.includes(prefix + special), 'preload both skills for ' + adv);
   }
   for (const [type, d] of Object.entries(g.MON)) if (!d.prop) assert(made.includes('m' + type + '0'), `the worker paints ${d.name}`);
+  for (const [type,d] of Object.entries(g.MON)) if (!d.boss && !d.prop) {
+    const poses=['hurt'];
+    if (!d.cast) poses.push('blink');
+    if (d.shell) poses.push('exposed');
+    if (d.shot || g.RUSH[type]) poses.push('brace');
+    for (const elite of [false,true]) for (const pose of poses) {
+      const s=g.mon(type,0,pose,elite);
+      withinBounds(s);
+      assert.notStrictEqual(fingerprint(s),fingerprint(g.mon(type,0,'',elite)),type+' '+pose);
+      assert(made.includes('m'+type+'0'+pose+(elite?'e':'')),type+' preloaded '+pose);
+    }
+  }
+  for (const id of ['mineDoor/false','mineDoor/true','mine/false','mine/true']) assert(made.includes(id),id+' preloaded');
   assert(made.includes('mflame0') && made.includes('mwick0daze') && made.includes('mvesper7'), 'story bosses arrive with their poses');
   assert.doesNotThrow(() => structuredClone(g.MAPS), 'map data can be sent to the worker');
   for (const id in g.ITEMS) assert(g.itemArt(id).d.some(v => v >>> 24), `${id}: item art`);

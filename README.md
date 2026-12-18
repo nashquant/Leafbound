@@ -8,7 +8,8 @@ Created in [T3 Code](https://t3.codes).
 
 ## Play
 
-Open `index.html` in a browser (`open index.html`). There is no build step, server or dependency. Progress saves in the browser's local storage: the title screen keeps up to 3 heroes, each with its own difficulty (Easy, Normal or Hard).
+Open `index.html` in a browser (`open index.html`). There is no build step and no dependency, and no server is needed. Progress saves in the browser's local storage: the title screen keeps up to 3 heroes, each with its own difficulty (Easy, Normal or Hard).
+Heroes saved this way stay in that browser. To keep them in an account and play from another browser, see [Accounts](#accounts).
 The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) and how tough monsters and bosses are.
 
 | Key | Action |
@@ -17,11 +18,11 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 | ↑ | Tap for a short hop or hold to jump higher. Run past a rope to jump through it. |
 | ↓ | Tap to drop through a platform. Hold still on a tall map to look below. |
 | ↑ ↓ at a rope | Stand still and press ↑ at the base or ↓ at the top. Climb with ↑ ↓ and jump off with ← or →. |
-| Shift | Dash in the direction you press or face. Works once per jump. |
+| ← ← or → → | Tap an arrow twice to dash that way. No wait on the ground, once per jump in the air. |
 | E | Enter a portal, talk, read a sign or open a chest |
-| X | Tap to attack or hold to alternate two attack animations |
-| C, V, B, D | Class skills. Learn V from level 8. Get D at level 15 and B on advancement at level 30. |
-| Z | Pick up loot from a little farther (walking over loot picks it up) |
+| Space | Tap to attack or hold for a chain of three strikes. The third hits harder and pushes. |
+| X, C, V, B | Class skills. C from the start, V from level 8, X at level 15 and B on advancement at level 30. |
+| Z | Class ability: the Knight braces, the Mage gathers. The Ranger's ability is a second press of ↑ in the air. |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
 | I | Bag, weapon forms, monster cards and wardrobe |
 | K | Skills, passive tree, attributes, class paths and free resets in town |
@@ -32,41 +33,77 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 In a menu, the arrow keys move between buttons, Enter presses one and Esc closes it. The mouse works too.
 
 You can start a jump just after leaving a ledge or press ↑ just before landing.
-Tap a skill near the end of an attack to queue it, even if you keep holding X.
+Tap a skill near the end of an attack to queue it, even if you keep holding Space.
 
 A hit on a monster's back deals 25% more and shows **Back!**. A monster that chases you stops for a moment to turn around.
 Slow monsters turn slowly. Dodge a rush, jump over the monster, dash through it or stun it to reach its back.
 Damage numbers are round and blend two colours: yellow for a normal hit, orange for a back attack and red for a critical hit.
 
+## Class abilities
+
+Each class has one ability outside its skill list. It costs no skill point and no mana, and it is there from level 1.
+Walking over loot picks it up, so Z no longer reaches for loot.
+
+- **Knight · Brace.** Hold Z on the ground to brace behind the shield. A hit from the front loses 70% of its damage and does not push you.
+  A braced Knight walks at 40% speed and cannot attack. The shield does not cover the back.
+  Brace no more than 0.22 seconds before a hit and you **deflect** it: no damage, the attacker is stunned for 1.2 seconds, and your hits deal 50% more for 1.5 seconds.
+  A boss is not stunned. A shield that just went down needs 0.6 seconds before it can deflect again.
+- **Ranger · Skyhop.** Press ↑ again in the air for a second jump, once per jump. Two jumps clear two tiers of platforms.
+- **Mage · Gather.** Hold Z on the ground and stand still. Mana returns at 15% of the maximum per second.
+  Three seconds without a step or a hit start a **Surge**: 35% more damage for 8 seconds. Gathering again refreshes it.
+
+The last slot of the HUD shows the ability. The first use explains it in one line.
+
+## Chains, interrupts and monsters that ask for an answer
+
+Hold Space for a chain of three strikes. The third is a **finisher**: 50% more damage, a longer reach, two more targets and a hard push.
+It takes 30% longer to recover from, and a skill waits for that too. A pause of a quarter of a second starts the chain again.
+
+A **heavy hit** is a finisher or the X power. A heavy hit on a monster that is winding up **interrupts** it:
+the rush, the shot or the heal is cancelled and the monster is stunned for 1.2 seconds. A plain hit does not interrupt. Bosses cannot be interrupted.
+
+Three monsters ask for a specific answer. Each is a palette cousin of an older monster.
+
+| Monster | What it does | Answers |
+| --- | --- | --- |
+| Bulwark Beetle | Its shell lets only a quarter of a hit from the front through. | Strike its back: dash through it, jump over it or wait for it to turn. Or stun, freeze or interrupt it: a monster that cannot act has no shell. |
+| Cinderpuff | Fast and frail. When it dies a ring fills for 0.75 seconds and then blasts everything inside. | Kill it from a distance, or step, dash or brace out of the blast. The blast also hits its own pack. |
+| Salve Moth | Keeps its distance. Every 5 seconds it winds up and heals a fifth of the health of each hurt monster near it. | Kill it first, or interrupt the wind-up. |
+
+They live on the side roads, in the dungeon and, in small numbers, in Stormridge, Amberwood and Moonfall.
+Foampuff, a cousin of the Cinderpuff, lives in one place only.
+
 ## Dash and follow-up attacks
 
-Either Shift key works from level 1. Dash travels 112 world units in 0.16 seconds and preserves your jump arc.
-You can pass through enemies safely until the dash ends. The dash deals no damage and recharges in 1.25 seconds.
-After a hit, you can spend a ready dash to stop horizontal knockback. You still take the hit.
-It has a separate cooldown from the Knight’s charge.
+Tap ← or → twice within 0.25 seconds to dash, from level 1. A dash travels 112 world units in 0.16 seconds and preserves your jump arc.
+The dash never waits on the ground, and a jump can start inside it. In the air you get one dash per jump.
+The dash deals no damage. After a hit, a dash stops horizontal knockback. You still take the hit.
 
-Level 15 grants the first rank of **D** for free, including on returning heroes.
-You can use D on its own. For 50% extra damage, press D during a dash or within 0.55 seconds after it.
+Every dash is also a **dodge**: it leaves afterimages and you pass through enemies safely until it ends.
+You cannot strike inside a dash. The dash slot of the HUD dims while the air dash of a jump is spent.
+
+Level 15 grants the first rank of the **X** power for free, including on returning heroes.
+You can use X on its own. For 50% extra damage, press X during a dodge or within 0.55 seconds after it.
 The slot glows gold while the bonus is available. A queued attack fires once the dash and the previous attack finish.
 
 - **Knight · Sunwheel** sweeps a blade of light in a circle.
 - **Ranger · Crosswind** sends a piercing wind blade in each direction. A foe caught between them takes one hit.
 - **Mage · Frost Seal** freezes a group around the closest enemy for 1.25 seconds. Bosses take damage and keep moving.
 
-Both paths keep their class skill. At rank 6, Footwork refreshes Shift when you cast D.
-You still need to land between air dashes. Storm adds a delayed blast instead.
+Both paths keep their class skill. At rank 6, Footwork returns the air dash when you cast X in the air.
+Storm adds a delayed blast instead.
 
 ## Building a hero
 
 Each level after the first grants one skill point and one attribute point. Previous heroes receive all earned attribute points.
 
-- **K → Skill tree** has two choices at rank 3 and another pair at rank 6 for each of C, V, B and D.
+- **K → Skill tree** has two choices at rank 3 and another pair at rank 6 for each of X, C, V and B.
   Pay one skill point per choice. For example, give Volley a shorter cooldown and a follow-up lightning strike.
 - **K → Passive tree** shares points with skill ranks and choices. Invest two ranks to unlock the next node.
   Momentum rewards movement, Precision rewards critical hits and shield breaks, and Recovery sustains a long fight.
 - **K → Attributes** offers Might, Vitality, Agility, Insight and Luck. Each accepts up to 25 points.
 - Change an unlocked choice freely in town. Reset either point pool separately for free in either town.
-  Resetting skills also refunds passives and choices. It keeps free ranks in C, B and D, the path and the trait.
+  Resetting skills also refunds passives and choices. It keeps free ranks in X, C and B, the path and the trait.
 - **I → Weapon forms** switches the basic attack between balanced, quick single-target and heavy multi-target forms.
   Change forms freely in town. The weapon keeps its tier and rarity.
 - **I → Monster cards** tracks 18 species. Defeat eight of one species or a boss twice to unlock its card.
@@ -100,12 +137,13 @@ At level 60 your path grants a mastery automatically. Check K for its effect on 
 
 ## Bosses, hunts and the Night Market
 
-The Crystal Golem telegraphs its quake. Jump, block or stand on a ledge. Watch for two strikes below half health.
+The Crystal Golem telegraphs its quake. Be in the air when it lands, or block it. A ledge shakes too, and a dash along the floor does not escape it.
+Watch for two strikes below half health. While its shield is down, shards fall where you stand: keep moving. Below half health they fall in pairs.
 Stand on the Thunder Ram's golden seal until it locks. Hold ↑ on the jump cue, then attack during the four-second opening.
 Move out of the lightning zone on later breaks. A shielded boss survives even the strongest hit.
 
 At levels 30, 40 and 50, **N → Hunt board** in town unlocks repeatable hunts at fixed difficulty tiers.
-Meet the field goal, press N and enter the arena. Collect drops before moving to the next boss or returning home.
+Meet the field goal, press N and enter the arena. What a hunt boss drops flies to you at once. With a full bag, its gear stays on the ground.
 Hunts reuse existing maps. The ordinary routes keep their original monsters and XP.
 Use T to pause a hunt in town. Leaving through a regular gate, starting another hunt, a knockout or reloading ends it.
 Gear from hunt bosses has one to three stars. Each star adds 15% to the gear stat.
@@ -130,6 +168,8 @@ The last town you visited becomes your home.
 A town leads to every place you have entered. Press **N** in a town and click the place on the world map.
 **Travel list** shows every place by name, rooms of a region too, with its level band. You arrive where the road enters the place.
 A session starts in your home town, so this is the way back to where you stopped. A place you have not entered is grey on the map.
+The list also names every field you have not entered and the map that holds its gate. It opens from the world map in the field too.
+A small mark on the map is a side road, and a mark with **?** is a place the story has not shown yet. Point at any place to read its name.
 
 Use **T** in the field to take a break. Your return portal keeps your position, monsters, drops and respawn timers.
 It closes when you use it, leave town by another route, switch heroes or reload the page.
@@ -146,6 +186,82 @@ The view follows you up, and its monsters take your level, so the climb stays a 
   Hold **↓** on a ledge to see where a jump lands. The chests pay at your level.
 - A Giant waits at the top on every visit.
 - A knockout costs nothing here. You wake at the foot of the hill.
+
+## Side roads
+
+Nine more fields branch off the main roads. Their monsters take your level, with a lowest level each, so they stay worth a visit.
+Most of their chests ask for a dash in the air. The best ones ask for a dash on the ground, a jump inside it and a second dash in the air.
+The test suite holds every chest and every marked way out to the skill named here.
+
+Two of them are crossings. Deep water lies under their stones, and a hero who falls in comes back to the last bank they stood on.
+The fall takes half of the health they have and never knocks them out.
+One span of deep water somewhere is a way down. It costs nothing, and no map shows the place under it before you have been there. Loot that would fall in the water flies to the hero. The banks hold no monsters.
+
+| Place | Lowest level | Gate | What it asks |
+| --- | --- | --- | --- |
+| Windmill Downs | 3 | Upper portal in Hearthvale, at level 3 | A long field with big packs. Two dash jumps in a row along the skyway reach the chest. |
+| Lantern Hollow | 8 | East end of the Downs, or the west ledge of Whisperwood | Three great trees. A dash from the second crown lands on the nest. |
+| Glimmer Shafts | 12 | East end of the Hollow, or the middle platform of Glowcave | The top ledges have no way up from inside. The portal on the Hollow's third crown lands there. |
+| Millrace Stones | 5 | Second platform of the Downs, or the middle of the Hollow | The first crossing: plain jumps onto narrow stones. A shortcut past most of the Downs. The high stones ask for a dash, then for the full dash jump. |
+| Gale Steps | 17 | Rope ledge of the Downs, at level 15 | A second climb. The lower half is a stair. Above it every step is a gap, and a miss costs the climb. The portal to Stormridge asks for the dash. The summit, with the portal to Thunder Peak, asks for the full dash jump. Neither has a way back. |
+| Sunken Gallery | 18 | Platform in Stormridge, or the third island of the Flats | The second crossing: a dash at every other gap, onto stones as narrow as the hero. The chest on the high line asks twice for the full dash jump. |
+| Ember Thicket | 16 | West ledge of Amberwood | You arrive high. Six jumps in a row, each wider, reach the first chest. A miss means the walk back to the rope. |
+| Tidewater Flats | 20 | East end of the Thicket, or the platform in Bellhaven | The floor is flooded and slow. A dash jump from island to island keeps you dry. |
+| Starfall Crags | 50 | Platform in Thunder Peak, at level 50 | The last climb. The way up needs the dash, and the far chest needs a dash, a jump inside it and a second dash. |
+
+## Dungeons
+
+A dungeon is a run of rooms behind a door. The rooms start over when you leave.
+The door asks how you go in: alone, or with a party.
+
+A party run sends two companions with you, one hero of each other class, at the level of the run and in plain gear of that level.
+The game plays them until other players can join. They keep to your footing, strike what comes near and cannot be hurt.
+Their hits use their own attack. The kill, its loot and its EXP are yours. The monsters of a party run have 80% more health.
+
+**The Drowned Vein** is behind a sealed door on the east ledge of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
+The Hunt board in town says where the door is and keeps your best time and rank.
+
+- Monsters take your level when the run starts, and never stand below level 15.
+- There are seven rooms. A door stays sealed until its room is clear.
+- A run is harder than the wild at the same level: its monsters have 50% more health and 20% more attack.
+- Four rooms hold waves. The next wave walks in when the last foe falls, and the door waits for the last wave.
+- The second and fourth rooms are crossings over deep water. Their doors are open, and a fall returns you to the last bank.
+- The fifth room holds a Giant. The sixth holds a Giant with two Salve Moths that mend it.
+- The last room holds the Crystal Golem, grown to your level with four times the health and 1.3 times the attack.
+- A knockout starts the room again. The third knockout ends the run and costs nothing else.
+- **T** leaves the run. There is no way back in to the same run.
+- The clock never fails a run. It sets the rank: S with no knockout in 10 minutes, A with one knockout at most in 15 minutes, B otherwise.
+- A clear pays coins by rank, double at S, and a Crystal for the Night Market. The first clear also puts an Epic set piece in your bag.
+- The boss drops gear with one star per Hunt level you have reached (30, 40, 50). From level 55 it drops ★★★★ gear, which no Hunt gives.
+- Every piece the boss drops belongs to a set. No other place drops set gear.
+
+**The Bellfoundry** is the second dungeon, from level 30. Its door is in Ember Thicket and opens after your first clear of The Drowned Vein.
+
+- It has five rooms under the same rules: two rooms with waves, a crossing, a Giant with two Salve Moths, and the Casting Hall.
+- The Casting Hall holds two bosses, Scald and Quench. Each wards the other: a twin under her ward takes almost no damage.
+- One of them winds up a spell. A heavy hit on her (your third strike or the X power) breaks it, and the other twin loses her ward for 5.5 seconds, across the hall.
+- A spell you do not break has to be dodged. Jump the flames of Firewalk. Step out of the marks of Icefall. Under half health the spells grow, and the twin who is not casting shoots.
+- A twin who falls alone kneels and stands up after 8 seconds with 30% of her health. While she kneels, the other has no ward. The run ends when both are down.
+- Each twin drops a piece of a set of this dungeon.
+
+## Sets and the forge
+
+A set piece shows the name of its set in the bag. The bag lists the sets you wear and what they give.
+
+| Set | 2 pieces | 4 pieces |
+| --- | --- | --- |
+| Veinwarden | +15% max HP | **Aftershock**: your third strike shakes every foe around you. |
+| Tidecaller | +8% move speed | **Riptide**: every 2 seconds, a dash strikes the foes it passes. |
+| Kilnheart | +8% damage | **Backdraft**: a critical hit bursts in flame around the foe. |
+| Coldcast | +6% critical chance | **Cold Snap**: a back attack freezes the foe for a moment. |
+
+Veinwarden and Tidecaller drop in The Drowned Vein. Kilnheart and Coldcast drop in The Bellfoundry.
+
+**I → Forge** opens the forge. It works in a town.
+
+- **Salvage** breaks a piece in the bag into scrap. Higher tier, rarity and stars give more.
+- **Refine** raises a piece by one rarity. It costs scrap and coins, and a Crystal for the step to Epic. It also works on what you wear.
+- **Make** builds a Common piece of your tier from scrap. Once you own a piece of a set, it can also build a Rare piece of that set for scrap and two Crystals.
 
 ## Beyond Bellhaven
 
@@ -164,12 +280,37 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 
 `LORE.md`, `story.js` and `dungeons/index.html` contain spoilers.
 
+## Accounts
+
+Accounts are optional. Without them the game works as before, and heroes stay in the browser that made them.
+
+```
+node server/server.js
+```
+
+Then open `http://localhost:8080`. The server needs Node and no packages.
+
+- The title screen offers **Create account** and **Sign in**. A new account adopts the heroes already in that browser.
+- The game sends a hero slot to the server a few seconds after each save, and again when the page closes. Sign in from another browser and the heroes are there.
+- Names are 3 to 20 letters, digits or `_`. Passwords are 8 characters or more.
+- The server keeps one JSON file per account in `server/data/`, which git ignores. It stores passwords as scrypt hashes and sessions as hashes of a random token. The token lives in an HttpOnly cookie for 30 days.
+- Settings: `PORT` (8080), `DATA` (the data folder), `SECURE=1` behind HTTPS, `TRUST_PROXY=1` behind one reverse proxy of your own.
+
+What it does not do yet:
+
+- It listens on every network interface and speaks plain HTTP. On plain HTTP a password travels unencrypted. Put it behind HTTPS before people outside your own network use it.
+- No password reset, password change or account deletion. The server stores no e-mail address.
+- The server trusts the save a browser sends. A player can edit their own hero, and nobody else's.
+- When two browsers play the same hero at once, the last save wins.
+- Players do not see each other. Shared maps are an idea in `BACKLOG.md`.
+
 ## What is in the game
 
-- 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill.
+- 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 23 maps, 20 regular monster types, 6 bosses, level cap 60. One map is tall and keeps its monsters at the hero's level.
-- Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery.
+- 33 maps, 24 regular monster types, 8 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
+- Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
+- Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
@@ -177,6 +318,9 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
+- Two dungeons of seven and five rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The second ends in a fight against a pair of bosses.
+- Four gear sets from the dungeons, each with a two-piece bonus and a four-piece effect. A forge salvages, refines and makes gear.
+- Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 
 ## Code
@@ -186,7 +330,7 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 | `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
 | `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
-| `encounters.js` | Boss attack phases, shield openings and hunts. |
+| `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |
 | `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
 | `story.js` | Beyond Bellhaven: story flags, residents and their lines, the dusk bell and the boss rites. |
 | `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
@@ -196,10 +340,13 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 | `sprites.js` | Town sprite lookup, monsters, regional details and bosses. |
 | `scene.js` | Scenery and objects: sky, parallax layers, ground, platforms, trees, town, portals, loot, skill-effect frames, HUD icons. |
 | `effects.js` | Animates class skills, projectiles, auras and trails in sync with combat. |
+| `monsters.js` | Monster movement, attack cues, hit reactions and defeat animations. |
 | `draw.js` | Composes the cached sprites each frame: backdrop, world, effects, particles, HUD. |
 | `preload.js` | Prepares neighboring maps, character animations and effects in a Web Worker. |
+| `account.js` | Sign-up, sign-in and the sync of hero slots with the account server. Does nothing when the game is opened as a file. |
 | `ui.js` | Menu markup, portraits, the world map, keyboard navigation and the game loop. Menu styles live in `assets/menus.css`. |
 | `test.js` | Headless self-check: `node test.js`. |
+| `server/server.js` | Optional account server: serves the game and keeps each account's heroes. `server/test.js` checks it. |
 
 The game files load in the order above as classic scripts. The worker uses the same paint functions as the main thread.
 It sends finished pixels to the sprite cache. If workers are unavailable or a sprite is missing, the main thread paints it on demand.
@@ -207,17 +354,26 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
 ## Checks
 
 - `node test.js` checks gameplay, both western gates, return portals, trait effects, saves, jump height and dash distance at 30, 60, 90, 120 and 144 simulated frames per second.
-  It climbs every tall map with the real jump physics: each chest, sign, portal and platform must be reachable. It checks travel, level-synced monsters and the view of a tall map.
+  It walks every level-synced map with the real jump and dash physics, from each way in: every portal and platform must be reachable, and each chest and marked portal must need exactly the skill its `dash` mark names.
+  It checks deep water: the fall and its price, the last bank, the return portal, loot, the way down, and that no way in, way out or walking monster stands in it.
+  It checks the dungeon: the quest that opens the door, the level of a run, sealed doors, knockouts, T, the reward, the record in a save, and that every room's door can be reached.
+  It checks a party run: the class and level of the companions, the health of its monsters, that they follow the hero, and that their kill pays the hero.
+  It checks the class abilities: the deflect window and its rest, a braced hit from the front and from the back, mana and the Surge of a gathering Mage, and the Ranger's second jump.
+  It checks the chain of three strikes, which hits interrupt which wind-ups, the shell, the blast and the heal of the three new monsters.
+  It checks travel, level-synced monsters and the view of a tall map.
   It also plays the second story from the first dusk to the scenes after the ending, and checks back attacks and cards.
   It fails when `tools/trial.html` or `tools/balance.js` stop loading a game file that `index.html` loads.
-- `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, travel by the map and by the list, hunts and saved heroes in disposable Chrome profiles.
+- `node server/test.js` starts the account server on a spare port. It checks which files are public, account rules, stored hashes, the save routes, the size limit, the origin check and the rate limit.
+  It also runs the real `account.js` as two browsers that share one account.
+- `node tools/accounts.js` plays the account flow in headless Chrome against a throwaway server: guest hero, sign-up, sync, sign-out, wrong password, sign-in and a reload.
+- `node tools/bench.js --menus` tests real buttons, keyboard shortcuts, ranks, refunds, cards, purchases, travel by the map and by the list, hunts, the dungeon door with a party run and saved heroes in disposable Chrome profiles.
 - `node tools/bench.js --story` reads story lines in Chrome and checks that every line and the world map fit their boxes.
 - `node dungeons/test.js` checks eight distinct, uncropped frames for each cast sprite and the special combat and dialogue poses.
 - `node tools/balance.js --duels` compares seeded combat scripts. `--explore` follows a Ranger to level 30.
 - Open `tools/trial.html` to try both versions of the Ram encounter without loading or writing a campaign save.
 - `node tools/bench.js` runs a seeded route through every map in headless Chrome with a disposable profile.
   It creates a Knight, runs, jumps, attacks, uses a skill and checks the bag and skills menus.
-  Set `COMBO=1` to try an air dash into D on each map at level 15. Each sample resets mana and both cooldowns.
+  Set `COMBO=1` to try an air dash into X on each map at level 15. Each sample resets mana and both cooldowns.
   Set `HERO=mage` or `HERO=ranger` for the other classes. Set `CHROME` to override the macOS executable path.
   The optional directory argument selects a different copy of the game for comparison.
   First draw measures main-thread JavaScript time. Frame intervals use animation timestamps and include stalls.
@@ -231,6 +387,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh nums knight,meadow,700,,20,,30,nums` for a normal hit, a back attack and a critical hit side by side.
   Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
   Use `tools/shot.sh travel ranger,town,680,,30,,30,places,,5,,,seenall` for the travel list with every place, and `tools/shot.sh watch ranger,watch,620,-590,30,,60,,,5` for the top of the tall map.
+  Use `tools/shot.sh room knight,vein5,300,,34,,0,run:4:60` for a dungeon run at its fifth room. End it with `:party` for a party run or `:door` for the menu of the door.
   The thirteenth field sets story flags, for example `dusk+handbell`. `tools/cast.sh` draws a sheet of cast poses.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 
@@ -241,3 +398,7 @@ Switching equipment clears the previous outfit's animations. Attacks draw the up
 The same armor tier selects the outfit and its icon. Hat and charm stats still work independently of the art.
 
 Game logic never touches the art, so drawn image files can replace it later one sprite at a time: put `{ cv, w, h, ax, ay, k }` in `SPR` under the same key before the first frame (`cv` is the image, `w, h` its size and `ax, ay` its anchor in art pixels, `k` the image pixels per art pixel; monsters also need `fl`, a white silhouette for the hit flash). No loader for this exists yet.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

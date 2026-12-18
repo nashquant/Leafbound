@@ -53,14 +53,18 @@ function makeBellroot(kit) {
     });
   }
 
+  function wince(x,y,side,color = ink) {
+    for (const dy of [-1.6,1.6]) L(x+side*1.65,y+dy,x-side*1.2,y,color,1.24);
+  }
+
   // Nectar held in a pair of floating fins. The leaf lags behind each landing.
-  function pip(f, wave, lag) {
+  function pip(f, wave, lag, pose) {
     const lift = [0,0,4,10,13,10,4,0][f];
     at(0,-lift,0,() => {
       const h = [.86,1.05,1.16,1.08,1,.99,1.08,.91][f];
       sc(1.98-h,h);
       sides(() => {
-        at(12,-8,.15*lag,() => {
+        at(12,-8,pose === 'hurt' ? .8 : pose === 'brace' ? -.65 : .15*lag,() => {
           draw(Q(-5,0, [0,-2,7,-8], [9,-1,5,0], [9,1,8,2], [4,6,-5,2]),'#fc6990',() => {
             flat(Q(-2,0,[1,-1,6,-6],[5,-1,-2,1]),'#ffc292');
             flat(E(5,1,1.6,.7),'#ffddd6');
@@ -84,9 +88,11 @@ function makeBellroot(kit) {
         flat(E(8.6,-8.7,2.3,1.2),'#f64470');
         L(8,-9,7.6,-8.3,'#ffbeb4',.7);
         L(9.6,-9,9.2,-8.3,'#ffbeb4',.7);
-        eye(5.4,-11.5,1.65,'#b84463',f===0);
+        if (pose === 'hurt') wince(5.4,-11.5,1);
+        else eye(5.4,-11.5,1.65,'#b84463',f===0 && !pose);
       });
-      draw(Q(-2.1,-9.2,[0,-8.6,2.1,-9.2],[1.8,-4,-2.1,-9.2]),'#f98879');
+      if (pose === 'hurt') flat(E(0,-7.4,1.6,2),ink);
+      else draw(Q(-2.1,-9.2,[0,-8.6,2.1,-9.2],[1.8,-4,-2.1,-9.2]),'#f98879');
       at(0,-21,.27*lag,() => {
         leaf(-1,0,-1.87,.75,'#67e69b');
         leaf(0,0,.43,.93);
@@ -96,12 +102,12 @@ function makeBellroot(kit) {
     });
   }
 
-  function knothop(f,wave,lag) {
+  function knothop(f,wave,lag, pose) {
     for (const s of [-1,1]) at(5*s,-9,.29*s*wave,() => {
       draw(Q(-2,-1,[2,-2],[2,5],[6,8],[1,8],[0,9],[-4,8],[-2,4]),'#b86a3f');
       flat(E(0,2,1,2),'#754042');
     });
-    at(0,-14+1.15*lag,.07*wave,() => {
+    at(0,-14+1.15*lag,pose === 'hurt' ? -.22 : .07*wave,() => {
       sides(s => {
         at(9,0,-.2+s*wave*.48,() => {
           draw(P([-3,-2,4,0,8,-4,9,-8,11,-8,11,-4,14,-5,15,-3,10,0,6,4,-2,3]),'#c57843');
@@ -132,6 +138,7 @@ function makeBellroot(kit) {
           flat(Q(-9,2,[-7,-6,0,-1],[7,-7,9,2],[0,9,-9,2]),'#3a2537');
         });
         sides(() => {
+          if (pose === 'hurt') return wince(4,1.7,1,cream);
           flat(E(4,1.7,1.4,f===4?.36:2.23),'#ffe961');
           flat(E(4,1.2,1,f===4?.24:1.4),snow);
           flat(E(6.5,4.7,1.25,.58),'#ff8267');
@@ -213,22 +220,26 @@ function makeBellroot(kit) {
   }
 
   // The winter pack. Its mane parts during the wind-up of a howl.
-  function rime(f,wave,lag) {
-    at(-11,-12,.22*wave,() => {
+  function rime(f,wave,lag, pose) {
+    at(-11,-12,pose === 'brace' ? -.45 : pose === 'hurt' ? .38 : .22*wave,() => {
       draw(Q(2,5,[-13,8,-18,-2],[-17,-1,-15,-2],[-21,-7,-17,-15],[-11,-8,-7,-9],[1,-9,2,5]),'#5188d9',() => {
         flat(Q(-19,-12,[-5,-20,1,-2],[-11,-3],[-10,-1],[-17,-3],[-13,1],[-19,-1]),'#dbffff');
         C(-12,-5,-6,-3,-2,-4,'#64f0ff',1.5);
       });
     });
-    for (const x of [-12,10,-5,15]) {
-      draw(Q(x-3,-11,[x+2,-10],[x+2,-4],[x+5,-4,x+5,-1],[x-2,-1],[x-3,-11]),x===10||x===-12?'#5384cc':'#d8f4ff');
-      L(x+2,-1,x+2,-2.5,'#527baf',.6);
+    for (const joint of [-12,10,-5,15]) {
+      const stride = (joint===10 || joint===-5 ? 1 : -1)*wave;
+      const x = joint + (pose === 'brace' ? -Math.sign(joint)*3 : stride*3);
+      at(0,-Math.max(0,stride*2),0,() => {
+        draw(Q(x-3,-11,[x+2,-10],[x+2,-4],[x+5,-4,x+5,-1],[x-2,-1],[x-3,-11]),x===10||x===-12?'#5384cc':'#d8f4ff');
+        L(x+2,-1,x+2,-2.5,'#527baf',.6);
+      });
     }
     draw(E(-1,-12,15.4,8.7),'#477cc5',() => {
       flat(E(-5,-15,13,5.6),'#78c7f4');
       flat(E(1,-7,12,3.8),'#c3fcff');
     });
-    at(9,-18+wave,-.04*lag,() => {
+    at(9,-18+wave,pose === 'brace' ? .31 : pose === 'hurt' ? -.28 : -.04*lag,() => {
       for (let i=0;i<3;i++) shard(-6-i*3,1+i*1.6,-1+.17*i,1-.13*i);
       draw(P([-7,-8,7,-9,12,0,9,0,10,5,6,3,3,10,0,6,-4,9,-6,4,-12,6,-10,1,-16,0,-10,-4]),'#bbebff',() => {
         flat(P([-8,-9,14,-6,8,2,3,2,-1,6,-3,1,-11,3,-8,-2,-16,-1]),'#668add');
@@ -247,8 +258,8 @@ function makeBellroot(kit) {
           flat(P([-7,-9,2,1,8,-9]),'#4665bb');
           flat(P([-2,-9,2,-2,5,-9]),'#c1ffff');
           for (const x of [-4,7]) {
-            eye(x,1,1.9,'#15cdec',f===6);
             const dir=x<0?-1:1;
+            if (pose === 'hurt') wince(x,1,dir); else eye(x,1,1.9,'#15cdec',f===6);
             L(x-dir,-.3,x+dir*2.6,-2.4,ink,1.45);
             C(x+dir*3,2,x+dir*4,3,x+dir*5,1,'#559afa',.9);
           }
@@ -262,10 +273,10 @@ function makeBellroot(kit) {
     });
   }
 
-  function floe(f,wave,lag) {
+  function floe(f,wave,lag, pose) {
     at(0,-12+2*wave,.08*lag,() => {
       sides(s => {
-        at(16,1,.35*lag,() => {
+        at(16,1,pose === 'brace' ? -.66 : pose === 'hurt' ? .87 : .35*lag,() => {
           shard(0,0,1.16,.88);
           draw(E(1,2,4.2,4.7),'#93dcff');
           shard(0,6,.17,.56);
@@ -280,8 +291,9 @@ function makeBellroot(kit) {
         flat(P([-10,6,-13,-4,0,0]),'#a1b6ff');
         flat(Q(-10,-3,[0,-10,10,-3],[10,5,0,6],[-10,5,-10,-3]),'#292352');
         sides(() => {
-          flat(E(4,0,1.4,f===0?.36:2.2),'#55fff2');
-          flat(E(4,-.7,.77,f===0?.19:1.2),snow);
+          if (pose === 'hurt') return wince(4,0,1,'#a8ffff');
+          flat(E(4,0,1.4,f===0 && !pose ? .36 : 2.2),'#55fff2');
+          flat(E(4,-.7,.77,f===0 && !pose ? .19 : 1.2),snow);
           flat(E(7,2,1.2,.5),'#cb88ff');
         });
         flat(P([-1.4,2,0,1.1,1.4,2,0,3.6]),'#ffbc55');
@@ -552,10 +564,10 @@ function makeBellroot(kit) {
   }
 
   // Small bell that hops and rocks. The patina says how long it has been under water.
-  function chime(f, wave, lag) {
+  function chime(f, wave, lag, pose) {
     const hop = [0,2,6,9,6,2,0,0][f];
     sides(() => draw(E(5,-1.6,3.3,2),'#2a6f73'));
-    at(0,-5-hop,.2*wave,() => {
+    at(0,-5-hop,pose === 'brace' ? -.35 : pose === 'hurt' ? .27 : .2*wave,() => {
       at(0,0,-.34*wave,() => { L(0,-3,0,3,'#853034',1.5); draw(E(0,2.8,2.18),'#ff9024'); });
       draw(Q(-12,0,[-9,-3,-9,-11],[-9,-22,0,-22],[9,-22,9,-11],[9,-3,12,0],[0,3.4,-12,0]),'#c7682a',() => {
         flat(E(-1,-11,7.6,9.4),honey);
@@ -567,7 +579,9 @@ function makeBellroot(kit) {
         C(-10.5,-.5,0,2.6,10.5,-.5,cream,.9);
       });
       draw(SUB(E(0,-23.2,3.4,3.1),E(0,-23.2,1.5,1.3)),'#34ddc1',undefined,'#16606c');
-      for (const x of [-3.7,3.7]) eye(x,-9.4,1.75,'#1f8f8a',f===3);
+      for (const x of [-3.7,3.7]) {
+        if (pose === 'hurt') wince(x,-9.4,Math.sign(x)); else eye(x,-9.4,1.75,'#1f8f8a',f===3);
+      }
       flat(E(-6.6,-6,1.6,.9),'#ff8267');
       flat(E(6.6,-6,1.6,.9),'#ff8267');
       C(-1.3,-6.2,0,-5.2,1.3,-6.2,ink,.8);
