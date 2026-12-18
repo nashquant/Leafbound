@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, DRAGON, DIVER, PEAL, DEEP, deepKey, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -945,6 +945,13 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   g.hitMon(boss, 1e6); assert(boss.hp >= boss.d.hp / 2 && !boss.dead, 'a shielded rite boss keeps half its health');
   g.loadMap('perch', 300); boss = G.mons[0]; tough();
   assert(until(() => boss.seal.phase === 'open', 14, ringBot), 'jumping every ring opens Peal'); release();
+  // Between two sets the handbell slips: the hero has to be under it.
+  assert(until(() => boss.seal.phase === 'slip', 20, ringBot) && Math.abs(boss.seal.bellX - p.x) > 150, 'the bell falls a run away'); release(); g.draw();
+  const away = p.x; assert(until(() => boss.seal.phase === 'clang', 3) && until(() => G.haz.filter(h => h.art === 'ring').length === 2, 2) && p.x === away, 'a bell nobody catches sends a ring both ways');
+  assert(until(() => boss.seal.phase === 'rings', 8) && until(() => boss.seal.phase === 'slip', 20, ringBot)); release();
+  boss.hp = boss.d.hp * 0.5; boss.seal.bells = 2; stand(boss.seal.bellX); const firstBell = boss.seal.bellX;
+  assert(until(() => boss.seal.bells === 1, 3) && boss.seal.phase === 'slip' && boss.seal.bellX !== firstBell, 'a hurt Peal drops it twice'); stand(boss.seal.bellX);
+  assert(until(() => boss.seal.phase === 'open', 3) && boss.y === GROUND, 'and a caught bell brings him down');
   g.hitMon(boss, 1e6);
   assert(p.story.handbell && boss.dead && !G.respawns.length, 'Peal yields and hands the bell over');
   portal('grove'); talk('wick'); assert(p.story.race);
@@ -1192,6 +1199,14 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(p.bag.length === bag + 1 && prize.r === 3 && prize.t === 5 && prize.stars === 1 && g.itemLevel(prize) === 30, 'the first clear pays the best rarity, with the star of its level');
     assert(G.drops.some(d => d.k === 'gear' && d.it.stars === 1 && spec.sets.includes(d.it.set)) && spec.sets.includes(prize.set), 'the boss drops star gear of a set of this dungeon');
     step(0.5); assert(Math.round(h.t) === 100, 'the clock stops with the run');
+    // A deep run: after the first clear, with its own record.
+    { p.lvl = 34; g.calcStats(p); const plain = h.spec, base = boss.d; g.startRun('vein', false, true); let d = G.hunt;
+      assert(d.deep && d.spec === plain && G.mons.find(m => m.type === 'crag').d.hp === Math.round(crag.hp * g.DEEP.hp) && G.mons.find(m => m.type === 'crag').d.atk > crag.atk, 'a deep run has tougher foes'); g.draw();
+      const b = toBoss(d); assert(b.d.hp === Math.round(base.hp * g.DEEP.hp) && b.seal.enraged && b.seal.double, 'and its boss starts in the second phase');
+      d.t = 200; fell(b); assert(d.done && G.drops.filter(o => o.k === 'gear').every(o => o.it.r === 3) && p.runs[g.deepKey('vein')].best === 200 && p.runs.vein.best === 100, 'its boss drops Epic gear, and the records stay apart');
+      G.slot = 0; g.save(); assert(g.loadSave().runs[g.deepKey('vein')].rank === 'S', 'a save keeps the deep record');
+      const fresh = p.runs; p.runs = {}; g.startRun('vein', false, true); assert(!G.hunt.deep, 'a hero who has not cleared the dungeon gets the plain run'); p.runs = fresh;
+      p.bag.length = Math.min(p.bag.length, g.BAG_MAX); G.hunt = h; g.loadMap('vein5', 1330, GROUND, null, h); }
     at(1330); use(); assert(G.mapId === 'cave' && !G.hunt && p.x === 2080 && p.y === 260, 'the last door leads out');
     h = enter(57); boss = toBoss(h); h.falls = 2; h.t = 999; const owned = () => p.bag.length + Object.values(p.eq).filter(Boolean).length, own = owned(); fell(boss);
     assert(h.stars === 4 && h.rank === 'B' && owned() === own + 1, 'a later clear pays the boss piece and no first prize');
@@ -1298,6 +1313,28 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   release(); p.story.hoarfang = true; keys.ArrowUp = pressed.ArrowUp = true; step(0.3); tap('ArrowUp'); step(0.2); tap('ArrowUp');
   assert.strictEqual(p.hop, 2, 'Glass Step gives a Ranger one more'); vy = p.vy; tap('ArrowUp'); assert(p.vy > vy);
   release(); for (const cls in g.CLASSES) assert(g.ABILITY[cls].desc && g.ABILITY[cls].icon, cls + ' has a class ability');
+}
+
+// The Bell Diver, halfway down The Drowned Vein: an anchor to jump twice, and a flood with one dry place.
+{
+  const p = runner('cave', 2080, 260), D = g.DIVER; p.lvl = 15; g.calcStats(p); g.startRun('vein'); const h = G.hunt;
+  const until = (m, phase, act) => { for (let i = 0; i < 1500 && m.seal.phase !== phase; i++) { act?.(); frame(1 / 60); } assert(m.seal.phase === phase, `the Bell Diver reaches ${phase}`); };
+  const put = (x, y = GROUND) => { p.x = x; p.y = y; p.vx = p.vy = 0; p.ground = true; };
+  const meet = () => { h.room = 4; h.lives = 3; g.loadMap('vein4', 130, GROUND, null, h); release(); for (const m of [...G.mons]) g.hitMon(m, 1e6); G.haz.length = 0; step(g.RUN.wave + 0.1); p.hp = p.maxHp = 1e6; p.hurtT = 0; return G.mons.find(m => m.type === 'diver'); };
+  let m = meet(); assert(m && h.wave === 1 && /wave 2\/2/.test(g.huntGoal(h)), 'he comes up when the room is quiet');
+  put(500); until(m, 'haul'); g.draw(); put(500); let hurt = p.hurtN; until(m, 'throw'); g.draw(); assert(G.haz.some(o => o.art === 'anchor')); until(m, 'rest'); assert(p.hurtN > hurt, 'a hero who stands still is struck, and gets no opening');
+  m = meet(); put(500); until(m, 'haul'); put(500, 345); p.hurtT = 0; until(m, 'throw'); assert(G.haz.find(o => o.art === 'anchor').y === 345, 'the anchor flies at the tier of the hero');
+  m = meet(); put(500); until(m, 'haul'); hurt = p.hurtN;
+  const jump = () => { const a = G.haz.find(o => o.art === 'anchor'); keys.ArrowUp = !!a && (p.x - a.x) * a.vx > 0 && Math.abs(p.x - a.x) < 95; if (keys.ArrowUp && p.ground) pressed.ArrowUp = true; };
+  until(m, 'open', jump); release(); assert(p.hurtN === hurt && /chain/.test(m.seal.cue), 'two clean jumps wind him in his own chain'); g.draw();
+  until(m, 'flood'); g.draw(); const [x, y] = m.seal.air; assert(Math.abs(x - p.x) > 130 && Math.abs(x - p.x) < 600); hurt = p.hurtN; put(x, y); until(m, 'drown'); g.draw(); until(m, 'open'); assert(p.hurtN === hurt, 'the air bell is dry');
+  until(m, 'flood'); put(m.seal.air[0] > 700 ? 200 : 1200); p.hurtT = 0; hurt = p.hurtN; until(m, 'rest'); assert(p.hurtN === hurt + 1, 'and the rest of the room is not');
+  m = meet(); m.hp = m.d.hp * 0.4; m.seal.n = 1; until(m, 'flood'); const dry = m.seal.air; put(...dry); until(m, 'drown'); until(m, 'flood'); assert(m.seal.air !== dry, 'hurt, he empties the first bell'); put(...m.seal.air); until(m, 'drown'); until(m, 'open');
+  m.hp = 1; g.hitMon(m, 1e6); assert(m.dead && !h.done && !g.roomFoes() && !g.portalLock(G.map.portals[0], p) && G.drops.some(d => d.k === 'gear' && h.spec.sets.includes(d.it.set)), 'his fall opens the door, and the run goes on');
+  // The gear of a Hunt or run boss is never left behind, not even with a full bag.
+  g.loadMap('town', 680); p.lvl = 30; g.calcStats(p); assert(g.startHunt(0)); p.bag = Array.from({ length: g.BAG_MAX }, () => ({ s: 'hat', t: 0, r: 0 })); G.hunt.n = G.hunt.spec.goal; g.enterArena();
+  const ram = G.mons.find(q => q.d.boss); ram.seal.phase = 'open'; ram.hp = 1; g.hitMon(ram, 1e6); assert(p.bag.length === g.BAG_MAX + 1 && p.bag.at(-1).stars === 1 || p.eq[G.drops.find(d => d.k === 'gear').it.s]?.stars === 1, 'a full bag still takes the gear of a Hunt boss');
+  g.loadMap('town', 680);
 }
 
 // The First Hearth: beacons that have to be lit in order, and a dragon with three answers.

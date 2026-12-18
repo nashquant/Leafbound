@@ -187,7 +187,7 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
   Five rooms: The Ash Stair (`roost1`, theme `ridge`), The Beacon Walk (`roost2`, `peak`), The Broken Span (`roost3`, a crossing, `ridge`), The Cinder Nest (`roost4`, `peak`) and The Hearthstone (`roost5`, `peak`).
   Every room borrows a theme of the open world. `LORE.md` section 12 says what the place is. It contains spoilers.
 - The boss is Auldcinder (`RITES.dragon` in `story.js`, `DRAGON`), 150 by 112. Its poses today: idle, `tele` (it draws breath), `fly` (the leap, the dive and the flight home) and `daze` (an opening).
-- Everything here is Fable's placeholder. Captures: `tools/shot.sh dragon knight,roost5,700,430,50,,10,dragon:rest:20`, with `inhale`, `breath`, `cinders`, `shadow`, `dive` or `open` in place of `rest`, and `tools/shot.sh beacon knight,roost2,500,430,50,,10,run:1:30`.
+- Everything here is Fable's placeholder. Captures: `tools/shot.sh dragon knight,roost5,700,430,50,,10,rite:dragon:rest:20`, with `inhale`, `breath`, `cinders`, `shadow`, `dive` or `open` in place of `rest`, and `tools/shot.sh beacon knight,roost2,500,430,50,,10,run:1:30`.
 - It needs, by priority:
   1. The dragon (`MONART.dragon` in `sprites.js`). Copper and ember, old and heavy, not cruel. Keep the cracked bell on its neck. A fall of its own: it lies down, it does not burst.
   2. The wall of fire (`art: 'fire'` in `drawHaz`). The player has to see where it begins and ends, because the dash goes through it. Today the flames repeat in a visible pattern.
@@ -196,6 +196,15 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
   5. The beacons (`drawBeacon`): unlit, next, lit, and lit with less than two seconds left.
   6. A theme for the five rooms: ash, cooled stone and warm light on a cold summit. Today it is night and rain, as in the open world.
   7. Marks, looks and the 4-piece effects of Hearthguard (`ash`) and Galefall (`gale`), as in entry 7.
+
+### 13. The Bell Diver, the slipping bell and the deep runs
+
+- The Bell Diver (`foreman` in `sprites.js`, `RITES.diver` in `story.js`) is the boss of `vein4`. His idle and `tele` poses are yours and in use. Everything around them is Fable's placeholder:
+  the swinging anchor and its chain (`anchorShape` and the `anchor` art in `drawHaz`), the rising water and the air bell (`drawRite`), and no pose for an opening: wound in his chain, or out of air.
+  Captures: `tools/shot.sh diver knight,vein4,800,430,15,,10,rite:diver:flood:100`, with `haul`, `throw` or `open` in place of `flood`.
+- Peal's second trick (`slip` in `RITES.peal`): the bell that falls, and the green mark to stand on. Capture: `tools/shot.sh slip knight,perch,300,430,24,,10,rite:peal:slip:45`.
+- Green marks (`catchMark`) mean "stand here". Every other mark on the floor means "leave". Keep the two apart in color and shape.
+- A deep run has no look of its own: the door menu has two plain buttons, and the run panel says "Deep". A deeper light in the rooms or a mark on the door would tell the player where they are.
 
 ## Rules the checks enforce
 

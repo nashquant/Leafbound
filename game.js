@@ -527,13 +527,13 @@ function openChest(c) {
 }
 const dust = (x, y, n) => burst(x, y - 2, n, { k: 2, c: '255,250,235', dir: -1.57, spread: 1.4, v0: 20, v1: 70, g: 30, l0: 0.25, l1: 0.5, r0: 3, r1: 6, rx: 8 });
 function collect(d) {
-  const p = G.p, q = QUESTS[p.q.i];
+  const p = G.p, q = QUESTS[p.q.i]; // d.prize: like a chest, the gear of a Hunt or run boss may overflow the bag, as far as a save keeps it
   if (d.k === 'coin') { p.coins += d.n; say(`+${d.n} coins`, '#ffd23f'); sfx('coin'); }
   else if (d.k === 'item') {
     p.inv[d.id]++; say(`Picked up ${ITEMS[d.id].name}`); sfx('pick');
     if (q && p.q.st === 'active' && q.item === d.id && p.inv[d.id] === q.n) { say('Quest ready: return to Elder Mira.', '#ffd23f'); sfx('quest'); }
   } else {
-    if (p.bag.length >= BAG_MAX) return say('Bag is full. Sell gear at the shop.', '#ff9a9a');
+    if (p.bag.length >= BAG_MAX + (d.prize ? QUESTS.length : 0)) return say('Bag is full. Sell gear at the shop.', '#ff9a9a');
     const it = d.it, name = gearName(it, p), cur = p.eq[it.s];
     p.bag.push(it); sfx('pick');
     if (p.lvl >= itemLevel(it) && (!cur || gearStat(it) > gearStat(cur))) { equip(p.bag.length - 1); say(`Equipped ${name}!`, '#7ee081'); }
@@ -794,12 +794,12 @@ function killMon(m) {
   if (d.prop) return burst(m.x, m.y - d.h / 2, 12, { k: 1, c: '170,235,255', v0: 60, v1: 220, g: 0, l0: 0.2, l1: 0.45 });
   recordCard(p, d.art || m.type);
   const fy = floorAt(m.x, m.y), lost = (G.map.top && fy - m.y > 170) || (fy === GROUND && pitAt(m.x)); // this loot would fall out of reach or into deep water, so it flies to the hero
-  const drop = o => { const d = { ...o, x: m.x, y: m.y - 10, vx: rnd(-70, 70), vy: rnd(-380, -260), fy, t: 30 }; G.drops.push(d); if (lost || (m.d.boss && G.hunt)) collect(d); }; // a Hunt or run boss pays at once: leaving the arena would erase loot on the ground
+  const drop = o => { const d = { ...o, x: m.x, y: m.y - 10, vx: rnd(-70, 70), vy: rnd(-380, -260), fy, t: 30 }; G.drops.push(d); if (m.d.boss && G.hunt) d.prize = true; if (lost || d.prize) collect(d); }; // a Hunt or run boss pays at once: leaving the arena would erase loot on the ground
   if (d.boss || Math.random() < 0.7) drop({ k: 'coin', n: Math.round(ri(d.coin[0], d.coin[1]) * (p.cards.charm === 'shade' ? 1.25 : 1)) });
   if (d.mat && Math.random() < 0.45) drop({ k: 'item', id: d.mat });
   if (Math.random() < 0.08) drop({ k: 'item', id: 'hp' });
   if (Math.random() < 0.05) drop({ k: 'item', id: 'mp' });
-  if (d.boss || d.elite || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, ...(G.hunt && d.boss && {stars: G.hunt.stars}), ...(runOf() && d.boss && {set: runSet(runOf())}), r: d.elite ? Math.max(1, rollRarity(false)) : rollRarity(d.boss) } });
+  if (d.boss || d.elite || Math.random() < 0.05) drop({ k: 'gear', it: { s: SLOTS[ri(0, 3)], t: d.gear, ...(G.hunt && d.boss && {stars: G.hunt.stars}), ...(runOf() && d.boss && {set: runSet(runOf())}), r: d.elite ? Math.max(1, rollRarity(false)) : d.boss && G.hunt?.deep ? 3 : rollRarity(d.boss) } });
   if (!d.spare) fx('die', m.x, m.y, d.boss ? .86 : .62, { m });
   if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult, water: m.type === 'foam' });
   burst(m.x, m.y - d.h / 2, d.boss ? 30 : 9, { k: d.spare ? 2 : 0, c: '255,255,255', v0: 30, v1: d.boss ? 260 : 120, g: -40, l0: 0.3, l1: 0.7, r0: 4, r1: d.boss ? 14 : 8, rx: d.w / 3, ry: d.h / 3 });
@@ -1075,7 +1075,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     const p = newPlayer(s.cls); p.diff = [0, 1, 2].includes(s.diff) ? s.diff : 1;
     p.lvl = int(s.lvl, 1, MAX_LVL); p.xp = int(s.xp, 0, xpNeed(p.lvl) - 1); p.coins = int(s.coins, 0, 1e9);
     p.crystals = int(s.crystals, 0, 9999); p.horns = int(s.horns, 0, 9999); p.scrap = int(s.scrap, 0, 1e6);
-    for (const id in DUNGEONS) { const r = s.runs?.[id]; if (r?.clears > 0) p.runs[id] = { clears: int(r.clears, 1, 1e6), best: int(r.best, 1, 1e6), rank: ['S', 'A', 'B'].includes(r.rank) ? r.rank : 'B' }; }
+    for (const id of Object.keys(DUNGEONS).flatMap(id => [id, deepKey(id)])) { const r = s.runs?.[id]; if (r?.clears > 0) p.runs[id] = { clears: int(r.clears, 1, 1e6), best: int(r.best, 1, 1e6), rank: ['S', 'A', 'B'].includes(r.rank) ? r.rank : 'B' }; }
     p.wardrobe = MARKET.filter(it => p.lvl >= it.lvl && Array.isArray(s.wardrobe) && s.wardrobe.includes(it.id)).map(it => it.id);
     if (p.wardrobe.includes(s.look)) p.look = s.look;
     for (const id in ITEMS) p.inv[id] = int(s.inv && s.inv[id], 0, 9999);

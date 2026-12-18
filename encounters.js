@@ -1,14 +1,15 @@
 'use strict';
 // A missed dodge costs health. A correct one opens a short burst window.
 // A shield can absorb up to half the remaining health each cycle, even against high-level heroes.
+const enraged = m => m.hp <= m.d.hp / 2 || !!G.hunt?.deep; // a boss changes at half health. In a deep run it starts that way
 const sealRadius = 54, leftSeal = 535, rightSeal = 865;
 function beginSeal(m, first) {
   m.bs = 'walk'; m.moving = false;
-  const quake = m.type === 'golem', enraged = m.hp <= m.d.hp / 2;
-  const duration = quake ? (first ? 4 : 2.5) : first ? 3.65 : enraged ? 2.6 : 3.1;
+  const quake = m.type === 'golem', fury = enraged(m);
+  const duration = quake ? (first ? 4 : 2.5) : first ? 3.65 : fury ? 2.6 : 3.1;
   m.seal = {
     x: m.x > 700 ? leftSeal : rightSeal, phase: quake ? 'quake' : 'lure', left: duration, duration,
-    floor: Math.ceil(m.hp / 2), double: quake && enraged, enraged,
+    floor: Math.ceil(m.hp / 2), double: quake && fury, enraged: fury,
   };
 }
 function onSeal(p, q) { return Math.abs(p.x - q.x) <= sealRadius && p.ground && p.y === GROUND; }
@@ -112,6 +113,9 @@ const DUNGEONS = {
 // The numbers aim at a run of about ten minutes.
 // A sealed room can hold waves (data.js: waves). The next one walks in when the last foe falls, and the door stays sealed while it is on its way.
 const RUN = { hp: 1.5, atk: 1.2, boss: 4, wave: 1.2 };
+// A deep run is the same dungeon for a hero who has cleared it: tougher foes, bosses in their second phase from the start, and Epic gear from every boss. It keeps its own record.
+const DEEP = { hp: 1.7, atk: 1.35, coins: 2 };
+const deepKey = id => id + '+';
 const runSet = h => h.spec.sets[ri(0, h.spec.sets.length - 1)];
 const runOf = () => G.hunt?.spec.rooms ? G.hunt : null;
 const roomFoes = () => G.mons.filter(m => !m.dead && !m.d.prop).length + G.respawns.length; // in a run, the only foes on their way are the next wave
@@ -150,13 +154,14 @@ function companions(p, lvl) {
     return a;
   });
 }
-function startRun(id, party = false) {
-  const spec = DUNGEONS[id], p = G.p, lvl = Math.max(spec.level, p.lvl), best = p.runs[id];
-  loadMap(spec.rooms[0], 130, GROUND, null, { spec, id, room: 0, lives: 3, falls: 0, t: 0, lvl, stars: STAR_LVL.filter(l => l <= lvl).length, allies: party ? companions(p, lvl) : null });
-  say(spec.name + (best ? ` · best ${clock(best.best)}, rank ${best.rank}` : '') + '. T leaves the run.', '#ffd571');
+function startRun(id, party = false, deep = false) {
+  const p = G.p; deep &&= !!p.runs[id];
+  const spec = DUNGEONS[id], lvl = Math.max(spec.level, p.lvl), best = p.runs[deep ? deepKey(id) : id];
+  loadMap(spec.rooms[0], 130, GROUND, null, { spec, id, deep, room: 0, lives: 3, falls: 0, t: 0, lvl, stars: STAR_LVL.filter(l => l <= lvl).length, allies: party ? companions(p, lvl) : null });
+  say(spec.name + (deep ? ', deep run' : '') + (best ? ` · best ${clock(best.best)}, rank ${best.rank}` : '') + '. T leaves the run.', '#ffd571');
 }
-function runDoor(id) { // the door asks how the hero goes in
-  const d = DUNGEONS[id], p = G.p, lvl = Math.max(d.level, p.lvl), tier = TIER_LVL.findLastIndex(l => l <= lvl), rec = p.runs[id];
+function runDoor(id, deep = false) { // the door asks how the hero goes in
+  const d = DUNGEONS[id], p = G.p, lvl = Math.max(d.level, p.lvl), tier = TIER_LVL.findLastIndex(l => l <= lvl), rec = p.runs[deep ? deepKey(id) : id];
   const others = Object.keys(CLASSES).filter(cls => cls !== p.cls);
   const mates = others.map(cls => CLASSES[cls].name).join(' & ');
   const setTags = d.sets.map(s => `<b style="--tone:${SETS[s].color}">${SETS[s].name}</b>`).join(' · ');
@@ -165,18 +170,20 @@ function runDoor(id) { // the door asks how the hero goes in
     : `<canvas class="lead" data-pic="hero:"></canvas>`).join('');
   show(`<h2>${d.name}</h2>
     <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span>${rec ? `<span class="up">Best ${clock(rec.best)} · ${rec.rank}</span>` : ''}</div>
+    ${p.runs[id] ? `<div class="btns">${btn('Standard run', `runDoor('${id}')`, true, deep ? '' : 'go')}${btn('Deep run', `runDoor('${id}',true)`, true, deep ? 'go' : '')}</div>
+    <p class="sub">${deep ? `Foes have ${Math.round((DEEP.hp - 1) * 100)}% more health and hit ${Math.round((DEEP.atk - 1) * 100)}% harder. Bosses hold nothing back. Their gear is always Epic.` : 'A deep run is harder, and its bosses always drop Epic gear.'}</p>` : ''}
     <div class="cards modes">
       <div class="card mode solo">
         <div class="stage soloStage"><canvas class="lead" data-pic="hero:"></canvas></div>
         <b>Solo run</b>
-        <small>Standard monster health · Your own pace</small>
-        ${btn('Enter alone', `closeUI();startRun('${id}')`, true, 'go')}
+        <small>${deep ? 'Deep' : 'Standard'} monster health · Your own pace</small>
+        ${btn('Enter alone', `closeUI();startRun('${id}',false,${deep})`, true, 'go')}
       </div>
       <div class="card mode party">
         <div class="stage partyStage">${partyCast}</div>
         <b>Party run</b>
         <small>Lv ${lvl} ${mates} join · +${Math.round((PARTY.hp - 1) * 100)}% monster HP</small>
-        ${btn('Enter with a party', `closeUI();startRun('${id}',true)`)}
+        ${btn('Enter with a party', `closeUI();startRun('${id}',true,${deep})`)}
       </div>
     </div>`, 'rundoor', 'Not now');
 }
@@ -215,7 +222,7 @@ function runStats(d, h) { // a boss keeps its shape and grows along the wild cur
   const w = wildStats(d, h.lvl);
   const s = d.boss ? { ...d, lvl: h.lvl, gear: TIER_LVL.findLastIndex(l => l <= h.lvl), hp: Math.round(d.hp * k(1) * RUN.boss), atk: Math.round(d.atk * k(2) * 1.3), xp: Math.round(d.xp * k(3)) }
     : { ...w, hp: Math.round(w.hp * RUN.hp), atk: Math.round(w.atk * RUN.atk) };
-  return h.allies ? { ...s, hp: Math.round(s.hp * PARTY.hp) } : s;
+  return { ...s, hp: Math.round(s.hp * (h.allies ? PARTY.hp : 1) * (h.deep ? DEEP.hp : 1)), atk: Math.round(s.atk * (h.deep ? DEEP.atk : 1)) };
 }
 function runKnockout(h) { // the room starts again, twice. The third knockout ends the run and costs nothing else
   const p = G.p; p.hp = p.maxHp; p.mp = p.maxMp; sfx('down'); h.falls++;
@@ -225,9 +232,9 @@ function runKnockout(h) { // the room starts again, twice. The third knockout en
 }
 const runRank = h => h.falls === 0 && h.t <= h.spec.par ? 'S' : h.falls <= 1 && h.t <= h.spec.par * 1.5 ? 'A' : 'B';
 function finishRun(h) {
-  const p = G.p, rank = runRank(h), old = p.runs[h.id], coins = Math.round(wildCurve(h.lvl)[4] * 40 * { S: 2, A: 1.5, B: 1 }[rank]);
+  const p = G.p, rank = runRank(h), key = h.deep ? deepKey(h.id) : h.id, old = p.runs[key], coins = Math.round((h.deep ? DEEP.coins : 1) * wildCurve(h.lvl)[4] * 40 * { S: 2, A: 1.5, B: 1 }[rank]);
   h.done = true; h.rank = rank; h.coins = coins; p.coins += coins; p.crystals++;
-  p.runs[h.id] = { clears: (old?.clears || 0) + 1, best: Math.min(old?.best || 1e6, Math.round(h.t)), rank: old && 'SAB'.indexOf(old.rank) < 'SAB'.indexOf(rank) ? old.rank : rank };
+  p.runs[key] = { clears: (old?.clears || 0) + 1, best: Math.min(old?.best || 1e6, Math.round(h.t)), rank: old && 'SAB'.indexOf(old.rank) < 'SAB'.indexOf(rank) ? old.rank : rank };
   if (!old) { // the first clear always pays the best rarity
     const it = { s: SLOTS[ri(0, 3)], t: TIER_LVL.findLastIndex(l => l <= h.lvl), r: 3, set: runSet(h), ...(h.stars && { stars: h.stars }) };
     h.prize = it.s;
@@ -277,7 +284,7 @@ function huntKill(m) {
   const h = G.hunt;
   if (h?.spec.rooms) { // a dungeon room: the last foe opens the door, and the boss ends the run
     if (h.done) return;
-    if (m.d.boss) finishRun(h);
+    if (m.d.boss && h.room === h.spec.rooms.length - 1) finishRun(h); // a boss on the way only opens its door
     else if (!roomFoes() && G.map.clear !== false && !nextWave(h)) unlit() ? say('The foes are down. Light the beacons in order to open the door.', '#ffce69') : roomClear();
     return;
   }

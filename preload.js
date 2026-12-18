@@ -62,7 +62,7 @@ function paintWorker() {
         frames(6, scene.portalArt);
       }
       const twins = spawns.some(([type]) => monsters[type].ai === 'twins') ? [['quench']] : []; // the second twin joins when the fight starts
-      for (const [type] of [...spawns, ...twins]) {
+      for (const [type] of [...spawns, ...(maps[map].waves || []).flat(), ...twins]) {
         const d = monsters[type], n = d.cast ? 8 : 4;
         frames(n, i => actors.mon(type, i));
         if (!d.boss && !d.prop && !prepared.has('mob/'+type)) {

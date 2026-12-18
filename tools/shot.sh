@@ -3,7 +3,7 @@
 # usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look,flags(+)>
 #   flags: story flags set before the map loads, e.g. dusk+handbell+stair. seenall: every place is on the travel list. fn talk: speak to the nearest resident (the Elder, a shop and the market open their menus). fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
 #   fn: thirds (last strike of the basic combo by path)
-#   fn: cue:<action>:<frames> (deflect, block, leap, break, hurt, release, fall) | recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | dragon:<phase>:<frames>:<health> (the dragon of The First Hearth, e.g. dragon:breath:40:0.4) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
+#   fn: cue:<action>:<frames> (deflect, block, leap, break, hurt, release, fall) | recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | rite:<boss>:<phase>:<frames>:<health> (a boss up to a phase of its fight, e.g. rite:dragon:breath:40:0.4, rite:diver:flood:60 or rite:peal:slip:40) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
 python3 - "$T/.." "$O" <<'PY'
@@ -33,10 +33,13 @@ inject = r'''<script>
     register() { accountForm('register'); },
     signed() { ACCOUNT.online=true; ACCOUNT.user='Player'; G.p=null; title(); },
     record() { p.q.i = QUESTS.length; p.runs.vein = { rank:'S', best:123, clears:12 }; hunts(); },
-    dragon(phase, frames = 10, health = 1) { // a dungeon run at the dragon, up to a phase: dragon:breath:40:0.4
-      p.hurtT = 0; startRun('roost'); G.hunt.room = 4; loadMap('roost5', +x, y ? +y : GROUND, null, G.hunt); closeUI(); p.maxHp = p.hp = 1e5;
-      const m = G.mons.find(q => q.type === 'dragon'); m.hp = m.d.hp * health; for (let i = 0; i < 1500 && m.seal.phase !== phase; i++) { p.hurtT = 1; p.x = +x; advanceFrame(1 / 60); } p.hurtT = 0; for (let i = 0; i < +frames; i++) advanceFrame(1 / 60);
+    rite(type, phase, frames = 10, health = 1) { // a boss up to a phase of its fight: rite:dragon:breath:40:0.4
+      const id = Object.keys(MAPS).find(k => [...MAPS[k].spawns, ...(MAPS[k].waves || []).flat()].some(q => q[0] === type)), spec = DUNGEONS[MAPS[id].room], put = () => { p.hurtT = 1; p.x = +x; };
+      p.hurtT = 0; if (spec) { startRun(MAPS[id].room); G.hunt.room = spec.rooms.indexOf(id); } loadMap(id, +x, y ? +y : GROUND, null, G.hunt); closeUI(); G.story = null; p.maxHp = p.hp = 1e5;
+      if (!G.mons.some(q => q.type === type)) { G.mons.length = 0; G.hunt.wave = MAPS[id].waves.length; spawnMon(type, 1100, 1100, GROUND); }
+      const m = G.mons.find(q => q.type === type); m.hp = m.d.hp * health; for (let i = 0; i < 2400 && m.seal.phase !== phase; i++) { put(); advanceFrame(1 / 60); } p.hurtT = 0; for (let i = 0; i < +frames; i++) advanceFrame(1 / 60);
     },
+    deepdoor() { p.q.i = QUESTS.length; p.runs.vein = { rank:'S', best:523, clears:3 }; p.runs['vein+'] = { rank:'A', best:811, clears:1 }; runDoor('vein', true); },
     recall() { townPortal(); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     empty() { for (let i = 0; i < HEROES; i++) localStorage.removeItem(slotKey(i)); G.p = null; title(); },
     kill() { const m = near(); if (m) { m.x = p.x + 70; m.y = GROUND; hitMon(m, 9999); for (let i = 0; i < 9; i++) advanceFrame(1 / 60); } },
@@ -126,7 +129,7 @@ inject = r'''<script>
     const [, phase, extra = 0, hp = 1] = fn.split(':'), m = G.mons.find(m => m.seal);
     if (m) { m.hp = Math.floor(m.d.hp * +hp); for (let i = 0; i < 1800 && m.seal.phase !== phase; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } for (let i = 0; i < +extra; i++) advanceFrame(1 / 60); }
   }
-  if (fn.startsWith('dragon:')) F.dragon(...fn.split(':').slice(1));
+  if (fn.startsWith('rite:')) F.rite(...fn.split(':').slice(1));
   if (fn.startsWith('run:')) { // run:<room>:<frames>[:world|party|door] starts the dungeon whose room this map is, at that room. world opens the map menu there. party: with companions. door: the menu of the door.
     const [, room, extra, menu] = fn.split(':'), id = MAPS[map].room, spec = DUNGEONS[id];
     p.q.i = QUESTS.length; startRun(id, menu === 'party'); G.hunt.room = +room; loadMap(spec.rooms[+room], +x, y ? +y : GROUND, null, G.hunt);

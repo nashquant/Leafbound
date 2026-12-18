@@ -106,8 +106,9 @@ module.exports = async function () {
     check(G.mapId === 'peak' && G.hunt.stage === 0,'Hunt arena');
     press('KeyT'); await frame();
     p.q.i = QUESTS.length; loadMap('cave', 2080, 260); press('KeyE'); await frame(); checkMenu('rundoor');
-    click('[onclick*=",true"]');
-    check(runOf()?.allies.length === 2 && !G.paused && G.mapId === 'vein1', 'Party run');
+    press('Escape'); p.runs.vein = { rank: 'S', best: 523, clears: 3 }; press('KeyE'); await frame(); checkMenu('rundoor'); click('[onclick="runDoor(\'vein\',true)"]'); checkMenu('rundoor');
+    click('[onclick*="startRun(\'vein\',true,true)"]');
+    check(runOf()?.deep && runOf().allies.length === 2 && !G.paused && G.mapId === 'vein1', 'Party run');
     for (let j = 0; j < 40; j++) await frame();
     check(runOf().allies.every(a => Math.abs(a.x - p.x) < 400), 'Companions keep up');
     press('KeyT'); await frame(); check(!G.hunt, 'T leaves the party run');

@@ -271,18 +271,32 @@ const VERSES = [['tide', 'tide', 'tall'], ['tide', 'ring', 'tall'], ['tall', 'ri
 const VERSES2 = [['tall', 'ring', 'tide', 'tide'], ['ring', 'tall', 'ring', 'tide'], ['tide', 'tall', 'ring', 'tall']];
 const VERSE_CUE = { tide: 'Tide wave! Jump it or climb', tall: 'Tall wave! Only a platform is safe', ring: 'Ringfall! Drop to the floor' };
 const TIERS = [GROUND, 345, 260];
+// Peal's second trick. away: how far the bell falls from the hero. slip: seconds to get there. catch: how close is close enough.
+const PEAL = { away: 210, slip: 1.6, catch: 46, clang: 0.5 };
 const RITES = {
-  // Peal: jump every ring of a set and he laughs himself off the branch.
+  // Peal: jump every ring of a set and he laughs himself off the branch. Between sets he lets the handbell slip: catch it and he comes down after it.
   peal: {
-    start(m) { m.y = m.baseY = 260; m.face = -1; m.seal = { rite: 'peal' }; riteShut(m); ritePhase(m, 'taunt', 2.6, 'Peal rings the handbell. Jump the golden rings!'); },
+    start(m) { m.y = m.baseY = 260; m.face = -1; m.seal = { rite: 'peal', turn: 0 }; riteShut(m); ritePhase(m, 'taunt', 2.6, 'Peal rings the handbell. Jump the golden rings!'); },
     update(m, dt) {
       const q = m.seal, p = G.p, k = m.hp / m.d.hp;
       q.left -= dt;
       if (q.phase === 'taunt') {
         m.y += clamp(260 - m.y, -700 * dt, 700 * dt); m.x += clamp(m.zone[0] - m.x, -700 * dt, 700 * dt);
         if (q.left > 0 || m.y !== 260) return;
+        if (q.turn++ % 2) { q.bells = k > 0.5 ? 1 : 2; return this.slip(m); }
         q.n = k > 0.66 ? 3 : k > 0.33 ? 4 : 5; q.gap = 0; q.mark = p.hurtN;
         ritePhase(m, 'rings', q.n * 0.85 + 3.4, 'Jump the rings!');
+      } else if (q.phase === 'slip') { // the one mark in his fight to stand on, not to leave
+        if (q.left > 0) return;
+        if (p.ground && Math.abs(p.x - q.bellX) < PEAL.catch) {
+          sfx('coin'); if (--q.bells > 0) return this.slip(m);
+          return ritePhase(m, 'fall', 0.4, 'You caught it! He jumps down after it');
+        }
+        sfx('bellTeal'); G.shake = 0.15; ritePhase(m, 'clang', PEAL.clang, 'Clang! Jump the rings');
+      } else if (q.phase === 'clang') {
+        if (q.left > 0) return;
+        for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'ring', x: q.bellX, y: GROUND, vx: dir * 330, life: 3, atk: m.d.atk, h: 30, len: 20 });
+        ritePhase(m, 'taunt', 2.2, 'Peal hauls the bell back up. Again!');
       } else if (q.phase === 'rings') {
         q.gap -= dt;
         if (q.n > 0 && q.gap <= 0) {
@@ -299,6 +313,11 @@ const RITES = {
         m.y = GROUND; dust(m.x, m.y, 6); G.shake = 0.15;
         riteOpen(m, 4.6, 'Peal slipped! Attack now');
       } else if (q.left <= 0) { riteShut(m); ritePhase(m, 'taunt', 1.6, 'Back up the branch. Jump the rings!'); }
+    },
+    slip(m) { // it falls a run away from the hero, on the side with more room
+      const q = m.seal, p = G.p, side = p.x < 360 ? 1 : -1;
+      q.bellX = clamp(p.x + side * PEAL.away, 90, 640); riteShut(m); sfx('spit');
+      ritePhase(m, 'slip', PEAL.slip, q.bells > 1 ? 'The bell slips, and slips again! Catch both' : 'The handbell slips! Be under it');
     },
     yield(m) {
       const again = flag('handbell');
@@ -471,7 +490,7 @@ RITES.twins = {
     twinStep(m.seal, 'rest', 2.8, 'Each wards the other. A heavy hit breaks a spell.');
   },
   update(m, dt) {
-    const q = m.seal, p = G.p, pair = q.pair, hard = pair.some(t => t.hp <= t.d.hp / 2);
+    const q = m.seal, p = G.p, pair = q.pair, hard = pair.some(enraged);
     for (const t of pair) {
       const s = t.seal, o = twinOf(t);
       t.face = Math.sign(p.x - t.x) || t.face;
@@ -528,7 +547,7 @@ RITES.dragon = {
   },
   dive(m, n) { m.seal.dives = n; m.bs = 'fly'; ritePhase(m, 'rise', DRAGON.rise, 'It leaps! Find its shadow'); sfx('dash'); },
   update(m, dt) {
-    const q = m.seal, p = G.p, hard = m.hp <= m.d.hp / 2, clean = p.hurtN === q.mark;
+    const q = m.seal, p = G.p, hard = enraged(m), clean = p.hurtN === q.mark;
     q.left -= dt;
     const k = 1 - Math.max(0, q.left) / q.duration;
     if (q.phase === 'home') { m.x = q.from + (q.to - q.from) * k; m.y = GROUND - Math.sin(k * Math.PI) * 150; }
@@ -574,6 +593,52 @@ function otherTier(x, tier) { // a surface near x that is not the one the hero s
   const here = [GROUND, ...G.map.plats.filter(q => x > q[0] + 20 && x < q[0] + q[2] - 20).map(q => q[1])].filter(y => y !== tier && y > 200);
   return here.length ? here[0] : tier;
 }
+// The Bell Diver keeps the Sump, halfway down The Drowned Vein. Two answers: jump his anchor on the way out and on the way back, and stand in the air bell while the water is up.
+// Under half health a second air bell follows the first. throw: the speed of the anchor. far: where it turns. near: how close he walks. air: the half width of an air bell.
+const DIVER = { rest: 1.4, haul: 0.95, throw: 500, far: 620, near: 190, flood: 2.7, again: 2.2, air: 62, wound: 3.8, breath: 3.4 };
+RITES.diver = {
+  start(m) { m.y = m.baseY = GROUND; m.seal = { rite: 'diver', n: 0 }; riteShut(m); ritePhase(m, 'rest', 2.6, 'The Bell Diver walks the Sump. Watch his anchor.'); },
+  cast(m, dir) { // the anchor flies along the tier the hero stands on
+    const q = m.seal, from = dir === q.side ? m.x : q.end, to = dir === q.side ? q.end : m.x, time = Math.abs(to - from) / DIVER.throw;
+    G.haz.push({ k: 'wave', art: 'anchor', from: m, x: from, y: surface(G.p), vx: dir * DIVER.throw, life: time, atk: m.d.atk, h: 30, len: 22 }); sfx('dash');
+    ritePhase(m, dir === q.side ? 'throw' : 'pull', time + 0.02, dir === q.side ? 'Jump the anchor!' : 'It comes back! Jump again');
+  },
+  flood(m, seconds, cue) { // a spot the hero can run to, and never the one where they stand
+    const q = m.seal, p = G.p, spots = [...G.map.plats.filter(s => s[1] === 345).map(s => [s[0] + s[2] / 2, 345]), [G.map.w * 0.4, GROUND], [G.map.w * 0.6, GROUND]];
+    const near = spots.map(s => [Math.abs(s[0] - p.x), s]).sort((a, b) => a[0] - b[0]).filter(([d]) => d > 130);
+    q.air = near[q.k++ % 2][1]; m.bs = 'tele'; sfx('spit'); ritePhase(m, 'flood', seconds, cue);
+  },
+  update(m, dt) {
+    const q = m.seal, p = G.p, dx = p.x - m.x;
+    q.left -= dt;
+    if (q.phase === 'rest') {
+      m.face = Math.sign(dx) || m.face; m.moving = Math.abs(dx) > DIVER.near;
+      if (m.moving) m.x += m.face * m.d.spd * dt;
+    }
+    if (q.left > 0) return;
+    if (q.phase === 'rest') {
+      m.moving = false; riteShut(m); q.mark = p.hurtN;
+      if (q.n++ % 2) { q.floods = enraged(m) ? 2 : 1; q.k = q.n >> 1; return this.flood(m, DIVER.flood, 'The water rises! Stand in the air bell'); }
+      m.bs = 'tele'; sfx('pick'); return ritePhase(m, 'haul', DIVER.haul, 'He swings his anchor. It comes back!');
+    }
+    if (q.phase === 'haul') {
+      m.bs = 'walk'; q.side = Math.sign(dx) || m.face; m.face = q.side; q.end = clamp(m.x + q.side * DIVER.far, 20, G.map.w - 20);
+      return this.cast(m, q.side);
+    }
+    if (q.phase === 'throw') return this.cast(m, -q.side);
+    if (q.phase === 'pull') return p.hurtN === q.mark ? riteOpen(m, DIVER.wound, 'The chain winds around him! Attack now') : ritePhase(m, 'rest', DIVER.rest, 'He coils the chain again.');
+    if (q.phase === 'flood') {
+      const [x, y] = q.air; zone(0.05, m.d.atk * 1.2, 'flood', hero => Math.abs(hero.x - x) > DIVER.air || Math.abs(hero.y - y) > 60); sfx('boom');
+      return ritePhase(m, 'drown', 0.35);
+    }
+    if (q.phase === 'drown') {
+      if (--q.floods > 0 && p.hurtN === q.mark) return this.flood(m, DIVER.again, 'That bell is empty. Find the next one!');
+      m.bs = 'walk';
+      return p.hurtN === q.mark ? riteOpen(m, DIVER.breath, 'He is out of air too! Attack now') : ritePhase(m, 'rest', DIVER.rest, 'The water falls. Watch his anchor.');
+    }
+    riteShut(m); ritePhase(m, 'rest', enraged(m) ? DIVER.rest * 0.6 : DIVER.rest, 'He gets up. Watch his anchor.');
+  },
+};
 function beginRite(m) { m.behavior = (b, dt) => { if (b.seal.phase !== 'calm') RITES[b.d.ai].update(b, dt); }; RITES[m.d.ai].start(m); }
 // The boss is beaten but stays in the room, calm. The dragons rest there until the hero leaves.
 function spare(m) {

@@ -22,13 +22,15 @@ This file holds no story spoilers.
 - State: The Drowned Vein has seven rooms, waves in four of them, tougher monsters and a Golem with four times the health. Estimated at 6 to 11 minutes. Not measured with a player.
 - State: The Bellfoundry is the second dungeon, from level 30, behind the first clear of The Drowned Vein. It has its own two sets. Not measured with a player.
 - State: The First Hearth is the third dungeon, from level 50, behind the first clear of The Bellfoundry. It has a room of beacons with a time limit, a dragon and its own two sets. Not measured with a player.
-- Not built: a harder rank of the same dungeon with better set drops, a key or a daily limit.
+- State: every dungeon has a deep run after its first clear: tougher foes, bosses in their second phase from the start, Epic gear from every boss and its own record. Not measured with a player.
+- State: The Drowned Vein has a second boss in its fifth room, the Bell Diver.
+- Not built: a key or a daily limit.
 - Ideas from Astra's lost round, The Split Furnace (12 rooms, level 35). The code is not in the game. The First Hearth took the idea of lighting things in order. The rest is still free for another dungeon:
   - Valve rooms. Two or three valves on ledges turn in a fixed order. The next one lights up when the last one turns, and the door opens after the valves and the patrols are done.
   - Patrols. Each bell brings a different mix of foes after a two-second warning, never on top of the hero.
-  - A boss every three or four rooms: the fire mage alone, the ice mage alone, The Bell Diver (`foreman` in `sprites.js`, drawn and not used yet), then both mages.
+  - A boss every three or four rooms: the fire mage alone, the ice mage alone, The Bell Diver (built, in The Drowned Vein), then both mages.
   - Opposite answers. Most spells ask the hero to leave a marked place. Shelter asks the hero to stand inside it.
-- Open: the owner said the drop of the Hunts hardly falls. A Hunt boss drops one piece every time. Which drop was missing?
+- Solved: the owner got nothing from the Hunt bosses. The gear fell about 770 units away, off the screen, and leaving the arena erased it. It now flies to the hero, with a full bag too.
 
 ### Bosses: two mechanics each, and rooms with a pair of bosses
 
@@ -38,7 +40,8 @@ This file holds no story spoilers.
 - State: the room of the two mages is built as the boss of The Bellfoundry. One fight, two health bars, one shared rule: each wards the other, a broken spell opens the other twin, and both have to fall together.
   Their figures are Astra's fire and ice mages.
 - State: the dragon is built as the boss of The First Hearth, with three attacks that each ask for another answer.
-- Not built: a second mechanic for the first boss of the second story, voices for the twins.
+- State: the first boss of the second story has a second mechanic.
+- Not built: voices for the twins.
 - Fable: two Hunts now end in the same Thunder Ram. The owner's idea to tie open-world bosses to the cards could replace the third Hunt.
 
 ### Difficulty and size

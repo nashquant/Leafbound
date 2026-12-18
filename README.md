@@ -143,7 +143,7 @@ Stand on the Thunder Ram's golden seal until it locks. Hold ↑ on the jump cue,
 Move out of the lightning zone on later breaks. A shielded boss survives even the strongest hit.
 
 At levels 30, 40 and 50, **N → Hunt board** in town unlocks repeatable hunts at fixed difficulty tiers.
-Meet the field goal, press N and enter the arena. What a hunt boss drops flies to you at once. With a full bag, its gear stays on the ground.
+Meet the field goal, press N and enter the arena. What a hunt boss drops flies to you at once, even with a full bag.
 Hunts reuse existing maps. The ordinary routes keep their original monsters and XP.
 Use T to pause a hunt in town. Leaving through a regular gate, starting another hunt, a knockout or reloading ends it.
 Gear from hunt bosses has one to three stars. Each star adds 15% to the gear stat.
@@ -226,7 +226,7 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 - A run is harder than the wild at the same level: its monsters have 50% more health and 20% more attack.
 - Four rooms hold waves. The next wave walks in when the last foe falls, and the door waits for the last wave.
 - The second and fourth rooms are crossings over deep water. Their doors are open, and a fall returns you to the last bank.
-- The fifth room holds a Giant. The sixth holds a Giant with two Salve Moths that mend it.
+- The fifth room ends with the Bell Diver. Jump his anchor on its way out and on its way back. When the water rises, stand in the air bell. Under half health a second bell follows the first. The sixth room holds a Giant with two Salve Moths that mend it.
 - The last room holds the Crystal Golem, grown to your level with four times the health and 1.3 times the attack.
 - A knockout starts the room again. The third knockout ends the run and costs nothing else.
 - **T** leaves the run. There is no way back in to the same run.
@@ -252,6 +252,12 @@ The Hunt board in town says where the door is and keeps your best time and rank.
   - Breath: a wall of fire crosses the room from floor to roof. Only a dash goes through it. An arrow at the edge of the screen shows the side it comes from. A clean dash leaves the dragon out of breath.
   - Dive: its shadow follows you and turns red when it stops. Leave it. A clean escape leaves its claws stuck.
   - Under half health the breath has two walls, the dive comes twice, and cinders burn the floor: climb a ledge, then leave it, because the dive follows at once.
+
+**Deep runs.** After your first clear of a dungeon, its door also offers a deep run.
+
+- Foes have 70% more health and hit 35% harder than in a standard run.
+- Every boss fights from the start as it does under half health.
+- Every boss drops Epic gear, and a clear pays double coins. A deep run keeps its own best time and rank.
 
 ## Sets and the forge
 
@@ -319,7 +325,7 @@ What it does not do yet:
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 33 maps, 24 regular monster types, 9 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
+- 33 maps, 24 regular monster types, 10 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
@@ -329,7 +335,7 @@ What it does not do yet:
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
-- Three dungeons of five to seven rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The second ends in a fight against a pair of bosses, the third against a dragon.
+- Three dungeons of five to seven rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The first has a second boss on the way, the second ends in a fight against a pair of bosses, the third against a dragon. Each has a deep run after the first clear.
 - Six gear sets from the dungeons, each with a two-piece bonus and a four-piece effect. A forge salvages, refines and makes gear.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
@@ -399,7 +405,7 @@ It sends finished pixels to the sprite cache. If workers are unavailable or a sp
   Use `tools/shot.sh cards knight,town,700,,50,,5,album:charm` for one tab of the card album with every card unlocked.
   Use `tools/shot.sh travel ranger,town,680,,30,,30,places,,5,,,seenall` for the travel list with every place, and `tools/shot.sh watch ranger,watch,620,-590,30,,60,,,5` for the top of the tall map.
   Use `tools/shot.sh room knight,vein5,300,,34,,0,run:4:60` for a dungeon run at its fifth room. End it with `:party` for a party run or `:door` for the menu of the door.
-  Use `tools/shot.sh dragon knight,roost5,500,430,50,,10,dragon:breath:60` for one phase of the dragon (rest, inhale, breath, cinders, shadow, dive, open). A last `:0.4` sets its health to 40%.
+  Use `tools/shot.sh dragon knight,roost5,500,430,50,,10,rite:dragon:breath:60` for one phase of the dragon (rest, inhale, breath, cinders, shadow, dive, open). A last `:0.4` sets its health to 40%.
   The thirteenth field sets story flags, for example `dusk+handbell`. `tools/cast.sh` draws a sheet of cast poses.
   It uses the synchronous fallback. Set `SIZE=1440,900` or `DPR=2` to check other window sizes and display scales.
 

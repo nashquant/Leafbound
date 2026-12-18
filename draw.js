@@ -580,6 +580,23 @@ function drawRite(m) {
   }
   if (q.rite === 'peal') {
     if (q.phase === 'rings' || q.phase === 'taunt') glow(() => halo(x + 6, y - 20, 16 + 4 * Math.sin(t * 14), '255,214,90', q.phase === 'rings' ? 0.7 : 0.3));
+    if (q.phase === 'slip' || q.phase === 'clang') { // a green mark is one to stand on
+      const bx = X(q.bellX), r = wpx(PEAL.catch), by = q.phase === 'slip' ? 20 + (GY - 44) * k * k : GY - 10;
+      if (q.phase === 'slip') { catchMark(bx, GY, r, k); ptxt('Catch!', bx, GY - 58, '#b6ffca', 0.5); }
+      glow(() => halo(bx, by, 24, '255,214,90', 0.6)); ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.sin(t * 16) * 0.3);
+      ctx.beginPath(); ctx.moveTo(-9, 8); ctx.quadraticCurveTo(-6, 4, -6, -3); ctx.quadraticCurveTo(0, -14, 6, -3); ctx.quadraticCurveTo(6, 4, 9, 8); ctx.closePath();
+      ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); rect(-2, 8, 4, 4, INK); ctx.restore();
+    }
+  } else if (q.rite === 'diver') {
+    if (q.phase === 'haul') { const a = t * 13; ctx.save(); ctx.translate(x + Math.cos(a) * 34, y - 74 + Math.sin(a) * 12); anchorShape(a); ctx.restore(); }
+    if (q.phase === 'flood' || q.phase === 'drown') { // the water climbs from the floor to the roof, and one bell of air stays dry
+      const top = q.phase === 'drown' ? 0 : GY - (GY - 10) * k * k, [ax, ay] = [X(q.air[0]), Y(q.air[1])], r = wpx(DIVER.air);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, top, LW, GY - top); ctx.clip(); ctx.beginPath(); ctx.rect(0, 0, LW, GY); ctx.moveTo(ax - r, ay); ctx.ellipse(ax, ay, r, 62, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fillStyle = 'rgba(30,120,170,.42)'; ctx.fill('evenodd'); ctx.restore();
+      for (let i = 0; i < LW / 16; i++) rect(i * 16, top + 2 * Math.sin(t * 6 + i), 10, 2, '#c9fbff');
+      catchMark(ax, ay, r, k); ctx.save(); ctx.beginPath(); ctx.ellipse(ax, ay, r, 62, 0, Math.PI, 0); ctx.lineWidth = 2; ctx.strokeStyle = '#d9fff0'; ctx.stroke(); ctx.restore();
+      ptxt('Air', ax, ay - 68, '#b6ffca', 0.5);
+      if (ax < 0 || ax > LW) ptxt(ax < 0 ? '←' : '→', ax < 0 ? 20 : LW - 20, GY - 60, '#b6ffca', 0.5, INK, 3, true);
+    }
   } else if (q.rite === 'wick') {
     glow(() => halo(x + m.face * 27, y - 60, 22, '110,220,255', 0.55 + 0.1 * Math.sin(t * 4)));
     if (q.phase === 'burn') for (const f of q.flames) if (!f.dead) { // three steps: the ring closes as the flame brightens
@@ -631,7 +648,7 @@ function drawRite(m) {
     if (q.phase === 'glaze') { rect(0, GY - 2, LW, 4, anim(10, 2) ? '#ffffff' : '#9fe6ff'); glow(() => rect(0, GY - 10 - 8 * k, LW, 12 + 8 * k, `rgba(200,240,255,${0.25 + 0.35 * k})`)); }
   } else if (q.rite === 'dragon') {
     if (q.phase === 'inhale') glow(() => { for (let i = 0; i < 9; i++) { const u = (t * 1.6 + i / 9) % 1, a = i * 2.4; halo(x + m.face * (44 + 60 * (1 - u)) , y - 62 + Math.sin(a) * 46 * (1 - u), 7, '255,170,80', u); } halo(x + m.face * 44, y - 60, 14 + 26 * k, '255,120,50', 0.4 + 0.5 * k); });
-    const walls = q.phase === 'inhale' ? [q.side, m.hp <= m.d.hp / 2 && -q.side] : q.phase === 'breath' && q.second ? [-q.side] : [];
+    const walls = q.phase === 'inhale' ? [q.side, enraged(m) && -q.side] : q.phase === 'breath' && q.second ? [-q.side] : [];
     for (const from of walls.filter(Boolean)) ptxt(from > 0 ? '←' : '→', from > 0 ? LW - 20 : 20, GY - 60, '#ffb36b', 0.5, INK, 3, true); // a wall of fire comes from here
     if (q.phase === 'cinders') { rect(0, GY - 2, LW, 4, anim(10, 2) ? '#ffe08a' : '#ff7a3c'); glow(() => rect(0, GY - 10 - 8 * k, LW, 12 + 8 * k, `rgba(255,120,50,${0.25 + 0.35 * k})`)); }
     if (q.phase === 'shadow' || q.phase === 'dive') { // the shadow on every surface under it. It turns red when it stops
@@ -1130,6 +1147,14 @@ function drawShot(s) {
   else if (s.k === 'arrow') { for (let k = 1; k < 5; k++) rect(x - dir * (10 + k * 5) - 2, y, 4, 1, `rgba(${s.mult > 1 ? '170,255,170' : '255,255,255'},${0.6 - k * 0.12})`); blit(arrowArt(0), x, y, dir < 0); }
   else { glow(() => halo(x, y, 16, '190,150,255', 0.6)); for (let k = 1; k < 5; k++) rect(x - dir * k * 6 - 1, y - 1 + Math.round(Math.sin(G.t * 30 + k) * 2), 3 - (k >> 1), 3 - (k >> 1), k < 3 ? '#d9c2ff' : '#8a63c9'); blit(orbArt(anim(14, 2)), x, y); }
 }
+function catchMark(x, y, r, k) { // a place to stand in: green, and it fills as the time runs out
+  ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, r, 7, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(110,255,170,.28)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#8dffb0'; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y, r * k, 7 * k, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+}
+function anchorShape(turn) { // drawn around 0,0
+  ctx.rotate(turn); ctx.lineCap = 'round';
+  for (const [w, c] of [[6, INK], [3, '#c9a06a']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, 10); ctx.moveTo(-6, -5); ctx.lineTo(6, -5); ctx.moveTo(-10, 3); ctx.quadraticCurveTo(-7, 11, 0, 11); ctx.quadraticCurveTo(7, 11, 10, 3); ctx.stroke(); }
+}
 function flameTongue(x, y, w, h, seed, c = '#ff8a3c') { // one flame, standing on y
   const lean = Math.sin(G.t * 9 + seed * 2.1) * w * 0.35;
   for (const [k, col] of [[1, c], [0.58, '#ffe08a']]) {
@@ -1152,6 +1177,11 @@ function drawHaz(h) {
     return;
   }
   if (h.k === 'shot') { if (h.art !== 'thorn') glow(() => halo(x, Y(h.y), 12, '127,227,255', 0.5)); blit(shotArt(h.art, anim(10, 2)), x, Y(h.y), h.vx < 0); }
+  else if (h.art === 'anchor') { // the Bell Diver's anchor, on its chain
+    const ay = Y(h.y) - 12, mx = X(h.from.x), my = Y(h.from.y) - 26, n = Math.ceil(Math.hypot(x - mx, ay - my) / 9);
+    for (let i = 0; i < n; i++) rect(mx + (x - mx) * i / n - 2, my + (ay - my) * i / n - 1, 5, 3, i % 2 ? '#8a6a52' : '#e0b87c');
+    glow(() => halo(x, ay, 24, '255,190,120', 0.5)); ctx.save(); ctx.translate(x, ay); anchorShape(G.t * 12 * Math.sign(h.vx)); ctx.restore();
+  }
   else if (h.art === 'ring') { // Peal's ring rolls on its edge
     const y = Y(h.y) - 13;
     glow(() => halo(x, y, 24, '255,214,90', 0.6));
@@ -1175,6 +1205,7 @@ function drawHaz(h) {
   else if (h.k === 'zone') {
     const a = Math.max(0, Math.min(1, (h.t + 0.3) / 0.3));
     if (h.art === 'ring') for (const [px, py, pw] of G.map.plats) glow(() => { rect(X(px), Y(py) - 60, wpx(pw), 62, `rgba(114,255,244,${0.5 * a})`); halo(X(px + pw / 2), Y(py) - 26, wpx(pw) * 0.7, '114,255,244', 0.7 * a); });
+    else if (h.art === 'flood') rect(0, 0, LW, LH, `rgba(170,235,255,${0.35 * a})`);
     else if (h.art === 'ember') for (let i = 0; i * 18 < LW; i++) flameTongue(i * 18 + 9, GY + 2, 20, 44 * a, i);
     else glow(() => rect(0, GY - 26, LW, 28, `rgba(225,246,255,${0.8 * a})`));
   }
@@ -1399,8 +1430,9 @@ function drawRun(h) {
   const count=h.spec.rooms.length, left=roomFoes(), sealed=!h.done && roomSealed();
   const color=sealed?'#ffac8f':'#85ffdc';
   const goal=h.done?'Exit open':!sealed?'Door open':left?left+(left===1?' foe':' foes'):'Light the beacons';
-  const time=clock(h.t), mode=h.allies?'Party':'Solo';
-  const w=Math.max(G.map.waves||G.map.beacons?204:174,tw(G.map.name)+tw(mode)+tw(time)+36); // room for title, mode pill and clock
+  const time=clock(h.t), mode=(h.deep?'Deep ':'')+(h.allies?'Party':'Solo');
+  const inBossFight=G.mons.some(m=>m.d.boss && !m.dead); // the bar of a boss needs the room
+  const w=Math.max((G.map.waves||G.map.beacons) && !inBossFight?204:174,tw(G.map.name)+tw(mode)+tw(time)+36); // room for title, mode pill and clock
   enamel(5,5,w,47,5,'#15192eed','#bb825a');
   ptxt(G.map.name,11,17,'#ffe49f',0,null);
   const mw = tw(mode)+8, mx = w - tw(time) - mw - 8;
@@ -1415,7 +1447,7 @@ function drawRun(h) {
     const dx=46/count;
     rect(11+i*dx,38,dx-2,4,h.done||i<h.room?'#7fd9c4':i===h.room?'#ffce69':'#555779');
   }
-  if (G.map.waves && sealed) ptxt('Wave '+(h.wave+1)+'/'+(G.map.waves.length+1),62,45,'#ffce69',0,null);
+  if (G.map.waves && sealed && !inBossFight) ptxt('Wave '+(h.wave+1)+'/'+(G.map.waves.length+1),62,45,'#ffce69',0,null);
   if (G.map.beacons && sealed) ptxt('Beacon '+h.lit+'/'+G.map.beacons.length+(h.lit && unlit() ? ' · '+Math.ceil(h.burn)+'s' : ''),62,45,'#ffce69',0,null);
   ptxt('T Leave run',w-2,45,'#d8d9f6',1,null);
   let nextY = 56;

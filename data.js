@@ -156,6 +156,8 @@ const MON = {
   // The Foundry Twins. tint: the color of their ward. See RITES.twins in story.js.
   scald: { name: 'Scald', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twins', art: 'kiln', size: 0.85, tint: '255,128,56' },
   quench: { name: 'Quench', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
+  // Halfway down The Drowned Vein. See RITES.diver in story.js.
+  diver: { name: 'The Bell Diver', lvl: 15, hp: 1000, atk: 42, xp: 500, coin: [150, 240], spd: 62, w: 72, h: 78, gear: 3, boss: true, ai: 'diver', art: 'foreman' },
   // The dragon of The First Hearth. See RITES.dragon in story.js.
   dragon: { name: 'Auldcinder', lvl: 50, hp: 10000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
@@ -373,8 +375,8 @@ const MAPS = {
   vein4: { name: 'The Sump', w: 1400, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[300,345,200],[600,260,200],[900,345,200]], ropes: [],
     portals: [{ x: 1330, to: 'vein7', tx: 130, door: true }],
-    spawns: [['crag', 1, 700, 900, null, 430, true], ['moth', 3, 500, 1200]],
-    waves: [[['bulwark', 2, 500, 1200, null, 430], ['cinder', 2, 500, 1200, null, 430], ['salve', 1, 600, 1100]]] },
+    spawns: [['crag', 3, 500, 1200, null, 430], ['bulwark', 2, 500, 1200, null, 430], ['moth', 3, 500, 1200], ['salve', 1, 600, 1100]],
+    waves: [[['diver', 1, 1100, 1100, null, 430]]] }, // the Bell Diver comes up when the room is quiet
   // The last room before the Heart. Two Salve Moths mend the Giant: they go first.
   vein7: { name: 'The Lode', w: 1500, theme: 'vein', tune: 'cave', room: 'vein',
     plats: [[300,345,200],[650,260,200],[1000,345,200]], ropes: [],

@@ -3,6 +3,24 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Deep runs, the Bell Diver, a second trick for Peal, and the Hunt loot for good**
+
+- The owner asked for the ideas of the backlog that were not built, and confirmed the missing Hunt loot: several bosses killed, nothing received.
+- Cause, measured with 240 simulated hunts on the old version: the gear fell 770 units away on average, off the screen, and leaving the arena erased it. The fix of earlier today covers that.
+  It did not cover a full bag: the gear still stayed on the ground. The gear of a Hunt or run boss may now overflow the bag, as a chest does, up to what a save keeps.
+- Deep runs (`DEEP` in `encounters.js`): the same dungeon after its first clear, with 1.7 times the health, 1.35 times the attack, bosses in their second phase from the start, Epic gear from every boss and double coins.
+  The record is kept beside the plain one, under the id of the dungeon with a `+`.
+- The Bell Diver is the boss of the fifth room of The Drowned Vein, in place of the Giant and its wave. A boss that is not in the last room opens the door and does not end the run.
+- Peal drops his bell between two sets of rings.
+- The monsters of a wave are now painted ahead, like the first ones of a room.
+- `tools/shot.sh` takes `rite:<boss>:<phase>:<frames>:<health>` for any boss with a rite. It replaces `dragon:`.
+- Not done on purpose: the Normal difficulty. The thread "Leafbound equipments" is changing what gear is worth, so a calibration now would be lost.
+- Measured with a script that dodges: the Bell Diver falls in 37 to 44 seconds at level 15 in Fine gear. In a deep run at level 50 with three-star Epic gear the Bell Diver takes 28 to 36 seconds, the Golem 33 to 48 and the dragon 89 to 119.
+  A hero who stands still gets no opening from any of them in 400 seconds.
+- Checks: `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/balance.js --duels` and `node tools/bench.js` with `--menus` and `--story` pass.
+  The bench drew 4,500 frames twice: one frame of 33 ms at the very start in the first pass, none over 25 ms in the second.
+- Captures inspected: the falling bell, the anchor, the flood, an opening and the door menu of a deep run. Not checked: play by hand, Safari, these fights with a party.
+
 **The First Hearth: a third dungeon, with a dragon**
 
 - The owner asked to merge `next` into `main` and to start the dragon. Pull request #1 is merged (`2a194d9`). The dragon is on the branch `dragon`, in the worktree `~/projects/maple-story-dragon`.
