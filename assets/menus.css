@@ -316,6 +316,8 @@
   .insignia::after {content:"";position:absolute;right:-.12em;top:-.12em;width:.92em;height:.92em;background:var(--set);filter:drop-shadow(0 .1em #17132c)}
   .insignia.warden::after {clip-path:polygon(12% 10%,50% 0,88% 10%,84% 66%,50% 100%,16% 66%)}
   .insignia.tide::after {border-radius:100% 0 100% 100%;transform:rotate(-45deg) scale(.86)}
+  .insignia.kiln::after {clip-path:polygon(50% 0,74% 30%,66% 42%,90% 58%,82% 88%,50% 100%,18% 88%,10% 58%,34% 42%,26% 30%)}
+  .insignia.cold::after {clip-path:polygon(50% 0,62% 30%,92% 18%,74% 46%,100% 50%,74% 54%,92% 82%,62% 70%,50% 100%,38% 70%,8% 82%,26% 54%,0 50%,26% 46%,8% 18%,38% 30%)}
   .setList {display:grid;gap:.32em;margin:.36em 0 .1em}
   .setCard {text-align:left;padding:.38em .65em;border-radius:.68em;background:linear-gradient(105deg,#1d2948,#191d3a);
     border:1px solid color-mix(in srgb,var(--set) 45%,#4b537a);border-left:.26em solid var(--set)}

@@ -473,12 +473,12 @@ function twinFalls(m) { // true: she kneels and the fight goes on. false: the ot
 function twinSpell(m, hard) { // returns how long the spell lasts and how to answer it
   const p = G.p, atk = m.d.atk;
   if (m.type === 'scald') { // Firewalk: flames run along the floor, both ways
-    const walk = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'ring', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 }); sfx('dash'); };
+    const walk = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 }); sfx('dash'); };
     walk(); if (hard) later(0.7, walk);
     return [hard ? 2.6 : 1.9, hard ? 'Firewalk, twice! Jump the flames' : 'Firewalk! Jump the flames'];
   }
   for (let i = 0; i < 3; i++) later(i * 0.5, () => shard(m, G.p.x)); // Icefall: three marks, each where the hero stands
-  if (hard) later(1.5, () => zone(1.3, atk * 0.9, 'glaze', hero => hero.y > GROUND - 8));
+  if (hard) later(1.5, () => zone(1.3, atk * 0.9, 'glaze', hero => hero.y > GROUND - 8, { foundry: true }));
   return [hard ? 3 : 2.1, hard ? 'Icefall, then glaze! Keep moving, then leave the floor' : 'Icefall! Step out of the marks'];
 }
 RITES.twin = { start(m) { m.seal = { rite: 'twins', phase: 'ward' }; }, update() {} }; // the second twin: the first one runs the fight
@@ -501,7 +501,10 @@ RITES.twins = {
         continue;
       }
       const open = o.seal.phase === 'down' || (q.step === 'window' && q.target === t);
-      if (open && s.phase !== 'open') { s.phase = 'open'; burst(t.x, t.y - 30, 22, { k: 1, c: '255,219,99' }); floatText(t.x, t.y - t.d.h - 20, 'Break!', '#92ffbe'); sfx('quest'); }
+      if (open && s.phase !== 'open') {
+        s.phase = 'open'; burst(t.x, t.y - 30, 22, { k: 1, c: '255,219,99' }); floatText(t.x, t.y - t.d.h - 20, 'Break!', '#92ffbe'); sfx('quest');
+        fx('wardBreak', t.x, t.y - 32, 0.5, { fromX: o.x, fromY: o.y - 32, cold: o.type === 'quench' });
+      }
       if (!open && s.phase === 'open') { s.phase = 'ward'; riteShut(t); }
     }
     const up = pair.filter(t => t.seal.phase !== 'down');
@@ -511,7 +514,7 @@ RITES.twins = {
       if (c.seal.phase === 'down') return twinStep(q, 'rest', TWINS.rest);
       if (hard && o.seal.phase !== 'down' && (q.shotT -= dt) <= 0) { // the twin who is not casting keeps the hero busy
         q.shotT = TWINS.shot; const x = o.x + o.face * 16, y = o.y - 40, dx = p.x - x, dy = p.y - 24 - y, n = Math.hypot(dx, dy) || 1;
-        G.haz.push({ k: 'shot', art: 'gust', x, y, vx: dx / n * 300, vy: dy / n * 300, g: 0, life: 2.6, atk: o.d.atk * 0.6 }); sfx('spit');
+        G.haz.push({ k: 'shot', art: 'gust', twin: o.type, x, y, vx: dx / n * 300, vy: dy / n * 300, g: 0, life: 2.6, atk: o.d.atk * 0.6 }); sfx('spit');
       }
       if (c.seal.broken) {
         c.seal.casting = c.seal.broken = false; floatText(c.x, c.y - c.d.h - 30, 'Interrupt!', '#ffffff', '#ffb347'); sfx('quest');

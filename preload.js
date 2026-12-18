@@ -25,14 +25,17 @@ function paintWorker() {
         if (th.far === 'hills') { scene.landmarkArt(id); if (id === 'meadow') scene.sailArt(); }
         if (th.cloud) frames(3, i => scene.cloudArt(id, i));
         if (th.roof) scene.roofArt(id);
-        if (th.far === 'cave') scene.fallsArt(id);
+        if (th.far === 'cave' && !id.startsWith('foundry')) scene.fallsArt(id);
         if (th.tree === 'giant') frames(2, i => scene.canopyArt(id, i));
-        frames(4, i => scene.propArt(id, i));
+        if (id !== 'vein' && !id.startsWith('foundry')) frames(4, i => scene.propArt(id, i));
         if (th.leaf) frames(3, i => scene.bushArt(id, i));
       }
       if (map === 'race') scene.millArt(true);
       if (id === 'vein') { scene.mineArt(false); scene.mineArt(true); }
-      if (maps[map].portals.some(q => q.door || q.dungeon)) { scene.mineDoor(true); scene.mineDoor(false); }
+      if (id === 'foundryWarm' || id === 'foundryHall') scene.foundryArt(false);
+      if (id === 'foundryCold' || id === 'foundryHall') scene.foundryArt(true);
+      if (maps[map].portals.some(q => (q.door && maps[map].room !== 'foundry') || (q.dungeon && q.dungeon !== 'foundry'))) { scene.mineDoor(true); scene.mineDoor(false); }
+      if (maps[map].portals.some(q => q.dungeon === 'foundry') || maps[map].room === 'foundry') { scene.foundryDoor(true); scene.foundryDoor(false); }
       scene.groundArt(id);
       for (const [, , w] of plats) scene.platArt(id, kit.wpx(w));
       for (const [, top, bot] of ropes) scene.ropeArt(kit.wpx(bot) - kit.wpx(top));
@@ -82,6 +85,7 @@ function paintWorker() {
           frames(4, i => actors.mon(type, i, 'tele'));
           if (d.ai === 'dragon') for (const pose of ['fly', 'daze']) frames(4, i => actors.mon(type, i, pose));
           if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
+          if (d.ai === 'twins' || d.ai === 'twin') for (const pose of ['open', 'down', 'rise']) frames(4, i => actors.mon(type, i, pose));
         } else frames(4, i => actors.mon(type, i, '', true));
       }
     }

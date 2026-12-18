@@ -185,7 +185,7 @@ function drawBack(id, th) {
     }
     ctx.restore();
   }
-  if (th.far === 'cave') {
+  if (th.far === 'cave' && !id.startsWith('foundry')) {
     const x = (id === 'depths' ? 327 : id === 'tidewell' ? 310 : 366) - hpx(cam * 0.066);
     blit(fallsArt(id), x, 0);
     glow(() => {
@@ -234,10 +234,35 @@ function drawBack(id, th) {
       const u = (i*81+LW*2-phase%LW+3*Math.sin(i+t*2))%LW;
       rect(u,255+i%7*4,5+hash(i)*15,1,i%3?'#23737c':'#b48555');
     }
+  } else if (id.startsWith('foundry')) {
+    const splitX = X(G.map.w * 0.5);
+    if (id === 'foundryHall') {
+      const g = ctx.createLinearGradient(splitX - 240, 0, splitX + 240, 0);
+      g.addColorStop(0, 'rgba(196,68,24,.28)');
+      g.addColorStop(0.48, 'rgba(64,34,54,.06)');
+      g.addColorStop(1, 'rgba(48,148,220,.28)');
+      rect(0, 0, LW, GY, g);
+    }
+    const phase = hpx(cam * 0.49) + 52 * (G.hunt?.room || 0);
+    for (let i = Math.floor(phase / 256); i * 256 - phase < LW; i++) {
+      const x = i * 256 - phase;
+      const cold = id === 'foundryCold' || (id === 'foundryHall' && x + 128 >= splitX);
+      ctx.globalAlpha = 0.82;
+      blit(foundryArt(cold), x, 0);
+      ctx.globalAlpha = 1;
+      if (!cold) {
+        glow(() => {
+          halo(x + 128, 212, 62, '255,118,36', 0.36 + 0.07 * Math.sin(t * 4.5 + i));
+          halo(x + 74, 144, 28, '255,168,62', 0.28 + 0.05 * Math.cos(t * 3.8 + i));
+        });
+      } else {
+        glow(() => halo(x + 128, 132, 54, '110,214,255', 0.22 + 0.05 * Math.sin(t * 2.6 + i)));
+      }
+    }
   }
   if (th.roof) strip(roofArt(id), 0.5, 0);
   const giant = th.tree === 'giant';
-  for (const far of id === 'vein' ? [] : [1,0]) {
+  for (const far of id === 'vein' || id.startsWith('foundry') ? [] : [1,0]) {
     const par = far ? 0.62 : 0.8, step = (far ? 150 : 185) * (giant ? 1.25 : 1), o = hpx(cam * par), first = Math.floor(o / step) - 1;
     for (let i = first; i < first + Math.ceil(LW / step) + 3; i++) {
       const seed = i * 7 + (far ? 0 : 3), x = Math.round(i * step + hash(seed) * step * 0.55) - o;
@@ -276,6 +301,24 @@ function drawAmbient(th) { // drifting pixels in screen space, stateless
     }
   }
   else if (th.ambient === 'wind') for (let i = 0; i < 8; i++) { const k = (t * 0.5 + hash(i)) % 1, x = Math.round(k * 860 - 130), y = Math.round(60 + hash(i + 2) * 200), a = Math.sin(k * Math.PI) * 0.6; rect(x, y, 34, 1, `rgba(255,255,255,${a})`); rect(x + 30, y - 1, 12, 1, `rgba(255,255,255,${a})`); }
+  else if (th.ambient === 'ember') for (let i = 0; i < 28; i++) {
+    const x = Math.round(wrap(hash(i) * 960 - cam * 0.9 + Math.sin(t * 1.4 + i) * 10, 700) - 30);
+    const y = Math.round(wrap(hash(i + 5) * 320 - t * (14 + hash(i + 2) * 18), 310));
+    const hot = i % 3 === 0;
+    rect(x, y, hot ? 2 : 1, hot ? 2 : 1, hot ? '#fff0a6' : '#ff8c3a');
+    if (i % 5 === 0) glow(() => halo(x, y, 6, '255,120,38', 0.42));
+  }
+  else if (th.ambient === 'foundry') {
+    const splitX = X(G.map.w * 0.5);
+    for (let i = 0; i < 34; i++) {
+      const x = Math.round(wrap(hash(i) * 960 - cam * 0.9 + Math.sin(t * 1.3 + i) * 8, 700) - 30);
+      const cold = x >= splitX;
+      const y = cold ? Math.round(wrap(hash(i + 5) * 320 + t * (10 + hash(i + 2) * 14), 310))
+        : Math.round(wrap(hash(i + 5) * 320 - t * (14 + hash(i + 2) * 16), 310));
+      rect(x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, cold ? (i % 2 ? '#dffcff' : '#96dcff') : (i % 2 ? '#ffe998' : '#ff8636'));
+      if (i % 6 === 0) glow(() => halo(x, y, 6, cold ? '110,220,255' : '255,122,38', 0.38));
+    }
+  }
   else if (th.ambient === 'snow') for (let i = 0; i < 60; i++) { const x = Math.round(wrap(hash(i) * 900 + Math.sin(t * 0.8 + i) * 9 + t * 9 - cam * 0.9, 700) - 30), y = Math.round(wrap(hash(i + 5) * 400 + t * (12 + 22 * hash(i + 2)), 330)); rect(x, y, i % 5 ? 1 : 2, i % 5 ? 1 : 2, i % 3 ? '#eaffff' : '#bfe4ff'); }
   else if (th.ambient === 'rain') { ctx.fillStyle = 'rgba(200,215,255,.4)'; for (let i = 0; i < 70; i++) { const x = Math.round(wrap(hash(i) * 800 - t * 120 - cam, 690) - 25), y = Math.round(wrap(hash(i + 7) * 400 + t * 500, 320)); ctx.fillRect(x, y, 1, 5); ctx.fillRect(x - 1, y + 5, 1, 4); } }
 }
@@ -503,21 +546,34 @@ function drawNpc(n) {
 }
 function drawMineDoor(q,x,y,locked) {
   const entrance=DUNGEONS[q.dungeon], door=entrance ? entrance.name : MAPS[q.to].name;
-  const tint=locked?'#ffaf87':'#9affdf', phase=Math.sin(G.t*4);
-  glow(()=>halo(x,y-35,50,locked?'249,96,23':'60,251,217',.26+phase*.05));
-  blit(mineDoor(locked),x,y);
-  if (!locked) for (let i=0;i<6;i++) {
-    const f=(i/6+G.t*.57)%1;
-    flashPoint(x+Math.sin(i*7+f*2)*14,y-7-42*f,3*Math.sin(Math.PI*f));
+  const foundry = q.dungeon === 'foundry' || G.map.room === 'foundry';
+  const tint=locked?'#ffaf87':foundry?'#ffe4a8':'#9affdf', phase=Math.sin(G.t*4);
+  if (foundry) {
+    glow(()=>{
+      halo(x-12,y-36,42,'255,116,38',(locked?.22:.32)+phase*.05);
+      halo(x+12,y-36,42,'96,216,255',(locked?.22:.32)-phase*.05);
+    });
+    blit(foundryDoor(locked),x,y);
+    if (!locked) for (let i=0;i<6;i++) {
+      const f=(i/6+G.t*.6)%1, side = i%2 ? 1 : -1;
+      flashPoint(x+side*(4+Math.abs(Math.sin(i*7+f*2))*12),y-8-44*f,3*Math.sin(Math.PI*f),side<0?'#ffd26e':'#b6f6ff');
+    }
+  } else {
+    glow(()=>halo(x,y-35,50,locked?'249,96,23':'60,251,217',.26+phase*.05));
+    blit(mineDoor(locked),x,y);
+    if (!locked) for (let i=0;i<6;i++) {
+      const f=(i/6+G.t*.57)%1;
+      flashPoint(x+Math.sin(i*7+f*2)*14,y-7-42*f,3*Math.sin(Math.PI*f));
+    }
   }
   const near = G.p && Math.abs(G.p.x-q.x)<40 && Math.abs(G.p.y-(q.y||GROUND))<4;
   const name = entrance ? door+' · Lv '+entrance.level+'+' : door;
   const status = locked ? 'Sealed' : near ? 'E Enter' : 'Open';
-  const w = tw(name)+14, cx = clamp(x,w/2+4-CAM,wpx(G.map.w)-CAM-w/2-4);
-  enamel(cx-w/2,y-106,w,15,4,'#201b32','#e3a864');
-  ptxt(name,cx,y-95,'#ffe5a7',.5,null);
-  enamel(cx-25,y-92,50,12,3,locked?'#552a36':'#144550',tint);
-  ptxt(status,cx,y-83,tint,.5,null);
+  const w = tw(name)+14, cx = clamp(x,w/2+4-CAM,wpx(G.map.w)-CAM-w/2-4), dy = foundry ? 6 : 0;
+  enamel(cx-w/2,y-108-dy,w,15,4,foundry?'#261826':'#201b32',foundry?'#eb9b52':'#e3a864');
+  ptxt(name,cx,y-97-dy,'#ffe5a7',.5,null);
+  enamel(cx-25,y-94-dy,50,12,3,locked?'#552a36':foundry?'#1e344c':'#144550',tint);
+  ptxt(status,cx,y-85-dy,tint,.5,null);
 }
 function drawPortal(q) {
   const locked = G.p && !q.returning && !!portalLock(q);
@@ -559,10 +615,13 @@ function drawDrop(d) {
   if (still) shadow(x, Y(d.y) + 1, 5);
   if (d.k === 'coin') blit(coinArt(anim(8, 4, d.x)), x, y);
   else if (d.k === 'gear') {
-    const rgb = ['210,215,225', '110,220,120', '110,170,255', '200,130,255'][d.it.r];
-    glow(() => { if (d.it.r && still) { rect(x - 2, y - 90, 5, 84, `rgba(${rgb},.22)`); rect(x - 1, y - 90, 3, 84, `rgba(${rgb},.3)`); } halo(x, y - 6, 15, rgb, 0.55 + 0.2 * Math.sin(G.t * 6)); });
+    const set = d.it.set && SETS[d.it.set];
+    const rgb = set ? { warden: '127,227,255', tide: '90,221,226', kiln: '255,154,77', cold: '159,220,255' }[d.it.set] || '255,215,120'
+      : ['210,215,225', '110,220,120', '110,170,255', '200,130,255'][d.it.r];
+    glow(() => { if ((d.it.r || set) && still) { rect(x - 2, y - 94, 5, 88, `rgba(${rgb},${set ? .3 : .22})`); rect(x - 1, y - 94, 3, 88, `rgba(${rgb},${set ? .42 : .3})`); } halo(x, y - 6, set ? 19 : 15, rgb, 0.55 + 0.2 * Math.sin(G.t * 6)); });
     blit(gearArt(d.it.s, d.it.t), x, y);
-    if (d.it.stars) ptxt('★'.repeat(d.it.stars),x,y-21,'#fff195',.5);
+    if (d.it.stars) ptxt('★'.repeat(d.it.stars), x, y - 21, '#fff195', .5);
+    if (set) ptxt('◆', x, y - (d.it.stars ? 30 : 21), set.color, .5);
   } else blit(itemArt(d.id), x, y);
 }
 // What a rite shows on the floor and in the air: every warning has a shape, so nothing depends on sound.
@@ -574,8 +633,55 @@ function drawRite(m) {
     for (let i = 0; i < 3; i++) ptxt('★', x + Math.round(Math.cos(t * 6 + i * 2.1) * 14), y - wpx(m.d.h) - 4 + Math.round(Math.sin(t * 6 + i * 2.1) * 3), '#ffd23f', 0.5);
     return;
   }
-  if (q.rite === 'twins') { // the ward: a ring in her color
-    if (q.phase === 'ward') { ctx.save(); ctx.strokeStyle = `rgba(${m.d.tint},.85)`; ctx.lineWidth = 1.5; ctx.fillStyle = `rgba(${m.d.tint},.12)`; ctx.beginPath(); ctx.arc(x, y - 30, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+  if (q.rite === 'twins') { // each twin's ward is held by the other: draw her sister's color and an arched rune tether
+    const o = twinOf(m), ox = o ? X(o.x) : x, oy = o ? Y(o.y) - 34 : y - 34, cy = y - 34;
+    if (q.phase === 'ward' && o) {
+      const cold = o.type === 'quench', col = cold ? '#7ae4ff' : '#ff9848', hi = cold ? '#e4ffff' : '#fff0b2';
+      const strain = o.seal?.casting ? 1 : 0, arch = cold ? -62 : -34;
+      // Arched tether flowing from the sister (o) who holds this ward to this twin (m).
+      ctx.save();
+      const mx = (ox + x) / 2, my = (oy + cy) / 2 + arch + (strain ? Math.sin(t * 28) * 3 : 0);
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(mx, my, x, cy);
+      ctx.strokeStyle = `rgba(${o.d.tint},${strain ? .55 : .28})`; ctx.lineWidth = strain ? 4.5 : 3; ctx.stroke();
+      ctx.strokeStyle = `rgba(${o.d.tint},${strain ? .92 : .65})`; ctx.lineWidth = 1.4;
+      ctx.setLineDash([7, 5]); ctx.lineDashOffset = -t * (strain ? 68 : 34); ctx.stroke(); ctx.setLineDash([]);
+      for (let i = 0; i < 6; i++) {
+        const u = (t * (strain ? .75 : .42) + i / 6) % 1, inv = 1 - u;
+        const px = inv * inv * ox + 2 * inv * u * mx + u * u * x;
+        const py = inv * inv * oy + 2 * inv * u * my + u * u * cy;
+        flashPoint(px, py, (strain ? 4 : 2.8) * Math.sin(u * Math.PI), i % 2 ? hi : col);
+      }
+      // Faceted hexagonal ward shell in the sister's element around this twin.
+      ctx.translate(x, cy);
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.047 + t * (cold ? -.45 : .45), r = 38 + (strain ? Math.sin(t * 24 + i) * 2 : 0);
+        if (i) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${o.d.tint},${strain ? .18 : .11})`; ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = strain ? 2.1 : 1.5; ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.047 + t * (cold ? -.45 : .45);
+        flashPoint(Math.cos(a) * 38, Math.sin(a) * 38, strain ? 3.5 : 2.3, hi);
+      }
+      ctx.restore();
+    }
+    if (q.casting) { // vivid casting sigil around the twin winding up a spell
+      const lead = q.lead || m, ck = clamp(1 - Math.max(0, lead.seal.left) / (lead.seal.duration || 1), 0, 1);
+      const col = m.type === 'quench' ? '#8ef0ff' : '#ffb84d';
+      ctx.save(); ctx.translate(x, cy);
+      ctx.beginPath(); ctx.arc(0, 0, 44 - ck * 14, 0, 6.284);
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke();
+      lightArc(32, 32, t * 7, 2.4, 2.8, col);
+      ctx.restore();
+    }
+    if (q.phase === 'down' && q.downT <= 1.2 && o && o.seal.phase !== 'down') { // sister pulling her back up
+      const k = 1 - q.downT / 1.2;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + x) / 2, oy - 48, x, y - 16);
+      ctx.strokeStyle = `rgba(${m.d.tint},${.35 + .5 * k})`; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.restore();
+    }
     return;
   }
   if (q.rite === 'peal') {
@@ -717,18 +823,71 @@ function cue(q) {
   if (q.phase === 'charge' || q.left < 0.2) return 'Hold ↑ to jump now!';
   return q.locked ? 'Locked! Wait for the jump cue' : 'Missed! Dodge the impact';
 }
-function drawBossCue(q) {
+function drawBossCue(q, cx = LW / 2) {
   const text = cue(q), w = Math.max(206, tw(text)+24);
   if (!text) return;
   const accent = q.phase === 'open' ? '#96ffbf' : text.startsWith('Hold') || /^(Tall|Glass|Blue|Whiteout)/.test(text) ? '#ff9374' : '#ffd579';
-  panel((LW-w)/2, 31, w, 24, '#272648', INK, '#786c9f');
-  ptxt(text, LW/2, 44, accent, 0.5);
-  rect((LW-w)/2+5, 48, (w-10)*Math.max(0,q.left/q.duration), 2, accent);
+  panel(cx - w / 2, 32, w, 24, '#272648', INK, '#786c9f');
+  ptxt(text, cx, 45, accent, 0.5);
+  rect(cx - w / 2 + 5, 49, (w - 10) * Math.max(0, q.left / q.duration), 2, accent);
 }
-function drawTwin(m, x, y) { // her light, her name and the seconds until she stands up: the bars at the top do not say who is where
-  const q = m.seal, down = q.phase === 'down';
-  glow(() => halo(x, y - 28, q.casting ? 42 + 6 * Math.sin(G.t * 12) : 32, m.d.tint, down ? 0.1 : q.casting ? 0.7 : 0.4));
-  ptxt(down ? `${m.d.name} · down ${Math.ceil(q.downT)}` : m.d.name, x, y - (down ? 48 : 74), down ? '#ffd23f' : '#ffffff', 0.5);
+function drawTwinBars(bosses, cx) { // paired Foundry Twin boss bars with ward-link clasp and live state badges
+  const w = 122, gap = 22, t = G.t, pulse = 0.5 + 0.5 * Math.sin(t * 7);
+  const anyOpen = bosses.some(b => b.seal?.phase === 'open');
+  const anyDown = bosses.some(b => b.seal?.phase === 'down');
+  // Center ward-link clasp between Scald (left) and Quench (right)
+  enamel(cx - 10, 9, 20, 18, 5, anyOpen ? '#123e34' : '#1b1830', anyOpen ? '#86ffbf' : anyDown ? '#ffd23f' : '#e0b484');
+  ctx.save(); ctx.translate(cx, 18);
+  if (anyOpen) {
+    glow(() => halo(0, 0, 18 + pulse * 6, '108,255,176', 0.52));
+    pline(-5, -5, -1, 0, '#ff9848', 1.6); pline(5, 5, 1, 0, '#7ae4ff', 1.6);
+    flashPoint(0, 0, 5.5 + pulse * 1.5, '#caffdf');
+  } else {
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(0, -5.5); ctx.lineTo(0, 5.5); ctx.closePath();
+    ctx.fillStyle = bosses[0].seal?.phase === 'down' ? '#584440' : '#ff8c3e'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(0, -5.5); ctx.lineTo(0, 5.5); ctx.closePath();
+    ctx.fillStyle = bosses[1].seal?.phase === 'down' ? '#3d5066' : '#6ec8ff'; ctx.fill();
+    ctx.strokeStyle = '#fff3d4'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(0, -5.5); ctx.lineTo(6, 0); ctx.lineTo(0, 5.5); ctx.lineTo(-6, 0); ctx.closePath(); ctx.stroke();
+  }
+  ctx.restore();
+  bosses.forEach((b, i) => {
+    const right = i === 1, q = b.seal || {}, bx = right ? cx + gap / 2 : cx - gap / 2 - w;
+    const cold = b.type === 'quench', open = q.phase === 'open', down = q.phase === 'down', cast = !!q.casting;
+    const tag = down ? `DOWN ${Math.ceil(q.downT)}s` : open ? 'OPEN!' : cast ? 'BREAK!' : 'WARD';
+    const tagCol = down ? '#ffd23f' : open ? '#8dffbe' : cast ? '#ffe27a' : cold ? '#ffaa64' : '#8ae4ff';
+    const rim = open ? '#86ffbf' : cast ? '#ffd872' : down ? '#c99c4a' : cold ? '#72c6f4' : '#e88b4c';
+    const fillCol = down ? '#c99a32' : cold ? '#4daef0' : '#e56f2a';
+    const ratio = down ? clamp(1 - q.downT / (TWINS.revive || 12), 0, 1) : clamp(b.hp / b.d.hp, 0, 1);
+    const val = down ? `RISING ${Math.ceil(q.downT)}s` : `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`;
+    if (open) glow(() => halo(bx + w / 2, 18, 56, '108,255,176', 0.24 + pulse * 0.14));
+    enamel(bx - 1, 4, w + 2, 26, 5, open ? '#11332cd9' : '#181830e6', rim);
+    if (!right) {
+      ptxt(b.d.name.toUpperCase(), bx + 5, 13, '#fff6df', 0, null);
+      ptxt(tag, bx + w - 5, 13, tagCol, 1, null);
+    } else {
+      ptxt(tag, bx + 5, 13, tagCol, 0, null);
+      ptxt(b.d.name.toUpperCase(), bx + w - 5, 13, '#fff6df', 1, null);
+    }
+    const fw = Math.round((w - 8) * ratio);
+    rect(bx + 4, 16, w - 8, 11, '#0f1226');
+    if (fw > 0) {
+      const fx = right ? bx + 4 : bx + w - 4 - fw; // deplete symmetrically toward the center clasp
+      rect(fx, 16, fw, 11, fillCol);
+      rect(fx, 16, fw, 1.5, lt(fillCol, 0.42));
+      rect(fx, 25.5, fw, 1.5, dk(fillCol, 0.3));
+    }
+    ptxt(val, bx + w / 2, 24.5, '#fffdf0', 0.5, '#20152c');
+  });
+}
+function drawTwin(m, x, y) { // her light, her name and live state: open, casting, warded or kneeling countdown
+  const q = m.seal, down = q.phase === 'down', low = down && q.downT > 1.2, open = q.phase === 'open', casting = !!q.casting;
+  glow(() => halo(x, y - 28, casting ? 46 + 6 * Math.sin(G.t * 12) : open ? 40 : 30, open ? '108,255,176' : m.d.tint, down ? 0.1 : casting ? 0.72 : open ? 0.52 : 0.36));
+  const tag = down ? `${m.d.name} · ${Math.ceil(q.downT)}s` : open ? `${m.d.name} · OPEN!` : casting ? `${m.d.name} · BREAK!` : m.d.name;
+  const col = down ? '#ffd23f' : open ? '#8dffb2' : casting ? '#ffe388' : '#ffffff';
+  const ny = y - (low ? 46 : 78), w = tw(tag) + 10;
+  enamel(x - w / 2, ny - 9, w, 12, 4, down ? '#2a2038dd' : open ? '#113c32e6' : casting ? '#4a2420e6' : '#181c36cc', col);
+  ptxt(tag, x, ny, col, 0.5, null);
 }
 function drawMon(m) {
   const d = m.d, x = X(m.x), y = Y(m.y), top = y - wpx(d.h) - (d.boss ? 0 : 5);
@@ -1176,7 +1335,39 @@ function drawHaz(h) {
     for (let j = 2; j >= 0; j--) for (let y = GY + 8, i = 0; y > -10; y -= 24, i++) flameTongue(x + back * j * 11 + Math.sin(G.t * 11 + i) * 3, y, w * 1.5 - j * 5, 46, i + j * 7, j ? '#d8452e' : '#ff8a3c');
     return;
   }
-  if (h.k === 'shot') { if (h.art !== 'thorn') glow(() => halo(x, Y(h.y), 12, '127,227,255', 0.5)); blit(shotArt(h.art, anim(10, 2)), x, Y(h.y), h.vx < 0); }
+  if (h.k === 'shot') {
+    const y = Y(h.y);
+    if (h.twin) { // Foundry Twins' ranged orbs in fire or frost
+      const cold = h.twin === 'quench', col = cold ? '#7ae4ff' : '#ff8c3a', hi = cold ? '#ebffff' : '#fff5b8';
+      glow(() => halo(x, y, 16, cold ? '110,200,255' : '255,128,56', .72));
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(h.vy, h.vx));
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.quadraticCurveTo(-2, -6, 7, 0); ctx.quadraticCurveTo(-2, 6, -14, 0);
+      finishShape(col, hi, 1.2);
+      flashPoint(3, 0, 5, hi); ctx.restore();
+    } else {
+      if (h.art !== 'thorn') glow(() => halo(x, y, 12, '127,227,255', 0.5));
+      blit(shotArt(h.art, anim(10, 2)), x, y, h.vx < 0);
+    }
+  }
+  else if (h.art === 'firewalk') { // Scald's Firewalk: low roaring crest of foundry fire racing along the floor
+    const dir = Math.sign(h.vx) || 1, y = Y(h.y), t = G.t;
+    glow(() => halo(x, y - 10, 34, '255,116,32', .66));
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+    for (let i = -1; i <= 1; i++) {
+      const ox = i * 9, h1 = (20 - Math.abs(i) * 4) + Math.sin(t * 28 + i * 2) * 3;
+      ctx.beginPath(); ctx.moveTo(ox - 9, 1); ctx.quadraticCurveTo(ox - 12, -h1 * .6, ox - 5, -h1);
+      ctx.quadraticCurveTo(ox + 6, -h1 * .65, ox + 10, 1);
+      finishShape(i === 0 ? '#ff6a22' : '#ff9830', '#ffd562', 1.2);
+      ctx.beginPath(); ctx.moveTo(ox - 4, 1); ctx.quadraticCurveTo(ox - 4, -h1 * .5, ox - 2, -h1 * .68);
+      ctx.quadraticCurveTo(ox + 3, -h1 * .35, ox + 4, 1);
+      finishShape('#fff5b5');
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 4 + i / 4) % 1;
+      flashPoint(-10 - u * 22, -4 - Math.sin(u * Math.PI) * 14, 3 * (1 - u), i % 2 ? '#ffaa38' : '#fff3a8');
+    }
+    ctx.restore();
+  }
   else if (h.art === 'anchor') { // the Bell Diver's anchor, on its chain
     const ay = Y(h.y) - 12, mx = X(h.from.x), my = Y(h.from.y) - 26, n = Math.ceil(Math.hypot(x - mx, ay - my) / 9);
     for (let i = 0; i < n; i++) rect(mx + (x - mx) * i / n - 2, my + (ay - my) * i / n - 1, 5, 3, i % 2 ? '#8a6a52' : '#e0b87c');
@@ -1207,46 +1398,90 @@ function drawHaz(h) {
     if (h.art === 'ring') for (const [px, py, pw] of G.map.plats) glow(() => { rect(X(px), Y(py) - 60, wpx(pw), 62, `rgba(114,255,244,${0.5 * a})`); halo(X(px + pw / 2), Y(py) - 26, wpx(pw) * 0.7, '114,255,244', 0.7 * a); });
     else if (h.art === 'flood') rect(0, 0, LW, LH, `rgba(170,235,255,${0.35 * a})`);
     else if (h.art === 'ember') for (let i = 0; i * 18 < LW; i++) flameTongue(i * 18 + 9, GY + 2, 20, 44 * a, i);
+    else if (h.foundry) { // Quench's foundry glaze: creeping frost crust during telegraph, then erupting ice teeth
+      if (h.t > 0) {
+        const k = clamp(1 - h.t / (h.t0 || 1.3), 0, 1);
+        rect(0, GY - 2, LW, 4, k > .65 && anim(12, 2) ? '#ffffff' : '#80dcff');
+        glow(() => rect(0, GY - 8 - 8 * k, LW, 10 + 8 * k, `rgba(128,220,255,${.16 + .28 * k})`));
+        for (let i = 6; i < LW; i += 20) {
+          const sh = (3 + 11 * ease(k)) * (.65 + .35 * hash(i));
+          ctx.beginPath(); ctx.moveTo(i - 4, GY + 1); ctx.lineTo(i, GY - sh); ctx.lineTo(i + 4, GY + 1);
+          finishShape('#7ec8f7', '#e8fbff', .9);
+        }
+        if (k > .45) for (const [px, py, pw] of G.map.plats) ptxt('▲', X(px + pw / 2), Y(py) - 12 + Math.round(Math.sin(G.t * 9) * 2), '#8dffb2', 0.5, INK, 2);
+      } else {
+        const f = clamp(-h.t / 0.3, 0, 1), fade = 1 - f * f;
+        ctx.save(); ctx.globalAlpha = fade;
+        glow(() => rect(0, GY - 22, LW, 24, 'rgba(96,204,255,.28)'));
+        for (let i = 0; i < LW; i += 16) {
+          const sh = (18 + 14 * hash(i + 5)) * fade;
+          ctx.beginPath(); ctx.moveTo(i - 6, GY + 1); ctx.lineTo(i, GY - sh); ctx.lineTo(i + 6, GY + 1);
+          finishShape('#74bfff', '#f2fdff', 1.1);
+        }
+        ctx.restore();
+      }
+    }
     else glow(() => rect(0, GY - 26, LW, 28, `rgba(225,246,255,${0.8 * a})`));
   }
-  else if (h.art === 'shard') { // Crystal Golem Shardfall: a crystal spear locks over the target ring, then plunges in
-    const r = wpx(36);
+  else if (h.art === 'shard') { // Golem Shardfall (cyan quartz) or Quench Icefall (h.ice: glacial icicle & frost rune)
+    const r = wpx(36), ice = !!h.ice;
+    const rgb = ice ? '125,205,255' : '98,232,255', rim = ice ? '#84c8ff' : '#7fe8ff';
+    const body = ice ? '#4e8ee6' : '#49c6ef', facet = ice ? '#d4f3ff' : '#b5fbff';
     if (h.t > 0) {
       const k = clamp(1 - h.t / SHARDS.warn, 0, 1);
       const jitter = k > .72 ? Math.sin(G.t * 80) * 1.8 : 0;
       const tipY = 34 + ease(k) * 74;
       glow(() => {
-        halo(x, GY - 2, r * 1.15, '98,232,255', .18 + .32 * k);
-        rect(x - .6, tipY, 1.2, GY - tipY, `rgba(155,245,255,${.14 + .28 * k})`);
+        halo(x, GY - 2, r * 1.15, rgb, .18 + .32 * k);
+        rect(x - .6, tipY, 1.2, GY - tipY, `rgba(${rgb},${.16 + .3 * k})`);
       });
       ctx.save();
       ctx.beginPath(); ctx.ellipse(x, GY - 1, r, 6, 0, 0, 6.284);
-      ctx.fillStyle = `rgba(88,225,255,${.12 + .22 * k})`; ctx.fill();
-      ctx.strokeStyle = '#7fe8ff'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = `rgba(${rgb},${.12 + .24 * k})`; ctx.fill();
+      ctx.strokeStyle = rim; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.beginPath(); ctx.ellipse(x, GY - 1, r * (1 - k * .82), 6 * (1 - k * .82), 0, 0, 6.284);
-      ctx.strokeStyle = '#e8ffff'; ctx.lineWidth = 1.2; ctx.stroke();
-      // Looming crystal spear overhead.
+      ctx.strokeStyle = '#eefbff'; ctx.lineWidth = 1.2; ctx.stroke();
+      if (ice) { // six-spoke frost rune etched into the target ring
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.047 + G.t * 1.2;
+          pline(x, GY - 1, x + Math.cos(a) * r * .9, GY - 1 + Math.sin(a) * 5.4, '#d9f4ff', .9);
+        }
+      }
       ctx.translate(x + jitter, tipY);
-      ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(-7, -8); ctx.lineTo(0, -28); ctx.lineTo(7, -8);
-      finishShape('#49c6ef', '#eaffff', 1.4);
-      ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(-6, -8); ctx.lineTo(0, -26);
-      finishShape('#b5fbff');
+      if (ice) { // jagged 3-icicle glacial cluster
+        for (const [dx, dy, len] of [[-7, -4, 22], [7, -4, 22], [0, 0, 32]]) {
+          ctx.beginPath(); ctx.moveTo(dx, dy + 14); ctx.lineTo(dx - 4.5, dy - len * .3); ctx.lineTo(dx, dy - len); ctx.lineTo(dx + 4.5, dy - len * .3);
+          finishShape(body, '#eefbff', 1.2);
+          ctx.beginPath(); ctx.moveTo(dx, dy + 14); ctx.lineTo(dx - 3.5, dy - len * .3); ctx.lineTo(dx, dy - len);
+          finishShape(facet);
+        }
+      } else {
+        ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(-7, -8); ctx.lineTo(0, -28); ctx.lineTo(7, -8);
+        finishShape(body, '#eaffff', 1.4);
+        ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(-6, -8); ctx.lineTo(0, -26);
+        finishShape(facet);
+      }
       flashPoint(0, 14, 3 + 4 * k, '#ffffff');
       ctx.restore();
     } else {
       const f = clamp(-h.t / 0.25, 0, 1), fade = 1 - f * f;
       ctx.save(); ctx.globalAlpha = fade;
-      glow(() => halo(x, GY - 10, 52, '125,240,255', .72 * fade));
-      // Crashing crystal spire plunging into the floor.
+      glow(() => halo(x, GY - 10, 54, rgb, .75 * fade));
       ctx.beginPath(); ctx.moveTo(x - 11, GY + 1); ctx.lineTo(x - 6, GY - 118); ctx.lineTo(x, GY - 142); ctx.lineTo(x + 7, GY - 112); ctx.lineTo(x + 11, GY + 1);
-      finishShape('#52d2f6', '#ecffff', 1.6);
+      finishShape(body, '#eefbff', 1.6);
       ctx.beginPath(); ctx.moveTo(x - 5, GY + 1); ctx.lineTo(x - 2, GY - 134); ctx.lineTo(x + 3, GY + 1);
-      finishShape('#eaffff');
+      finishShape('#f2fdff');
+      if (ice) { // twin frost icicles flanking the central impact spire
+        for (const s of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(x + s * 9, GY + 1); ctx.lineTo(x + s * 17, GY - 56); ctx.lineTo(x + s * 22, GY + 1);
+          finishShape('#74bfff', '#eefbff', 1.1);
+        }
+      }
       for (let i = 0; i < 6; i++) {
         const side = i % 2 ? 1 : -1, ang = -.45 - (i >> 1) * .35;
         const d = (14 + f * 38) * (1 + (i % 3) * .18), sx = x + side * Math.cos(ang) * d, sy = GY - 4 + Math.sin(ang) * d;
         ctx.beginPath(); ctx.moveTo(sx, sy - 4); ctx.lineTo(sx + side * 6, sy); ctx.lineTo(sx, sy + 3); ctx.lineTo(sx - side * 3, sy);
-        finishShape('#aaf6ff', '#ffffff', .8);
+        finishShape(facet, '#ffffff', .8);
       }
       flashPoint(x, GY - 4, 22 * fade, '#ffffff');
       ctx.restore();
@@ -1563,12 +1798,29 @@ function drawHud() {
   const goal = storyGoal(p), sy = ty + (G.hunt || !q ? 0 : p.q.st === 'active' ? 24 : 13);
   if (goal && !G.hunt) { ptxt('◆ Beyond Bellhaven', qx, sy, '#8ff5e6', 1); ptxt(goal, qx, sy + 11, '#ffffff', 1); }
   if (p.story.vesper) ptxt(p.echoT > 0 ? 'Echo ' + Math.ceil(p.echoT) : 'Echo ready', LW - 8, y - 4, p.echoT > 0 ? '#7a96a8' : '#8ff5e6', 1);
-  const bosses = G.mons.filter(m => m.d.boss && m.seal?.phase !== 'calm').sort((a, b) => a.x - b.x), boss = bosses[0]?.seal?.lead || bosses[0], bw = (260 - (bosses.length - 1) * 8) / (bosses.length || 1);
-  bosses.forEach((b, i) => { // a pair of bosses shares the width: one bar each
-    const bx = LW / 2 - 130 + i * (bw + 8);
-    ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5); bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
-  });
-  if (boss?.seal) drawBossCue(boss.seal);
+  const bosses = G.mons.filter(m => m.d.boss && m.seal?.phase !== 'calm').sort((a, b) => a.x - b.x), boss = bosses[0]?.seal?.lead || bosses[0];
+  const twinPair = bosses.length === 2 && bosses[0].seal?.rite === 'twins';
+  if (twinPair) {
+    const tcx = runOf() ? 344 : LW / 2;
+    drawTwinBars(bosses, tcx);
+    if (boss?.seal) drawBossCue(boss.seal, tcx);
+    const openTwin = bosses.find(b => b.seal?.phase === 'open');
+    if (openTwin && (X(openTwin.x) < 42 || X(openTwin.x) > LW - 42 || Math.abs(openTwin.x - p.x) > 210)) {
+      const goLeft = openTwin.x < p.x, txt = goLeft ? `← ${openTwin.d.name.toUpperCase()} OPEN!` : `${openTwin.d.name.toUpperCase()} OPEN! →`;
+      const aw = tw(txt) + 16, ax = goLeft ? 10 : LW - aw - 10, ay = 108 + Math.round(Math.sin(G.t * 8) * 2);
+      glow(() => halo(ax + aw / 2, ay + 10, 44, '108,255,176', 0.34));
+      enamel(ax, ay, aw, 20, 5, '#103b31f0', '#8affbe');
+      ptxt(txt, ax + aw / 2, ay + 12, '#b8ffd6', 0.5, null);
+      rect(ax + 5, ay + 15.5, (aw - 10) * clamp(openTwin.seal.left / (openTwin.seal.duration || 1), 0, 1), 2, '#8affbe');
+    }
+  } else {
+    const bw = (260 - (bosses.length - 1) * 8) / (bosses.length || 1);
+    bosses.forEach((b, i) => {
+      const bx = LW / 2 - 130 + i * (bw + 8);
+      ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5); bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
+    });
+    if (boss?.seal) drawBossCue(boss.seal);
+  }
   G.log.forEach((o, i) => { ctx.globalAlpha = Math.min(1, Math.max(0, o.t)); ptxt(o.s, 8, y - 5 - (G.log.length - 1 - i) * 10, o.c); });
   ctx.globalAlpha = 1;
 }
