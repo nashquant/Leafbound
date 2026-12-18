@@ -93,7 +93,7 @@ function newPlayer(cls) {
   const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], side: {}, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0, holy: 0 }, scrap: 0,
-    brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0,
+    brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
     grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0 };
   for (const id in ATTRS) p.attrs[id] = 0;
   for (const id of [...FLAGS, ...COAST_FLAGS]) p.story[id] = false;
@@ -222,11 +222,13 @@ function shoot(p, k, n, mult, pierce) {
 // A heavy hit can interrupt a wind-up (see hitMon). Shots born inside `act` carry the mark to their target.
 function heavy(on, act) {
   const n = G.shots.length;
+  if (on && !G.by && G.p) { deflectOrbs(G.p); clearBrambles(G.p); }
   G.heavy = on; act(); G.heavy = false;
   if (on) for (const s of G.shots.slice(n)) s.heavy = true;
 }
 function skillCast(act) {
   const n = G.shots.length;
+  if (!G.by && G.p) clearBrambles(G.p);
   G.skillHit = true;
   try { act(); } finally { G.skillHit = false; }
   for (const s of G.shots.slice(n)) s.skill = true;
@@ -392,8 +394,10 @@ function movePlayer(p, ax, dt) {
     }
   } else if (p.hurtT < 0.75) {
     const wade = flooded() && grounded && p.y === GROUND ? 0.72 : 1; // knee-deep water
-    const target = ax * p.spd * wade * (p.brace ? BRACE.slow : 1);
-    const rate = p.spd / (!ax ? 0.04 : ax * p.vx < 0 ? 0.032 : 0.055);
+    const thornSlow = grounded && p.y === GROUND && G.haz.some(h => h.k === 'bramble' && Math.abs(p.x - h.x) < h.r) ? 0.55 : 1;
+    const target = ax * p.spd * wade * thornSlow * (p.brace ? BRACE.slow : 1);
+    const slip = p.slipT > 0 && grounded && p.y === GROUND ? 0.28 : 1;
+    const rate = (p.spd / (!ax ? 0.04 : ax * p.vx < 0 ? 0.032 : 0.055)) * slip;
     p.vx = clamp(p.vx, -p.spd, p.spd);
     p.vx += clamp(target - p.vx, -rate * dt, rate * dt);
     if (ax) p.face = ax;
@@ -451,7 +455,7 @@ function updPlayer(dt) {
   const p = G.p, map = G.map, c = CLASSES[p.cls];
   if (pressed.KeyT) { townPortal(); return; }
   const rushing = p.dash > 0;
-  for (const k of ['guardT', 'atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT', 'echoT', 'linkT', 'chainT', 'tapT', 'deflectT', 'riposteT', 'surgeT', 'dashFlash']) p[k] -= dt;
+  for (const k of ['guardT', 'atkT', 'swing', 'hurtT', 'dropT', 'pickT', 'dash', 'grace', 'jumpBuffer', 'landing', 'actionT', 'echoT', 'linkT', 'chainT', 'tapT', 'deflectT', 'riposteT', 'surgeT', 'dashFlash', 'slipT']) p[k] -= dt;
   if (rushing && p.dash <= 0 && p.path === 'paladin')
     raiseGuard(p, p.trait === 'bastion' ? 3 : 1.6, p.trait === 'bastion' ? 2 : 1, p.dashMult * 0.65);
   for (const id in p.cdT) p.cdT[id] -= dt;
@@ -894,10 +898,20 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (!activeFoe(m)) return;
   const p = G.by || G.p, back = !m.d.prop && behind(m, p), crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0);
   m.lurk = false;
-  const shield = m.seal && m.seal.phase !== 'open';
+  const shield = m.seal && m.seal.phase !== 'open' && !m.seal.alwaysDamageable;
   if (G.heavy && m.seal?.casting) m.seal.broken = true; // a heavy hit breaks the spell of a boss that can be interrupted, through any ward
   if (shield && m.hp <= m.seal.floor) return;
-  if (m.seal) mult *= shield ? 0.18 : 1.35;
+  if (m.seal) mult *= shield ? 0.18 : m.seal.pylonWard ? 0.6 : m.seal.phase === 'open' ? 1.35 : 1;
+  if (m.type === 'broodmother' && G.detonateHit) { // Cinderpuff friendly-fire detonation stuns & heavily damages Gloom Broodmother
+    mult *= 2.2; m.stun = Math.max(m.stun, 2.4); m.bs = 'open';
+    floatText(m.x, m.y - m.d.h - 24, 'Blast Stun!', '#ffcf6e');
+  }
+  if (m.type === 'ironback' && (back || G.heavy) && m.plates > 0) { // Peel Ironback Alpha's 3 dorsal armor plates
+    m.plates--; m.stun = Math.max(m.stun, 1.0);
+    fx('pylonShatter', m.x, m.y - 32, 0.36);
+    floatText(m.x, m.y - m.d.h - 24, m.plates ? `Plate Broken! (${m.plates} left)` : 'Armor Shattered!', '#ffd870');
+    if (m.plates === 0) m.d = { ...m.d, shell: 0 };
+  }
   const a = p.talents;
   if (p.cards.weapon === 'fox' && m.hp > m.d.hp * 0.8) mult *= 1.2;
   if (m.hp > m.d.hp * 0.75 && hasGearPassive(p, 'firstStrike')) mult *= 1 + 0.18 * hasGearPassive(p, 'firstStrike');
@@ -913,8 +927,8 @@ function hitMon(m, mult, element = null, dir = 0) {
   const infuseElem = !G.by && (G.heavy || G.skillHit) ? p.elem : null;
   const effElem = (element && Object.hasOwn(ELEMENTS, element)) ? element : infuseElem;
   const doPoison = !m.d.prop && (effElem === 'poison' || hasGearPassive(p, 'venomCoat') || setFull(p, 'venom'));
-  const doEarth = effElem === 'earth' || hasGearPassive(p, 'earthBreak');
-  const doHoly = !m.d.prop && (effElem === 'holy' || hasGearPassive(p, 'holyMark'));
+  const doEarth = effElem === 'earth' || hasGearPassive(p, 'earthBreak') || setFull(p, 'terra');
+  const doHoly = !m.d.prop && (effElem === 'holy' || hasGearPassive(p, 'holyMark') || setFull(p, 'sunwarden'));
   if (doEarth && (shelled || shield)) mult *= 1.35; // Earth shatters armor and boss wards
   let brandPopped = false;
   if (m.holyMark > 0 && !m.d.prop) { // Solar Brand detonation
@@ -922,7 +936,7 @@ function hitMon(m, mult, element = null, dir = 0) {
     fx('holyBrand', m.x, m.y - m.d.h / 2, 0.36);
     floatText(m.x, m.y - m.d.h - 46, 'Radiant!', '#fff6a6', '#d89b28');
     if (!G.by && !(p.cdT.holy > 0)) {
-      const heal = Math.max(2, Math.round(p.maxHp * 0.02));
+      const heal = Math.max(2, Math.round(p.maxHp * (setFull(p, 'sunwarden') ? 0.03 : 0.02)));
       p.hp = Math.min(p.maxHp, p.hp + heal); p.cdT.holy = 2;
       floatText(p.x, p.y - 72, `+${heal}`, '#ffe87a');
     }
@@ -985,7 +999,19 @@ function floorAt(x, y) { // nearest surface at or below y
 function rollRarity(boss) { const r = Math.random(); return boss ? (r < 0.25 ? 3 : 2) : r < 0.03 ? 3 : r < 0.13 ? 2 : r < 0.4 ? 1 : 0; }
 function killMon(m) {
   const d = m.d, p = G.p; m.dead = !d.spare;
-  if (d.prop) return burst(m.x, m.y - d.h / 2, 12, { k: 1, c: '170,235,255', v0: 60, v1: 220, g: 0, l0: 0.2, l1: 0.45 });
+  if (d.prop) {
+    if (m.type === 'pylon') {
+      fx('pylonShatter', m.x, m.y, 0.48); sfx('boom'); G.shake = 0.25;
+      const g = m.owner;
+      if (g && !g.dead) {
+        const shatter = Math.max(1, Math.round(g.d.hp * 0.08));
+        g.hp = Math.max(1, g.hp - shatter);
+        floatText(g.x, g.y - g.d.h - 22, `-${shatter}`, '#8ef0ff', '#2c6ea8');
+        openShield(g);
+      }
+    }
+    return burst(m.x, m.y - d.h / 2, 12, { k: 1, c: '170,235,255', v0: 60, v1: 220, g: 0, l0: 0.2, l1: 0.45 });
+  }
   recordCard(p, d.art || m.type);
   const fy = floorAt(m.x, m.y), lost = (G.map.top && fy - m.y > 170) || (fy === GROUND && pitAt(m.x)); // this loot would fall out of reach or into deep water, so it flies to the hero
   const drop = o => { const d = { ...o, x: m.x, y: m.y - 10, vx: rnd(-70, 70), vy: rnd(-380, -260), fy, t: 30 }; G.drops.push(d); if (m.d.boss && G.hunt) d.prize = true; if (lost || d.prize) collect(d); }; // a Hunt or run boss pays at once: leaving the arena would erase loot on the ground
@@ -1197,11 +1223,44 @@ function update(dt) {
       if (armed && h.t <= 0) {
         G.shake = 0.25; sfx('boom'); fx('detonate', h.x, h.y, 0.38, { radius: h.r, water: h.water, poison: h.poison });
         if (!safe(p) && Math.hypot(p.x - h.x, p.y - 24 - h.y) < h.r) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1);
-        for (const m of targets(h.x, h.y, h.r)) hitMon(m, h.mult, h.poison ? 'poison' : h.water ? 'water' : 'fire');
+        G.detonateHit = true;
+        try { for (const m of targets(h.x, h.y, h.r)) hitMon(m, h.mult, h.poison ? 'poison' : h.water ? 'water' : 'fire'); }
+        finally { G.detonateHit = false; }
       }
+    } else if (h.k === 'orb') { // Thunder Ram deflectable tracking orb
+      if (!h.deflected) {
+        const want = Math.sign(p.x - h.x) || Math.sign(h.vx) || -1;
+        h.vx += clamp(want * 185 - h.vx, -240 * dt, 240 * dt);
+        h.y += clamp((p.y - 32) - h.y, -110 * dt, 110 * dt);
+      }
+      h.x += h.vx * dt; h.life -= dt;
+      if (h.deflected) {
+        const o = h.owner;
+        if (o && !o.dead && Math.abs(h.x - o.x) < o.d.w / 2 + 24) {
+          const dmg = Math.max(1, Math.round(o.d.hp * 0.12));
+          o.hp = Math.max(1, o.hp - dmg);
+          fx('orbDeflect', o.x, o.y - 40, 0.42, { face: Math.sign(h.vx) || 1 });
+          floatText(o.x, o.y - o.d.h - 28, `Overload -${dmg}!`, '#ffe87a', '#ff8c3a');
+          openShield(o); h.life = 0;
+        }
+      } else if (!safe(p) && Math.hypot(p.x - h.x, (p.y - 28) - h.y) < 28) {
+        hurtPlayer(h.atk, Math.sign(h.vx) || 1, true); h.life = 0;
+      }
+    } else if (h.k === 'steam') { // Scald & Quench center thermal shock steam column (dash through!)
+      h.life -= dt;
+      if (!safe(p) && Math.abs(p.x - h.x) < h.w / 2 && p.y > GROUND - 220) hurtPlayer(h.atk, Math.sign(p.x - h.x) || -p.face, true);
+    } else if (h.k === 'crater') { // Auldcinder lingering Dive magma crater
+      h.life -= dt;
+      if (!safe(p) && p.y > GROUND - 16 && Math.abs(p.x - h.x) < h.r) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1, true);
+    } else if (h.k === 'bramble') { // Bramble Matriarch slowing thorn patch
+      h.life -= dt;
     } else if (h.k === 'zone') { // a marked area that strikes once: hit(p) says whether the hero stands in it
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;
-      if (armed && h.t <= 0) { G.shake = 0.2; if (!safe(p) && h.hit(p)) hurtPlayer(h.atk, -p.face, true); }
+      if (armed && h.t <= 0) {
+        G.shake = 0.2;
+        if (h.slip && p.ground && p.y === GROUND) p.slipT = 2.8;
+        if (!safe(p) && h.hit(p)) hurtPlayer(h.atk, -p.face, true);
+      }
     } else {
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.25;
       if (armed && h.t <= 0) { G.shake = 0.2; sfx('slam'); if (!safe(p) && Math.abs(p.x - h.x) < 36) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1, true); }

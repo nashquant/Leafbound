@@ -969,9 +969,17 @@ function drawSeal(m) {
       for (const dx of [-74,74]) rect(tx + dx, GY - 22, 1, 32, '#ff827b');
     }
   }
+  if (m.seal?.pylonWard) { // Resonance Pylon energy links feeding the Crystal Golem
+    for (const py of G.mons) if (py.type === 'pylon' && !py.dead && py.owner === m) {
+      const px = X(py.x), pyy = Y(py.y) - 38, gx = X(m.x), gy = Y(m.y) - 42;
+      ctx.save(); ctx.strokeStyle = 'rgba(127,232,255,.55)'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(px, pyy); ctx.quadraticCurveTo((px + gx) / 2, Math.min(pyy, gy) - 24, gx, gy); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    }
+  }
   ctx.save(); ctx.strokeStyle = '#c4baff'; ctx.lineWidth = 1.5;
   ctx.fillStyle = 'rgba(125,103,255,.17)';
-  ctx.beginPath(); ctx.arc(X(m.x), Y(m.y)-34, 52, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
+  if (!m.seal?.alwaysDamageable || m.seal?.pylonWard) { ctx.beginPath(); ctx.arc(X(m.x), Y(m.y)-34, 52, 0, Math.PI*2); ctx.fill(); ctx.stroke(); } ctx.restore();
 }
 function cue(q) {
   if (!q) return 'Jump over the charge. Watch for lightning.';
@@ -979,9 +987,10 @@ function cue(q) {
   if (q.phase === 'open') { const mark = G.haz.find(h => h.k === 'bolt' && h.t > 0); return mark ? mark.art === 'shard' ? 'Shield down! Shards fall: keep moving' : 'Shield down! Step away from lightning' : 'Shield down! Attack now'; }
   if (q.phase === 'quake') {
     if (q.left <= 0.52) return 'Hold ↑ to jump now!';
-    return q.double ? 'Double quake! Prepare to jump twice' : 'Quake! Be in the air when it lands';
+    return q.pylonWard ? 'Break Resonance Pylons on ledges, or jump the quake!' : q.double ? 'Double quake! Prepare to jump twice' : 'Quake! Be in the air when it lands';
   }
   if (q.phase === 'lure') {
+    if (G.haz.some(h => h.k === 'orb' && !h.deflected)) return 'Hit the Thunder Orb with a heavy strike (3rd hit or X)!';
     if (onSeal(G.p,q)) return 'Stay here until the mark locks';
     return (G.p.x < q.x ? 'Move right' : 'Move left') + ' to the golden seal';
   }
@@ -1804,6 +1813,25 @@ function drawHaz(h) {
     ctx.fillStyle = '#eaffff'; for (let i = 0; i <= 8; i++) ctx.fillRect(x - w + 4 + (2 * w - 8) * i / 8, top - 1 + 3 * Math.sin(G.t * 9 + i * 1.3), 5, 2);
     ctx.restore();
   }
+  else if (h.art === 'iceblock') { // Quench's Glacial Slide: low faceted ice block racing across the floor
+    const y = Y(h.y);
+    glow(() => halo(x, y - 12, 26, '128,220,255', 0.58));
+    ctx.save(); ctx.translate(x, y);
+    ctx.beginPath(); ctx.moveTo(-16, 1); ctx.lineTo(-13, -20); ctx.lineTo(0, -25); ctx.lineTo(14, -18); ctx.lineTo(16, 1);
+    finishShape('#6ec8f7', '#e8fbff', 1.4);
+    ctx.beginPath(); ctx.moveTo(-9, -2); ctx.lineTo(-7, -17); ctx.lineTo(0, -21); ctx.lineTo(3, -2);
+    finishShape('#d4f6ff'); ctx.restore();
+  }
+  else if (h.k === 'orb') { // Thunder Ram's deflectable Thunder Orb
+    const y = Y(h.y), r = h.deflected ? 14 : 11 + Math.sin(G.t * 16) * 1.5;
+    glow(() => halo(x, y, r * 2.2, h.deflected ? '130,240,255' : '255,224,112', 0.76));
+    ctx.save(); ctx.translate(x, y);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.284);
+    finishShape(h.deflected ? '#7fe8ff' : '#ffd858', '#ffffff', 1.6);
+    lightArc(r + 4, r + 4, G.t * 10, 2.2, 2, h.deflected ? '#ffffff' : '#8ee8ff');
+    ctx.restore();
+  }
+  else if (h.k === 'steam' || h.k === 'crater' || h.k === 'bramble') { /* rendered via dedicated FX layer */ }
   else if (h.k === 'wave') { glow(() => halo(x, Y(h.y) - 10, 30, '127,227,255', 0.45)); blit(waveArt(), x, Y(h.y) + 1, h.vx < 0); }
   else if (h.k === 'burst') {
     if (h.t > 0) burnFuse(x,Y(h.y),wpx(h.r),1-h.t/h.t0,h.water,h.poison);
@@ -1812,6 +1840,18 @@ function drawHaz(h) {
     const a = Math.max(0, Math.min(1, (h.t + 0.3) / 0.3));
     if (h.art === 'ring') for (const [px, py, pw] of G.map.plats) glow(() => { rect(X(px), Y(py) - 60, wpx(pw), 62, `rgba(114,255,244,${0.5 * a})`); halo(X(px + pw / 2), Y(py) - 26, wpx(pw) * 0.7, '114,255,244', 0.7 * a); });
     else if (h.art === 'flood') rect(0, 0, LW, LH, `rgba(170,235,255,${0.35 * a})`);
+    else if (h.art === 'elecPlats') { // Thunder Ram: Electrified Platforms (floor is safe; ledges spark and zap!)
+      const k = h.t > 0 ? clamp(1 - h.t / (h.t0 || 1.3), 0, 1) : 1;
+      for (const [px, py, pw] of G.map.plats) if (px >= arenaLeft()) {
+        const lx = X(px), ly = Y(py), lw = wpx(pw);
+        glow(() => rect(lx, ly - (h.t > 0 ? 10 : 38), lw, h.t > 0 ? 12 : 40, `rgba(255,224,102,${h.t > 0 ? 0.18 + 0.34 * k : 0.65 * a})`));
+        rect(lx, ly - 2, lw, 3, h.t <= 0 || (k > 0.65 && anim(14, 2)) ? '#ffffff' : '#ffe270');
+        for (let i = 8; i < lw - 6; i += 22) {
+          const sh = (h.t > 0 ? 6 + 10 * k : 28 * a) * (0.65 + 0.35 * hash(i));
+          pline(lx + i, ly - 1, lx + i + (i % 44 ? 4 : -4), ly - sh, h.t > 0 ? '#ffe87a' : '#8ee8ff', 1.4);
+        }
+      }
+    }
     else if (h.art === 'ember') for (let i = 0; i * 18 < LW; i++) flameTongue(i * 18 + 9, GY + 2, 21, (29+hash(i)*29) * a, i);
     else if (h.foundry) { // Quench's foundry glaze: creeping frost crust during telegraph, then erupting ice teeth
       if (h.t > 0) {
@@ -2197,6 +2237,12 @@ function drawHud() {
   const need = xpNeed(p.lvl), max = p.lvl >= MAX_LVL;
   bar(222, y + 5, 94, max ? 1 : p.xp / need, '#c98a12', max ? 'EXP MAX' : `EXP ${p.xp}/${need}`);
   blit(coinArt(0), 229, y + 33); ptxt(`${p.coins}`, 238, y + 31, '#ffd23f');
+  if (p.elem && ELEMENTS[p.elem]) { // compact HUD Elemental Aspect pill
+    const el = ELEMENTS[p.elem];
+    enamel(271, y + 21, 44, 12, 4, '#181a34e6', el.color);
+    rect(274.5, y + 25.5, 3, 3, el.color);
+    ptxt(el.name.toUpperCase(), 295, y + 29.5, el.color, 0.5, null);
+  }
   const order = Object.keys(KEYS); // slots in keyboard order
   const slots = [['Space'], ...c.skills.filter(s => s.key).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map(s => [keyName(s), s]), ['Dash'], ['1', null, 'hp'], ['2', null, 'mp'], [ABILITY[p.cls].key, null, null, ABILITY[p.cls]]];
   slots.forEach(([key, sk, pot, own], i) => {

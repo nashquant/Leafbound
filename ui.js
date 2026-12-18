@@ -487,13 +487,13 @@ function hunts() {
   const p = G.p;
   const cards = HUNTS.map((h,i) => {
     const ready = p.lvl >= h.level && G.map.hub;
-    const names = h.bosses.map(id => MON[id].name).join(' + ');
-    return `<div class="bounty"><div class="scene hunt${i}">${h.bosses.map(id => '<canvas data-pic="boss:' + id + '"></canvas>').join('')}</div>
+    const stars = Math.min(3, STAR_LVL.filter(l => l <= h.level).length);
+    const reward = `${stars ? '★'.repeat(stars) : 'Rare+'} · +5 ${MON[h.card].name} Card`;
+    return `<div class="bounty alpha"><div class="scene hunt${i}">${h.bosses.map(id => '<canvas data-pic="boss:' + id + '"></canvas>').join('')}</div>
       <div class="contract"><b>${h.name}</b> · Lv ${h.level}<br>
-      ${MAPS[h.field].name} · ${h.elite ? 'Defeat the Giant' : 'Defeat ' + h.goal + ' foes'}<br>
-      <small>${names}</small></div>
-      <div><span class="gold">${'★'.repeat(i+1)} Gear</span><br>
-      ${btn(ready ? 'Start hunt' : 'Lv ' + h.level, `if (startHunt(${i})) closeUI()`, ready, ready ? 'go' : '')}</div></div>`;
+      ${MAPS[h.field].name} · ${h.elite ? 'Giant' : h.goal + ' foes'}<br>
+      <small class="gold">${reward}</small></div>
+      <div>${btn(ready ? 'Hunt' : 'Lv ' + h.level, `if (startHunt(${i})) closeUI()`, ready, ready ? 'go' : '')}</div></div>`;
   }).join('');
   const doors = Object.keys(DUNGEONS).map(id => { // a dungeon is entered on foot: the board only says where its door is
     const d = DUNGEONS[id], m = Object.values(MAPS).find(m => m.portals.some(q => q.dungeon === id)), r = p.runs[id];
@@ -503,9 +503,9 @@ function hunts() {
       <small>${d.rooms.length} rooms · door in ${m.name}</small><br>
       <strong class="${locked ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div>`;
   }).join('');
-  show(`<h2>Hunt board</h2><p>Clear the field goal, then press N to face the boss.</p>
-    ${cards}<div class="bounty dungeon"><div class="scene"><canvas data-pic="door:open"></canvas><canvas data-pic="door:foundry:open"></canvas><canvas data-pic="door:roost:open"></canvas></div>${doors}</div>
-    <p class="sub">Each star adds 15% to a gear stat. Only dungeons drop set gear, and ★★★★ gear at level ${STAR_LVL[3]}+. ${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'T lets you take a break from a hunt.'}</p>`,
+  show(`<h2>Hunt board</h2><p>Biome Alpha Hunts grant Monster Cards, Forge essences, and ★–★★★ gear.</p>
+    <div class="huntGrid">${cards}</div><div class="bounty dungeon"><div class="scene"><canvas data-pic="door:open"></canvas><canvas data-pic="door:foundry:open"></canvas><canvas data-pic="door:roost:open"></canvas></div>${doors}</div>
+    <p class="sub">Sets, ★★★★, and Mythic gear stay exclusive to Dungeons and the Forge. ${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'T lets you pause a hunt.'}</p>`,
     'hunts', 'Close', btn('Map (N)', 'world()'));
 }
 

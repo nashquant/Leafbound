@@ -336,7 +336,7 @@ function glassStep(p) {
 // A rite keeps the seal contract of encounters.js: full damage lands only while m.seal.phase is 'open',
 // and a clean dodge is what opens it. m.seal.cue is the line under the boss bar.
 function ritePhase(m, phase, seconds, cue) { const q = m.seal; q.phase = phase; q.left = q.duration = seconds; if (cue !== undefined) q.cue = cue; }
-function riteShut(m) { m.seal.floor = Math.ceil(m.hp / 2); } // a new verse renews the shield
+function riteShut(m) { m.seal.floor = m.seal.alwaysDamageable ? 0 : Math.ceil(m.hp / 2); } // a new verse renews the shield
 function riteOpen(m, seconds, cue) {
   ritePhase(m, 'open', seconds + Math.min(2, Math.abs(G.p.x - m.x) / 320), cue); // the walk to the boss is not part of the window
   burst(m.x, m.y - m.d.h / 2, 26, { k: 1, c: '255,219,99' });
@@ -553,15 +553,18 @@ function twinFalls(m) { // true: she kneels and the fight goes on. false: the ot
   return true;
 }
 function twinSpell(m, hard) { // returns how long the spell lasts and how to answer it
-  const p = G.p, atk = m.d.atk;
+  const atk = m.d.atk;
   if (m.type === 'scald') { // Firewalk: flames run along the floor, both ways
     const walk = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 }); sfx('dash'); };
     walk(); if (hard) later(0.7, walk);
     return [hard ? 2.6 : 1.9, hard ? 'Firewalk, twice! Jump the flames' : 'Firewalk! Jump the flames'];
   }
-  for (let i = 0; i < 3; i++) later(i * 0.5, () => shard(m, G.p.x)); // Icefall: three marks, each where the hero stands
-  if (hard) later(1.5, () => zone(1.3, atk * 0.9, 'glaze', hero => hero.y > GROUND - 8, { foundry: true }));
-  return [hard ? 3 : 2.1, hard ? 'Icefall, then glaze! Keep moving, then leave the floor' : 'Icefall! Step out of the marks'];
+  // Quench Glacial Slide: sliding ice blocks along the floor + low-friction floor glaze (no Golem shard copy)
+  const slide = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'iceblock', x: m.x, y: GROUND, vx: dir * 320, life: 3.4, atk: atk * 0.9, h: 32, len: 24 }); sfx('dash'); };
+  slide();
+  later(0.85, () => zone(1.3, atk * 0.85, 'glaze', hero => hero.y > GROUND - 8, { foundry: true, slip: true }));
+  if (hard) later(1.2, slide);
+  return [hard ? 3 : 2.2, hard ? 'Glacial Slide and slippery glaze! Jump the ice' : 'Glacial Slide! Jump the ice and watch the glaze'];
 }
 RITES.twin = { start(m) { m.seal = { rite: 'twins', phase: 'ward' }; }, update() {} }; // the second twin: the first one runs the fight
 RITES.twins = {
@@ -603,7 +606,11 @@ RITES.twins = {
         c.seal.casting = c.seal.broken = false; floatText(c.x, c.y - c.d.h - 30, 'Interrupt!', '#ffffff', '#ffb347'); sfx('quest');
         if (o.seal.phase === 'down') return twinStep(q, 'rest', TWINS.rest + 1.2, `${c.d.name}'s spell breaks. Strike her!`);
         q.target = o;
-        return twinStep(q, 'window', TWINS.window, `${o.d.name} lost her ward! Cross the room and strike`);
+        if (hard && !G.haz.some(h => h.k === 'steam')) { // Thermal Shock steam wall at center: dash through to reach open twin
+          G.haz.push({ k: 'steam', x: arenaCenter(), w: 72, life: 4.5, atk: c.d.atk * 0.85 });
+          fx('steamWall', arenaCenter(), GROUND, 4.5, { w: 72, h: 220 });
+        }
+        return twinStep(q, 'window', TWINS.window, hard ? `${o.d.name} lost her ward! Dash through the steam wall` : `${o.d.name} lost her ward! Cross the room and strike`);
       }
       if (q.left > 0) return;
       c.seal.casting = false;
@@ -640,6 +647,9 @@ RITES.dragon = {
     else if (q.phase === 'rise') m.y = GROUND - k * 620;
     else if (q.phase === 'shadow') { if (q.left > DRAGON.lock) q.x = clamp(p.x, arenaLeft() + 110, G.map.w - 110); }
     else if (q.phase === 'dive') m.y = GROUND - (1 - k) * 620;
+    else if (q.phase === 'gale') { // Gale Push: directional wing-beat wind pushing the hero across the room
+      if (!safe(p)) p.x = clamp(p.x - q.side * 150 * dt, arenaLeft() + 20, G.map.w - 20);
+    }
     else if (q.phase === 'breath') {
       if (q.second && k >= q.second) { q.second = 0; fireWall(m, -q.side); }
       if (G.haz.some(h => h.art === 'fire')) return;
@@ -647,12 +657,15 @@ RITES.dragon = {
     } else if (q.phase === 'rest') m.face = Math.sign(p.x - m.x) || m.face;
     if (q.left > 0) return;
     if (q.phase === 'rest') {
-      const move = (hard ? ['breath', 'cinders', 'dive'] : ['breath', 'dive'])[q.n++ % (hard ? 3 : 2)];
+      const move = (hard ? ['breath', 'gale', 'dive'] : ['breath', 'dive'])[q.n++ % (hard ? 3 : 2)];
       riteShut(m); q.mark = p.hurtN;
       if (move === 'dive') return this.dive(m, hard ? 2 : 1);
       m.bs = 'tele'; m.face = -q.side; sfx('spit');
-      return move === 'breath' ? ritePhase(m, 'inhale', DRAGON.inhale, hard ? 'It draws breath. Two walls: dash through both!' : 'It draws breath. Dash through the fire!')
-        : ritePhase(m, 'cinders', DRAGON.cinders, 'Cinders cover the floor. Climb!');
+      if (move === 'gale') {
+        fx('galePush', arenaCenter(), GROUND, DRAGON.cinders, { face: -q.side, span: 480 });
+        return ritePhase(m, 'gale', DRAGON.cinders, 'Gale push! Brace against the wind');
+      }
+      return ritePhase(m, 'inhale', DRAGON.inhale, hard ? 'It draws breath. Two walls: dash through both!' : 'It draws breath. Dash through the fire!');
     }
     if (q.phase === 'inhale') {
       fireWall(m, q.side); const time = arenaWidth() / DRAGON.wall + (hard ? DRAGON.gap : 0);
@@ -660,11 +673,13 @@ RITES.dragon = {
       return ritePhase(m, 'breath', time, hard ? 'Two walls of fire! Dash through both' : 'A wall of fire! Dash through it');
     }
     if (q.phase === 'breath') { if (!clean) return this.home(m); m.bs = 'daze'; return riteOpen(m, DRAGON.spent, 'It is out of breath! Attack now'); }
-    if (q.phase === 'cinders') { zone(0.05, m.d.atk * 0.9, 'ember', hero => hero.y > GROUND - 8); sfx('boom'); return this.dive(m, 1); }
+    if (q.phase === 'gale') { fireWall(m, q.side); return this.dive(m, 1); }
     if (q.phase === 'rise') { q.x = clamp(p.x, arenaLeft() + 110, G.map.w - 110); m.x = q.x; return ritePhase(m, 'shadow', DRAGON.mark, 'Its shadow is on you. Get away!'); }
     if (q.phase === 'shadow') { m.x = q.x; m.face = Math.sign(p.x - m.x) || m.face; return ritePhase(m, 'dive', DRAGON.dive); }
     if (q.phase === 'dive') {
       m.y = GROUND; G.shake = 0.35; sfx('slam'); fx('slam', m.x, m.y, 0.5);
+      G.haz.push({ k: 'crater', x: m.x, r: 90, life: 6, atk: m.d.atk * 0.75 });
+      fx('emberCrater', m.x, GROUND, 6, { r: 90 });
       if (!safe(p) && Math.abs(p.x - m.x) < DRAGON.reach) hurtPlayer(m.d.atk * 1.2, Math.sign(p.x - m.x) || 1, true);
       if (!G.mons.includes(m)) return; // the blow ended the try, and the room started again
       if (--q.dives > 0) return this.dive(m, q.dives);
@@ -683,11 +698,11 @@ function otherTier(x, tier) { // a surface near x that is not the one the hero s
 // Under half health a second air bell follows the first. throw: the speed of the anchor. far: where it turns. near: how close he walks. air: the half width of an air bell.
 const DIVER = { rest: 1.4, haul: 0.95, throw: 500, far: 620, near: 190, flood: 2.7, again: 2.2, air: 62, wound: 3.8, breath: 3.4 };
 RITES.diver = {
-  start(m) { m.y = m.baseY = GROUND; m.seal = { rite: 'diver', n: 0 }; riteShut(m); ritePhase(m, 'rest', 2.6, 'The Bell Diver walks the Sump. Watch his anchor.'); },
-  cast(m, dir) { // the anchor flies along the tier the hero stands on
+  start(m) { m.y = m.baseY = GROUND; m.seal = { rite: 'diver', n: 0, alwaysDamageable: true, floor: 0 }; ritePhase(m, 'rest', 2.6, 'Armored front! Dash behind him when he throws his anchor.'); },
+  cast(m, dir) { // the anchor flies along the tier the hero stands on; facing stays locked so hero can flank
     const q = m.seal, from = dir === q.side ? m.x : q.end, to = dir === q.side ? q.end : m.x, time = Math.abs(to - from) / DIVER.throw;
     G.haz.push({ k: 'wave', art: 'anchor', from: m, x: from, y: surface(G.p), vx: dir * DIVER.throw, life: time, atk: m.d.atk, h: 30, len: 22 }); sfx('dash');
-    ritePhase(m, dir === q.side ? 'throw' : 'pull', time + 0.02, dir === q.side ? 'Jump the anchor!' : 'It comes back! Jump again');
+    ritePhase(m, dir === q.side ? 'throw' : 'pull', time + 0.02, dir === q.side ? 'Jump the anchor or dash behind him!' : 'It comes back! Jump again');
   },
   flood(m, seconds, cue) { // a spot the hero can run to, and never the one where they stand
     const q = m.seal, p = G.p, spots = [...G.map.plats.filter(s => s[0] >= arenaLeft() && s[1] === 345).map(s => [s[0] + s[2] / 2, 345]), ...[0.4, 0.6].map(k => [arenaLeft() + arenaWidth() * k, GROUND])];
@@ -700,6 +715,9 @@ RITES.diver = {
     if (q.phase === 'rest') {
       m.face = Math.sign(dx) || m.face; m.moving = Math.abs(dx) > DIVER.near;
       if (m.moving) m.x += m.face * m.d.spd * dt;
+    } else if (q.phase === 'flood' && q.air && !safe(p) && Math.abs(p.x - q.air[0]) > DIVER.air - 8) { // tide current pushes against the hero outside the Air Bell shelter
+      const pushDir = Math.sign(p.x - q.air[0]) || 1;
+      p.x = clamp(p.x + pushDir * 58 * dt, arenaLeft() + 20, G.map.w - 20);
     }
     if (q.left > 0) return;
     if (q.phase === 'rest') {
@@ -723,6 +741,109 @@ RITES.diver = {
       return p.hurtN === q.mark ? riteOpen(m, DIVER.breath, 'He is out of air too! Attack now') : ritePhase(m, 'rest', DIVER.rest, 'The water falls. Watch his anchor.');
     }
     riteShut(m); ritePhase(m, 'rest', enraged(m) ? DIVER.rest * 0.6 : DIVER.rest, 'He gets up. Watch his anchor.');
+  },
+};
+// Option A Biome Alpha Hunt Rites (no invulnerable shields; each tests a clear combat verb).
+RITES.matriarch = {
+  start(m) { m.y = m.baseY = GROUND; m.seal = { rite: 'matriarch', phase: 'active', alwaysDamageable: true, floor: 0, vineT: 2.2, shotT: 3.4, left: 3, duration: 3, cue: 'Bramble Matriarch! Heavy hits clear her thorny vines.' }; },
+  update(m, dt) {
+    const q = m.seal, p = G.p, dx = p.x - m.x;
+    m.face = Math.sign(dx) || m.face;
+    if (m.stun > 0) { m.bs = 'open'; return; }
+    m.bs = q.vineT < 0.7 ? 'tele' : 'walk';
+    if (Math.abs(dx) > 130) { m.x = clamp(m.x + m.face * m.d.spd * dt, arenaLeft() + 60, G.map.w - 60); m.moving = true; } else m.moving = false;
+    if ((q.vineT -= dt) <= 0) {
+      q.vineT = enraged(m) ? 4.2 : 5.4;
+      for (const ox of [-95, 95]) {
+        const vx = clamp(p.x + ox * (Math.random() < 0.5 ? 1 : -1), arenaLeft() + 90, G.map.w - 90);
+        G.haz.push({ k: 'bramble', x: vx, r: 85, life: 9 });
+        fx('brambleVine', vx, GROUND, 9, { r: 85 });
+      }
+      sfx('spit');
+    }
+    if ((q.shotT -= dt) <= 0) {
+      q.shotT = enraged(m) ? 2.6 : 3.5;
+      G.haz.push({ k: 'shot', art: 'thorn', x: m.x + m.face * 32, y: m.y - 54, vx: m.face * 310, vy: 0, g: 0, life: 2.4, atk: m.d.atk * 0.8 });
+      sfx('spit');
+    }
+  },
+};
+RITES.broodmother = {
+  start(m) { m.y = m.baseY = m.hov = 290; m.seal = { rite: 'broodmother', phase: 'active', alwaysDamageable: true, floor: 0, addT: 2.0, shotT: 3.0, left: 3, duration: 3, cue: 'Gloom Broodmother! Detonate Cinderpuffs onto her!' }; },
+  update(m, dt) {
+    const q = m.seal, p = G.p, dx = p.x - m.x;
+    m.face = Math.sign(dx) || m.face;
+    if (m.stun > 0) { m.bs = 'open'; m.y = Math.min(GROUND - 48, m.y + 180 * dt); return; }
+    m.bs = q.addT < 0.7 ? 'tele' : 'walk';
+    m.hov = 275 + Math.sin(m.ph * 2.1) * 26;
+    m.y += (m.hov - m.y) * Math.min(1, 4 * dt);
+    m.x = clamp(m.x + Math.sign(arenaCenter() + Math.sin(m.ph * 0.9) * 240 - m.x) * m.d.spd * dt, arenaLeft() + 100, G.map.w - 100);
+    if ((q.addT -= dt) <= 0) {
+      q.addT = enraged(m) ? 6.2 : 8.0;
+      const adds = G.mons.filter(o => !o.dead && !o.d.boss && !o.d.prop && o.x >= arenaLeft());
+      if (adds.length < 3) {
+        const c1 = spawnMon('cinder', clamp(m.x - 90, arenaLeft() + 60, G.map.w - 60), clamp(m.x + 90, arenaLeft() + 60, G.map.w - 60), GROUND);
+        c1.hp = Math.max(40, Math.round(m.d.hp * 0.06));
+        if (adds.length < 2) {
+          const sm = spawnMon('salve', clamp(m.x - 120, arenaLeft() + 80, G.map.w - 80), clamp(m.x + 120, arenaLeft() + 80, G.map.w - 80), 260);
+          sm.hp = Math.max(50, Math.round(m.d.hp * 0.07));
+        }
+        sfx('spit');
+      }
+    }
+    if ((q.shotT -= dt) <= 0) {
+      q.shotT = enraged(m) ? 2.4 : 3.2;
+      const dy = p.y - 24 - (m.y - 36), n = Math.hypot(dx, dy) || 1;
+      G.haz.push({ k: 'shot', art: 'spore', x: m.x, y: m.y - 36, vx: dx / n * 280, vy: dy / n * 280, g: 0, life: 2.5, atk: m.d.atk * 0.8 });
+      sfx('spit');
+    }
+  },
+};
+RITES.ironback = {
+  start(m) { m.y = m.baseY = GROUND; m.plates = 3; m.seal = { rite: 'ironback', phase: 'active', alwaysDamageable: true, floor: 0, chargeT: 2.4, charge: 0, left: 3, duration: 3, cue: 'Ironback Alpha! Heavy hits and back attacks peel his 3 armor plates.' }; },
+  update(m, dt) {
+    const q = m.seal, p = G.p, dx = p.x - m.x, pace = 1 + (3 - (m.plates ?? 3)) * 0.22;
+    if (m.stun > 0) { q.charge = 0; m.bs = 'walk'; return; }
+    if (q.charge > 0) {
+      q.charge -= dt; m.bs = 'walk'; m.moving = true;
+      m.x = clamp(m.x + m.face * m.d.spd * 3.8 * pace * dt, arenaLeft() + 50, G.map.w - 50);
+      if (q.charge <= 0) { m.moving = false; q.chargeT = Math.max(1.5, 3.2 / pace); }
+      return;
+    }
+    m.face = Math.sign(dx) || m.face;
+    q.chargeT -= dt;
+    if (q.chargeT < 0.7) { m.bs = 'tele'; m.moving = false; }
+    else { m.bs = 'walk'; m.moving = Math.abs(dx) > 95; if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * pace * dt, arenaLeft() + 50, G.map.w - 50); }
+    if (q.chargeT <= 0) { q.charge = 0.55; sfx('dash'); }
+  },
+};
+RITES.frostclaw = {
+  start(m) {
+    m.y = m.baseY = GROUND;
+    const mate = spawnMon('floe', arenaCenter() + 180, arenaCenter() + 180, 260);
+    mate.hp = Math.max(200, Math.round(m.d.hp * 0.22));
+    m.seal = { rite: 'frostclaw', phase: 'active', alwaysDamageable: true, floor: 0, mate, lungeT: 2.2, lunge: 0, stillX: G.p.x, stillT: 0, left: 3, duration: 3, cue: "Rimepack Alpha! Keep moving to avoid Floe's ice marks." };
+  },
+  update(m, dt) {
+    const q = m.seal, p = G.p, dx = p.x - m.x;
+    // Floe partner marks spots where hero stands still > 0.8s
+    if (q.mate && !q.mate.dead) {
+      if (Math.abs(p.x - q.stillX) < 24) {
+        if ((q.stillT += dt) >= 0.8) { q.stillT = 0; shard(q.mate, p.x); sfx('spit'); }
+      } else { q.stillX = p.x; q.stillT = 0; }
+    }
+    if (m.stun > 0) { q.lunge = 0; m.bs = 'walk'; return; }
+    if (q.lunge > 0) {
+      q.lunge -= dt; m.bs = 'charge'; m.moving = true;
+      m.x = clamp(m.x + m.face * m.d.spd * 3.2 * dt, arenaLeft() + 50, G.map.w - 50);
+      if (q.lunge <= 0) { m.moving = false; q.lungeT = enraged(m) ? 1.8 : 2.5; }
+      return;
+    }
+    m.face = Math.sign(dx) || m.face;
+    q.lungeT -= dt;
+    if (q.lungeT < 0.55) { m.bs = 'tele'; m.moving = false; }
+    else { m.bs = 'walk'; m.moving = Math.abs(dx) > 85; if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * dt, arenaLeft() + 50, G.map.w - 50); }
+    if (q.lungeT <= 0) { q.lunge = 0.42; sfx('dash'); }
   },
 };
 function beginRite(m) { m.behavior = (b, dt) => { if (b.seal.phase !== 'calm') RITES[b.d.ai].update(b, dt); }; RITES[m.d.ai].start(m); }

@@ -21,7 +21,7 @@ This file holds no story spoilers.
       2. **Lv 30 — Glowcave/Moonfall Alpha (*Gloom Broodmother*)**: summons Salve Moths and Cinderpuffs; hero detonates Cinderpuffs onto the boss for heavy friendly-fire damage and stun.
       3. **Lv 40 — Ember Thicket/Stormridge Alpha (*Ironback Alpha*)**: 3 layered armor plates broken by back attacks or 3rd-chain heavy strikes; each broken plate raises speed/aggression so the player paces the enrage.
       4. **Lv 50 — Glass Pass/Starfall Crags Alpha (*Rimepack Pair*)**: relentless melee frost wolf + floating ice spirit marking spots where the hero stands still >0.8s, testing constant movement and target focus.
-- State: approved by owner in `astra-art`; ready for Fable to schedule/implement rules and hand back art briefs for new sprites and effects.
+- State: implemented and tested on `elemental-pilot` (all 5 boss mechanical overhauls, all 4 Option A Biome Alpha Hunts + exclusive drops, and the 2×2 Hunt Board UI); pure art/VFX commits remain cleanly separated on `astra-art` (`9ced731`) rebased onto `next`.
 
 ## From the owner, 2026-12-17, after playing the dungeon
 

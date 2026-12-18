@@ -73,9 +73,18 @@ function paintWorker() {
         scene.portalArt(0,'roadLocked');
       }
       const twins = spawns.some(([type]) => monsters[type].ai === 'twins') ? [['quench']] : []; // the second twin joins when the fight starts
-      for (const [type] of [...spawns, ...(maps[map].waves || []).flat(), ...twins]) {
+      const extras = [...twins];
+      if (spawns.some(([type]) => type === 'golem')) extras.push(['pylon']);
+      if (map === 'town' && !prepared.has('alphas')) {
+        prepared.add('alphas');
+        for (const [id, poses] of [['matriarch', ['', 'tele', 'open']], ['broodmother', ['', 'tele', 'open']], ['ironback', ['', 'plate2', 'plate1', 'open', 'tele']], ['frostclaw', ['', 'tele', 'charge']]]) {
+          for (const ps of poses) frames(4, i => actors.mon(id, i, ps));
+        }
+      }
+      for (const [type] of [...spawns, ...(maps[map].waves || []).flat(), ...extras]) {
         const d = monsters[type], n = d.cast ? 8 : 4;
         frames(n, i => actors.mon(type, i));
+        if (type === 'pylon') frames(4, i => actors.mon('pylon', i, 'hurt'));
         if (!d.boss && !d.prop && !prepared.has('mob/'+type)) {
           prepared.add('mob/'+type);
           for (const elite of [false,true]) {

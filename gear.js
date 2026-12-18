@@ -110,6 +110,12 @@ const GEAR_CATALOG = {
   diver_anchor:      { s: 'weapon', src: 'boss', boss: 'diver',    minLvl: 15, name: 'Sunken Anchorblade',   style: 'waveblade',    pal: ['#e09b48', '#25425e', '#74f5f0'], passive: 'chillBane', mat: 'ore', power: 1.13 },
   diver_helm:        { s: 'hat',    src: 'boss', boss: 'diver',    minLvl: 15, name: 'Diving Bell Helm',     style: 'goggles',      pal: ['#d89144', '#28435c', '#66f2ee'], passive: 'ironWill', mat: 'ore', power: 1.13 },
 
+  // Option A Biome Alpha Hunt exclusive drops
+  matriarch_whip:    { s: 'weapon', src: 'boss', boss: 'matriarch',   minLvl: 20, name: 'Briarqueen Lash',     style: 'thornblade',   pal: ['#e84a68', '#2f7f4e', '#ffe07d'], passive: 'venomCoat', mat: 'thornbit', power: 1.11 },
+  broodmother_veil:  { s: 'hat',    src: 'boss', boss: 'broodmother', minLvl: 30, name: 'Gloomwing Diadem',    style: 'diadem',       pal: ['#b284ff', '#312054', '#7fe8ff'], passive: 'swiftCast', mat: 'dust', power: 1.13 },
+  ironback_plate:    { s: 'armor',  src: 'boss', boss: 'ironback',    minLvl: 40, name: 'Ironback Carapace',   style: 'crystalplate', pal: ['#9a6c4c', '#3d241c', '#ff9442'], look: 18, passive: 'earthBreak', mat: 'bristle', power: 1.14 },
+  frostclaw_fang:    { s: 'weapon', src: 'boss', boss: 'frostclaw',   minLvl: 50, name: 'Frostclaw Prismblade', style: 'frostblade',  pal: ['#9aeaff', '#284282', '#ffffff'], passive: 'chillBane', mat: 'rimefang', power: 1.16 },
+
   // ---------- DUNGEON-ONLY DROPS (30 pieces: 24 Named Dungeon Set pieces + 6 Dungeon-Only Relics) ----------
   // Veinwarden Set (The Drowned Vein)
   warden_weapon:     { s: 'weapon', src: 'dungeon', dungeon: 'vein', set: 'warden', minLvl: 15, name: "Veinwarden's Pickblade", style: 'crystalblade', pal: ['#7fe3ff', '#345873', '#ffda88'], mat: 'ore', power: 1.09 },
@@ -212,8 +218,24 @@ const GEAR_CATALOG = {
     recipe: { scrap: 42, coins: 750, items: { emberdust: 3, dust: 4, fuzz: 4 } } },
   craft_venom_charm:  { s: 'charm',  src: 'craft', set: 'venom', minLvl: 18, craftR: 2, name: 'Venomweave Vial',      style: 'lantern',    pal: ['#8ef552', '#3c205c', '#e6ffc0'], mat: 'dust', power: 1.10,
     recipe: { scrap: 42, coins: 750, items: { emberdust: 3, thornbit: 3, dust: 3 } } },
-  craft_holy_mantle:  { s: 'armor',  src: 'craft', minLvl: 24, craftR: 3, name: 'Sunwarden Mantle', style: 'robe', pal: ['#fff3c4', '#9e621c', '#ffe87a'], look: 19, passive: 'holyMark', mat: 'feather', power: 1.12,
+  // Craft-Only 4pc Pilot Set: Terraplate (Earth)
+  craft_terra_weapon: { s: 'weapon', src: 'craft', set: 'terra', minLvl: 22, craftR: 2, name: 'Terraplate Cragblade', style: 'crystalblade', pal: ['#d99246', '#4a2b1c', '#ffe29c'], mat: 'ore', power: 1.11,
+    recipe: { scrap: 56, coins: 1100, items: { runespark: 2, ore: 4, bristle: 3 } } },
+  craft_terra_armor:  { s: 'armor',  src: 'craft', set: 'terra', minLvl: 22, craftR: 2, name: 'Terraplate Bulwark',   style: 'crystalplate', pal: ['#9a6c4c', '#45291c', '#d99246'], look: 18, mat: 'bristle', power: 1.11,
+    recipe: { scrap: 56, coins: 1100, items: { runespark: 2, ore: 4, bristle: 4 } } },
+  craft_terra_hat:    { s: 'hat',    src: 'craft', set: 'terra', minLvl: 22, craftR: 2, name: 'Terraplate Stonehelm', style: 'helm',         pal: ['#b57b46', '#42271c', '#ffe29c'], mat: 'ore', power: 1.11,
+    recipe: { scrap: 50, coins: 950, items: { runespark: 2, ore: 4, shell: 3 } } },
+  craft_terra_charm:  { s: 'charm',  src: 'craft', set: 'terra', minLvl: 22, craftR: 2, name: 'Terraplate Core',      style: 'crystal',      pal: ['#e6a250', '#4a2c1c', '#fff0b8'], mat: 'ore', power: 1.11,
+    recipe: { scrap: 50, coins: 950, items: { runespark: 2, ore: 5 } } },
+  // Craft-Only 4pc Pilot Set: Sunwarden (Holy)
+  craft_sun_weapon:   { s: 'weapon', src: 'craft', set: 'sunwarden', minLvl: 24, craftR: 3, name: 'Sunwarden Dawnblade', style: 'sunblade',  pal: ['#ffe87a', '#9c601c', '#ffffff'], mat: 'feather', power: 1.12,
     recipe: { scrap: 75, coins: 1400, crystals: 1, items: { runespark: 2, feather: 4, dust: 4 } } },
+  craft_holy_mantle:  { s: 'armor',  src: 'craft', set: 'sunwarden', minLvl: 24, craftR: 3, name: 'Sunwarden Mantle',    style: 'robe',      pal: ['#fff3c4', '#9e621c', '#ffe87a'], look: 19, passive: 'holyMark', mat: 'feather', power: 1.12,
+    recipe: { scrap: 75, coins: 1400, crystals: 1, items: { runespark: 2, feather: 4, dust: 4 } } },
+  craft_sun_hat:      { s: 'hat',    src: 'craft', set: 'sunwarden', minLvl: 24, craftR: 3, name: 'Sunwarden Halo Crest', style: 'crown',    pal: ['#ffe87a', '#8c5218', '#ffffff'], mat: 'dust', power: 1.12,
+    recipe: { scrap: 68, coins: 1250, crystals: 1, items: { runespark: 2, dust: 5, plume: 3 } } },
+  craft_sun_charm:    { s: 'charm',  src: 'craft', set: 'sunwarden', minLvl: 24, craftR: 3, name: 'Sunwarden Sunstone',   style: 'sigil',    pal: ['#fff096', '#9e621c', '#ffffff'], mat: 'dust', power: 1.12,
+    recipe: { scrap: 68, coins: 1250, crystals: 1, items: { runespark: 2, dust: 4, feather: 3 } } },
 };
 
 const GEAR_IDS = Object.keys(GEAR_CATALOG);
@@ -366,7 +388,7 @@ function rollWorldGear(m, p) {
 function rollBossGear(m, p) {
   const h = runOf();
   if (h) return rollDungeonGear(h, true, null, h.deep ? Math.max(3, rollGearRarity('dungeonBoss', h.lvl)) : null);
-  return rollSignature(m) || makeGear(pickOne(GEAR_IDS.filter(id => GEAR_CATALOG[id].src === 'boss')), { r: rollGearRarity('boss', m.d.lvl), ilvl: m.d.lvl, t: m.d.gear });
+  return rollSignature(m) || makeGear(pickOne(GEAR_IDS.filter(id => GEAR_CATALOG[id].src === 'boss')), { r: rollGearRarity('boss', m.d.lvl), ilvl: m.d.lvl, t: m.d.gear, stars: G.hunt?.stars || 0 });
 }
 // A piece that only this boss leaves, or null for a boss without one. least: the lowest rarity.
 function rollSignature(m, least = 0) {

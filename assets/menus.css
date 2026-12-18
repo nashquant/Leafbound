@@ -237,9 +237,17 @@
   .path button,.monsterCard button,.look button,.look .cost {margin-top:auto}
   .bounty {text-align:left;margin:.52em 0;padding:.4em .72em .4em .4em;gap:1.1em;
     background:linear-gradient(100deg,#3b406c,#282d50);border-radius:1em; border:1px solid #596086}
+  .huntGrid {display:grid;grid-template-columns:1fr 1fr;gap:.36em;margin:.28em 0}
+  .huntGrid .bounty.alpha {margin:0;padding:.24em .42em;gap:.45em;border-radius:.75em}
+  .huntGrid .bounty.alpha .scene {width:4.4em;padding:.12em}
+  .huntGrid .bounty.alpha .scene canvas {max-width:100%;max-height:3.6em}
+  .huntGrid .bounty.alpha .contract {font-size:.86em;line-height:1.2}
+  .huntGrid .bounty.alpha .contract b {font-size:1.06em}
   .bounty .scene {border-radius:.7em;width:11.2em;text-align:center; background:radial-gradient(ellipse at bottom,#56cacc,#1a2741 78%)}
+  .bounty .hunt0 {background:radial-gradient(ellipse at bottom,#48a862,#1b2e26 78%)}
   .bounty .hunt1 {background:radial-gradient(ellipse at bottom,#9674db,#242041 73%)}
-  .bounty .hunt2 {background:radial-gradient(ellipse at bottom,#ffae64,#642553 76%)}
+  .bounty .hunt2 {background:radial-gradient(ellipse at bottom,#ff944d,#522436 76%)}
+  .bounty .hunt3 {background:radial-gradient(ellipse at bottom,#7cd8ff,#1d3358 76%)}
   .bounty.dungeon {background:linear-gradient(105deg,#23565e,#282d50);border-color:#418487;gap:.7em}
   .bounty.dungeon .scene {display:flex;align-items:center;justify-content:center;gap:.08em;padding:.22em .14em;background:radial-gradient(ellipse at bottom,#469980,#17283d);width:9.4em}
   .bounty.dungeon .scene canvas {width:calc(var(--u)*25) !important;height:calc(var(--u)*28) !important}
@@ -350,6 +358,8 @@
   .insignia.gale::after {clip-path:polygon(50% 0,100% 38%,76% 100%,50% 72%,24% 100%,0 38%)}
   .insignia.bellsmith::after {clip-path:polygon(50% 0,80% 25%,92% 82%,100% 96%,0 96%,8% 82%,20% 25%)}
   .insignia.venom::after {clip-path:polygon(50% 0,86% 52%,74% 88%,50% 100%,26% 88%,14% 52%)}
+  .insignia.terra::after {clip-path:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%)}
+  .insignia.sunwarden::after {clip-path:polygon(50% 0,63% 30%,95% 22%,74% 50%,95% 78%,63% 70%,50% 100%,37% 70%,5% 78%,26% 50%,5% 22%,37% 30%)}
   .setList {display:grid;gap:.32em;margin:.36em 0 .1em}
   .setCard {text-align:left;padding:.38em .65em;border-radius:.68em;background:linear-gradient(105deg,#1d2948,#191d3a);
     border:1px solid color-mix(in srgb,var(--set) 45%,#4b537a);border-left:.26em solid var(--set)}

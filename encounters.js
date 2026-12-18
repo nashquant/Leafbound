@@ -12,28 +12,68 @@ const activeFoe = m => !m.dead && (!G.map.arena || m.d.prop || !!m.d.boss === in
 const arenaBoss = () => G.map.arena && G.mons.find(m => m.d.boss && !m.dead && m.seal?.phase !== 'calm');
 const leftBound = () => inArena() && arenaBoss() ? G.map.arena : 0;
 const sealRadius = 54;
+const activePylons = m => G.mons.filter(o => o.type === 'pylon' && !o.dead && o.owner === m);
+function spawnPylons(m) {
+  const ledges = G.map.plats.filter(q => q[0] >= arenaLeft());
+  const spots = ledges.length >= 2
+    ? ledges.slice(0, enraged(m) && ledges.length >= 3 ? 3 : 2).map(q => [q[0] + q[2] / 2, q[1]])
+    : [[arenaLeft() + 260, GROUND], [G.map.w - 260, GROUND]];
+  for (const [px, py] of spots) {
+    const pyMon = spawnMon('pylon', px, px, py);
+    pyMon.x = px; pyMon.y = pyMon.baseY = py; pyMon.owner = m; pyMon.beamT = rnd(2.2, 3.6);
+    pyMon.d = { ...pyMon.d, hp: Math.max(120, Math.round(m.d.hp * 0.14)), atk: Math.round(m.d.atk * 0.65) };
+    pyMon.hp = pyMon.d.hp;
+  }
+}
 function beginSeal(m, first) {
   m.bs = 'walk'; m.moving = false;
   const quake = m.d.ai === 'slam', fury = enraged(m);
   const duration = quake ? (first ? 4 : 2.5) : first ? 3.65 : fury ? 2.6 : 3.1;
   m.seal = {
     x: arenaCenter() + (m.x > arenaCenter() ? -165 : 165), phase: quake ? 'quake' : 'lure', left: duration, duration,
-    floor: Math.ceil(m.hp / 2), double: quake && fury, enraged: fury,
+    floor: quake ? 0 : Math.ceil(m.hp / 2), alwaysDamageable: quake, double: quake && fury, enraged: fury,
+    pylonHealT: 4, pylonWard: false, orbT: first ? 2.2 : 1.7, elecT: first ? 3.2 : 2.5,
   };
+  if (quake && activePylons(m).length === 0) spawnPylons(m);
+  if (quake) m.seal.pylonWard = activePylons(m).length > 0;
 }
 function onSeal(p, q) { return Math.abs(p.x - q.x) <= sealRadius && p.ground && p.y === GROUND; }
 function phaseTime(q, phase, seconds) { q.phase = phase; q.left = q.duration = seconds; }
-// Shardfall, the Golem's second answer: while its shield is down, crystals fall where the hero stands. gap: seconds between two marks. warn: seconds from the mark to the fall.
-// ahead: an enraged Golem marks a second spot, this far along the hero's way.
+// Shardfall / crystal strike timing (used by Frostclaw's Floe partner and ice marks).
 const SHARDS = { n: 3, first: 0.5, gap: 1, warn: 0.9, ahead: 85 };
-function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', ...(m.type === 'quench' && { ice: true }), x: clamp(x, arenaLeft() + 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
+function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', ...(m.type === 'quench' || m.type === 'frostclaw' || m.type === 'floe' ? { ice: true } : {}), x: clamp(x, arenaLeft() + 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
 function openShield(m) {
   m.bs = 'walk';
-  phaseTime(m.seal, 'open', 4);
-  if (m.d.ai === 'slam') { m.seal.shards = SHARDS.n; m.seal.shardT = SHARDS.first; }
+  phaseTime(m.seal, 'open', m.d.ai === 'slam' ? 4.5 : 4);
+  m.seal.pylonWard = false;
   burst(m.x, m.y - 40, 26, { k: 1, c: '255,219,99' });
   floatText(m.x, m.y - m.d.h, 'Break!', '#92ffbe');
   sfx('quest');
+}
+function deflectOrbs(p) {
+  for (const h of G.haz) {
+    if (h.k !== 'orb' || h.deflected) continue;
+    if (Math.hypot(h.x - p.x, h.y - (p.y - 26)) > 120) continue;
+    h.deflected = true;
+    const dir = Math.sign((h.owner?.x || p.x + p.face * 120) - h.x) || p.face;
+    h.vx = dir * 560; h.vy = 0; h.life = 2.4;
+    fx('orbDeflect', h.x, h.y, 0.36, { face: dir });
+    floatText(h.x, h.y - 36, 'Deflect!', '#ffe87a');
+    sfx('slam');
+  }
+}
+function clearBrambles(p) {
+  let cleared = 0;
+  for (const h of G.haz) {
+    if (h.k !== 'bramble' || Math.abs(h.x - p.x) > h.r + 70 || Math.abs(p.y - GROUND) > 65) continue;
+    h.life = 0; cleared++;
+    burst(h.x, GROUND - 10, 10, { k: 2, c: '110,210,120', v0: 40, v1: 160, g: 120, l0: 0.25, l1: 0.5 });
+    floatText(h.x, GROUND - 38, 'Cleared!', '#9effa8');
+  }
+  if (cleared) {
+    const mat = G.mons.find(m => m.type === 'matriarch' && !m.dead);
+    if (mat) { mat.stun = Math.max(mat.stun, 1.4); mat.bs = 'open'; }
+  }
 }
 function impact(m) {
   G.shake = 0.23; sfx('slam'); fx('slam', m.x, m.y, 0.5);
@@ -48,6 +88,37 @@ function impact(m) {
 function updateSeal(m, dt) {
   const q = m.seal, p = G.p;
   q.left -= dt;
+  if (m.d.ai === 'slam') { // Crystal Golem: Resonance Pylons grant 40% DR, periodic heal & beams until shattered
+    const pylons = activePylons(m);
+    q.pylonWard = q.phase !== 'open' && pylons.length > 0;
+    if (q.pylonWard) {
+      if ((q.pylonHealT -= dt) <= 0) {
+        q.pylonHealT = 4;
+        const gain = Math.min(m.d.hp - m.hp, Math.round(m.d.hp * 0.02));
+        if (gain > 0) { m.hp += gain; floatText(m.x, m.y - m.d.h - 24, '+' + gain, '#7fe8ff'); }
+      }
+      for (const py of pylons) {
+        if ((py.beamT = (py.beamT ?? 2.8) - dt) <= 0) {
+          py.beamT = q.enraged ? 2.6 : 3.5;
+          const dir = Math.sign(p.x - py.x) || -1;
+          G.haz.push({ k: 'shot', art: 'spore', x: py.x + dir * 16, y: py.y - 38, vx: dir * 270, vy: 0, g: 0, life: 2.2, atk: py.d.atk });
+          sfx('spit');
+        }
+      }
+    }
+  } else if (m.d.ai === 'charge' && (q.phase === 'lure' || q.phase === 'open')) { // Thunder Ram: Electrified Platforms + Deflectable Orb
+    if ((q.orbT = (q.orbT ?? 2.2) - dt) <= 0 && !G.haz.some(h => h.k === 'orb')) {
+      q.orbT = q.enraged ? 4.2 : 5.4;
+      const dir = Math.sign(p.x - m.x) || m.face || -1;
+      G.haz.push({ k: 'orb', owner: m, x: m.x + dir * 36, y: m.y - 34, vx: dir * 185, vy: 0, life: 5.5, atk: m.d.atk * 1.05, deflected: false });
+      sfx('spit');
+    }
+    if ((q.elecT = (q.elecT ?? 3.2) - dt) <= 0 && !G.haz.some(h => h.art === 'elecPlats')) {
+      q.elecT = q.enraged ? 4.6 : 6.0;
+      G.haz.push({ k: 'zone', art: 'elecPlats', t: 1.3, t0: 1.3, life: 1.65, atk: m.d.atk * 0.95, hit: hero => hero.ground && hero.y < GROUND - 6 });
+      sfx('spit');
+    }
+  }
   switch (q.phase) {
     case 'quake':
       m.face = Math.sign(p.x - m.x) || m.face;
@@ -79,33 +150,29 @@ function updateSeal(m, dt) {
       if (G.mapId !== 'peak') break;
       if (q.locked && dodged) {
         openShield(m);
-        if (q.enraged) G.haz.push({ k: 'bolt', x: m.x, t: 1.25, life: 1.5, atk: m.d.atk });
       } else {
         for (const dir of [-1,1]) G.haz.push({ k: 'wave', x: m.x, y: m.y, vx: dir * 330, life: 1.5, atk: m.d.atk });
         beginSeal(m, false);
       }
       break;
     case 'open':
-      if (q.shards > 0 && (q.shardT -= dt) <= 0) {
-        q.shards--; q.shardT = SHARDS.gap; sfx('spit');
-        shard(m, p.x);
-        if (q.enraged) shard(m, p.x + (Math.sign(p.vx) || p.face) * SHARDS.ahead);
-      }
       if (q.left <= 0) beginSeal(m, false);
       break;
   }
 }
 
-// Hunts reuse existing fields at fixed tiers. Visiting the same map through a normal portal never scales it.
+// Option A Open-World Biome Alpha Hunts (Lv 20, 30, 40, 50): distinct Alpha bosses with no invulnerable shields,
+// rewarding accelerated Monster Card progress, Forge essences, and 1-3 star transition gear.
 const HUNTS = [
-  { level: 30, name: 'Crystal fault', field: 'cave', bosses: ['golem'], goal: 10, hp: 360, atk: 73, xp: 360, reward: 5200 },
-  { level: 40, name: 'Moonlit hunt', field: 'moon', bosses: ['ram'], goal: 1, elite: true, hp: 480, atk: 92, xp: 510, reward: 8800 },
-  { level: 50, name: 'Ridge tempest', field: 'ridge', bosses: ['ram'], goal: 12, hp: 600, atk: 113, xp: 680, reward: 9700 },
+  { level: 20, name: 'Bramble Alpha', field: 'wood', arena: 'depths', bosses: ['matriarch'], goal: 8, hp: 220, atk: 44, xp: 180, reward: 2400, card: 'thorn', mat: 'emberdust' },
+  { level: 30, name: 'Gloom Alpha', field: 'moon', arena: 'peak', bosses: ['broodmother'], goal: 1, elite: true, hp: 380, atk: 74, xp: 380, reward: 5200, card: 'moth', mat: 'runespark' },
+  { level: 40, name: 'Ironback Alpha', field: 'ridge', arena: 'peak', bosses: ['ironback'], goal: 10, hp: 520, atk: 96, xp: 560, reward: 8200, card: 'boar', mat: 'runespark' },
+  { level: 50, name: 'Rimepack Alpha', field: 'crags', arena: 'peak', bosses: ['frostclaw'], goal: 12, hp: 660, atk: 118, xp: 760, reward: 11200, card: 'rime', mat: 'voidcore' },
 ];
 function startHunt(i) {
   const spec = HUNTS[i];
   if (!G.map.hub || !Number.isInteger(i) || !spec || G.p.lvl < spec.level) return false;
-  loadMap(spec.field, 130, GROUND, null, { spec, stage: -1, n: 0, stars: i + 1 });
+  loadMap(spec.field, 130, GROUND, null, { spec, stage: -1, n: 0, stars: Math.min(3, STAR_LVL.filter(l => l <= spec.level).length) });
   say('Hunt started! ' + huntGoal(G.hunt), '#ffd571'); sfx('portal');
   return true;
 }
@@ -353,15 +420,20 @@ function enterArena() {
   if (!h || h.spec.rooms || h.n < h.spec.goal || h.done) return false;
   h.n = 0; h.stage++;
   const type = h.spec.bosses[h.stage];
-  loadMap(type === 'golem' ? 'depths' : 'peak', 130, GROUND, null, h);
+  const arenaMap = h.spec.arena || (type === 'golem' ? 'depths' : 'peak');
+  loadMap(arenaMap, 130, GROUND, null, h);
+  if (!G.mons.some(m => m.type === type)) {
+    G.mons = G.mons.filter(m => !m.d.boss && !m.d.prop);
+    spawnMon(type, G.map.w - 320, G.map.w - 280, MON[type].fly ? 300 : GROUND);
+  }
   sfx('portal'); return true;
 }
 function huntStats(d, h) {
   if (h.spec.rooms) return d.prop ? d : runStats(d, h);
   const s = h.spec, boss = d.boss;
-  const hp = boss ? (d.ai === 'slam' ? 8200 : 10500) * (1 + (h.stars-1) * 0.42) : s.hp * (d.fly ? 0.8 : 1);
-  return { ...d, lvl: s.level, gear: 5, hp: Math.round(hp),
-    atk: Math.round(s.atk * (boss ? 1.75 : 1)), xp: boss ? s.reward : s.xp };
+  const hp = boss ? (d.hp || 4000) * (1 + (h.stars - 1) * 0.25) : s.hp * (d.fly ? 0.8 : 1);
+  return { ...d, lvl: s.level, gear: Math.min(5, TIER_LVL.findLastIndex(l => l <= s.level)), hp: Math.round(hp),
+    atk: Math.round(s.atk * (boss ? 1.55 : 1)), xp: boss ? s.reward : s.xp };
 }
 // Wild places take the hero's level: a monster there keeps its own shape and stands at the level the place asks for, up or down.
 // The anchors follow the monster table: [level, health, attack, experience, coins].
@@ -388,9 +460,12 @@ function huntKill(m) {
   if (h.stage < 0) {
     if (!h.spec.elite || m.d.elite) h.n++;
   } else if (m.d.boss) {
-    const crystal = m.type === 'golem';
+    const crystal = h.spec.level <= 30 || m.type === 'golem';
     G.p[crystal ? 'crystals' : 'horns']++;
-    say('+1 ' + (crystal ? 'Crystal' : 'Horn') + ' for the Night Market in Bellhaven!', '#ffd38a');
+    if (h.spec.card) for (let k = 0; k < 5; k++) recordCard(G.p, h.spec.card);
+    if (h.spec.mat && G.p.inv[h.spec.mat] != null) G.p.inv[h.spec.mat] += 2;
+    const bonus = [h.spec.mat ? `+2 ${ITEMS[h.spec.mat].name}` : '', h.spec.card ? `+5 ${MON[h.spec.card].name} card progress` : ''].filter(Boolean).join(' · ');
+    say('+1 ' + (crystal ? 'Crystal' : 'Horn') + (bonus ? ' · ' + bonus : '') + '!', '#ffd38a');
     if (h.stage + 1 === h.spec.bosses.length) h.done = true;
     else h.n = h.spec.goal;
   }

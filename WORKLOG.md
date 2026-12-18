@@ -3,6 +3,29 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**Boss Variety Overhaul, 4 Option A Biome Alpha Hunts, and Earth/Holy 4pc sets + HUD Aspect badge (`elemental-pilot`, rebased onto `next`)**
+
+- Rebased `astra-art` (`9ced731`, pure art/UI) and `elemental-pilot` cleanly onto `next` (`b5721f4`, including Driftmoor, Slackwater, and Buoy Line) inside `~/projects/maple-story-art` without touching `~/projects/maple-story`.
+- **5 Boss Mechanical Overhauls (`data.js`, `encounters.js`, `story.js`, `game.js`, `draw.js`, `monsters.js`, `preload.js`)**:
+  - **Crystal Golem (`golem`)**: Replaced invulnerable shield lock and Shardfall with 2–3 destructible **Resonance Pylons** (`MON.pylon`) on arena ledges granting 40% DR, periodic 2% heal, and horizontal crystal beams; shattering a pylon deals 8% shatter damage, triggers `pylonShatter`, and opens the Golem (`+35%` damage). Kept Quake jump check.
+  - **The Bell Diver (`diver`)**: Removed invulnerable floor lock; added **75% front armor** (`shell: 0.25`) bypassed by flanking behind his locked anchor-throw facing for Back Attacks, plus a horizontal **Tide Current** push outside the bronze-and-glass Air Bell shelter during floods.
+  - **Thunder Ram (`ram`)**: Added **Electrified Platforms** (`elecPlats`, inverting "floor is lava" so the floor stays safe while ledges spark and zap) and a slow tracking **Thunder Orb** (`k: 'orb'`) that heavy strikes (3rd chain hit or X finisher) deflect back (`orbDeflect`) for 12% overload damage and an immediate stun/open window.
+  - **Scald & Quench (`twins`)**: Replaced Quench's copied Golem shards with **Glacial Slide** (`iceblock` floor waves) + low-friction slippery floor glaze (`p.slipT`), and added a center **Thermal Shock Steam Wall** (`k: 'steam'`, `steamWall`) below 50% HP that heroes dash straight through to reach the open twin.
+  - **Auldcinder (`dragon`)**: Replaced floor-burn Cinders with directional wing-beat **Gale Push** (`phase: 'gale'`, `galePush`) and made Dive leave a 6s lingering **Ember Crater** (`k: 'crater'`, `emberCrater`).
+- **4 Option A Open-World Biome Alpha Hunts (`data.js`, `encounters.js`, `story.js`, `gear.js`, `ui.js`, `assets/menus.css`)**:
+  - Wired all 4 painted Alpha bosses into `MON`, `RITES`, `preload.js`, and a compact 2×2 **Hunt Board** (`hunts()`) with zero invulnerable shields:
+    - Lv 20 **Bramble Alpha** (*Bramble Matriarch*, Whisperwood): drops slowing `bramble` thorn patches cleared by heavy/AoE strikes to stun her; drops `matriarch_whip` (`venomCoat`).
+    - Lv 30 **Gloom Alpha** (*Gloom Broodmother*, Moonfall): summons Salve Moths & Cinderpuffs; Cinderpuff friendly-fire blasts deal 2.2× damage + stun (`Blast Stun!`); drops `broodmother_veil`.
+    - Lv 40 **Ironback Alpha** (*Ironback Alpha*, Stormridge): 3 peelable dorsal armor plates (`m.plates: 3 -> 0`, visual poses `'' -> plate2 -> plate1 -> open`) peeled by back attacks or heavy hits, escalating speed and shattering his front shell at 0 plates; drops `ironback_plate` (`earthBreak`).
+    - Lv 50 **Rimepack Alpha** (*Frostclaw Alpha* + Floe partner, Starfall Crags): relentless lunging wolf paired with a Floe that marks hero positions whenever standing still >0.8s; drops `frostclaw_fang`.
+  - Rewards accelerated Monster Card progress (`+5` defeats on the biome card), `+2` Forge essences (`emberdust`/`runespark`/`voidcore`), Night Market Crystals/Horns, and `Rare+` / `★–★★★` transition gear (keeping Sets, `★★★★`, and Mythic exclusive to Dungeons and the Forge).
+- **3-Element Pilot Expansion (`data.js`, `gear.js`, `game.js`, `effects.js`, `draw.js`, `assets/menus.css`)**:
+  - Added full 4-piece craft-only sets, insignias, and bespoke full-set wings in `setMantle` for **Terraplate (`terra`, Earth)** and **Sunwarden (`sunwarden`, Holy)** alongside **Venomweave (`venom`, Poison)** — 10 full-set wing designs total.
+  - Added a compact enameled **HUD Elemental Aspect badge** (`POISON` / `EARTH` / `HOLY`) in the bottom HUD bar when an aspect is active.
+- **Checks**: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (53 maps including Driftmoor, Slackwater & Buoy Line; 4,770 frames; draw median 1.1 ms / p95 1.6 ms; frame median 16.7 ms / p95 16.7 ms; zero `slowDraws`) all passed.
+- **Captures inspected in headless Chrome**: 10-set hero wings sheet (`p2_wings.png`), 2×2 Biome Alpha Hunt Board (`p2_hunts.png`), Crystal Golem Resonance Pylons + Terraplate wings + Earth HUD badge (`p2_golem.png`), Thunder Ram Electrified Platforms + Thunder Orb (`p2_ram.png`), and Bramble Matriarch vines + Sunwarden wings + Holy HUD badge (`p2_alpha.png`).
+- **Not checked by hand**: live keyboard playtest feel across all 5 boss overhauls and 4 Alpha Hunts, Safari, and mobile viewports.
+
 **3-Element Reuse Pilot: Poison (lead), Earth, and Holy across combat, monsters, gear, and skills (`elemental-pilot`)**
 
 - Built on isolated branch `elemental-pilot` (branched from `astra-art` at `1d39593`) in `~/projects/maple-story-art`; `astra-art` stays untouched at `1d39593` and `~/projects/maple-story` stays untouched.

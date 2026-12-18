@@ -205,6 +205,41 @@ function setMantle(p) {
       ctx.beginPath(); ctx.arc(Math.sin(t * 2.5 + i * 2) * 24, 6 - u * 34, 2.2 * (1 - u * 0.5), 0, 6.284);
       finishShape(i % 2 ? '#a8ff6e' : '#c07aff', '#234a1c', 0.8);
     }
+  } else if (id === 'terra') { // Terraplate: faceted amber-stone & gold-veined basalt bastion-wings
+    glow(() => halo(0, -4, 34, '217,146,70', 0.25 + 0.05 * beat));
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.04);
+      for (const [len, ang, col] of [[30, -0.5, '#8f6548'], [26, -0.05, '#c47b3a'], [20, 0.36, '#e6a650']]) {
+        ctx.save(); ctx.translate(6, -2); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(len * 0.65, -6.5); ctx.lineTo(len, -1); ctx.lineTo(len * 0.72, 5); ctx.lineTo(0, 3.5);
+        finishShape(col, '#3a2219', 1.2);
+        pline(3, -1, len - 5, -1, '#ffe29c', 1.2);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = t * 1.9 + i * 2.094;
+      flashPoint(Math.cos(a) * 25, -4 + Math.sin(a) * 9, 3, '#ffe29c');
+    }
+  } else if (id === 'sunwarden') { // Sunwarden: sweeping radiant ivory & solar-gold seraph wings + sun halo
+    glow(() => halo(0, -8, 40, '255,232,122', 0.32 + 0.06 * beat));
+    ctx.save(); ctx.translate(0, -18 + beat * 1.4);
+    ctx.strokeStyle = '#ffe87a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.284); ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.785 + t * 0.6;
+      pline(Math.cos(a) * 14, Math.sin(a) * 14, Math.cos(a) * 19, Math.sin(a) * 19, '#fffbe0', 1.1);
+    }
+    ctx.restore();
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s, 1); ctx.rotate(beat * 0.08);
+      for (let i = 3; i >= 0; i--) {
+        const len = 36 - i * 4.5, ang = -0.66 + i * 0.28;
+        feather(5, -3 + i * 1.6, len, 9 - i * 1.1, ang, i % 2 ? '#fffbe0' : '#ffe47a', '#9c621c');
+      }
+      ctx.restore();
+    }
   }
   ctx.restore();
 }

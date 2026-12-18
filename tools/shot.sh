@@ -151,15 +151,15 @@ inject = r'''<script>
       for (let i = 0; i < 8; i++) advanceFrame(1 / 60);
     },
     set_wings() {
-      const sets = Object.keys(SETS), lookFor = { warden: 9, tide: 10, kiln: 11, cold: 12, ash: 11, gale: 10, bellsmith: 13, venom: 17 };
+      const sets = Object.keys(SETS), lookFor = { warden: 9, tide: 10, kiln: 11, cold: 12, ash: 11, gale: 10, bellsmith: 13, venom: 17, terra: 18, sunwarden: 19 };
       draw = () => {
         ctx.fillStyle = '#16182c'; ctx.fillRect(0, 0, LW, LH);
         sets.forEach((id, i) => {
-          const x = 90 + (i % 4) * 154, y = 148 + Math.floor(i / 4) * 168;
-          ctx.fillStyle = '#222644'; ctx.fillRect(x - 70, y - 122, 140, 148);
+          const x = 66 + (i % 5) * 126, y = 148 + Math.floor(i / 5) * 168;
+          ctx.fillStyle = '#222644'; ctx.fillRect(x - 58, y - 122, 116, 148);
           const dummy = newPlayer(cls); dummy.lvl = 50; dummy.face = 1; dummy.ground = true; dummy.x = 0; dummy.y = 0;
           for (const s of SLOTS) dummy.eq[s] = { s, t: 5, r: 3, set: id, look: s === 'armor' ? lookFor[id] : undefined };
-          ctx.save(); ctx.translate(x, y - 12); ctx.scale(1.65, 1.65);
+          ctx.save(); ctx.translate(x, y - 12); ctx.scale(1.45, 1.45);
           setMantle(dummy);
           blit(hero(cls, 'idle', 0, 5, '', lookFor[id]), 0, 0);
           ctx.restore();
@@ -167,6 +167,10 @@ inject = r'''<script>
         });
       };
     },
+    hunts_new() { p.lvl = 55; p.q.i = QUESTS.length; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; p.runs.foundry = { clears: 1, best: 310, rank: 'A' }; hunts(); },
+    boss_golem() { setElement('earth'); loadMap('depths', MAPS.depths.arena + 240, GROUND); p.eq.armor = makeGear('craft_terra_armor', { r: 3, ilvl: 30 }); p.eq.weapon = makeGear('craft_terra_weapon', { r: 3, ilvl: 30 }); p.eq.hat = makeGear('craft_terra_hat', { r: 3, ilvl: 30 }); p.eq.charm = makeGear('craft_terra_charm', { r: 3, ilvl: 30 }); calcStats(p); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
+    boss_ram() { setElement('earth'); loadMap('peak', MAPS.peak.arena + 260, GROUND); const r = G.mons.find(m => m.type === 'ram'); if (r) { r.seal.orbT = 0.25; r.seal.elecT = 0.25; } for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
+    alpha_fight() { setElement('holy'); loadMap('depths', MAPS.depths.arena + 240, GROUND); G.mons = []; p.eq.weapon = makeGear('craft_sun_weapon', { r: 3, ilvl: 30 }); p.eq.armor = makeGear('craft_holy_mantle', { r: 3, ilvl: 30 }); p.eq.hat = makeGear('craft_sun_hat', { r: 3, ilvl: 30 }); p.eq.charm = makeGear('craft_sun_charm', { r: 3, ilvl: 30 }); calcStats(p); const m = spawnMon('matriarch', MAPS.depths.arena + 560, MAPS.depths.arena + 560, GROUND); m.seal.vineT = 0.25; for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     elem_mons() {
       const list = [
         ['Venompuff', mon('venompuff', 0)], ['Blightspore', mon('blightspore', 0)], ['Mire Beetle', mon('mirebeetle', 0)], ['Mire · exp', mon('mirebeetle', 0, 'exposed')],

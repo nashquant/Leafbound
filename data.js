@@ -103,6 +103,8 @@ const SETS = {
   gale: { name: 'Galefall', color: '#c6f0a0', two: ['critPct', 8, '+8% critical chance'], four: ['Downdraft', 'Landing from a jump strikes every foe around you, once a second.'] },
   bellsmith: { name: 'Bellsmith', color: '#f6c453', craftOnly: true, two: ['skillPct', 10, '+10% skill damage'], four: ['Resonance', 'Casting a skill restores 8% max MP and rings a golden pulse.'] },
   venom: { name: 'Venomweave', color: '#7ef248', craftOnly: true, two: ['dmgPct', 8, '+8% damage'], four: ['Plaguebloom', 'Every hit stacks Poison; poisoned foes burst in toxic mist on death.'] },
+  terra: { name: 'Terraplate', color: '#d99246', craftOnly: true, two: ['hpPct', 12, '+12% max HP'], four: ['Quakeplate', '+35% vs armor/wards; heavy & crit hits trigger Stone Tremor.'] },
+  sunwarden: { name: 'Sunwarden', color: '#ffe87a', craftOnly: true, two: ['skillPct', 10, '+10% skill damage'], four: ['Solaris', 'Every hit applies Solar Brand; detonations restore 3% max HP.'] },
 };
 // backdraft: the share of a hit that the burst deals to the foes around, within `flare`. snap: seconds a foe stays frozen. thaw: seconds before the same foe can freeze again.
 // ember: the share of health Last Ember leaves. again: its rest in seconds. downdraft: the damage of a landing, within `gust`. calm: its rest.
@@ -174,7 +176,14 @@ const MON = {
   scald: { name: 'Scald', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twins', art: 'kiln', size: 0.85, tint: '255,128,56' },
   quench: { name: 'Quench', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
   // Halfway down The Drowned Vein. See RITES.diver in story.js.
-  diver: { name: 'The Bell Diver', lvl: 15, hp: 1000, atk: 42, xp: 500, coin: [150, 240], spd: 62, w: 72, h: 78, gear: 3, boss: true, ai: 'diver', art: 'foreman' },
+  diver: { name: 'The Bell Diver', lvl: 15, hp: 1000, atk: 42, xp: 500, coin: [150, 240], spd: 62, w: 72, h: 78, gear: 3, boss: true, ai: 'diver', art: 'foreman', shell: 0.25 },
+  // Crystal Golem destructible Resonance Pylon prop.
+  pylon: { name: 'Resonance Pylon', lvl: 15, hp: 220, atk: 36, xp: 0, coin: [0, 0], spd: 0, w: 46, h: 78, prop: true },
+  // Option A Biome Alpha Hunt bosses (no invulnerable shields; each tests a distinct combat verb).
+  matriarch: { name: 'Bramble Matriarch', lvl: 20, hp: 2600, atk: 54, xp: 1400, coin: [320, 480], spd: 48, w: 96, h: 102, mat: 'thornbit', gear: 4, boss: true, ai: 'matriarch' },
+  broodmother: { name: 'Gloom Broodmother', lvl: 30, hp: 4800, atk: 76, xp: 2800, coin: [520, 760], spd: 68, w: 96, h: 86, fly: true, mat: 'dust', gear: 5, boss: true, ai: 'broodmother' },
+  ironback: { name: 'Ironback Alpha', lvl: 40, hp: 7400, atk: 98, xp: 4500, coin: [760, 1100], spd: 68, w: 106, h: 84, mat: 'bristle', gear: 5, boss: true, ai: 'ironback', shell: 0.3 },
+  frostclaw: { name: 'Frostclaw Alpha', lvl: 50, hp: 10500, atk: 122, xp: 6800, coin: [980, 1400], spd: 108, w: 108, h: 82, mat: 'rimefang', gear: 5, boss: true, ai: 'frostclaw' },
   // The dragon of The First Hearth. See RITES.dragon in story.js.
   dragon: { name: 'Auldcinder', lvl: 50, hp: 10000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },

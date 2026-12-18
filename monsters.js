@@ -12,7 +12,9 @@ function monSprite(m) {
     pose = m.seal.phase === 'open' ? 'open' : m.bs === 'walk' ? '' : m.bs;
     frame = Math.floor(m.ph * (pose === 'tele' ? 8 : pose === 'open' ? 5 : 4)) % 4;
   } else if (d.boss || d.prop) {
-    pose = m.seal?.casting ? 'tele' : m.bs === 'walk' ? '' : m.bs;
+    if (m.type === 'pylon') pose = m.hitT > 0.08 ? 'hurt' : '';
+    else if (m.type === 'ironback') pose = m.bs === 'tele' ? 'tele' : (m.plates === 2 ? 'plate2' : m.plates === 1 ? 'plate1' : m.plates === 0 ? 'open' : '');
+    else pose = m.seal?.casting ? 'tele' : m.bs === 'walk' ? '' : m.bs;
     frame = Math.floor(m.ph * (m.bs === 'charge' ? 17 : 5)) % (d.cast ? 8 : 4);
   } else if (d.shell && (m.stun > 0 || m.ice > 0 || m.lift > 0)) pose = 'exposed';
   else if (m.hitT > .09 || m.stun > 0 || m.lift > 0 || (d.dive && m.recover > 0)) pose = 'hurt';

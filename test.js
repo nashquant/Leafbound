@@ -389,9 +389,11 @@ for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
   assert(G.drops.some(d => d.k === 'gear' && d.it.r >= 2), boss + ' drops rare gear');
 }
 
-{ // The Golem's two answers. A quake shakes every surface, so a dash along the floor and a stand on a ledge are no way out. While the shield is down, shards fall where the hero stands.
+{ // The Golem's two answers: Quake (jump to dodge; shakes ledges too) and Resonance Pylons on ledges (grant DR & heal until shattered).
   g.clearInput(); p = G.p = g.newPlayer('knight'); p.lvl = 25; g.calcStats(p); g.loadMap('depths', g.MAPS.depths.arena + 130);
-  const b = G.mons.find(m => m.type === 'golem'), ledge = g.MAPS.depths.plats[0], S = g.SHARDS;
+  const b = G.mons.find(m => m.type === 'golem'), ledge = g.MAPS.depths.plats[0];
+  const pylons = () => G.mons.filter(m => m.type === 'pylon' && !m.dead && m.owner === b);
+  assert(pylons().length >= 2 && b.seal.pylonWard && b.seal.alwaysDamageable, 'Golem spawns Resonance Pylons with DR instead of invulnerable lock');
   const quake = (y, ground, dash = 0) => {
     Object.assign(b.seal, { phase: 'quake', left: 0.001, double: false }); Object.assign(p, { x: ledge[0] + ledge[2] / 2, y, ground, vx: 0, vy: 0, hurtT: 0, evadeT: dash, hp: p.maxHp });
     const n = p.hurtN; frame(1 / 60); return [p.hurtN - n, b.seal.phase];
@@ -400,14 +402,10 @@ for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
   assert.deepStrictEqual(quake(GROUND, true, g.EVADE.time), [1, 'quake'], 'a dash along the floor does not escape it');
   assert.deepStrictEqual(quake(ledge[1], true), [1, 'quake'], 'a ledge shakes too');
   assert.deepStrictEqual(quake(GROUND - 60, false), [0, 'open'], 'a hero in the air is clear, and the shield opens');
-  const marks = () => G.haz.filter(h => h.art === 'shard' && h.t > 0);
-  p.y = GROUND; p.ground = true; p.hurtT = 0; let n = p.hurtN; step(S.first + 0.05);
-  assert(marks().length === 1 && Math.abs(marks()[0].x - p.x) < 5 && b.seal.shards === S.n - 1, 'a shard marks the spot where the hero stands');
-  p.x += 80; step(S.warn); assert(p.hurtN === n, 'a step away from the mark is enough');
-  p.hurtT = 0; step(S.gap); assert(p.hurtN === n + 1, 'a hero who stays on the next mark is struck');
   b.hp = Math.floor(b.d.hp * 0.4); b.seal.left = 0; frame(1 / 60); assert(b.seal.phase === 'quake' && b.seal.enraged && b.seal.double, 'under half health the Golem quakes twice');
-  quake(GROUND - 60, false); p.y = GROUND; p.ground = true; p.hurtT = 0; p.face = 1; step(S.first + 0.05);
-  assert(marks().length === 2 && Math.abs(Math.abs(marks()[0].x - marks()[1].x) - S.ahead) < 5, 'and its shards fall in pairs: one on the hero, one a step ahead');
+  const hpBeforePylon = b.hp;
+  g.hitMon(pylons()[0], 1e6);
+  assert(b.hp < hpBeforePylon && b.seal.phase === 'open' && G.fx.some(o => o.k === 'pylonShatter'), 'shattering a Resonance Pylon deals shatter damage and opens the Golem');
 }
 
 // Class advancement unlocks B and raises stats once.
@@ -775,7 +773,7 @@ function exercise(path, trait, key, dx = 65) {
   for (const f of ['data', 'game', 'paths', 'encounters', 'builds', 'story']) assert(balance.includes(`'${f}'`), 'tools/balance.js loads ' + f);
 }
 
-// Hunt goals, temporary return portals, both stages of the last contract and guaranteed boss rewards.
+// Option A Biome Alpha Hunts: field goals, temporary return portals, no invulnerable boss shields, Card/Essence/1-3 star rewards.
 for (const [i,spec] of g.HUNTS.entries()) {
   const h = runner(); h.lvl = spec.level - 1;
   assert(!g.startHunt(i)); h.lvl++; g.calcStats(h);
@@ -787,23 +785,25 @@ for (const [i,spec] of g.HUNTS.entries()) {
   const hunt = G.hunt;
   tap('KeyT'); assert(G.map.hub && !G.hunt && !g.enterArena());
   tap('KeyT'); assert.strictEqual(G.hunt, hunt);
+  h.defeats[spec.card] = 0;
+  const prevCards = h.defeats[spec.card] || 0, prevMat = h.inv[spec.mat] || 0;
   for (const type of spec.bosses) {
     assert(g.enterArena() && !g.enterArena());
     const b = G.mons.find(m=>m.type === type);
-    assert(b.d.lvl === spec.level);
+    assert(b && b.d.lvl === spec.level && b.seal.alwaysDamageable, type + ' Alpha spawns with no invulnerable shield');
     g.settle(h, G.map.arena + 130, GROUND);
-    g.hitMon(b,10000); g.hitMon(b,10000);
-    assert.strictEqual(b.hp,b.seal.floor,'cannot ignore the shield');
-    b.seal.phase = 'open'; g.hitMon(b,10000);
+    g.hitMon(b,10000);
+    assert(b.dead, type + ' Alpha can be damaged straight through without an invulnerable floor lock');
     const item = G.drops.find(d=>d.k === 'gear').it;
-    assert(item.stars === i+1 && item.r >= 2 && g.itemLevel(item) === spec.level);
+    assert((item.stars || 0) === Math.min(3, g.STAR_LVL.filter(l => l <= spec.level).length) && item.r >= 2 && g.itemLevel(item) === spec.level);
     assert([...h.bag, ...Object.values(h.eq)].includes(item), 'the boss piece goes straight to the hero, so leaving the arena cannot erase it');
     h.bag.push(item); g.save();
     assert.deepStrictEqual(g.loadSave().bag.at(-1),item);
   }
   assert(hunt.done && !g.enterArena());
   assert.strictEqual(h.crystals+h.horns,spec.bosses.length);
-  g.loadMap(spec.field,130); assert(!G.hunt && G.mons[0].d.lvl < 30);
+  assert((h.defeats[spec.card] || 0) >= prevCards + 5 && h.inv[spec.mat] >= prevMat + 2, spec.name + ' awards Monster Card progress and Forge essences');
+  g.loadMap(spec.field,130); assert(!G.hunt);
 }
 
 // The shop never sells Epic gear. Outfits persist separately from equipped armor and the bag.
@@ -1464,7 +1464,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   m = meet(); m.hp = m.d.hp * 0.4; m.seal.n = 1; until(m, 'flood'); const dry = m.seal.air, enter = ([x, y]) => put(x - A, y); enter(dry); until(m, 'drown'); until(m, 'flood'); assert(m.seal.air !== dry, 'hurt, he empties the first bell'); enter(m.seal.air); until(m, 'drown'); until(m, 'open');
   m.hp = 1; g.hitMon(m, 1e6); assert(m.dead && !h.done && g.roomFoes() === guards && !g.portalLock(G.map.portals[0], p) && G.drops.some(d => d.k === 'gear' && h.spec.sets.includes(d.it.set)), 'his fall opens the door, and the run goes on');
   // The gear of a Hunt or run boss is never left behind, not even with a full bag.
-  g.loadMap('town', 680); p.lvl = 30; g.calcStats(p); assert(g.startHunt(0)); p.bag = Array.from({ length: g.BAG_MAX }, () => ({ s: 'hat', t: 0, r: 0 })); G.hunt.n = G.hunt.spec.goal; g.enterArena();
+  g.loadMap('town', 680); p.lvl = 30; g.calcStats(p); assert(g.startHunt(1)); p.bag = Array.from({ length: g.BAG_MAX }, () => ({ s: 'hat', t: 0, r: 0 })); G.hunt.n = G.hunt.spec.goal; g.enterArena();
   g.settle(p, G.map.arena + 130, GROUND); const ram = G.mons.find(q => q.d.boss); ram.seal.phase = 'open'; ram.hp = 1; g.hitMon(ram, 1e6); assert(p.bag.length === g.BAG_MAX + 1 && p.bag.at(-1).stars === 1 || p.eq[G.drops.find(d => d.k === 'gear').it.s]?.stars === 1, 'a full bag still takes the gear of a Hunt boss');
   g.loadMap('town', 680);
 }
@@ -1496,12 +1496,13 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   // Dive: the shadow stops before the claws land.
   until(q, 'shadow', 20); put(G.map.arena + 400); g.draw(); until(q, 'dive'); hurt = p.hurtN; assert(Math.abs(b.x - (G.map.arena + 400)) < 1); g.draw(); frame(1 / 60); put(G.map.arena + 400 + D.reach + 20); until(q, 'open', 1); assert(p.hurtN === hurt && b.x === q.x && b.y === GROUND && /claws/.test(q.cue), 'a hero who leaves the mark finds it stuck there');
   until(q, 'rest'); assert(b.y === GROUND && Math.abs(b.x - (G.map.w - 220)) < 1, 'then it flies to the side away from the hero');
-  // Under half health: two walls, then the floor burns and a dive follows at once.
+  // Under half health: two walls, then Gale Push blows across the arena and Dive leaves a lingering Ember Crater.
   [b, q] = fight(); b.hp = b.d.hp * 0.4; p.hurtT = 1e6; until(q, 'breath'); const seen = new Set(); for (let i = 0; i < 300 && q.phase === 'breath'; i++) { for (const o of G.haz) seen.add(Math.sign(o.vx)); frame(1 / 60); }
   assert(seen.size === 2, 'the second wall comes from the other side');
-  until(q, 'cinders', 20); g.draw(); p.hurtT = 0; put(G.map.arena + 400); hurt = p.hurtN; until(q, 'rise'); frame(1 / 60); step(0.1); assert(p.hurtN === hurt + 1, 'cinders burn the floor');
-  [b, q] = fight(); b.hp = b.d.hp * 0.4; p.hurtT = 1e6; until(q, 'cinders', 20); p.hurtT = 0; put(G.map.arena + 400, 345); hurt = p.hurtN; until(q, 'rise'); step(0.1); g.draw(); assert(p.hurtN === hurt, 'a ledge is safe from the cinders');
-  p.hurtT = 1e6; until(q, 'dive'); until(q, 'open');
+  until(q, 'gale', 20); g.draw(); p.hurtT = 0; put(G.map.arena + 600); const x0 = p.x; step(0.4);
+  assert(p.x !== x0 && G.fx.some(o => o.k === 'galePush'), 'Gale Push blows the hero across the arena');
+  p.hurtT = 1e6; until(q, 'dive', 20); until(q, 'open', 5);
+  assert(G.haz.some(h => h.k === 'crater') && G.fx.some(o => o.k === 'emberCrater'), 'Dive leaves a lingering Ember Crater');
   b.seal.phase = 'open'; b.hp = 1; g.hitMon(b, 1); assert(b.dead && h.done && G.drops.some(d => d.k === 'gear' && spec.sets.includes(d.it.set)), 'the run ends, and the dragon drops a piece of a set of this dungeon');
   assert(G.sleeping?.x === b.x && !G.fx.some(o => o.k === 'die' && o.m === b), 'Auldcinder lies down at the last hit');
   g.draw(); const out = G.map.portals[0]; put(out.x); step(0.5); put(out.x); pressed.KeyE = true; step(0.1); assert(!G.sleeping && G.mapId === 'crags' && p.y === -675 && !G.mons.some(q => !q.d.fly && q.zone[2] === -675), 'the last door leads back to the climb, to a ledge with no foe on it');
@@ -1586,7 +1587,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(weak > 0 && hit(quench, false) > weak * 4, 'the open twin takes the whole hit');
   step(T.window + 0.2); assert(quench.seal.phase === 'ward' && q.step === 'rest', 'the ward comes back'); // the hits stop the clock for a moment
   step(T.rest + 0.1); assert(q.step === 'cast' && q.caster === quench, 'they take turns');
-  step(T.cast + 0.1); assert(q.step === 'rest' && G.haz.some(o => o.art === 'shard') && /Icefall/.test(q.cue), 'a spell that is not broken has to be dodged');
+  step(T.cast + 0.1); assert(q.step === 'rest' && G.haz.some(o => o.art === 'iceblock') && /Glacial Slide/.test(q.cue), 'a spell that is not broken has to be dodged');
   const fell = t => { t.seal.phase = 'open'; t.hp = 1; g.hitMon(t, 1e6); };
   fell(scald); assert(!scald.dead && scald.seal.phase === 'down' && scald.hp === 0 && !h.done, 'a twin who falls alone kneels');
   step(0.1); g.draw(); assert(quench.seal.phase === 'open', 'and the other has no ward while she is down');
@@ -1990,5 +1991,79 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p.eq.charm = g.makeGear('craft_venom_charm', { r: 2, ilvl: 25 });
   assert(g.setFull(p, 'venom') && g.visibleArmor(p) === 17, 'Venomweave 4pc active with armor look 17');
   for (const look of [17, 18, 19]) assert(g.hero('knight', 'idle', 0, 2, false, look), 'hero renders with elemental armor look ' + look);
+
+  // 6. Terraplate (Earth) and Sunwarden (Holy) 4pc craft-only sets.
+  for (const [setId, ids, look] of [
+    ['terra', ['craft_terra_weapon', 'craft_terra_armor', 'craft_terra_hat', 'craft_terra_charm'], 18],
+    ['sunwarden', ['craft_sun_weapon', 'craft_holy_mantle', 'craft_sun_hat', 'craft_sun_charm'], 19],
+  ]) {
+    for (const id of ids) {
+      const it = g.makeGear(id, { r: 3, ilvl: 25 });
+      assert(g.gearArt(it.s, it.t, it.id), 'set gear icon renders: ' + id);
+      p.eq[it.s] = it;
+    }
+    assert(g.setFull(p, setId) && g.visibleArmor(p) === look, setId + ' 4pc active with armor look ' + look);
+  }
+}
+
+// Boss Variety Overhaul & 4 Option A Biome Alpha Hunts mechanical verification.
+{
+  release(); const p = G.p = g.newPlayer('knight'); p.lvl = 50; p.sp = 49; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
+  // Thunder Ram: Deflectable Thunder Orb + Electrified Platforms.
+  g.loadMap('peak', g.MAPS.peak.arena + 200);
+  const ram = G.mons.find(m => m.type === 'ram');
+  ram.seal.orbT = 0.01; ram.seal.elecT = 0.01; step(0.1);
+  const orb = G.haz.find(h => h.k === 'orb');
+  assert(orb && G.haz.some(h => h.art === 'elecPlats'), 'Thunder Ram fires deflectable orb and electrifies ledges');
+  p.x = orb.x - 40; p.y = GROUND; p.face = 1;
+  const ramHp0 = ram.hp;
+  g.heavy(true, () => {});
+  assert(orb.deflected && G.fx.some(o => o.k === 'orbDeflect'), 'Heavy hit deflects Thunder Orb back at Ram');
+  step(1.5);
+  assert(ram.hp < ramHp0 && ram.seal.phase === 'open', 'Deflected orb overloads and opens Thunder Ram');
+
+  // Bell Diver: 75% front armor, always damageable (no invulnerable lock), back attacks deal full damage.
+  g.loadMap('vein4', g.MAPS.vein4.arena + 200);
+  const div = G.mons.find(m => m.type === 'diver');
+  assert(div && div.d.shell === 0.25 && div.seal.alwaysDamageable, 'Bell Diver uses front armor instead of invulnerable shield');
+  div.hp = 5000; div.face = -1; p.x = div.x - 60; p.crit = 0;
+  g.hitMon(div, 1); const frontDmg = 5000 - div.hp;
+  p.x = div.x + 60; g.hitMon(div, 1); const backDmg = 5000 - frontDmg - div.hp;
+  assert(backDmg > frontDmg * 3, 'Flanking Bell Diver bypasses his 75% front shell');
+
+  // Scald & Quench: Glacial Slide iceblock + slippery glaze + center Thermal Shock Steam Wall when hard.
+  g.loadMap('forge5', g.MAPS.forge5.arena + 200);
+  const scald = G.mons.find(m => m.type === 'scald'), quench = G.mons.find(m => m.type === 'quench');
+  scald.hp = Math.round(scald.d.hp * 0.4);
+  scald.seal.step = 'cast'; scald.seal.caster = scald; scald.seal.casting = true; scald.seal.broken = true;
+  step(0.05);
+  assert(G.haz.some(h => h.k === 'steam') && G.fx.some(o => o.k === 'steamWall'), 'Foundry Twins spawn Thermal Shock steam wall at center below 50% HP');
+  quench.seal.casting = false;
+  G.haz.length = 0; scald.seal.step = 'cast'; scald.seal.caster = quench; scald.seal.left = 0.01;
+  step(0.1);
+  assert(G.haz.some(h => h.art === 'iceblock'), 'Quench fires Glacial Slide ice blocks instead of copied Golem shards');
+
+  // Option A Biome Alpha mechanics: Matriarch brambles, Broodmother Cinderpuff blast stun, Ironback 3-plate peel, Frostclaw Floe stillness mark.
+  g.loadMap('depths', g.MAPS.depths.arena + 200); G.mons.length = 0; G.haz.length = 0;
+  const mat = g.spawnMon('matriarch', g.MAPS.depths.arena + 500, g.MAPS.depths.arena + 500, GROUND);
+  mat.seal.vineT = 0.01; step(0.1);
+  assert(G.haz.some(h => h.k === 'bramble'), 'Bramble Matriarch spawns slowing thorn patches');
+  p.x = G.haz.find(h => h.k === 'bramble').x; g.heavy(true, () => {});
+  assert(mat.stun > 0, 'Clearing Bramble Matriarch vines stuns her');
+
+  G.mons.length = 0; G.haz.length = 0;
+  const ib = g.spawnMon('ironback', g.MAPS.depths.arena + 500, g.MAPS.depths.arena + 500, GROUND);
+  assert.strictEqual(ib.plates, 3, 'Ironback Alpha starts with 3 dorsal plates');
+  p.x = ib.x - 50; ib.face = -1;
+  g.heavy(true, () => g.hitMon(ib, 1));
+  g.heavy(true, () => g.hitMon(ib, 1));
+  g.heavy(true, () => g.hitMon(ib, 1));
+  assert(ib.plates === 0 && ib.d.shell === 0, '3 heavy/back hits peel all 3 Ironback plates and shatter his front shell');
+
+  G.mons.length = 0; G.haz.length = 0;
+  const fc = g.spawnMon('frostclaw', g.MAPS.depths.arena + 600, g.MAPS.depths.arena + 600, GROUND);
+  p.x = g.MAPS.depths.arena + 200; fc.seal.stillX = p.x; fc.seal.stillT = 0.78;
+  step(0.1);
+  assert(G.haz.some(h => h.art === 'shard' && h.ice), 'Frostclaw Floe partner marks hero standing still > 0.8s');
 }
 console.log('ok');
