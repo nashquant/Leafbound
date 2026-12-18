@@ -103,7 +103,10 @@ function startHunt(i) {
 // A run lives in G.hunt beside the Hunts: { spec, id, room, lives, falls, t, lvl, stars }. spec.rooms tells the two apart.
 // par: seconds for the best rank. T leaves the run, and three knockouts end it.
 // sets: the sets its boss can drop. Each drop is a piece of one of them.
-const DUNGEONS = { vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein6', 'vein4', 'vein7', 'vein5'], par: 600, sets: ['warden', 'tide'] } };
+const DUNGEONS = {
+  vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein6', 'vein4', 'vein7', 'vein5'], par: 600, sets: ['warden', 'tide'] },
+  foundry: { name: 'The Bellfoundry', level: 30, rooms: ['forge1', 'forge2', 'forge3', 'forge4', 'forge5'], par: 600, sets: ['kiln', 'cold'] },
+};
 // A run is harder than the wild at the same level: every foe but the boss has this much more health and attack. boss: its health against a foe of its own level.
 // The numbers aim at a run of about ten minutes.
 // A sealed room can hold waves (data.js: waves). The next one walks in when the last foe falls, and the door stays sealed while it is on its way.

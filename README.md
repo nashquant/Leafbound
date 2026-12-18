@@ -235,6 +235,15 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 - The boss drops gear with one star per Hunt level you have reached (30, 40, 50). From level 55 it drops ★★★★ gear, which no Hunt gives.
 - Every piece the boss drops belongs to a set. No other place drops set gear.
 
+**The Bellfoundry** is the second dungeon, from level 30. Its door is in Ember Thicket and opens after your first clear of The Drowned Vein.
+
+- It has five rooms under the same rules: two rooms with waves, a crossing, a Giant with two Salve Moths, and the Casting Hall.
+- The Casting Hall holds two bosses, Scald and Quench. Each wards the other: a twin under her ward takes almost no damage.
+- One of them winds up a spell. A heavy hit on her (your third strike or the X power) breaks it, and the other twin loses her ward for 5.5 seconds, across the hall.
+- A spell you do not break has to be dodged. Jump the flames of Firewalk. Step out of the marks of Icefall. Under half health the spells grow, and the twin who is not casting shoots.
+- A twin who falls alone kneels and stands up after 8 seconds with 30% of her health. While she kneels, the other has no ward. The run ends when both are down.
+- Each twin drops a piece of a set of this dungeon.
+
 ## Sets and the forge
 
 A set piece shows the name of its set in the bag. The bag lists the sets you wear and what they give.
@@ -243,6 +252,10 @@ A set piece shows the name of its set in the bag. The bag lists the sets you wea
 | --- | --- | --- |
 | Veinwarden | +15% max HP | **Aftershock**: your third strike shakes every foe around you. |
 | Tidecaller | +8% move speed | **Riptide**: every 2 seconds, a dash strikes the foes it passes. |
+| Kilnheart | +8% damage | **Backdraft**: a critical hit bursts in flame around the foe. |
+| Coldcast | +6% critical chance | **Cold Snap**: a back attack freezes the foe for a moment. |
+
+Veinwarden and Tidecaller drop in The Drowned Vein. Kilnheart and Coldcast drop in The Bellfoundry.
 
 **I → Forge** opens the forge. It works in a town.
 
@@ -295,7 +308,7 @@ What it does not do yet:
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 33 maps, 24 regular monster types, 6 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
+- 33 maps, 24 regular monster types, 8 bosses, level cap 60. Three maps are tall. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
@@ -305,8 +318,8 @@ What it does not do yet:
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
-- One dungeon of seven rooms with waves, alone or with two companions, with a clock, three tries and its own gear star.
-- Two gear sets from the dungeon, each with a two-piece bonus and a four-piece effect. A forge salvages, refines and makes gear.
+- Two dungeons of seven and five rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The second ends in a fight against a pair of bosses.
+- Four gear sets from the dungeons, each with a two-piece bonus and a four-piece effect. A forge salvages, refines and makes gear.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 

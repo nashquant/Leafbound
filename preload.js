@@ -63,6 +63,7 @@ function paintWorker() {
       }
       for (const [type] of spawns) {
         const d = monsters[type], n = d.cast ? 8 : 4;
+        if (d.hero) continue; // drawn as a hero: no monster sprite to prepare
         frames(n, i => actors.mon(type, i));
         if (!d.boss && !d.prop && !prepared.has('mob/'+type)) {
           prepared.add('mob/'+type);

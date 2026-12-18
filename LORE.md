@@ -402,3 +402,29 @@ The lasting reward is a movement skill for water. The proposal: **Tidewalk**, th
 2. Driftmoor and the Slackwater, on the art that exists, so the road can be played.
 3. One place per block after that, each with its trap and its two monsters.
 4. The dungeons and Lull last.
+
+## 11. The Bellfoundry (a dungeon, from level 30)
+
+Built on 2026-12-17, after the owner asked for a harder dungeon and for a room with a pair of bosses: "two mages, one of ice, one of fire".
+
+### What it is
+
+- The valley's bells were cast here. The foundry stands where the charcoal of the amber woods meets the meltwater of the pass: fire to pour a bell, cold water to set its voice.
+- Nobody has ordered a bell in ninety winters. The furnace never went out, because the two who keep it never left.
+- The door is in Ember Thicket. It opens to a hero who has cleared The Drowned Vein: the miners' ore went to this furnace, and the Vein's key fits both doors.
+
+### The Foundry Twins
+
+- **Scald** keeps the furnace and **Quench** keeps the tank. They were the last apprentices, and each learned the half of the craft the other refused.
+- They do not guard a treasure. They guard a pour that is not finished: one bell is still in the mould, and they take any visitor for a thief of bell metal.
+- They speak in halves of one sentence. Scald starts it and Quench ends it. Lines for later, if the fight gets voices:
+  - "It is not ready." / "It was never going to be."
+  - "You break the mould," / "you owe us a bell."
+- The fight is their craft. Each wards the other, as each covered the other's half of the work. A spell broken at one end of the hall leaves the other end open.
+  One alone cannot hold the hall: she kneels, and the other pulls her up. They only stop when both are down.
+- After the fall they sit by the mould and let the hero pass. The run ends and the hall is theirs again: a dungeon repeats, and so does their watch.
+
+### What it gives
+
+- Two sets: Kilnheart (fire: damage, and a burst on a critical hit) and Coldcast (ice: critical chance, and a freeze on a back attack).
+- Open thread for the story: whose bell is in the mould. It should tie to the bell the second story is about. Not decided.

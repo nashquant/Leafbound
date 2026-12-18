@@ -11,8 +11,8 @@ This file holds no story spoilers.
 - Collect the pieces of one set and unlock special effects, as loot games do.
 - Dissolve gear into materials. Craft other gear with them, or refine a piece. It has to be expensive, so the player cannot do it too often.
 - Much more gear variety. New designs are joint work of Fable and Astra, and the outfits can change with them.
-- State: built the same day. Two sets from The Drowned Vein, with a two-piece stat and a four-piece effect, and a forge in the bag that salvages, refines and makes gear (`README.md`, "Sets and the forge").
-- Not built: more sets, a set per class, set outfits, materials beyond one kind of scrap, a recipe that needs a monster material.
+- State: built the same day. Four sets, two per dungeon, with a two-piece stat and a four-piece effect, and a forge in the bag that salvages, refines and makes gear (`README.md`, "Sets and the forge").
+- Not built: a set per class, set outfits, materials beyond one kind of scrap, a recipe that needs a monster material.
 - Fable: the next sets should come with the next dungeons, one pair per dungeon, so each dungeon changes how a hero plays.
 
 ### Dungeons: harder, about ten minutes, and the home of the rarest drops
@@ -20,7 +20,8 @@ This file holds no story spoilers.
 - The dungeon has to be a little harder and should last at least some ten minutes.
 - The rarest drops belong in dungeons, and in harder dungeons. Bosses of the open world could be tied to the cards instead.
 - State: The Drowned Vein has seven rooms, waves in four of them, tougher monsters and a Golem with four times the health. Estimated at 6 to 11 minutes. Not measured with a player.
-- Not built: a harder rank of the same dungeon with better set drops, a second dungeon, a key or a daily limit.
+- State: The Bellfoundry is the second dungeon, from level 30, behind the first clear of The Drowned Vein. It has its own two sets. Not measured with a player.
+- Not built: a harder rank of the same dungeon with better set drops, a key or a daily limit.
 - Open: the owner said the drop of the Hunts hardly falls. A Hunt boss drops one piece every time. Which drop was missing?
 
 ### Bosses: two mechanics each, and rooms with a pair of bosses
@@ -28,8 +29,10 @@ This file holds no story spoilers.
 - Every boss should have at least two mechanics. The ones built are too easy, but in the right direction.
 - The Golem and the Ram of one Hunt have little to do with each other. A boss room could hold a pair on one theme: two mages, one of ice and one of fire. A dragon is another idea.
 - State: the Golem has a second mechanic and a quake that needs a jump. The Hunt that paired it with the Ram has the Ram alone.
-- Not built: the room of the two mages, a dragon as a dungeon boss, a second mechanic for the first boss of the second story.
-- Fable: the pair works as one fight with two health bars and one shared rule, for example the hero's last hit decides which of the two is open. It needs two new figures from Astra.
+- State: the room of the two mages is built as the boss of The Bellfoundry. One fight, two health bars, one shared rule: each wards the other, a broken spell opens the other twin, and both have to fall together.
+  They stand in the shape of the Mage until Astra draws them.
+- Not built: a dragon as a dungeon boss, a second mechanic for the first boss of the second story, voices for the twins.
+- Fable: two Hunts now end in the same Thunder Ram. The owner's idea to tie open-world bosses to the cards could replace the third Hunt.
 
 ### Difficulty and size
 

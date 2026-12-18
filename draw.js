@@ -529,6 +529,10 @@ function drawRite(m) {
     for (let i = 0; i < 3; i++) ptxt('★', x + Math.round(Math.cos(t * 6 + i * 2.1) * 14), y - wpx(m.d.h) - 4 + Math.round(Math.sin(t * 6 + i * 2.1) * 3), '#ffd23f', 0.5);
     return;
   }
+  if (q.rite === 'twins') { // the ward: a ring in her color
+    if (q.phase === 'ward') { ctx.save(); ctx.strokeStyle = `rgba(${m.d.tint},.85)`; ctx.lineWidth = 1.5; ctx.fillStyle = `rgba(${m.d.tint},.12)`; ctx.beginPath(); ctx.arc(x, y - 26, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    return;
+  }
   if (q.rite === 'peal') {
     if (q.phase === 'rings' || q.phase === 'taunt') glow(() => halo(x + 6, y - 20, 16 + 4 * Math.sin(t * 14), '255,214,90', q.phase === 'rings' ? 0.7 : 0.3));
   } else if (q.rite === 'wick') {
@@ -644,8 +648,16 @@ function drawBossCue(q) {
   ptxt(text, LW/2, 44, accent, 0.5);
   rect((LW-w)/2+5, 48, (w-10)*Math.max(0,q.left/q.duration), 2, accent);
 }
+function drawFigure(m) { // a boss in a hero's shape, until it has a figure of its own
+  const a = m.puppet, q = m.seal, down = q.phase === 'down';
+  Object.assign(a, { x: m.x, y: m.y, face: m.face, ground: true, gather: !!q.casting, gatherT: G.t, hurtT: down ? 0.9 : 0 });
+  glow(() => halo(X(m.x), Y(m.y) - 26, q.casting ? 30 + 6 * Math.sin(G.t * 12) : 22, m.d.tint, down ? 0.1 : q.casting ? 0.7 : 0.4));
+  drawHero(a);
+  ptxt(down ? `${m.d.name} · down ${Math.ceil(q.downT)}` : m.d.name, X(m.x), Y(m.y) - 54, down ? '#ffd23f' : '#ffffff', 0.5);
+}
 function drawMon(m) {
   const d = m.d, x = X(m.x), y = Y(m.y), top = y - wpx(d.h) - (d.boss ? 0 : 5);
+  if (d.hero) return drawFigure(m);
   drawCreature(m,x,y);
   if (d.prop || m.lurk) return;
   if (m.markUntil > G.t) {
@@ -1324,8 +1336,11 @@ function drawHud() {
   const goal = storyGoal(p), sy = ty + (G.hunt || !q ? 0 : p.q.st === 'active' ? 24 : 13);
   if (goal && !G.hunt) { ptxt('◆ Beyond Bellhaven', qx, sy, '#8ff5e6', 1); ptxt(goal, qx, sy + 11, '#ffffff', 1); }
   if (p.story.vesper) ptxt(p.echoT > 0 ? 'Echo ' + Math.ceil(p.echoT) : 'Echo ready', LW - 8, y - 4, p.echoT > 0 ? '#7a96a8' : '#8ff5e6', 1);
-  const boss = G.mons.find(m => m.d.boss && m.seal?.phase !== 'calm');
-  if (boss) { ptxt(boss.d.name, LW / 2, 13, '#ffffff', 0.5); bar(LW / 2 - 130, 16, 260, boss.hp / boss.d.hp, '#d96a14', `${Math.max(0, Math.ceil(boss.hp))}/${boss.d.hp}`); }
+  const bosses = G.mons.filter(m => m.d.boss && m.seal?.phase !== 'calm').sort((a, b) => a.x - b.x), boss = bosses[0]?.seal?.lead || bosses[0], bw = (260 - (bosses.length - 1) * 8) / (bosses.length || 1);
+  bosses.forEach((b, i) => { // a pair of bosses shares the width: one bar each
+    const bx = LW / 2 - 130 + i * (bw + 8);
+    ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5); bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
+  });
   if (boss?.seal) drawBossCue(boss.seal);
   G.log.forEach((o, i) => { ctx.globalAlpha = Math.min(1, Math.max(0, o.t)); ptxt(o.s, 8, y - 5 - (G.log.length - 1 - i) * 10, o.c); });
   ctx.globalAlpha = 1;

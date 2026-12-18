@@ -26,11 +26,23 @@ Newest first, one entry per day.
   This is an exception to "every dash protects", made because the owner finds the boss mechanics too easy. One line in `impact` restores the old rule.
   Its second answer is Shardfall (`SHARDS`): while the shield is down, three marks fall where the hero stands, one second apart. Under half health each comes with a second mark a step ahead of the hero.
   The marks reuse the lightning column (`k: 'bolt'`, `art: 'shard'`), so they look like lightning until they are drawn. The same Golem stands in the Hunt.
+- The Bellfoundry (`DUNGEONS.foundry`, rooms `forge1` to `forge5`): a second dungeon from level 30, behind a door in Ember Thicket that opens after the first clear of The Drowned Vein (`cleared` on a portal).
+  Its rooms borrow the themes `amber`, `pass` and `belfry`. Two rooms have waves, one is a crossing and one holds a Giant Ironhide Boar with two Salve Moths.
+- The Foundry Twins, Scald and Quench (`RITES.twins`, `TWINS`, `twinFalls`, `twinSpell` in `story.js`): the owner's "two mages, one of ice, one of fire".
+  Each wards the other. One winds up a spell for 2.6 seconds. A heavy hit on her breaks it and opens the other twin for 5.5 seconds, 700 units away (`m.seal.casting` and `broken`, set in `hitMon`).
+  A spell that is not broken has to be dodged: Firewalk or Icefall, each larger under half health, when the other twin also shoots.
+  A twin who falls alone kneels for 8 seconds and stands up with 30% of her health. While she kneels the other has no ward. Both down ends the run, and each drops a set piece.
+  Decision: they are drawn as the two paths of the Mage (`hero` on a monster, `drawFigure`) with a ring in their color, so the fight can be played before it is drawn.
+  The boss bar of the HUD now splits for a pair. Not measured: the length of the fight and whether a Knight reaches the open twin in time. The estimate is two to three windows of real damage per minute.
+- Two more sets, from The Bellfoundry: Kilnheart (+8% damage, Backdraft on a critical hit) and Coldcast (+6% critical chance, Cold Snap on a back attack).
+- The Hunt board shows both dungeons in one row, because a second row overflowed the panel (`tools/menus.js` found it). Its two notes are one line now.
+- `LORE.md` section 11 says what the foundry and the twins are. `ASTRA_BRIEF.md` is the fourth handoff: entries 7 to 11 are the sets, the forge, the waves and shards, the foundry with the twins, and more gear designs.
 - Hunts. "Twin tempests" paired the Golem and the Ram. It is now "Ridge tempest", with the Ram alone. A Hunt boss already drops one piece of gear every time (Rare, or Epic one time in four) and counts for its card.
   Open: which drop the owner missed there.
 - Checks: `node test.js` (new blocks: sets and the forge, waves and run toughness, the quake and Shardfall), `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`,
   `node tools/bench.js --menus` (it now opens the forge and salvages a piece), `node tools/bench.js --story` and `git diff --check` pass.
-  Captures looked at: the forge, the bag with set lines, The Pump Hall, The Lode with the wave count, and the Heart with the new cue.
+  `node tools/bench.js`: 45 maps, 4,050 frames, draw median 0.9 ms, p95 1.5 ms, no slow frame. The Casting Hall draws in 9 ms and Belfry Landing in 7 ms: the `belfry` theme is the cost.
+  Captures looked at: the forge, the bag with set lines, The Pump Hall, The Lode with the wave count, the Heart with the new cue, the twins while one casts, the door in Ember Thicket and the Hunt board with both dungeons.
 
 **The owner's decisions: a dash that always protects, the last bank, a way down, party runs and the design of the second world**
 

@@ -271,6 +271,7 @@ function shockArcs(r,f) {
 
 // Render from the last contact point. The live enemy has already left the simulation.
 function drawDefeat(m,x,y,f) {
+  if (m.d.hero) return; // a boss in a hero's shape has no sprite of its own yet
   const d=m.d, w=wpx(d.w), h=wpx(d.h), r=Math.max(12,(w+h)*.25);
   if (x < -w-100 || x > LW+w+100) return;
   const body = mon(m.type,0,d.boss ? '' : 'hurt',d.elite);

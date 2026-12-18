@@ -90,8 +90,11 @@ const GEAR = {
 const SETS = {
   warden: { name: 'Veinwarden', color: '#7fe3ff', two: ['hpPct', 15, '+15% max HP'], four: ['Aftershock', 'Your third strike shakes every foe around you.'] },
   tide: { name: 'Tidecaller', color: '#5adde2', two: ['spdPct', 8, '+8% move speed'], four: ['Riptide', 'Every 2 seconds, a dash strikes the foes it passes.'] },
+  kiln: { name: 'Kilnheart', color: '#ff9a4d', two: ['dmgPct', 8, '+8% damage'], four: ['Backdraft', 'A critical hit bursts in flame around the foe.'] },
+  cold: { name: 'Coldcast', color: '#9fdcff', two: ['critPct', 6, '+6% critical chance'], four: ['Cold Snap', 'A back attack freezes the foe for a moment.'] },
 };
-const SET_FX = { aftershock: 0.6, reach: 150, riptide: 1.2, rest: 2 };
+// backdraft: the share of a hit that the burst deals to the foes around, within `flare`. snap: seconds a foe stays frozen. thaw: seconds before the same foe can freeze again.
+const SET_FX = { aftershock: 0.6, reach: 150, riptide: 1.2, rest: 2, backdraft: 0.5, flare: 110, snap: 1, thaw: 4 };
 // The forge works in a town. Salvage turns spare gear into scrap. Refining raises the rarity of a piece by one step. It is dear on purpose.
 // scrap: what a piece yields by rarity, times its tier + 1. refine: scrap for each step, times the tier + 1. coins: the share of the piece's price for each step.
 // The last step also takes a Crystal. craft: scrap for a Common piece, times the tier + 1. set: the price of a missing set piece, for a hero who owns one piece of that set.
@@ -147,6 +150,9 @@ const MON = {
   bulwark: { name: 'Bulwark Beetle', lvl: 14, hp: 210, atk: 31, xp: 70, coin: [22, 40], spd: 40, w: 62, h: 39, mat: 'shell', gear: 3, shell: 0.25 },
   cinder: { name: 'Cinderpuff', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
   foam: { name: 'Foampuff', lvl: 19, hp: 215, atk: 42, xp: 122, coin: [38, 64], spd: 70, w: 46, h: 42, mat: 'fuzz', gear: 4, art: 'puff', size: 1.12, hue: [130, 0.9, 0.08], burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 } },
+  // The Foundry Twins. hero: they stand in a hero's shape (a path of the Mage) until they have a figure of their own. tint: the color of their ward. See RITES.twins in story.js.
+  scald: { name: 'Scald', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 40, h: 62, gear: 5, boss: true, ai: 'twins', hero: 'archmage', tint: '255,128,56' },
+  quench: { name: 'Quench', lvl: 30, hp: 2200, atk: 70, xp: 1900, coin: [300, 450], spd: 0, w: 40, h: 62, gear: 5, boss: true, ai: 'twin', hero: 'warlock', tint: '110,200,255' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
@@ -299,7 +305,8 @@ const MAPS = {
   thicket: { name: 'Ember Thicket', w: 3200, wild: 16, theme: 'amber', tune: 'wood',
     plats: [[60,175,220],[60,345,240],[360,175,160],[600,175,140],[840,175,140],[1090,175,140],[1350,175,140],[1620,175,160],[700,345,260],[1280,345,260],[1900,345,260],[2220,260,240],[2540,345,260],[2620,175,120],[2900,260,200]],
     ropes: [[110,175,345]], chests: [{ id: 'thicket1', x: 1720, y: 175, t: 4 }, { id: 'thicket2', x: 2680, y: 175, t: 4, dash: 1 }],
-    portals: [{ x: 190, y: 175, to: 'amber', tx: 470, ty: 130 }, { x: 3130, to: 'flats', tx: 130 }],
+    portals: [{ x: 190, y: 175, to: 'amber', tx: 470, ty: 130 }, { x: 3130, to: 'flats', tx: 130 },
+      { x: 1500, to: 'forge1', tx: 130, dungeon: 'foundry', cleared: 'vein', level: 30 }], // cleared: the door opens to a hero who has cleared that dungeon
     spawns: [['fox', 9, 300, 3000, null, 430], ['crag', 4, 600, 2900, null, 430], ['wisp', 4, 400, 1800, null, 150], ['fox', 1, 2240, 2440, null, 260], ['wisp', 2, 2000, 3000], ['cinder', 5, 500, 2900, null, 430], ['bulwark', 2, 900, 2600, null, 430]] },
   // Tidewater Flats: the water is always in. Wading is slow under fire, and a dash jump from island to island keeps the hero dry.
   flats: { name: 'Tidewater Flats', w: 3400, wild: 20, theme: 'moon', tune: 'cave', flood: 'always',
@@ -374,6 +381,34 @@ const MAPS = {
     plats: [[240,345,220],[940,345,220]], ropes: [],
     portals: [{ x: 1330, to: 'cave', tx: 2080, ty: 260, door: true }],
     spawns: [['golem', 1, 800, 1000], ['crag', 2, 400, 1300]] },
+  // The Bellfoundry: the second dungeon. Its rooms use the warm wood and the cold pass, and the two meet in the last one.
+  forge1: { name: 'The Charcoal Yard', w: 1700, theme: 'amber', tune: 'wood', room: 'foundry',
+    plats: [[300,345,220],[640,260,200],[980,345,240],[1280,260,180]], ropes: [],
+    portals: [{ x: 1630, to: 'forge2', tx: 130, door: true }],
+    spawns: [['fox', 5, 500, 1500, null, 430], ['cinder', 3, 600, 1400, null, 430], ['bulwark', 2, 600, 1400, null, 430]],
+    waves: [[['boar', 3, 500, 1500, null, 430], ['cinder', 3, 600, 1400, null, 430], ['wisp', 2, 600, 1400]]] },
+  forge2: { name: 'The Cold Store', w: 1700, theme: 'pass', tune: 'ridge', room: 'foundry',
+    plats: [[280,345,200],[560,260,180],[820,175,200],[1100,260,180],[1360,345,200]], ropes: [],
+    portals: [{ x: 1630, to: 'forge3', tx: 130, door: true }],
+    spawns: [['rime', 4, 500, 1500, null, 430], ['snowpuff', 3, 600, 1400, null, 430], ['floe', 2, 600, 1400]],
+    waves: [[['glasscrag', 2, 600, 1400, null, 430], ['sleet', 2, 600, 1400], ['rime', 3, 500, 1500, null, 430]]] },
+  // The crossing: the meltwater that cools the bells. Floes and Sleet Wisps hold the air over it.
+  forge3: { name: 'The Sluice', w: 2400, theme: 'pass', tune: 'ridge', room: 'foundry', clear: false, pits: [[280, 2120]],
+    plats: [[340,345,60],[580,345,50],[760,260,60],[1000,260,50],[1180,345,120],[1480,345,50],[1660,260,60],[1900,260,50],[2020,345,50]], ropes: [],
+    portals: [{ x: 2330, to: 'forge4', tx: 130, door: true }],
+    spawns: [['floe', 3, 600, 1900], ['sleet', 2, 700, 2000]] },
+  // Both sides meet here. Two Salve Moths mend the Giant: they go first.
+  forge4: { name: 'The Mould Floor', w: 1600, theme: 'amber', tune: 'wood', room: 'foundry',
+    plats: [[300,345,200],[650,260,220],[1020,345,200]], ropes: [],
+    portals: [{ x: 1530, to: 'forge5', tx: 130, door: true }],
+    spawns: [['boar', 1, 700, 900, null, 430, true], ['salve', 2, 600, 1200]],
+    waves: [[['cinder', 4, 500, 1400, null, 430], ['fox', 3, 500, 1400, null, 430]],
+      [['glasscrag', 2, 600, 1300, null, 430], ['rime', 3, 500, 1400, null, 430], ['floe', 2, 600, 1300]]] },
+  // The twins stand at the two ends, 700 apart: the way between them is the fight. Its door leads out.
+  forge5: { name: 'The Casting Hall', w: 1500, theme: 'belfry', tune: 'boss', room: 'foundry',
+    plats: [[480,345,200],[820,345,200]], ropes: [],
+    portals: [{ x: 1430, to: 'thicket', tx: 1500, door: true }],
+    spawns: [['scald', 1, 400, 400]] },
 };
 // Scenery per map. sky: gradient top to horizon. sun/fog: "r,g,b". far: backdrop style. tree: prop style. tile: ground style.
 const THEMES = {

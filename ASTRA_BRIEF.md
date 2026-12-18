@@ -1,10 +1,11 @@
 # Leafbound · Look and UI
 
-## Drawing list for Astra, 2026-12-17 (third handoff)
+## Drawing list for Astra, 2026-12-17 (fourth handoff)
 
 Your round of the second handoff is in `next`: the commit "Draw class abilities, crossings, dungeon runs and combat cues".
 `git log -- ASTRA_BRIEF.md` keeps the text of that list. This list replaces it. It holds what is new since then and what is left.
-Everything in entries 1 to 3 runs today, on art that exists or on plain shapes that Fable drew as placeholders.
+Entries 1 to 6 are the third handoff and are still open. Entries 7 to 11 are new: the owner played the dungeon and asked for gear sets, a forge, harder bosses and a pair of bosses.
+Everything in entries 1 to 3 and 7 to 10 runs today, on art that exists or on plain shapes that Fable drew as placeholders.
 You own every sprite and every screen. Fable keeps story text, builds, map geometry, combat rules and balance.
 
 ## What the owner said
@@ -21,11 +22,23 @@ Translated from Portuguese. All of it is from 2026-12-17, after your round.
 - About the second world: "Start."
 - "Everything in English, always." That includes worklogs.
 
+Later the same day, after playing the dungeon:
+
+- Gear should come in sets: "you collect all the pieces of the same class and you unlock special effects".
+- The player should dissolve gear into materials, craft with them and refine. "It has to be expensive."
+- "A much bigger variety of equipment. That is joint work of you and Astra, to create more designs, and it can change the outfits."
+- The dungeon "has to be a little harder" and "should last at least some ten minutes".
+- "Every boss should have at least two mechanics." The ones built are "too easy, but in the right direction".
+- A boss room could hold a pair on a theme: "two mages, one of ice, one of fire". "A dragon" is another idea.
+- "For now keep it up to level sixty." The second world waits (entry 4).
+- The owner delegated the split of this work to Fable: rules, numbers, rooms and text are Fable's, and every figure, icon, effect and screen is yours.
+
 ## State of the repository
 
 - One agent per checkout. Yours is `~/projects/maple-story-art` on branch `astra-art`. Fable's is `~/projects/maple-story` on branch `next`.
 - The history of `main` and `next` was rewritten on 2026-12-17: a personal e-mail left the author field. The trees are the same and every hash is new.
   Your commit `d5b91c6` is `60539c3` now. Fable moved `astra-art` to the new `next` once and will not touch your checkout again.
+- `next` has three commits after yours. One of them raised the level cap to 100, and the next one reverts it: the cap is 60.
 - Until the owner force-pushes, `origin/main` and `origin/next` still hold the old hashes. Do not merge or rebase onto them, and do not push a branch that has them.
   Start each round with `git merge --ff-only next` in your checkout. Both checkouts share the local branches.
 - The owner has not played any of this yet. Numbers and rules may change. The shapes named below are stable enough to draw.
@@ -73,6 +86,7 @@ Each entry says what runs, where the code is and what it needs. Captures go to `
 
 ### 4. The second world: the Tidereach, levels 60 to 100
 
+- The owner put it on hold: the cap stays at 60 for now. Draw for it only after entries 7 to 11.
 - `LORE.md` section 10 is its design. It has ten places with a theme line each, ten monsters by what they ask, three bosses and the town. It contains spoilers.
 - Nothing of it is built. You may draw from the list now. Start with what does not wait for geometry:
   the town on rafts (Driftmoor), the backdrop of the Slackwater, the first two monsters (a shelled walker with an `exposed` pose, and a diver) and the wings of level 100.
@@ -82,7 +96,7 @@ Each entry says what runs, where the code is and what it needs. Captures go to `
 
 ### 5. Left from the second handoff
 
-- The boss of the dungeon still borrows the Crystal Golem. Fable owes its mechanic first.
+- The boss of the first dungeon still borrows the Crystal Golem. It has its second mechanic now (entry 9). A figure of its own is still open.
 - Traps are not built: decks that sink, floes that drift, gusts and rising water. Section 10 of `LORE.md` places each one. There is nothing to draw yet.
 - Clover, Sorrel, Flint and Penn are drawn and wait for a place in the fields. That part is Fable's.
 
@@ -94,6 +108,70 @@ The owner's standing request. Play it, capture it and write in `WORKLOG.md` what
 - The fall for half the health: is the price clear before the first fall, or only after it?
 - Companions in a crowded room: can the player still find their own hero and the wind-up of a monster?
 - The Tidewell: does a new player understand how they got there and how to leave?
+- The twins: does a new player understand why a twin takes no damage, and where to go after "Interrupt!"?
+- The forge: are the prices readable before the click, and is it clear what a refined piece gains?
+
+### 7. Gear sets
+
+- What runs: a piece can belong to a set (`SETS` in `data.js`, `it.set`). Two pieces worn give a stat. All four give an effect.
+  The four sets: Veinwarden and Tidecaller from The Drowned Vein, Kilnheart and Coldcast from The Bellfoundry.
+- The bag names the set after the piece and lists the sets worn under the gear (`gearRow` and `setLines` in `ui.js`). Both are plain text in the color of the set.
+  Capture: `tools/shot.sh sets knight,town,680,,30,,10,sets`.
+- It needs, by priority:
+  1. A mark on a set piece: in the bag row, on the icon and on the loot on the floor. Today a set piece looks like any other piece.
+  2. An outfit per set. A full set should change how the hero looks, the way an armor tier does. This is the owner's "more designs" and "change the outfits".
+     Four pieces is the condition (`setFull`). A look with two pieces is your call.
+  3. The four effects. Each one is a plain pulse or nothing today:
+     - Aftershock: the third strike shakes the foes around the hero (`attack` in `game.js`, a `wave` in the color of the set).
+     - Riptide: a dash strikes the foes it passes, every 2 seconds (`p.rip` in `movePlayer`). It has no effect of its own.
+     - Backdraft: a critical hit bursts around the foe (`hitMon`, a `pulse`).
+     - Cold Snap: a back attack freezes the foe for a second (`hitMon`). It reuses the ice shell of the Mage.
+  4. A cue that an effect is ready or resting. Riptide has a rest of 2 seconds and shows nothing.
+
+### 8. The forge
+
+- What runs: **I → Forge** (`forge()` in `ui.js`, screen `forge`). It salvages bag gear into scrap, refines a piece by one rarity and makes a Common piece or a missing set piece.
+  It works in a town. Outside, its buttons are off and a line says why. Capture: `tools/shot.sh forge knight,town,680,,30,,10,forge`.
+- It needs a screen of its own. Today it is the bag's rows with buttons. A piece and its refined result side by side would say more than the row does.
+- It needs an icon for scrap, used in the forge, in the bag button and in the price of each action. Today scrap is a word.
+- A place for it in the towns is yours to propose: an anvil by the shop, or a smith. Fable can add the resident and the text.
+
+### 9. The Drowned Vein: waves, two rooms and the Golem's shards
+
+- What runs: seven rooms. The Pump Hall (`vein6`, a second crossing) and The Lode (`vein7`) are new and use the theme `vein` as it is.
+  Four rooms hold waves: the next one comes in 1.2 seconds after the last foe falls. A white puff marks each foe that comes in (`update` in `game.js`).
+  The run panel shows the wave in a plain line and is wider in those rooms (`drawRun` in `draw.js`).
+  Capture: `tools/shot.sh lode knight,vein7,500,430,20,,10,run:5:40`.
+- It needs: a way in for a wave that reads before the foe can hit (a crack in the wall, a drop from the dark), a call when a wave starts, and the wave count as part of the panel.
+- The Golem. Its quake shakes every surface now: the hero has to be in the air. The cue says so. The ledges of its room no longer save anyone, so a shake on them would help.
+  Its second mechanic is Shardfall: while its shield is down, marks fall where the hero stands (`SHARDS`, `shard` in `encounters.js`).
+  They are hazards `k: 'bolt'` with `art: 'shard'`, so they are drawn as the Ram's lightning today. They need a crystal that falls from the roof, with a mark on the floor that fills in 0.9 seconds.
+  Capture: `tools/shot.sh heart knight,vein5,600,430,20,,10,run:6:300`.
+
+### 10. The Bellfoundry and the Foundry Twins
+
+- What runs: a second dungeon, from level 30, behind a door in Ember Thicket that opens after the first clear of The Drowned Vein.
+  Five rooms: The Charcoal Yard (`forge1`, theme `amber`), The Cold Store (`forge2`, `pass`), The Sluice (`forge3`, a crossing, `pass`), The Mould Floor (`forge4`, `amber`) and The Casting Hall (`forge5`, `belfry`).
+  Every room borrows a theme of the open world. `LORE.md` section 11 says what the place is. It contains spoilers.
+- The boss is a pair, Scald and Quench (`RITES.twins` in `story.js`, `TWINS`). Each wards the other. One winds up a spell, and a heavy hit on her breaks it and drops the ward of the other, 700 units away.
+  A spell that is not broken has to be dodged: Firewalk (flames along the floor, both ways) or Icefall (three marks on the hero, and a glaze on the floor under half health).
+  A twin who falls alone kneels and stands up after 8 seconds, unless the other falls first. While one kneels, the other has no ward.
+- Placeholders, all Fable's: the twins are drawn as the two paths of the Mage (`drawFigure` in `draw.js`, `hero` on the monster), with a halo and a ring in their color (`tint`).
+  Firewalk borrows Peal's golden ring, Icefall borrows the lightning column and the glaze borrows Hoarfang's. Two half bars share the top of the screen.
+  Captures: `tools/shot.sh twins knight,forge5,750,430,30,,10,run:4:200` and `tools/shot.sh fdoor knight,thicket,1420,430,30,,30`.
+- It needs, by priority:
+  1. The two figures. Twins, clearly a pair and clearly not the player's Mage: one of fire and one of ice. Poses: idle, cast (2.6 seconds of wind-up), open, kneeling, standing up and the fall of both.
+     A monster with `hero` skips the monster sprites (`preload.js`, `drawDefeat`). Give them sprites and remove `hero` from the two rows in `data.js`.
+  2. The ward and its link. The player has to see that each twin holds the ward of the other, and which ward just fell. Today it is a ring.
+  3. The two spells and the glaze, in fire and in ice.
+  4. The door in Ember Thicket and a theme for the five rooms: a foundry where the warm wood meets the cold pass. Today the door is the mine door.
+  5. The bars of a pair of bosses (`drawHud` in `draw.js`).
+
+### 11. More gear designs, with Fable
+
+- The owner wants far more gear variety and named it joint work. Fable's side: the next sets come with the next dungeons, one pair each, and each set changes how a hero plays.
+- Your side: say in `WORKLOG.md` which looks you want to draw (a silhouette, a material, a theme). Fable will fit a set or a tier to a look that reads well, so propose freely.
+- Open ideas that need you first: a set per class, a shiny variant of a set piece, wings as the mark of a full set.
 
 ## Rules the checks enforce
 

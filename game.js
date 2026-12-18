@@ -109,9 +109,9 @@ function calcStats(p) {
   for (const sk of c.skills) if (freeRank(p, sk) && !p.skills[sk.id]) p.skills[sk.id] = 1;
   p.maxHp = Math.round((c.hp[0] + c.hp[1] * p.lvl + g('hat') + 8*a.vitality) * (1 + (pas(p, 'hpPct') + setBonus(p, 'hpPct')) / 100 + (cards.armor === 'crag' ? 0.12 : 0)) * adv);
   p.maxMp = Math.round((c.mp[0] + c.mp[1] * p.lvl + 5*a.insight) * (1 + pas(p, 'mpPct') / 100 + (cards.hat === 'moth' ? 0.2 : 0)));
-  p.atk = (c.atk[0] + c.atk[1] * p.lvl + g('weapon') + a.might) * (1 + pas(p, 'dmgPct') / 100) * adv * (cards.weapon === 'thorn' ? 1.08 : 1);
+  p.atk = (c.atk[0] + c.atk[1] * p.lvl + g('weapon') + a.might) * (1 + (pas(p, 'dmgPct') + setBonus(p, 'dmgPct')) / 100) * adv * (cards.weapon === 'thorn' ? 1.08 : 1);
   p.def = g('armor') + (cards.armor === 'beetle' ? 6 : 0);
-  p.crit = Math.min(100, 5 + a.luck + (cards.charm === 'boar' ? 8 : 0) + g('charm') + pas(p, 'critPct') + 2 * p.talents.crit);
+  p.crit = Math.min(100, 5 + a.luck + (cards.charm === 'boar' ? 8 : 0) + g('charm') + pas(p, 'critPct') + setBonus(p, 'critPct') + 2 * p.talents.crit);
   p.spd = 215 * (1 + a.agility * 0.005 + (cards.charm === 'wisp' ? 0.08 : 0) + (pas(p, 'spdPct') + setBonus(p, 'spdPct')) / 100 + 0.02 * p.talents.stride);
   if (p.hp > p.maxHp) p.hp = p.maxHp;
   if (p.mp > p.maxMp) p.mp = p.maxMp;
@@ -711,6 +711,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   const p = G.by || G.p, back = !m.d.prop && behind(m, p), crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0);
   m.lurk = false;
   const shield = m.seal && m.seal.phase !== 'open';
+  if (G.heavy && m.seal?.casting) m.seal.broken = true; // a heavy hit breaks the spell of a boss that can be interrupted, through any ward
   if (shield && m.hp <= m.seal.floor) return;
   if (m.seal) mult *= shield ? 0.18 : 1.35;
   const a = p.talents;
@@ -749,7 +750,13 @@ function hitMon(m, mult, element = null, dir = 0) {
     G.backT = G.t + 0.6; floatText(m.x, labelY - 34, 'Back!', '#ffffff', '#9fe8ff');
     if (!G.backTold) { G.backTold = true; say(`Back attack! Hits from behind deal ${Math.round(backBonus(p) * 100)}% more.`, '#9fe8ff'); }
   }
-  if (m.hp <= 0) killMon(m);
+  if (back && !m.d.boss && !m.d.prop && G.t >= (m.snapT || 0) && setFull(p, 'cold')) { m.ice = m.stun = Math.max(SET_FX.snap, m.stun); m.snapT = G.t + SET_FX.thaw; } // Cold Snap
+  if (m.hp <= 0 && !(m.d.ai?.startsWith('twin') && twinFalls(m))) killMon(m);
+  if (crit && !G.flare && setFull(p, 'kiln')) { // Backdraft. The burst cannot start another one
+    G.flare = true; pulse(m.x, m.y - m.d.h / 2, SET_FX.flare, SETS.kiln.color);
+    for (const o of targets(m.x, m.y - m.d.h / 2, SET_FX.flare)) if (o !== m) hitMon(o, mult * SET_FX.backdraft, 'fire');
+    G.flare = false;
+  }
 }
 function floorAt(x, y) { // nearest surface at or below y
   let f = GROUND;

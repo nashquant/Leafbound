@@ -351,15 +351,14 @@ function hunts() {
   const doors = Object.keys(DUNGEONS).map(id => { // a dungeon is entered on foot: the board only says where its door is
     const d = DUNGEONS[id], m = Object.values(MAPS).find(m => m.portals.some(q => q.dungeon === id)), r = p.runs[id];
     const gate = m.portals.find(q => q.dungeon === id), locked = portalLock(gate);
-    const record = r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot';
-    return `<div class="bounty dungeon"><div class="scene"><canvas data-pic="door:${locked?'sealed':'open'}"></canvas></div>
-      <div class="contract"><b>${d.name}</b> · Lv ${d.level}+<br>
-      <small>${locked ? 'Finish '+gate.after+' to open the door' : 'Dungeon · '+d.rooms.length+' rooms'} in ${m.name}</small></div>
-      <strong class="${locked?'gold':'up'}">${locked?'Sealed':record}</strong></div>`;
+    const why = gate.after && p.q.i <= QUESTS.findIndex(o => o.name === gate.after) ? 'Finish ' + gate.after : gate.cleared && !p.runs[gate.cleared] ? 'Clear ' + DUNGEONS[gate.cleared].name : 'Reach level ' + gate.level;
+    return `<div class="contract"><b>${d.name}</b> · Lv ${d.level}+<br>
+      <small>${d.rooms.length} rooms · door in ${m.name}</small><br>
+      <strong class="${locked ? 'gold' : 'up'}">${locked ? 'Sealed · ' + why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div>`;
   }).join('');
   show(`<h2>Hunt board</h2><p>Clear the field goal, then press N to face the boss.</p>
-    ${cards}${doors}<p>Each star adds 15% to a gear stat. Only dungeons drop ★★★★ gear at level ${STAR_LVL[3]}+.</p>
-    <p class="sub">${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'Leaving through a field gate ends the hunt. T lets you take a break.'}</p>`,
+    ${cards}<div class="bounty dungeon"><div class="scene"><canvas data-pic="door:open"></canvas></div>${doors}</div>
+    <p class="sub">Each star adds 15% to a gear stat. Only dungeons drop set gear, and ★★★★ gear at level ${STAR_LVL[3]}+. ${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'T lets you take a break from a hunt.'}</p>`,
     'hunts', 'Close', btn('Map (N)', 'world()'));
 }
 

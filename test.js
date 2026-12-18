@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, RUN, SHARDS, TWINS, SET_FX, heavy, SLOTS, SETS, BAG_MAX, setCount, setFull, scrapOf, salvage, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, spawnMon, gainXp, xpNeed, learn, equip,
     FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
@@ -1337,6 +1337,47 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(saved.scrap === p.scrap && saved.eq.charm.set === 'tide' && saved.bag.some(o => o.set === 'tide') && !saved.bag.at(-1).set, 'a save keeps scrap and real sets only');
   g.loadMap('town', 680);
 }
+
+// The Bellfoundry: a harder dungeon behind the first one. Its boss is a pair, and its sets have effects of their own.
+{
+  const p = runner('thicket', 1500), door = g.MAPS.thicket.portals.find(q => q.dungeon === 'foundry'), spec = g.DUNGEONS.foundry;
+  p.lvl = 30; g.calcStats(p); p.hp = p.maxHp;
+  assert(/cleared The Drowned Vein/.test(g.portalLock(door, p)), 'the second dungeon waits for the first');
+  p.runs.vein = { clears: 1, best: 500, rank: 'A' }; assert(!g.portalLock(door, p)); p.lvl = 29; assert(/level 30/.test(g.portalLock(door, p)), 'and for level 30'); p.lvl = 30;
+  g.startRun('foundry'); const h = G.hunt; h.room = spec.rooms.length - 1; g.loadMap(spec.rooms.at(-1), 130, GROUND, null, h);
+  const [scald, quench] = ['scald', 'quench'].map(t => G.mons.find(m => m.type === t)), q = scald.seal, T = g.TWINS;
+  assert(scald && quench && quench.x - scald.x === 700 && [scald, quench].every(t => t.seal.phase === 'ward' && t.d.lvl === 30 && t.d.boss), 'the twins stand at the two ends, each under the ward of the other');
+  p.hurtT = 1e6; // this hero is not here to dodge
+  const hit = (t, heavy) => { const hp = t.hp; p.x = t.x - 50; p.face = 1; g.heavy(heavy, () => g.hitMon(t, 1)); return hp - t.hp; };
+  const weak = hit(quench, false);
+  step(2.9); g.draw(); assert(q.step === 'cast' && q.caster === scald && scald.seal.casting && /Scald casts Firewalk/.test(q.cue), 'one of them winds up a spell');
+  hit(scald, false); assert(!scald.seal.broken, 'a plain hit does not break it');
+  hit(scald, true); step(0.05);
+  assert(q.step === 'window' && q.target === quench && quench.seal.phase === 'open' && scald.seal.phase === 'ward' && !scald.seal.casting && !G.haz.length, 'a heavy hit breaks the spell, and the ward she holds falls from the other twin');
+  assert(weak > 0 && hit(quench, false) > weak * 4, 'the open twin takes the whole hit');
+  step(T.window + 0.2); assert(quench.seal.phase === 'ward' && q.step === 'rest', 'the ward comes back'); // the hits stop the clock for a moment
+  step(T.rest + 0.1); assert(q.step === 'cast' && q.caster === quench, 'they take turns');
+  step(T.cast + 0.1); assert(q.step === 'rest' && G.haz.some(o => o.art === 'shard') && /Icefall/.test(q.cue), 'a spell that is not broken has to be dodged');
+  const fell = t => { t.seal.phase = 'open'; t.hp = 1; g.hitMon(t, 1e6); };
+  fell(scald); assert(!scald.dead && scald.seal.phase === 'down' && scald.hp === 0 && !h.done, 'a twin who falls alone kneels');
+  step(0.1); g.draw(); assert(quench.seal.phase === 'open', 'and the other has no ward while she is down');
+  g.hitMon(scald, 1e6); assert(scald.hp === 0 && !scald.dead, 'a kneeling twin cannot be hit');
+  step(T.down); assert(scald.seal.phase === 'ward' && scald.hp === Math.round(scald.d.hp * T.back) && quench.seal.phase === 'ward', 'she stands up again, and both wards are back');
+  fell(quench); step(0.1); fell(scald);
+  assert(scald.dead && quench.dead && h.done && G.drops.filter(d => d.k === 'gear' && spec.sets.includes(d.it.set)).length === 2, 'both down ends the run, and each drops a piece of a set of this dungeon');
+  // Kilnheart: more damage, and a critical hit bursts around the foe. Coldcast: more critical chance, and a back attack freezes.
+  g.loadMap('meadow', 400); G.mons.length = 0; p.hurtT = 0;
+  const wear = id => { for (const s of g.SLOTS) p.eq[s] = { s, t: 5, r: 2, ...(id && { set: id }) }; g.calcStats(p); return [p.atk, p.crit]; }, [atk, crit] = wear(null);
+  assert(Math.abs(wear('kiln')[0] / atk - 1.08) < 1e-9 && wear('cold')[1] === crit + 6, 'two pieces of the new sets give damage and critical chance');
+  wear('kiln'); p.crit = 100; p.x = 400;
+  const [a, b, far] = [460, 520, 900].map(x => { const m = g.spawnMon('beetle', x, x, GROUND); m.d = { ...m.d, hp: 1e6 }; m.hp = 1e6; return m; });
+  g.hitMon(a, 1); const main = 1e6 - a.hp, side = 1e6 - b.hp;
+  assert(main > 0 && side > main * 0.2 && side < main && far.hp === 1e6, 'Backdraft burns the foes around a critical hit, once');
+  wear('cold'); p.crit = 0; a.face = 1; a.ice = a.stun = 0; g.hitMon(a, 1);
+  assert(a.ice === g.SET_FX.snap && a.stun === g.SET_FX.snap, 'Cold Snap freezes a foe struck from behind');
+  a.ice = a.stun = 0; a.face = 1; g.hitMon(a, 1); assert(a.ice === 0, 'and the same foe does not freeze again at once');
+  wear(null); g.loadMap('town', 680);
+}
 // Combat depth: a third strike, interrupts, and three monsters that ask for an answer.
 {
   const { FINISH, INTERRUPT } = g;
@@ -1421,7 +1462,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     const special = adv === 'lord' ? 'ride/7' : adv === 'paladin' ? 'signature/5' : 'signature/5/upper';
     assert(made.includes(prefix + 'lift/5/upper') && made.includes(prefix + special), 'preload both skills for ' + adv);
   }
-  for (const [type, d] of Object.entries(g.MON)) if (!d.prop) assert(made.includes('m' + type + '0'), `the worker paints ${d.name}`);
+  for (const [type, d] of Object.entries(g.MON)) if (!d.prop && !d.hero) assert(made.includes('m' + type + '0'), `the worker paints ${d.name}`); // a boss in a hero's shape has no sprite of its own
   for (const [type,d] of Object.entries(g.MON)) if (!d.boss && !d.prop) {
     const poses=['hurt'];
     if (!d.cast) poses.push('blink');
