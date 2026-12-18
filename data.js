@@ -10,6 +10,7 @@ const DIFF = [
   { name: 'Normal', note: 'The intended balance.', hp: 1, atk: 1, mob: 2, xp: 1 },
   { name: 'Hard', note: 'Monsters are tougher and hit harder. +25% EXP.', hp: 1.5, atk: 1.5, mob: 3, xp: 1.25 },
 ];
+const COAST_LVL = 55;
 const WEST_LVL = 15, TRAIT_LVL = 40;
 // A double tap of an arrow dashes. The dash never waits and every dash is a dodge: no damage, and a bonus on the X power.
 // Lion Charge still owns p.dash and all contact damage.
@@ -187,7 +188,7 @@ const MAPS = {
   town: { name: 'Hearthvale', hub: true, start: 300, w: 5100, theme: 'town',
     plats: [[220,345,360], [1280,345,540], [1590,260,370], [2115,345,550], [2845,345,585], [2510,175,505], [3505,345,640], [4215,260,625], [3615,130,1135]],
     ropes: [[2905,175,345], [3715,130,345], [4665,130,260]],
-    npcs: [{ id: 'sable', x: 450, y: 345 }, { id: 'neri', x: 560, if: 'ending' }, { id: 'shop', x: 760 }, { id: 'flint', x: 930 }, { id: 'elder', x: 1130 }, { id: 'pot', x: 1185 }],
+    npcs: [{ id: 'sable', x: 450, y: 345 }, { id: 'neri', x: 560, if: 'ending' }, { id: 'shop', x: 760 }, { id: 'flint', x: 930 }, { id: 'elder', x: 1130 }, { id: 'pot', x: 1245 }],
     portals: [{ x: 75, to: 'amber', tx: 6440, level: WEST_LVL }, { x: 5030, to: 'meadow', tx: 130 }, { x: 3850, y: 345, to: 'downs', tx: 150, level: 3 }],
     spawns: [] },
   // Sunny Meadow splits at the first long terrace. The rising path leads to the watch, the valley to the woods.
@@ -300,7 +301,8 @@ const MAPS = {
     chests: [{ id: 'grove1', x: 1795, y: 130, t: 4 }, { id: 'groveHigh', x: 7685, y: 175, t: 4 }],
     npcs: [{ id: 'neri', x: 8560, if: 'handbell', not: 'vesper' }, { id: 'odo', x: 8700 }, { id: 'wick', x: 8800, if: 'handbell', not: 'race' },
       { id: 'tally', x: 8800, if: 'race' }],
-    portals: [{ x: 80, to: 'bell', tx: 978 }, { x: 1955, y: 130, to: 'perch', tx: 130 }, { x: 8910, to: 'landing', tx: 170, need: 'handbell', level: 26 }],
+    portals: [{ x: 80, to: 'bell', tx: 978 }, { x: 1955, y: 130, to: 'perch', tx: 130 }, { x: 8910, to: 'landing', tx: 170, need: 'handbell', level: 26 },
+      { x: 8530, to: 'driftmoor', tx: 350, if: 'coastPass', ferry: true }],
     spawns: [['pip', 9, 250, 1500], ['knothop', 6, 1100, 3120, null, 430], ['pip', 3, 1770, 3140], ['knothop', 3, 3960, 5147, null, 430],
       ['pip', 2, 3865, 4339, null, 345], ['knothop', 2, 4324, 5092, null, 90], ['knothop', 3, 5507, 6693, null, 430],
       ['knothop', 2, 5407, 5980, null, 345], ['pip', 2, 5517, 6648, null, 130], ['knothop', 3, 7053, 8240, null, 430],
@@ -537,7 +539,7 @@ const MAPS = {
     spawns: [['crag', 2, 1620, 1760, null, 345], ['moth', 4, 400, 2600], ['wisp', 2, 900, 2300], ['crag', 1, 4313, 4543, null, 175],
       ['moth', 2, 3455, 5440, null, 235], ['crag', 1, 7313, 7543, null, 345], ['moth', 2, 6455, 8440, null, 325]] },
   // The Tidewell: the level under the Gallery, where the tide comes in. No road leads here and no map shows it before the hero has found it (hidden).
-  // An island stands between its two waters. The island is quiet. The far bank is not: a Giant keeps the best chest.
+  // The Giant waits on the last bank. Spawn it before the smaller packs so a random elite cannot take its place.
   tidewell: { name: 'The Tidewell', w: 7200, wild: 18, theme: 'tidewell', tune: 'cave', hidden: true,
     pits: [[400,1000], [1400,2000], [2535,4520], [4935,6920]],
     plats: [[450,345,80], [710,345,90], [870,260,60], [1470,345,120], [1640,260,60], [1890,260,50], [1100,175,140], [2190,175,140], [2580,345,255],
@@ -547,8 +549,27 @@ const MAPS = {
     chests: [{ id: 'tidewell1', x: 1130, y: 175, t: 4, dash: 1 }, { id: 'tidewell2', x: 2220, y: 175, t: 5, dash: 2 },
       { id: 'tidewellHigh', x: 5964, y: 110, t: 4, dash: 1 }],
     portals: [{ x: 7130, to: 'gallery', tx: 150 }],
-    spawns: [['shade', 4, 450, 1950], ['brine', 3, 450, 1950], ['foam', 3, 2040, 2300, null, 430], ['brine', 1, 2050, 2330, null, 250, true],
+    spawns: [['brine', 1, 6975, 7100, null, 384, true], ['shade', 4, 450, 1950], ['brine', 3, 450, 1950], ['foam', 3, 2040, 2300, null, 430],
       ['foam', 1, 3413, 3643, null, 175], ['shade', 2, 2855, 4240, null, 235], ['foam', 1, 5813, 6043, null, 345], ['shade', 2, 5255, 6640, null, 325]] },
+  driftmoor: { name: 'Driftmoor', hub: true, start: 470, w: 4300, hidden: true, theme: 'coast', tune: 'wood',
+    plats: [[430,345,540], [1090,260,690], [1640,345,640], [2420,345,590], [2660,175,630], [3090,260,610], [3620,345,460]],
+    ropes: [[1160,260,430], [2790,175,345], [3500,260,430]],
+    npcs: [{ id: 'odo', x: 490 }, { id: 'shop', x: 1180 }, { id: 'buoy', x: 2520, y: 345 }],
+    portals: [{ x: 220, to: 'grove', tx: 8585, ferry: true }, { x: 4210, to: 'slackwater', tx: 150 }], spawns: [] },
+  slackwater: { name: 'The Slackwater', w: 6800, wild: COAST_LVL, hidden: true, theme: 'coast', tune: 'wood',
+    pits: [[620,2810], [3480,6150]],
+    plats: [[660,345,290], [1030,260,470], [1655,260,470], [2220,345,490],
+      [1710,175,830], [2510,260,200], [2930,345,430], [3100,175,600],
+      [3530,345,380], [4005,260,500], [4600,175,590], [5290,260,380], [5810,345,275],
+      [4820,345,340], [6210,345,480], [6260,260,360]],
+    ropes: [[1880,175,260], [3210,175,345], [3650,175,345], [6240,345,430]],
+    chests: [{ id: 'slackwater1', x: 6420, y: 260, t: 5 }],
+    npcs: [{ id: 'buoy', x: 3140 }, { id: 'buoy', x: 6620, y: 345 }],
+    portals: [{ x: 70, to: 'driftmoor', tx: 4110 }, { x: 6740, to: 'driftmoor', tx: 4110 }],
+    spawns: [['brine', 3, 1070, 2740, null, 315], ['foam', 2, 1760, 2060, null, 260],
+      ['foam', 3, 2900, 3380, null, 430], ['brine', 2, 2970, 3410, null, 220],
+      ['shade', 3, 3770, 5790, null, 280], ['foam', 2, 4690, 5080, null, 175],
+      ['brine', 2, 5400, 5900, null, 290], ['foam', 2, 6420, 6630, null, 345]] },
   // The Drowned Vein: the rooms of a dungeon (encounters.js: DUNGEONS). room: the dungeon it belongs to. A room is no place on the map and never on the travel list.
   // door: the way on. It is sealed until the room is clear, unless the room says clear: false. Monsters take the level of the run.
   // waves: more rows of foes, one list per wave. Each comes in when the wave before it is down, and the door waits for the last.
@@ -688,6 +709,7 @@ const MAPS = {
 };
 // Scenery per map. sky: gradient top to horizon. sun/fog: "r,g,b". far: backdrop style. tree: prop style. tile: ground style.
 const THEMES = {
+  coast: { sky: ['#202748','#626488','#f0ab8a'], sun: '255,233,164', cloud: '#c099a5', far: 'peaks', farCol: '#726b91', midCol: '#4e617e', fog: '237,154,139', tree: 'rock', tile: 'stone', grass: '#9d9178', dirt: '#514758', stone: '#796e77', ambient: 'mote' },
   hearth: { sky: ['#291e4a','#cd5b60','#ffce7e'], far: 'hearth', farCol: '#805372', midCol: '#523955', fog: '255,155,96', tree: 'cairn', tile: 'stone', grass: '#986069', dirt: '#382e49', stone: '#53435b', ambient: 'ash' },
   amber: { sky: ['#af4764','#ff9861','#ffda9c'], sun: '255,240,164', far: 'forest', farCol: '#984c57', midCol: '#c28262', fog: '255,200,115', tree: 'giant', leaf: ['#e57830','#b3403d','#ffa540'], trunk: '#632e3b', tile: 'earth', grass: '#dea243', dirt: '#824041', stone: '#b79a80', ambient: 'petal', flowers: true },
   bell: { sky: ['#352e79','#be77b3','#ffbc89'], moon: true, cloud: '#875e9d', far: 'peaks', farCol: '#6e518d', midCol: '#764866', fog: '249,183,199', tree: 'leaf', leaf: ['#b05083','#e78993','#785697'], trunk: '#532c58', tile: 'earth', grass: '#688981', dirt: '#764058', stone: '#997391', ambient: 'firefly' },

@@ -299,7 +299,8 @@ Every sound above has a visible twin listed in the warning tables. Nothing depen
 
 ## 10. Part two · The Tidereach (levels 60 to 100)
 
-Status. A proposal by Fable, 2026-12-17. Nothing here is built except the Tidewell (section "Tells" below).
+Status as of 2026-12-18. The Salt Bell quest, the Tidewell guardian, Driftmoor and the Slackwater are playable.
+The rest is a proposal by Fable from 2026-12-17.
 The place list is firm enough to draw from. Numbers are a first pass.
 
 ### The idea in one breath
@@ -329,16 +330,16 @@ The first story ended with a fix. The second begins with what the fix costs down
 ### Tells in the first world
 
 - **The Tidewell** (built). Under the Sunken Gallery the tide already reaches the valley. Tide Jellies live there. No road leads to it.
-- **Mira's flowerpot** hums in two colours after the ending. Once the hero has seen the Tidewell, a third colour joins on some dusks.
+- **Mira's flowerpot** hums in two colours after the ending. After the ending, Mira hears a third note missing and points out where the clapper pin broke.
 - **Odo** rows farther each visit after the ending. **Odo** "River's on time again. First time I can say where it goes."
 
 ### How the hero gets there
 
-No level gate alone opens it. The hero has to find three things, in any order, after the ending and at level 55 or more.
+The hero can recover the clapper after the ending at level 55 or more. Mira hints where to look.
 
-1. Enter the Tidewell and beat its Giant. It drops a **salt-crusted bell clapper**.
+1. Enter the Tidewell and beat its Giant. The hero recovers a **salt-crusted bell clapper** from it.
 2. Show the clapper to Mira. She knows the shape: it fits her flowerpot bell.
-3. Bring the bell to Odo at the Grove dock. He rows the hero down to Driftmoor. The ferry then stays open.
+3. Bring the bell to Odo at the Grove dock. He opens his west berth to Driftmoor. The ferry then stays open in both directions.
 
 ### The rival
 

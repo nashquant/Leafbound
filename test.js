@@ -1055,6 +1055,52 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(g.FLAGS.every(f => p.story[f]), 'a full playthrough sets every flag');
 }
 
+// The Salt Bell follows the story, saves each handoff and opens a return route to the coast.
+{
+  let p = runner();
+  G.slot = 0;
+  const { grove, tidewell } = g.MAPS;
+  const ferry = grove.portals.find(q => q.to === 'driftmoor');
+  const meet = (id, npc) => {
+    const n = g.MAPS[id].npcs.find(n => n.id === npc);
+    g.loadMap(id, n.x, n.y || GROUND);
+    tap('KeyE');
+  };
+  const killGuardian = () => {
+    const row = tidewell.spawns.find(r => r[6]);
+    g.loadMap('tidewell', row[2]);
+    const m = G.mons.find(m => m.giant);
+    assert(m?.d.elite && m.type === 'brine');
+    g.hitMon(m, 1e6);
+    assert(m.dead);
+  };
+  p.story.ending = true; p.lvl = 54;
+  killGuardian(); assert(!p.story.tideClapper && !g.shown(ferry));
+  p.lvl = 55; p.story.ending = false;
+  killGuardian(); assert(!p.story.tideClapper);
+  p.story.ending = true;
+  meet('town', 'pot'); assert(p.story.tideLead);
+  g.loadMap('tidewell', 160);
+  const jelly = G.mons.find(m => m.type === 'brine' && !m.giant);
+  g.hitMon(jelly, 1e6); assert(!p.story.tideClapper);
+  meet('grove', 'odo'); assert(!p.story.coastPass && !g.shown(ferry));
+  p.bag = Array.from({ length: g.BAG_MAX }, () => ({ s: 'hat', t: 0, r: 0 }));
+  killGuardian();
+  assert(p.story.tideClapper && p.bag.length === g.BAG_MAX && /Mira/.test(g.storyGoal(p)));
+  p = G.p = g.loadSave();
+  assert(p.story.tideClapper && !p.story.saltBell);
+  meet('town', 'pot'); assert(p.story.saltBell && !p.story.coastPass && /Odo/.test(g.storyGoal(p)));
+  meet('grove', 'odo'); assert(p.story.coastPass && g.shown(ferry));
+  portal('driftmoor'); assert(G.mapId === 'driftmoor' && p.home === 'driftmoor');
+  assert(g.loadSave().home === 'driftmoor');
+  portal('slackwater'); assert(G.mapId === 'slackwater' && p.seen.includes('slackwater'));
+  tap('KeyT'); assert(G.mapId === 'driftmoor' && G.returnTrip?.id === 'slackwater');
+  portal('grove'); assert(G.mapId === 'grove' && !G.returnTrip && g.shown(ferry));
+  portal('driftmoor'); assert(G.mapId === 'driftmoor' && g.travel('slackwater'));
+  p = G.p = g.loadSave();
+  assert(p.story.coastPass && p.home === 'driftmoor' && p.seen.includes('slackwater'));
+}
+
 // Travel: a town leads to every place the hero has entered. A save from before the list gets the places its progress proves.
 {
   const h = runner(); assert.deepStrictEqual(h.seen, ['town']);

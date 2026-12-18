@@ -4,6 +4,10 @@
 
 const FLAGS = ['bellSeen', 'wick1', 'dusk', 'handbell', 'neriDock', 'race', 'fork', 'ladder', 'duel', 'chamber', 'vesper', 'tally2', 'wickLit', 'hallSeen', 'hoarfang', 'ending', 'walk1', 'walk2', 'walk3',
   'seenGrove', 'seenBelfry', 'seenRise', 'seenPass'];
+const COAST_FLAGS = ['tideLead', 'tideClapper', 'saltBell', 'coastPass'];
+const SALT_BELL = 'The Salt Bell';
+const coastReady = p => p.lvl >= COAST_LVL && p.story.ending;
+const coastMap = id => id === 'driftmoor' || id === 'slackwater';
 const BRANCHES = ['stair', 'nave'];
 const FERRY_LVL = 26, NORTH_LVL = 36;
 const WALK = ['ridge', 'cave', 'wood', 'meadow']; // after the ending Wick walks home the long way, one old road at a time
@@ -18,12 +22,18 @@ function setFlag(id, note) {
   save();
 }
 function restoreStory(p, s) { // saved data is untrusted: only known flags, only booleans
-  for (const id of FLAGS) p.story[id] = s?.[id] === true;
+  for (const id of [...FLAGS, ...COAST_FLAGS]) p.story[id] = s?.[id] === true;
+  const story = p.story;
+  story.tideLead &&= coastReady(p);
+  story.tideClapper &&= coastReady(p);
+  story.saltBell &&= story.tideClapper;
+  story.coastPass &&= story.saltBell;
   p.story.branch = BRANCHES.includes(s?.branch) ? s.branch : null;
 }
 // A save from before the travel list: where has this hero certainly been? The first pack of an old field proves a visit; story flags tell the rest.
 function seenBefore(p, id) {
   const m = MAPS[id], s = p.story;
+  if (coastMap(id)) return id === 'driftmoor' && s.coastPass && p.home === id;
   if (m.hub) return id === 'town' || p.bellVisited;
   if (m.wild || m.room) return false; // wild places are newer than any such save, and a dungeon room is no place
   const proof = { perch: s.handbell, stair: s.branch === 'stair' || s.vesper, nave: s.branch === 'nave' || s.vesper, sounding: s.ladder, chamber: s.chamber, packrun: s.wickLit, glass: s.wickLit, hall: s.hallSeen }[id];
@@ -38,6 +48,7 @@ function portalLock(q, p = G.p) {
   if (q.after && p.q.i <= QUESTS.findIndex(o => o.name === q.after)) return 'The miners sealed this door. Finish the quest ' + q.after + ' first.';
   if (q.cleared && !p.runs[q.cleared]) return 'This door opens to a hero who has cleared ' + DUNGEONS[q.cleared].name + '.';
   if (q.door && runOf() && !G.hunt.done && roomSealed()) return G.map.arena ? 'The door is sealed until the boss falls.' : roomFoes() ? 'The door is sealed until the room is clear.' : 'The door is sealed until every beacon burns.';
+  if (coastMap(q.to) && !s.coastPass) return 'Odo needs the salt bell to find the coast.';
   if (q.need && !s[q.need]) return q.to === 'landing' ? 'Odo will not row without the handbell.' : q.to === 'chamber' ? 'Wick bars the way.' : q.to === 'hall' ? 'Someone is buried in the drift. Help her first.' : 'This way is not open yet.';
   if (q.branch && s.branch && s.branch !== q.branch && !s.duel) return "Wick's lamp is already down there. Take your own way.";
   if (p.lvl < q.level) return q.to === 'landing' ? 'Odo: Tide would have you. Come back heavier. (Level ' + q.level + ')' : 'This road opens at level ' + q.level + '.';
@@ -46,7 +57,8 @@ function portalLock(q, p = G.p) {
 // One line for the HUD: what the story asks for next.
 function storyGoal(p) {
   const s = p.story;
-  if (!s.bellSeen || s.ending) return null;
+  if (s.ending) return coastGoal(p);
+  if (!s.bellSeen) return null;
   if (!s.dusk) return 'Ask Neri about the bell';
   if (!s.handbell) return 'Find Peal high in Bellroot Grove';
   if (!s.neriDock) return 'Bring the handbell to the Grove dock';
@@ -59,6 +71,20 @@ function storyGoal(p) {
   return 'Return to Bellhaven at dusk';
 }
 
+function coastGoal(p) {
+  const s = p.story;
+  if (!coastReady(p) || s.coastPass) return null;
+  if (s.saltBell) return 'Bring the bell to Odo in Bellroot Grove';
+  if (s.tideClapper) return 'Show the clapper to Mira in Hearthvale';
+  if (!s.tideLead) return 'Ask Mira about the bell in Hearthvale';
+  return p.seen.includes('tidewell') ? 'Defeat the Giant Tide Jelly in the Tidewell' : 'Follow the bubbles in Sunken Gallery';
+}
+const tidewellGuardian = m => G.mapId === 'tidewell' && m.type === 'brine' && m.giant && m.d.elite;
+function tidewellPrize(m) {
+  if (tidewellGuardian(m) && coastReady(G.p))
+    setFlag('tideClapper', 'Salt-crusted bell clapper recovered. Show it to Mira.');
+}
+
 // ---------- residents ----------
 // sign: a thing to read, not a person. k: sprite scale.
 // Places on the world map: [name, the creature drawn there]. A place appears once the hero has been there.
@@ -69,6 +95,7 @@ const FOLK = {
   clover: { name: 'Clover', k: 1.05 }, sorrel: { name: 'Sorrel', k: 1.08 }, flint: { name: 'Smith Flint', k: 1.08 }, penn: { name: 'Penn', k: 1.08 },
   sable: { name: 'Sable', comp: 'sable' }, bryn: { name: 'Sir Bryn', comp: 'bryn' },
   anvil: { name: 'Town Forge', sign: true },
+  buoy: { name: 'Mooring bell', sign: true },
   tally: { name: 'Scratched post', sign: true }, tally2: { name: 'Scratched stone', sign: true }, gauge: { name: 'Tide gauge', sign: true },
   wall: { name: "Keepers' wall", sign: true }, shelf: { name: 'Dry shelf', sign: true }, pot: { name: 'Cracked bell', sign: true },
   vent: { name: 'Warm vent', sign: true }, icewall: { name: 'Clear ice', sign: true }, rope: { name: 'Bell rope', sign: true }, count: { name: 'Counting post', sign: true },
@@ -127,7 +154,17 @@ const SCENES = {
     return { lines: [['wick', 'When the hall goes white, stand by my flame.']] };
   },
   odo(s, map) {
+    if (map === 'driftmoor') return { lines: [
+      ['odo', 'Welcome to Driftmoor. The town rises on rafts when the river comes in.'],
+      ['odo', 'Follow the mooring bells east to the Slackwater. Wait for a good footing before you cross.']] };
     if (map === 'grove') {
+      if (s.coastPass) return { lines: [['odo', 'Driftmoor or the Belfry? The west berth goes to the coast.']] };
+      if (s.saltBell) return { mark: true, then: () => setFlag('coastPass', 'The ferry to Driftmoor is open.'), lines: [
+        ['odo', 'Strike it once. Hear that? There is an answer all the way past the river mouth.'],
+        ['odo', 'Driftmoor. I can take you there now. Take the west berth when you are ready.']] };
+      if (s.ending) return { lines: [
+        ['odo', 'The river is keeping time again. Past the mouth, I still have nothing to steer by.'],
+        ['odo', 'Ask Mira about the bell in her flowerpot.']] };
       if (!s.handbell) return { lines: [['odo', 'Ferry is for folk with business below. You have a monkey to see first.'], ['odo', "Echoes don't get louder when you row toward them. This one does."]] };
       if (G.p.lvl < FERRY_LVL) return { lines: [['odo', 'Tide would have you. Come back heavier.'], [N, 'The ferry leaves at level ' + FERRY_LVL + '.']] };
       return { mark: !s.fork, then: () => setFlag('fork'), lines: [
@@ -163,13 +200,27 @@ const SCENES = {
   gauge: s => ({ lines: [[N, s.vesper ? 'The water sits well below the lowest mark. The stone there has never been dry before.' : 'Ninety marks, one for each winter. The water stands above every one of them.']] }),
   wall: () => ({ lines: [[N, 'Ninety years of names and tallies. Every dusk, a keeper made a mark.'], [N, "Hale's column is the longest. Thirty years. It has no gaps."]] }),
   shelf: () => ({ lines: [[N, 'Lanterns. Wooden toys. One small shoe. Each carried out of the flood and set down dry.'], [N, 'Something large and careful has been keeping them.']] }),
-  pot: s => ({ lines: [[N, 'A cracked bell with flowers growing in it. ' + (s.hoarfang ? 'It hums in two colours now.' : 'At dusk it hums, very quietly.')], ['mira', 'My grandmother carried it uphill. She never said from where.'], ['mira', 'One for the town and one for the deep. Count them both or lose your sleep.']] }),
+  buoy: () => ({ lines: [[N, 'The buoy is bolted to a mooring post. A brass slot where its clapper once hung is polished smooth.'], ['odo', 'We keep the posts on the rafts. Even if the sandbars shift, we know the way home.']] }),
+  pot: s => coastMiraScene() || ({ lines: [[N, 'A cracked bell with flowers growing in it. ' + (s.hoarfang ? 'It hums in two colours now.' : 'At dusk it hums, very quietly.')], ['mira', 'My grandmother carried it uphill. She never said from where.'], ['mira', 'One for the town and one for the deep. Count them both or lose your sleep.']] }),
   vent: () => ({ lines: [[N, 'Warm air rises from the vent. Foxes sleep in a ring around it.'], [N, 'Old prints in the ice lead north. The foxes used to carry embers up this road.']] }),
   icewall: s => ({ lines: [[N, s.hoarfang ? 'The wall is clear and still. Far off, the hall is empty and the wind sings through it.' : 'Through the clear ice a vast shape folds its wings, far off. Its horns flash once.'], [N, s.hoarfang ? '' : 'It folds before it moves. Remember that.']].filter(l => l[1]) }),
   rope: s => ({ lines: [[N, 'A red scarf is tied to the idle bell rope. Nobody has taken it down.'], [N, 'A note is pinned under it: Gone to see ' + MAPS[walkStop(s)].name + '. Do not ring. W']] }),
   count: s => ({ lines: [[N, 'A post stands at the top of the hill, worn smooth at shoulder height.'], [N, 'Tally marks cover it, always in pairs. One for the town and one for the deep.'],
     [N, s.ending ? 'The newest row has three marks. Whoever keeps this count has started over.' : s.bellSeen ? 'The newest row has one mark. Whoever keeps this count was here tonight.' : 'The lowest pairs sit at the height of a child.']] }),
 };
+function coastMiraScene(p = G.p) {
+  if (!coastReady(p) || p.story.coastPass) return null;
+  const s = p.story;
+  if (s.saltBell) return { lines: [['mira', 'Odo will know the note. Take the bell to his dock in Bellroot Grove.']] };
+  if (s.tideClapper) return { mark: true, then: () => setFlag('saltBell', 'Mira fitted the clapper. Bring the bell to Odo.'), lines: [
+    [N, 'Mira sets the salt-crusted clapper inside the flowerpot bell. The pin fits.'],
+    ['mira', 'This is a bell from the coast. I remember my grandmother striking it when she missed the sea.'],
+    ['mira', 'Take it to Odo. He knows what to do when he hears it.']] };
+  return { mark: !s.tideLead, then: () => setFlag('tideLead', SALT_BELL + ' started.'), lines: [
+    ['mira', 'The flowerpot hums again, but there is a note missing. See where the salt ate through the pin?'],
+    ['mira', 'Look for bubbles between the first stones of Sunken Gallery. Let the current take you down.'],
+    ['mira', 'A Giant Tide Jelly keeps the far bank. Look for my clapper there.']] };
+}
 const sceneFor = (id, map = G.mapId) => SCENES[id] ? SCENES[id](G.p.story, map) : null;
 function talkTo(n) { const sc = sceneFor(n.id); if (sc) speak(sc); } // speak() lives in ui.js
 function neriReward() {

@@ -568,6 +568,8 @@ function paintAtlas() {
   for (const z in far) points[z] = flag(seenFlag(z)) ? [...far[z], mon(ZONES[z][1]), 0.62] : [...far[z], null]; // unknown until then: a mark with no name
   // Side roads hang off the main map as small marks. Their names are in the hint line and in the travel list.
   const side = { downs: [264, 152], hollow: [363, 152], shafts: [460, 152], steps: [247, 107], crags: [368, 22], thicket: [178, 150], flats: [152, 116], race: [317, 145], gallery: [206, 117] };
+  if (G.p.seen.includes('driftmoor')) points.driftmoor = [52, 47, houseArt(1), 0.21];
+  if (G.p.seen.includes('slackwater')) side.slackwater = [78, 25];
   if (G.p.seen.includes('tidewell')) side.tidewell = [206, 133]; // a hidden place has no mark until the hero has been there
   for (const id in side) points[id] = [...side[id], null];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);
@@ -584,7 +586,7 @@ function paintAtlas() {
   const drawn = new Set();
   for (const [id, m] of Object.entries(MAPS)) for (const q of m.portals) {
     const a = node(id), b = node(q.to), road = a < b ? a + b : b + a; // a road with no way back is still one road
-    if (a === b || !points[a] || !points[b] || drawn.has(road)) continue;
+    if ((q.ferry && !shown(q)) || a === b || !points[a] || !points[b] || drawn.has(road)) continue;
     drawn.add(road);
     const [x,y] = points[a], [tx,ty] = points[b];
     const gate = q.level || MAPS[q.to].portals.find(r => node(r.to) === a)?.level, locked = G.p.lvl < gate;
@@ -644,7 +646,7 @@ function shop() {
   h += p.bag.map((it, i) => gearRow(it, btn(`+${price(gearValue(it))}`, `act(sellGear,${i})`))).join('');
   show(h, 'shop', 'Leave', btn(G.mapId === 'bell' ? 'Night Market' : 'Preview Night Market', 'market()'));
 }
-const elder = body => `<h2>Elder Mira</h2><div class="who"><canvas class="por" data-pic="folk:elder"></canvas><div class="say">${body}</div></div><p>${btn("Class paths", "paths()")}</p>`;
+const elder = body => `<h2>Elder Mira</h2><div class="who"><canvas class="por" data-pic="folk:elder"></canvas><div class="say">${body}</div></div><p>${btn('Class paths', 'paths()')}${G.mapId === 'town' && coastMiraScene() ? btn(SALT_BELL, 'speak(coastMiraScene())', true, 'go') : ''}</p>`;
 function talk() {
   const p = G.p, q = QUESTS[p.q.i];
   if (!q) return show(elder('<p>The storm has passed and Hearthvale sleeps safe. The valley is yours to roam, hero.</p>'), 'talk');

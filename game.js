@@ -95,7 +95,7 @@ function newPlayer(cls) {
     brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0,
     grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0 };
   for (const id in ATTRS) p.attrs[id] = 0;
-  for (const id of FLAGS) p.story[id] = false;
+  for (const id of [...FLAGS, ...COAST_FLAGS]) p.story[id] = false;
   for (const branch of TALENTS) for (const [id] of branch.nodes) p.talents[id] = 0;
   for (const id in ITEMS) p.inv[id] = 0;
   p.inv.hp = 5; p.inv.mp = 3;
@@ -712,7 +712,7 @@ function spawnMon(type, x0, x1, at, giant) { // at: the surface a walker stands 
   const y = at ?? (d.fly ? rnd(300, 420) : surf[ri(0, surf.length - 1)]);
   let lo = x0, hi = x1;
   if (!d.fly && y !== GROUND) { const q = G.map.plats.find(q => q[1] === y && x > q[0] && x < q[0] + q[2]); lo = q[0] + d.w / 2; hi = q[0] + q[2] - d.w / 2; }
-  const m = { type, d, x, y, baseY: y, hov: y, lo, hi, zone: [x0, x1, at], face: Math.random() < 0.5 ? -1 : 1, hp: d.hp, hitT: 0, aggro: 0, kbv: 0, stun: 0,
+  const m = { type, d, giant: !!giant, x, y, baseY: y, hov: y, lo, hi, zone: [x0, x1, at], face: Math.random() < 0.5 ? -1 : 1, hp: d.hp, hitT: 0, aggro: 0, kbv: 0, stun: 0,
     thinkT: rnd(0, 2), dir: 0, turn: 0, moving: false, ph: rnd(0, 6), dead: false, bs: 'walk', bt: 3, cast: 0, mendT: 0, shotT: rnd(1, 3), rushT: rnd(0.4, 1.6), recover: 0, lift: 0, ice: 0, listen: 0, lurk: !!d.lurk };
   if (RITES[d.ai]) beginRite(m);
   else if (d.boss) { beginSeal(m, true); m.behavior = updateSeal; }
@@ -951,8 +951,9 @@ function killMon(m) {
   if (leech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * leech / 100);
   if (d.boss || d.elite) { say(d.spare ? `${d.name} yields!` : `${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
   huntKill(m);
-  if (!runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, t: d.boss ? 60 : rnd(5, 9) });
+  if (!runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, giant: tidewellGuardian(m), t: d.boss ? 60 : rnd(5, 9) });
   questEvent('kill', m.type); sideEvent('kill', m.type); gainXp(p, d.xp);
+  tidewellPrize(m);
   if (d.boss) save();
   if (d.spare) spare(m);
 }
@@ -982,7 +983,7 @@ function arrival(id) {
   for (const m of Object.values(MAPS)) for (const q of [...m.portals, ...(m.sinks || [])]) if (q.to === id) return [q.tx, q.ty];
 }
 function travel(id) {
-  if (!G.map.hub || id === G.mapId || !G.p.seen.includes(id)) return false;
+  if (!G.map.hub || id === G.mapId || !G.p.seen.includes(id) || (coastMap(id) && !flag('coastPass'))) return false;
   loadMap(id, ...arrival(id)); sfx('portal'); return true;
 }
 // Tall maps (top: the highest world y the view reaches) scroll up and down too. The view follows the hero's footing, so a jump does not shake it.
@@ -1291,7 +1292,9 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     restoreSide(p, s.side, int);
     if (Array.isArray(s.party) && s.party.length === 2 && s.party[0] !== s.party[1] && s.party.every(id => Object.hasOwn(COMPANIONS, id))) p.party = s.party.slice();
     if (typeof s.fam === 'string' && FAMILIARS.some(f => f.id === s.fam) && familiarUnlocked(p, s.fam)) p.fam = s.fam;
-    p.seen = Object.keys(MAPS).filter(id => Array.isArray(s.seen) ? id === 'town' || s.seen.includes(id) : seenBefore(p, id));
+    if (p.story.coastPass && s.home === 'driftmoor') p.home = 'driftmoor';
+    p.seen = Object.keys(MAPS).filter(id =>
+      (!coastMap(id) || p.story.coastPass) && (Array.isArray(s.seen) ? id === 'town' || s.seen.includes(id) : seenBefore(p, id)));
     G.muted = s.muted === true; G.noMusic = s.noMusic === true;
     calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
     return p;

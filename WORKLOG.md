@@ -3,6 +3,14 @@
 Newest first, one entry per day.
 
 ## 2026-12-18
+**The Salt Bell and the first coastal maps**
+
+- Built on `tidewell-quest`, updated to `origin/next` at `c0913f0` with the published companions, contracts and animations.
+- The quest opens at level 55 after Beyond Bellhaven. Mira and the flowerpot point to the Sunken Gallery current. The guaranteed Giant Tide Jelly waits on the last bank of the Tidewell and awards the clapper directly to the hero's saved story.
+- Mira fits the clapper, and Odo unlocks a permanent ferry between Bellroot Grove and Driftmoor. The new coast appears on the atlas as the hero explores it. Driftmoor saves as a return town and a starting place on reload.
+- Driftmoor spans 4,300 units. The Slackwater spans 6,800 units, with three banks, dock platforms, two wrecks and treasure. Reused aquatic monsters with a level 55 floor and kept the level cap at 60.
+- Checked quest prerequisites, a full bag, ordinary jelly kills, save and reload, both ferry directions, and town recall. Exercised Mira's menu, the dock, and the coastal atlas in Chrome. The map checks cover reachability and landing surfaces.
+
 **Animations, contracts, companions and familiars join the wide maps, and `next` goes to `main`**
 
 - The owner asked to add the animation work once it was done and to merge `next` into `main`. The equipment thread had put it on `main` itself (`011b7bd`, approved by the owner in that thread). `next` now contains that commit.

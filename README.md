@@ -332,6 +332,18 @@ Each half of the story ends with a lasting reward. The valley keeps a few scenes
 
 `LORE.md`, `story.js` and `dungeons/index.html` contain spoilers.
 
+## The Salt Bell
+
+"The Salt Bell" opens at level 55 after the end of Beyond Bellhaven. Look for the option in Elder Mira's Hearthvale menu.
+The flowerpot beside her leads to the same conversation.
+
+Mira points to the bubbles between the first stones of Sunken Gallery. Drop through the current to enter the Tidewell.
+The Giant Tide Jelly guards its last dry bank. Defeating it records the clapper immediately, even with a full bag.
+Take it back to Mira, then bring the repaired bell to Odo at the Bellroot Grove dock.
+The new ferry runs both ways. Driftmoor becomes your home when you arrive.
+
+Driftmoor is a safe raft town with a shop. The east gate leads to the Slackwater, a field with two deep-water crossings, three dry banks and a chest on the last deck. Its monsters scale from level 55, and the level cap remains 60.
+
 ## Accounts
 
 Accounts are optional. Without them the game works as before, and heroes stay in the browser that made them.
@@ -375,14 +387,14 @@ Keep movement, sprite scale and camera zoom consistent across regions.
 - Set `arena` to the flag's world coordinate. Base attacks on `arenaLeft()`, `arenaCenter()` and `arenaWidth()`.
 - Keep treasure IDs stable. Check inbound landings, exits, monster patrols and the required dash level with `node test.js`.
 
-For the planned coast, use Hearthvale as the size reference for Driftmoor and Dusk Watch for Buoy Line.
-Use the dry banks in Millrace Stones for Slackwater and the guarded approach in The Hearthstone for Lull's Rest.
+Driftmoor uses Hearthvale as its size reference. The Slackwater uses the dry banks in Millrace Stones.
+Use Dusk Watch for the planned Buoy Line and The Hearthstone for Lull's Rest.
 
 ## What is in the game
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 50 maps including 17 dungeon rooms, 24 regular monster types, 10 bosses, level cap 60. Nine maps scroll vertically. Eleven keep their monsters at the hero's level. Two are crossings over deep water, and one is hidden under the water.
+- 52 maps including 17 dungeon rooms, 24 regular monster types, 10 bosses, level cap 60. Nine maps scroll vertically. Twelve keep their monsters at the hero's level. The Tidewell is hidden beneath the Sunken Gallery.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Three monsters ask for an answer: one has a shell, one explodes when it dies and one heals its pack.
 - Ranged enemies commit to their aim during the warning.
