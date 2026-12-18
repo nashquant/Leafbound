@@ -229,9 +229,9 @@ function finishRun(h) {
   h.done = true; h.rank = rank; h.coins = coins; p.coins += coins; p.crystals++;
   p.runs[h.id] = { clears: (old?.clears || 0) + 1, best: Math.min(old?.best || 1e6, Math.round(h.t)), rank: old && 'SAB'.indexOf(old.rank) < 'SAB'.indexOf(rank) ? old.rank : rank };
   if (!old) { // the first clear always pays the best rarity
-    const it = { s: SLOTS[ri(0, 3)], t: TIER_LVL.findLastIndex(l => l <= h.lvl), r: 3, set: runSet(h), ...(h.stars && { stars: h.stars }) };
+    const it = rollDungeonGear(h, true, SLOTS[ri(0, 3)], 3);
     h.prize = it.s;
-    p.bag.push(it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
+    p.bag.push(it); recordCodex(p, it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
   }
   say(`Dungeon clear! Rank ${rank} in ${clock(h.t)}. +${coins} coins and a Crystal.`, '#96ffbf'); sfx('quest'); save();
 }

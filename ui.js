@@ -38,9 +38,10 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       w = id === 'wick' ? 82 : 64; h = 72; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - s.ax) * s.k, (70 - s.ay) * s.k);
     } else if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
       const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0) : heroOf(G.p, 'idle', 0);
-      w = +armor >= 6 || (!id && G.p && visibleArmor(G.p) >= 6) ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
+      const a = id ? +armor || 0 : (G.p ? visibleArmor(G.p) : 0);
+      w = a >= 6 && a <= 8 ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
     } else {
-      const s = kind === 'gear' ? gearArt(id, +variant || 0) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
+      const s = kind === 'gear' ? gearArt(id, +variant || 0, tier || null) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
       w = h = kind === 'coin' ? 12 : 22; cv.width = cv.height = w * s.k; g.drawImage(s.cv, ((w - s.w) >> 1) * s.k, ((h - s.h) >> 1) * s.k);
     }
     cv.style.width = `calc(var(--u) * ${w})`; cv.style.height = `calc(var(--u) * ${h})`;
@@ -118,29 +119,40 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
   storyHint();
 }
 
-// ---------- gear rows shared by bag and shop ----------
+// ---------- gear rows shared by bag, forge and shop ----------
+const dismantleAll = maxR => salvageBulk(maxR);
+function gearIconBadge(it, p) {
+  const catId = gearCatalogId(it);
+  const picId = catId ? `gear:${it.s}:${it.t}:${catId}` : (it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t);
+  const r = it.r || 0, col = RARITY[r].color;
+  const icon = `<span class="gearIcon r${r}" style="--rc:${col}">${pic(picId, col)}</span>`;
+  const mark = it.set ? `<span class="insignia ${it.set}" style="--set:${SETS[it.set].color}">${icon}</span>` : icon;
+  return it.stars ? `<div class="starGear" aria-hidden="true">${mark}<i>${'★'.repeat(it.stars)}</i></div>` : mark;
+}
 function gearRow(it, button = '') {
   const p = G.p, cur = p.eq[it.s], diff = cur && cur !== it ? gearStat(it) - gearStat(cur) : 0, low = p.lvl < itemLevel(it);
-  const icon = pic(it.s === 'weapon' && ICONART[weaponIcon(p)] ? 'icon:' + weaponIcon(p) : 'gear:' + it.s + ':' + it.t, RARITY[it.r].color);
-  const mark = it.set ? `<span class="insignia ${it.set}" style="--set:${SETS[it.set].color}">${icon}</span>` : icon;
-  const badge = it.stars ? `<div class="starGear" aria-hidden="true">${mark}<i>${'★'.repeat(it.stars)}</i></div>` : mark;
-  return `<div class="row">${badge}<span><span style="--tone:${RARITY[it.r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>
-    <small>${it.set ? `<b style="--tone:${SETS[it.set].color}">${SETS[it.set].name}</b> · ` : ''}${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small></span>${button}</div>`;
+  const r = it.r || 0, meta = gearMeta(it), srcKey = gearSource(it), src = GEAR_SOURCES[srcKey];
+  const srcTag = meta ? `<i class="srcTag" style="--src:${src.color}">${src.name}</i>` : '';
+  const affLine = it.aff?.length ? `<small class="affLine">${it.aff.map(describeAffix).join(' · ')}</small>` : '';
+  const pasObj = gearPassive(it);
+  const pasLine = pasObj ? `<small class="pasLine">✦ <b>${pasObj.name}</b>: ${pasObj.desc}</small>` : '';
+  return `<div class="row gearRow r${r}" style="--rc:${RARITY[r].color}">${gearIconBadge(it, p)}<span><span class="gearTitle"><span style="--tone:${RARITY[r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>${srcTag}</span>
+    <small>${it.set ? `<b style="--tone:${SETS[it.set].color}">${SETS[it.set].name}</b> · ` : ''}${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small>${affLine}${pasLine}</span>${button}</div>`;
 }
 const btn = (label, act, ok = true, cls = '') => `<button class="${cls}" ${ok ? '' : 'disabled'} onclick="${act}">${label}</button>`;
 const row = (label, note, button, icon = '') => `<div class="row">${icon}<span>${label}<small>${note}</small></span><div class="btns">${button}</div></div>`;
 const price = n => `<canvas class="coin" data-pic="coin:0"></canvas>${n}`;
 
 function bag() {
-  const p = G.p;
-  const items = Object.keys(ITEMS).filter(id => p.inv[id]).map(id => `<span class="chip">${pic('item:' + id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('');
+  const p = G.p, prog = codexProgress(p), bestR = maxEquippedRarity(p);
+  const items = Object.keys(ITEMS).filter(id => p.inv[id]).map(id => `<span class="chip${ITEMS[id].forge ? ' essence' : ''}">${pic('item:' + id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('');
   show(`<h2>Equipment</h2><div class="book"><aside>
-    <div class="portrait"><canvas data-pic="hero:"></canvas><b>${className(p)}</b><small>Level ${p.lvl} · ${DIFF[p.diff].name}</small></div><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
+    <div class="portrait r${bestR}" style="--rc:${RARITY[bestR].color}"><canvas data-pic="hero:"></canvas><b>${className(p)}</b><small>Level ${p.lvl} · ${DIFF[p.diff].name}</small></div><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
     <span>Critical</span><b>${p.crit}%</b><span>Back attack</span><b>+${Math.round(backBonus(p) * 100)}%</b><span>Coins</span><b class="gold">${p.coins}</b></div></aside><section>
-    <div class="btns mid">${btn('Forms · ' + formsFor(p)[p.form], 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}${btn('Forge · ' + p.scrap, 'forge()')}</div>
+    <div class="btns mid">${btn('Forms · ' + formsFor(p)[p.form], 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}${btn('Forge · ' + p.scrap, 'forge()')}${btn(`Codex · ${prog.found}/${prog.total}`, 'codex()')}</div>
     <h3>Equipped</h3><div class="equipped">${SLOTS.map(s => p.eq[s] ? gearRow(p.eq[s]) : row(`<em>No ${s}</em>`, 'Empty slot', '', pic('gear:' + s, '#b9a57a'))).join('')}
-    </div>${setLines(p)}<h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${p.bag.map((it, i) => gearRow(it, btn('Equip', `act(equip,${i})`, p.lvl >= itemLevel(it)))).join('') || '<p class="sub">No spare gear. Monsters drop it now and then.</p>'}
-    <h3>Items</h3><div class="chips">${items || '<p class="sub">Empty</p>'}</div>
+    </div>${setLines(p)}<h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${p.bag.map((it, i) => gearRow(it, btn('Equip', `act(equip,${i})`, p.lvl >= itemLevel(it)))).join('') || '<p class="sub">No spare gear. Monsters, chests, bosses and dungeons drop it.</p>'}
+    <h3>Items & Essences</h3><div class="chips">${items || '<p class="sub">Empty</p>'}</div>
     </section></div>`, 'bag', 'Close', btn('Change hero', 'save();location.reload()'));
 }
 // What the sets the hero wears give: two pieces a stat, all four an effect.
@@ -156,41 +168,125 @@ const setLines = p => {
     </div>`;
   }).join('')}</div>`;
 };
+function recipeTags(p, c) {
+  const tag = (ok, text) => `<i class="matTag ${ok ? 'ok' : 'no'}">${text}</i>`;
+  const list = [];
+  if (c.scrap) list.push(tag(p.scrap >= c.scrap, `${c.scrap} scrap`));
+  if (c.coins) list.push(tag(p.coins >= c.coins, `${c.coins}g`));
+  if (c.crystals) list.push(tag(p.crystals >= c.crystals, `${c.crystals}◆`));
+  if (c.horns) list.push(tag(p.horns >= c.horns, `${c.horns} Horn`));
+  for (const [id, n] of Object.entries(c.items || {})) list.push(tag((p.inv[id] || 0) >= n, `${n} ${ITEMS[id].name}`));
+  return list.join('');
+}
 let forgeTab = 'gear';
 function forge(tab) {
   if (tab) forgeTab = tab;
   else if (G.ui !== 'forge') forgeTab = 'gear';
   const p = G.p, town = G.map.hub, t = craftTier(p);
-  const costText = c => `${c.scrap} scrap` + (c.coins ? ` · ${c.coins}g` : '') + (c.crystals ? ` · ${c.crystals}◆` : '');
+  const costText = c => `${c.scrap}s` + (c.coins ? ` · ${c.coins}g` : '') + (c.crystals ? ` · ${c.crystals}◆` : '');
   const refineBtn = (it, i) => {
     const c = refineCost(it);
-    return c ? btn(`<span>${RARITY[it.r + 1].name}</span><small>${costText(c)}</small>`, `act(refine,${typeof i === 'string' ? `'${i}'` : i})`, canPay(p, c), 'temper') : '<em class="maxTag">Epic</em>';
+    if (c) return btn(`<span>${RARITY[it.r + 1].name}</span><small>${costText(c)}</small>`, `act(refine,${typeof i === 'string' ? `'${i}'` : i})`, canPay(p, c), 'temper');
+    return `<em class="maxTag${it.r >= 4 ? ' mythic' : ''}">${RARITY[it.r].name}</em>`;
   };
-  const wallet = `<div class="forgeWallet"><span><b>${p.scrap}</b> scrap</span><span class="gold">${price(p.coins)}</span><span class="crys">◆ <b>${p.crystals}</b></span></div>`;
-  const bar = `<div class="forgeBar"><div class="btns">${btn('Refine & salvage', "forge('gear')", true, forgeTab === 'gear' ? 'go' : '')}${btn('Make & sets', "forge('craft')", true, forgeTab === 'craft' ? 'go' : '')}</div>${wallet}</div>`;
+  const attuneBtn = (it, i) => {
+    const c = attuneCost(it, p);
+    if (!c) return '';
+    return btn(`<span>Lv ${p.lvl}</span><small>${c.scrap}s · ${c.coins}g</small>`, `act(attuneGear,${typeof i === 'string' ? `'${i}'` : i})`, canPayRecipe(p, c), 'temper attune');
+  };
+  const wallet = `<div class="forgeWallet"><span><b>${p.scrap}</b> scrap</span><span class="essG"><b>${p.inv.emberdust || 0}</b> Dust</span><span class="essB"><b>${p.inv.runespark || 0}</b> Ess</span><span class="essP"><b>${p.inv.voidcore || 0}</b> Core</span><span class="essM"><b>${p.inv.mythicshard || 0}</b> Prism</span><span class="crys">◆<b>${p.crystals}</b></span><span class="gold">${price(p.coins)}</span></div>`;
+  const bar = `<div class="forgeBar"><div class="btns">${btn('Salvage & Refine', "forge('gear')", true, forgeTab === 'gear' ? 'go' : '')}${btn('Craft Exclusives', "forge('master')", true, forgeTab === 'master' ? 'go' : '')}${btn('Plain & Sets', "forge('craft')", true, forgeTab === 'craft' ? 'go' : '')}</div>${wallet}</div>`;
   let body;
   if (forgeTab === 'gear') {
-    const worn = SLOTS.filter(s => p.eq[s]).map(s => gearRow(p.eq[s], refineBtn(p.eq[s], s))).join('');
-    const spare = p.bag.map((it, i) => gearRow(it, `<div class="btns">${btn(`+${scrapOf(it)} scrap`, `act(salvage,${i})`, town)}${refineBtn(it, i)}</div>`)).join('')
-      || '<p class="sub">No spare gear to salvage.</p>';
-    body = `<div class="forgeCols"><div><h3>Worn</h3>${worn}</div><div><h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${spare}</div></div>`;
+    const worn = SLOTS.filter(s => p.eq[s]).map(s => gearRow(p.eq[s], `<div class="forgeActs"><div class="btns">${attuneBtn(p.eq[s], s)}${refineBtn(p.eq[s], s)}</div></div>`)).join('');
+    const bulkCount = maxR => p.bag.filter(it => it.r <= maxR && it.r < 4 && !it.set && !['boss', 'craft'].includes(gearSource(it))).length;
+    const c0 = bulkCount(0), c1 = bulkCount(1);
+    const bulkBar = p.bag.length ? `<div class="bulkBar"><span>Dismantle (keeps sets, Boss, Craft & Mythic):</span><div class="btns">${btn(`Common (${c0})`, 'act(dismantleAll,0)', town && c0 > 0)}${btn(`≤ Fine (${c1})`, 'act(dismantleAll,1)', town && c1 > 0)}</div></div>` : '';
+    const spare = p.bag.map((it, i) => {
+      const y = salvageYield(it);
+      const mats = Object.values(y.items).reduce((a, b) => a + b, 0);
+      const sub = [mats ? `+${mats} mat${mats > 1 ? 's' : ''}` : '', y.crystals ? `+${y.crystals}◆` : ''].filter(Boolean).join(' ');
+      const title = formatYield(y);
+      const salvBtn = `<button class="temper" title="${title}" ${town ? '' : 'disabled'} onclick="act(salvage,${i})"><span>+${y.scrap} scrap</span>${sub ? `<small>${sub}</small>` : ''}</button>`;
+      return gearRow(it, `<div class="forgeActs"><div class="btns">${salvBtn}${attuneBtn(it, i)}${refineBtn(it, i)}</div></div>`);
+    }).join('') || '<p class="sub">No spare gear to salvage.</p>';
+    body = `<div class="forgeCols"><div><h3>Worn</h3>${worn}</div><div><h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${bulkBar}${spare}</div></div>`;
+  } else if (forgeTab === 'master') {
+    const bell = SETS.bellsmith;
+    const renderRecipe = id => {
+      const d = GEAR_CATALOG[id], r = d.craftR ?? 2, lvl = clamp(Math.max(d.minLvl, p.lvl), 1, MAX_LVL);
+      const preview = { id, s: d.s, t: Math.max(tierForLevel(d.minLvl), tierForLevel(lvl)), r, ilvl: lvl, ...(d.set && { set: d.set }) };
+      const pasObj = d.passive ? GEAR_PASSIVES[d.passive] : null;
+      const ok = canCraftExclusive(p, id);
+      return `<div class="row gearRow r${r} recipeRow" style="--rc:${RARITY[r].color}">${gearIconBadge(preview, p)}<span>
+        <span class="gearTitle"><span style="--tone:${RARITY[r].color}">${RARITY[r].name} ${d.name}</span> <em>Lv ${lvl}</em><i class="srcTag" style="--src:${GEAR_SOURCES.craft.color}">Craft Only</i></span>
+        <small>+${gearStat(preview)} ${GEAR[d.s].label}${d.set ? ` · <b style="--tone:${SETS[d.set].color}">${SETS[d.set].name}</b>` : ''}${pasObj ? ` · <b class="pasText">✦ ${pasObj.name}</b>: ${pasObj.desc}` : ''}</small>
+        <div class="matList">${recipeTags(p, d.recipe)}</div></span>
+        ${btn(p.bag.length >= BAG_MAX ? 'Bag full' : 'Forge', `act(craftExclusive,'${id}')`, ok, ok ? 'go' : '')}</div>`;
+    };
+    const bellIds = CRAFT_RECIPES.filter(id => GEAR_CATALOG[id].set === 'bellsmith');
+    const soloIds = CRAFT_RECIPES.filter(id => !GEAR_CATALOG[id].set);
+    body = `<div class="blueprint" style="--set:${bell.color}"><div class="setHead"><b style="--tone:${bell.color}">Craft-Only Set · ${bell.name}</b><em>${setCount(p, 'bellsmith')}/4 worn</em><i class="srcTag" style="--src:${GEAR_SOURCES.craft.color}">Never Drops</i></div>
+      <small>2pc: ${bell.two[2]} · 4pc: ${bell.four[0]} — ${bell.four[1]}</small></div>
+      <div class="recipeGrid">${bellIds.map(renderRecipe).join('')}</div>
+      <h3>Masterwork Exclusives · Craft Only</h3>
+      <div class="recipeGrid">${soloIds.map(renderRecipe).join('')}</div>`;
   } else {
     const room = p.bag.length < BAG_MAX, plain = craftCost(p);
     const make = (slot, set) => btn(GEAR[slot].names?.[t] || 'Weapon', `act(craft,'${slot}'${set ? `,'${set}'` : ''})`, room && canPay(p, craftCost(p, set)));
-    const blueprints = Object.entries(SETS).map(([id, d]) => {
+    const blueprints = Object.entries(SETS).filter(([, d]) => !d.craftOnly).map(([id, d]) => {
       const found = ownsSet(p, id), n = setCount(p, id), c = craftCost(p, id);
+      const dung = Object.values(DUNGEONS).find(q => q.sets.includes(id));
       return `<div class="blueprint ${found ? '' : 'locked'}" style="--set:${d.color}">
         <div class="setHead"><b style="--tone:${d.color}">${d.name} · Rare</b><em>${n}/${SLOTS.length} worn</em><span class="recipe">${costText(c)} each</span></div>
         <small>2pc: ${d.two[2]} · 4pc: ${d.four[0]} — ${d.four[1]}</small>
-        ${found ? `<div class="btns">${SLOTS.map(s => make(s, id)).join('')}</div>` : `<small class="sub">Find a piece from the boss of ${Object.values(DUNGEONS).find(q => q.sets.includes(id)).name} to unlock set crafting.</small>`}
+        ${found ? `<div class="btns">${SLOTS.map(s => make(s, id)).join('')}</div>` : `<small class="sub">Find a piece from the boss of ${dung ? dung.name : 'a dungeon'} to unlock set crafting.</small>`}
       </div>`;
     }).join('');
     body = `<h3>Make common · Tier ${t + 1}</h3>${row('<b>Common gear</b> · scales to your level', costText(plain) + ' each', SLOTS.map(s => make(s)).join(''))}
       <h3>Dungeon set blueprints</h3>${blueprints}`;
   }
   show(`<h2>Forge</h2>${bar}${body}
-    <p class="sub">${town ? (forgeTab === 'gear' ? 'Salvage spare pieces for scrap. Refining keeps stars and set.' : 'Set gear drops from dungeon bosses. Craft missing pieces once found.') : 'The forge works in a town.'}</p>`,
-    'forge', 'Close', btn('Bag (I)', 'bag()'));
+    <p class="sub">${town ? (forgeTab === 'gear' ? 'Dismantle spare gear for scrap, essences and materials. Attune raises item level; Refine caps at Epic.' : forgeTab === 'master' ? 'Masterworks are Forge-exclusive and never drop. They scale to your level when forged.' : 'Dungeon sets drop from dungeon bosses. Craft missing pieces once found.') : 'The forge works in a town.'}</p>`,
+    'forge', 'Close', btn('Bag (I)', 'bag()') + btn('Gear Codex', 'codex()'));
+}
+let codexFilter = 'all';
+function codexHint(d) {
+  if (d.src === 'boss') return `Drops only from ${MON[d.boss]?.name || 'a boss'}`;
+  if (d.src === 'dungeon') return `${DUNGEONS[d.dungeon]?.name || 'Dungeon'}${d.set ? ` · ${SETS[d.set].name} Set` : ' Relic'}`;
+  if (d.src === 'chest') return ['Treasure chests across the valley', 'Dash-jump parkour chests', 'Summit & Tidewell secret chests'][d.chestTier || 0];
+  if (d.src === 'craft') return `Forge exclusive · Lv ${d.minLvl}+${d.set ? ` · ${SETS[d.set].name} Set` : ''}`;
+  const places = (d.biomes || []).slice(0, 3).map(k => MAPS[k]?.name).filter(Boolean).join(', ');
+  return places ? `Wild drops in ${places}` : 'Field monster drops';
+}
+function codex(filter) {
+  if (filter) codexFilter = filter;
+  else if (G.ui !== 'codex') codexFilter = 'all';
+  const p = G.p, total = codexProgress(p);
+  const filters = [['all', 'All'], ['world', 'Field'], ['boss', 'Boss Only'], ['dungeon', 'Dungeon Only'], ['chest', 'Chest Only'], ['craft', 'Craft Only']];
+  const tabs = filters.map(([k, label]) => {
+    const pr = codexProgress(p, k === 'all' ? null : k);
+    return btn(`${label} · ${pr.found}/${pr.total}`, `codex('${k}')`, true, codexFilter === k ? 'go' : '');
+  }).join('');
+  const list = GEAR_IDS.filter(id => codexFilter === 'all' || GEAR_CATALOG[id].src === codexFilter);
+  const cards = list.map(id => {
+    const d = GEAR_CATALOG[id], found = p.codex?.includes(id), src = GEAR_SOURCES[d.src];
+    const r = d.craftR ?? (d.src === 'boss' || d.src === 'dungeon' ? 3 : d.src === 'chest' && d.chestTier === 2 ? 4 : 2);
+    const sample = { id, s: d.s, t: tierForLevel(d.minLvl), r, ilvl: d.minLvl, ...(d.set && { set: d.set }) };
+    const pasObj = d.passive ? GEAR_PASSIVES[d.passive] : null;
+    return `<div class="codexItem ${found ? 'found' : 'unseen'} r${r}" style="--rc:${RARITY[r].color};--src:${src.color}">
+      ${gearIconBadge(sample, p)}
+      <div class="codexInfo">
+        <span class="gearTitle"><b style="--tone:${found ? RARITY[r].color : '#8b95a5'}">${d.name}</b><i class="srcTag" style="--src:${src.color}">${src.name}</i></span>
+        <small>${traitName(d.s)} · ${codexHint(d)}</small>
+        ${pasObj ? `<small class="pasLine">✦ <b>${pasObj.name}</b>: ${pasObj.desc}</small>` : d.set ? `<small class="affLine">Set: ${SETS[d.set].name} (${SETS[d.set].two[2]})</small>` : ''}
+      </div></div>`;
+  }).join('');
+  show(`<h2>Gear Codex</h2>
+    <p class="sub">Discovered <b class="up">${total.found} / ${total.total}</b> unique pieces · Equipment stats scale to the level at which you drop or forge them.</p>
+    <div class="btns mid codexTabs">${tabs}</div>
+    <div class="codexGrid">${cards}</div>`,
+    'codex', 'Close', btn('Bag (I)', 'bag()') + btn('Forge', 'forge()'));
 }
 function skills() {
   const p = G.p, c = CLASSES[p.cls], path = PATHS[p.path], trait = path?.traits[p.trait];
@@ -552,7 +648,7 @@ function finishQuest() {
     <p class="sub">You can keep exploring. The bosses return, and better gear still drops.</p>`, 'talk', 'Keep playing');
   else talk();
 }
-const SCREENS = { bag, forge, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk };
+const SCREENS = { bag, forge, codex, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk };
 function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } // run a game action, then redraw the open menu
 
 // ---------- boot ----------
@@ -583,7 +679,7 @@ function boot() {
       if (!e.repeat) { pressed[e.code] = true; keys[e.code] = true; }
     }
     if (e.code === 'Escape') closeUI();
-    if (e.code === 'KeyI') { if (['armory', 'market', 'album', 'forge'].includes(G.ui)) bag(); else toggle('bag', bag); }
+    if (e.code === 'KeyI') { if (['armory', 'market', 'album', 'forge', 'codex'].includes(G.ui)) bag(); else toggle('bag', bag); }
     if (e.code === 'KeyK') { if (['paths', 'talents', 'armory', 'skillTree', 'attributes'].includes(G.ui)) skills(); else toggle('skills', skills); }
     if (e.code === 'KeyN') { if (G.ui === 'hunts' || G.ui === 'places') world(); else toggle('world', world); }
     if (e.code === 'KeyM' && !e.repeat) { const st = ((G.muted ? 2 : G.noMusic ? 1 : 0) + 1) % 3; G.noMusic = st === 1; G.muted = st === 2; say(['Sound on', 'Music off', 'Sound off'][st]); }

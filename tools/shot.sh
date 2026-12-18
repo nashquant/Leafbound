@@ -54,7 +54,39 @@ inject = r'''<script>
     },
     forge() { F.gearset(); forge(); },
     forgecraft() { F.gearset(); forge('craft'); },
+    forgemaster() { F.richgear(); forge('master'); },
     sets() { F.gearset(); bag(); },
+    richgear() {
+      p.lvl = 50; p.scrap = 920; p.crystals = 4; p.horns = 3; p.coins = 25000;
+      p.inv.emberdust = 14; p.inv.runespark = 9; p.inv.voidcore = 5; p.inv.mythicshard = 2; p.inv.chimebit = 8; p.inv.ore = 10; p.inv.rimefang = 8; p.inv.feather = 8;
+      p.eq.weapon = makeGear('dragon_fang', { r: 4, ilvl: 50 });
+      p.eq.armor = makeGear('craft_bell_armor', { r: 3, ilvl: 50 });
+      p.eq.hat = makeGear('vesper_diadem', { r: 3, ilvl: 45 });
+      p.eq.charm = makeGear('chest_tidepearl', { r: 2, ilvl: 38 });
+      p.bag = [
+        makeGear('ram_hornblade', { r: 3, ilvl: 20 }),
+        makeGear('ram_hornblade', { r: 3, ilvl: 50 }),
+        makeGear('warden_armor', { r: 2, ilvl: 35, stars: 1 }),
+        makeGear('chest_starfall', { r: 4, ilvl: 50 }),
+        makeGear('meadow_edge', { r: 1, ilvl: 8 }),
+      ];
+      for (const it of [...SLOTS.map(s => p.eq[s]), ...p.bag]) recordCodex(p, it);
+      calcStats(p);
+    },
+    richbag() { F.richgear(); bag(); },
+    richforge() { F.richgear(); forge('gear'); },
+    codexview() { F.richgear(); codex('all'); },
+    drops() {
+      F.richgear(); G.mons.length = 0; G.t = 1.4;
+      const sample = [
+        makeGear('meadow_edge', { r: 0, ilvl: 5 }),
+        makeGear('bumble_jerkin', { r: 1, ilvl: 10 }),
+        makeGear('chest_compass', { r: 2, ilvl: 22 }),
+        makeGear('golem_cleaver', { r: 3, ilvl: 36 }),
+        makeGear('dragon_fang', { r: 4, ilvl: 50, stars: 3 }),
+      ];
+      sample.forEach((it, i) => G.drops.push({ k: 'gear', it, x: p.x + 85 + i * 54, y: GROUND, vx: 0, vy: 0, fy: GROUND, t: 30 }));
+    },
     shards() { const b = G.mons.find(m => m.d.boss); if (b) { openShield(b); shard(b, p.x - 60); G.haz.at(-1).t = -0.05; shard(b, p.x + 85); G.haz.at(-1).t = 0.25; } },
     dashflash() { p.airDash = false; p.dashFlash = 0.42; },
     dashused() { p.airDash = true; p.ground = false; p.y = GROUND - 80; },

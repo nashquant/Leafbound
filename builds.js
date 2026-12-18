@@ -90,8 +90,8 @@ const MARKET = [
   { id: 'ember', name: 'Emberfox', look: 7, lvl: 40, coins: 16000, crystals: 0, horns: 4, note: 'Fox ears and three fiery tails' },
   { id: 'eclipse', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, note: 'A crescent moon and starry wings' },
 ];
-const visibleArmor = p => MARKET.find(it => it.id === p.look)?.look || p.eq.armor?.t || 0;
-const itemLevel = it => it.stars ? STAR_LVL[it.stars-1] : TIER_LVL[it.t];
+const visibleArmor = p => MARKET.find(it => it.id === p.look)?.look || gearMeta(p.eq.armor)?.look || p.eq.armor?.t || 0;
+const itemLevel = it => it.stars ? STAR_LVL[it.stars - 1] : it.ilvl || TIER_LVL[it.t];
 function canBuyLook(p, it) {
   return G.mapId === 'bell' && p.lvl >= it.lvl && !p.wardrobe.includes(it.id) &&
     p.coins >= it.coins && p.crystals >= it.crystals && p.horns >= it.horns;
@@ -161,8 +161,8 @@ function chooseFork(key, tier, id) {
   list[tier] = id; save(); sfx('buy'); return true;
 }
 const skillCost = (p, sk) => p.forks[sk.key].includes('flow') ? sk.mp / 2 : sk.mp;
-const skillCooldown = (p, sk) => sk.cd * (p.forks[sk.key].includes('swift') ? 0.8 : 1);
-const skillPower = (p, sk, rank) => skillMult(sk, rank) * (1 + p.attrs.insight / 100) * (p.forks[sk.key].includes('force') ? 1.2 : 1) * (p.cards.hat === 'chime' ? 1.1 : 1);
+const skillCooldown = (p, sk) => sk.cd * (p.forks[sk.key].includes('swift') ? 0.8 : 1) * Math.max(0.7, 1 - 0.1 * hasGearPassive(p, 'skillHaste'));
+const skillPower = (p, sk, rank) => skillMult(sk, rank) * (1 + (p.attrs.insight + gearAffixSum(p, 'skillPct') + setBonus(p, 'skillPct') + 12 * hasGearPassive(p, 'swiftCast')) / 100) * (p.forks[sk.key].includes('force') ? 1.2 : 1) * (p.cards.hat === 'chime' ? 1.1 : 1);
 function triggerFork(p, key, mult) {
   const effect = p.forks[key][1];
   if (!effect) return;
