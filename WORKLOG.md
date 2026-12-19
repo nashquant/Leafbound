@@ -4,6 +4,12 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Skill for multi-agent development (`.agents/skills/leafbound-multi-agent`).**
+- Owner: several agents always develop this game at the same time, in T3 Code.
+- The skill says how to find who owns pending edits, wait for another thread, resolve conflicts and land on `main`. `CLAUDE.md` lists it for every change.
+- Decision: the main checkout only receives finished work. An agent that edited there blocked four branches today.
+- Why threads come first: `ListAgents` shows only Claude sessions, so nobody could see that the pending edits belonged to an Antigravity thread.
+
 **Lote C: Hunt Ritual Altars, permanent dungeon sealing rituals, and true boss phase intermissions (`main`).**
 - **Hunt Ritual Altars (`encounters.js`, `game.js`, `draw.js`, `effects.js`, `ui.js`):** Hunts now require both field kills and glowing Ritual Relics dropped by field mobs (`3–4` per Hunt, guaranteed on Giants and remaining kills so no Hunt can stall), then activating the field Ritual Altar (`E`, marked on the minimap) to shatter the seal with deterministic `ritualOpen` VFX and `sfx('bellGold')` before entering the boss rift (`E` at the Altar or `M`).
 - **Permanent Dungeon Sealing Rituals (`encounters.js`, `game.js`, `ui.js`, `assets/menus.css`):** all 4 Dungeons (`vein`, `foundry`, `roost`, `light`) start sealed until the hero offers a one-time regional reagent seal (`DUNGEONS[id].seal`). Unsealed state persists in `p.unsealed` and auto-unseals legacy saves with existing clears (`p.runs[id]`). Enforced in both `runDoor()` (compact `.sealBox` ritual card) and `startRun()`. Fixed `materials()` invocation (`{ items: d.seal.items }`) and added `canPaySeal()` so doors work outside hub maps without altering Forge's hub-only recipe checks.
