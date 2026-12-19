@@ -17,8 +17,12 @@ module.exports = async function () {
     if (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1)
       throw Error('Layout overflow in ' + G.p.path + ' ' + type);
   };
-  for (let i = 0; i < 4; i++) await frame();
-  await new Promise(resolve => setTimeout(resolve, 1300));
+  // The game skips input until the painter is ready. Synchronize with the first title draw.
+  await new Promise(resolve => {
+    const render = draw;
+    draw = () => { draw = render; render(); resolve(); };
+  });
+  await frame();
   const observed = [];
   for (const [n, cls] of Object.keys(CLASSES).entries()) {
     startGame(n, cls);
@@ -85,7 +89,9 @@ module.exports = async function () {
     press('KeyI'); click('[onclick="armory()"]'); checkMenu('armory');
     click('[onclick*="setForm,2"]'); check(p.form === 2,'Heavy'); press('Escape');
     p.bag.push({ s: 'hat', t: 0, r: 0 }); press('KeyI'); click('[onclick="forge()"]'); check(G.ui === 'forge' && G.paused, 'Forge');
-    click('[onclick*="salvage"]'); check(p.scrap === 1 && G.ui === 'forge', 'Salvage'); press('KeyI'); check(G.ui === 'bag', 'I returns to the bag'); press('Escape');
+    checkMenu('forge'); click('button.salvage'); checkMenu('salvage');
+    check(p.bag.length === 1 && !p.scrap && document.activeElement.textContent === 'Cancel (Esc)', 'Review before destruction');
+    click('.go'); checkMenu('forge'); click('button.salvage'); click('[onclick*="salvage"]'); check(p.scrap === 1 && G.ui === 'forge', 'Salvage'); press('KeyI'); check(G.ui === 'bag', 'I returns to the bag'); press('Escape');
     p.x = 80; press('KeyE'); await frame(); check(G.mapId === 'moon','West exit');
     press('KeyT'); await frame(); check(G.mapId === 'bell' && G.returnTrip?.id === 'moon','T recall');
     press('KeyM'); checkMenu('world'); press('KeyM');
@@ -116,5 +122,35 @@ module.exports = async function () {
     check(G.p !== p && G.p.look === 'tide' && G.p.form === 2 && G.p.cards.weapon === 'fox' && G.p.forks.C.length === 2 && G.p.forks.D.length === 2 && G.p.trait === p.trait && G.p.home === 'bell' && G.mapId === 'bell','Load saved hero');
     await frame();
   }
+  const p = G.p;
+  p.eq.armor = makeGear('kiln_armor', {r: 3});
+  p.eq.charm = makeGear('chest_locket', {r: 3});
+  p.cards.charm = 'boar'; p.defeats.boar = cardGoal('boar');
+  p.bag = ['kiln_weapon','kiln_weapon','kiln_hat'].map(id=>makeGear(id, {r: 1}));
+  while (p.bag.length < BAG_MAX) p.bag.push({s:'charm',t:3,r:0});
+  p.scrap = 5000; p.coins = 50000; p.crystals = 10;
+  for (const key of Object.keys(ITEMS)) p.inv[key] = 20;
+  bag(); checkMenu('bag');
+  check(document.querySelector('.equipped').textContent.includes('Card · Ironhide Boar · +8% critical chance'), 'Card name and effect');
+  click('.bagTabs button:nth-child(2)'); checkMenu('bag');
+  check(document.querySelector('.setHead').textContent.includes('1/4 equipped · 3/4 owned'), 'Do not count duplicate pieces');
+  click('.setHead button'); checkMenu('forge');
+  check(document.querySelectorAll('.piece').length === 4 && document.querySelector('.piece:last-child').textContent.includes('Missing'), 'Missing set slot');
+  click('.forgeBar button'); click('.bulkBar button'); checkMenu('salvage');
+  click('button.salvage'); checkMenu('forge'); check(p.bag.length===3, 'Bulk salvage protects set gear');
+  click('[onclick*="act(refine"]'); check(p.bag[0].r===2, 'Refine selected item');
+  click('[onclick*="act(attuneGear"]'); check(p.bag[0].ilvl===p.lvl, 'Attune selected item');
+  click('[onclick*="equipAtForge"]'); checkMenu('forge');
+  check(document.querySelectorAll('.setCard .up').length===1 && !document.querySelector('button.salvage'), 'Two worn activate the first bonus. Equipped gear is safe.');
+  click('.forgeBar button:nth-child(2)'); checkMenu('forge');
+  click('.forgeBar button:nth-child(3)'); checkMenu('forge');
+  for (const key of Object.keys(SETS)) {
+    click(`[onclick="forge('craft','${key}')"]`); checkMenu('forge');
+    check(document.querySelector('.setCard').textContent.includes(SETS[key].four[0]), 'Show full bonus for '+key);
+  }
+  click('[onclick*="craft_sun_hat"]'); check(p.bag.at(-1).id==='craft_sun_hat', 'Craft-only set recipe');
+  codex(); checkMenu('codex'); shop(); checkMenu('shop'); press('Escape');
+  loadMap('meadow',400); forge('gear',0); checkMenu('forge');
+  check(!document.querySelector('.operations button:enabled,.bulkBar button:enabled'), 'Field forge is preview only');
   console.log('LEAFBENCH ' + JSON.stringify({observed, slots: HEROES}));
 };

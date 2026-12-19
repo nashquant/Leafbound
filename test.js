@@ -862,7 +862,14 @@ function withinBounds(s) {
   assert(!s.d.some((v,i) => v >>> 24 && (i < w || i >= s.d.length - w || i % w === 0 || i % w === w-1)), 'sprite touches its buffer edge');
 }
 const outfits = g.GEAR.armor.names;
-assert.strictEqual(new Set(outfits.map((_,t) => fingerprint(g.gearArt('armor', t)))).size, outfits.length);
+for (const slot of g.SLOTS) {
+  const icons = outfits.map((_, t) => g.gearArt(slot, t));
+  icons.forEach(withinBounds);
+  assert.strictEqual(new Set(icons.map(fingerprint)).size, icons.length, slot + ' tiers have distinct art');
+}
+const forms = ['knight','ranger','mage','lance','fists','tome'].map(key => g.gearArt('weapon', 5, null, key));
+forms.forEach(withinBounds);
+assert.strictEqual(new Set(forms.map(fingerprint)).size, forms.length, 'all six weapon families have their own silhouette');
 for (const cls of Object.keys(g.CLASSES)) {
   const h = G.p = g.newPlayer(cls);
   h.lvl = 30;
@@ -1878,7 +1885,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     if (d.dungeon) assert(g.DUNGEONS[d.dungeon], id + ': valid dungeon');
     if (d.src === 'craft') assert(d.recipe && d.recipe.scrap > 0, id + ': craft recipe');
     const icon = g.gearArt(d.s, 0, id);
-    assert(icon.d.some(v => v >>> 24), id + ': painted custom gear icon');
+    withinBounds(icon);
+    withinBounds(g.gearArt(d.s, 0, id, 'knight', true));
   }
   for (let look = 9; look <= 16; look++) {
     const sp = g.hero('knight', 'idle', 0, 4, false, look, false, '#7fe3ff');

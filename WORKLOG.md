@@ -2,6 +2,17 @@
 
 Newest first, one entry per day.
 
+## 2026-12-19
+
+**Equipment art, the forge and set progress.**
+- Repainted equipment across all 114 catalog entries and six plain tiers. Shapes vary by family and materials. The forge renders the selected icon at double resolution. The bag, codex, shop, attack slot and ground loot use the same painters.
+- The forge shows an icon wallet, equipped slots, 24 bag spaces, explicit actions, stat previews and material shortfalls. Single and bulk salvage preview the exact yield and require confirmation. Escape cancels. The last dungeon piece carries a blueprint warning.
+- Monster cards show their effect separately from item passives and sets. Set progress counts distinct slots owned and equipped. The set book shows all ten sets, each slot and both bonuses. Wired the existing Venomweave, Terraplate and Sunwarden recipes into the menu. No changes to prices, combat formulas or save format.
+- The bag separates spare gear, sets and materials. The shop separates buying and selling. The codex keeps its filters in view. Updated the equipment guide.
+- Tests now synchronize with the first title draw. The fixed delay sometimes expired before the sprite worker was ready. Added art bounds and menu checks, including field restrictions and duplicate slots.
+- Verified the game, dungeon, server, account, menu and story checks. Chrome rendered 5,490 frames with a 16.7 ms median interval. Two map entries exceeded 25 ms. Checked layout and interactions at 960×576, 1245×736, 1280×754 and 1920×1080, including both Kilnheart bonuses and a full bag.
+- Local only, outside version control. `tools/out/ForgePractice.html` opens the forge with a disposable hero and 17 spare pieces. Reload to restart. Tested menus and story on a combined copy of this branch and the uncommitted main checkout, preserving its attack speed hints. Manual play, Safari and mobile remain unverified.
+
 ## 2026-12-18
 
 **Regular mobs, round 6 (Ember Fox, Gullet, Bulwark Beetle, Dune Crab, Glowfin, Kelpling).**
