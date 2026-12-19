@@ -13,6 +13,16 @@ Newest first, one entry per day.
 - Verified the game, dungeon, server, account, menu and story checks. Chrome rendered 5,490 frames with a 16.7 ms median interval. Two map entries exceeded 25 ms. Checked layout and interactions at 960×576, 1245×736, 1280×754 and 1920×1080, including both Kilnheart bonuses and a full bag.
 - Local only, outside version control. `tools/out/ForgePractice.html` opens the forge with a disposable hero and 17 spare pieces. Reload to restart. Tested menus and story on a combined copy of this branch and the uncommitted main checkout, preserving its attack speed hints. Manual play, Safari and mobile remain unverified.
 
+**The white whale and three Underworld studies (`wreckline-art`)**
+
+- Picked up the integrated coast (`d9ed777`) and the updated creature art by fast-forwarding this checkout to `fb413d9`.
+- Redrew the white whale among the wrecks. The tail flexes with the body, the plume breaks into spray and foam trails the back. Replaced the hatch label's missing glyph with two supported arrows.
+- Built `tools/underworld.html` as an independent animated study. Skeletons guard the Bone Gate as ghosts leave its eyes. Banshees send waves through the choir pool. The horned guardian raises two weights, marks the ledges and strikes them in turn. Story, combat and access remain open. No change to the level cap, balance or saved heroes.
+- Documented the paths to the Holds, the optional Kraken, Wick's chart and the four rooms of the Sunk Light. Updated the map and gear totals from the live data.
+- Checked the three coastal routes and four dungeon rooms with each class. All seven practice starts accepted movement without writing a browser save. Tested Underworld controls, motion, pause, resume, reduced motion and narrow layouts in Chrome.
+- The map audit reported no errors. Its seven retry warnings concern hunt and dungeon arenas. Verified two room restarts and a free return to Driftmoor on the third knockout in the Great Lens, solo and with companions. Boss and bitmap cue audits reported no issues.
+- Passed gameplay, dungeon sprites, server, accounts, story, menus, duels and the 61-map timing pass. An initial 666.7 ms frame in Sunken Gallery did not repeat. The isolated run recorded 5,490 frames, p95 16.7 ms and three frames over 25 ms, all in town or at Peal's Perch. None of the seven new maps exceeded 25 ms in either run.
+
 ## 2026-12-18
 
 **Regular mobs, round 6 (Ember Fox, Gullet, Bulwark Beetle, Dune Crab, Glowfin, Kelpling).**
