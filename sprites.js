@@ -43,6 +43,17 @@ const prism = (x, y, a, k, ol = '#231f4a') => at(x, y, a, () => { // faceted cry
     L(-1,-19,0,-6,'#fffffa',1); L(-4,-7,0,-6,'#fffffa',.8);
   }, ol);
 });
+// A layered eye for small faces: lash, white, two-tone iris, pupil and catchlights. side is -1 for the eye left of the nose.
+function gaze(x, y, k, dark, light, pose, side, ink = EYE) {
+  at(x, y, 0, () => {
+    sc(k);
+    if (pose === 'hurt' || pose === 'blink') { sc(1.55); squint(0, 0, pose, side, ink); return; }
+    flat(E(0,0,2.7,3.5), ink); flat(E(.1,.3,2.1,2.8), '#fffaf0');
+    flat(E(.5,.3,1.75,2.6), dark); flat(E(.5,1.5,1.45,1.3), light); flat(E(.6,.2,.85,1.5), ink);
+    flat(E(-.35,-1.1,.95,1.05), '#ffffff'); flat(E(1.3,1.6,.5), '#ffffff');
+    if (pose === 'brace') L(side*3,-3.4,-side*2.6,-1.4,ink,2.2);
+  });
+}
 // Eyes pinch toward the nose on contact and narrow before an attack.
 function squint(x,y,pose,side,c = EYE) {
   if (pose === 'hurt') {
@@ -1564,20 +1575,60 @@ const MONART = {
       } });
     });
   },
-  crag(f, pose) {
-    const b = f & 1, S1 = '#8f89ad';
-    fill(R(-11, -5 - (f === 1 ? 1 : 0), 8, 5, 2), dk(S1, 0.3)); fill(R(4, -5 - (f === 3 ? 1 : 0), 8, 5, 2), dk(S1, 0.3));
-    fill(P([-9, -28 + b, -13, -40 + b, -5, -33 + b]), '#7fe3ff', { hi: 1 }); fill(P([-4, -33 + b, -2, -43 + b, 2, -34 + b]), '#a8f0ff', { hi: 1 });
-    fill(E(-15, -12 + b, 4, 5), dk(S1, 0.15));
-    fill(P([-14, -5, -16, -18 + b, -11, -29 + b, -2, -34 + b, 8, -32 + b, 15, -22 + b, 16, -9, 11, -4, -9, -4]), S1, { sh: 3, in: () => {
-      fill(P([-11, -29 + b, -2, -34 + b, 8, -32 + b, 4, -27 + b, -6, -25 + b]), lt(S1, 0.3), off);
-      L(-8, -20 + b, -4, -14 + b, dk(S1, 0.35)); L(-4, -14 + b, -7, -9, dk(S1, 0.35)); L(9, -12, 12, -7, dk(S1, 0.35));
-    } });
-    fill(R(1, -23 + b, 12, 7, 2), '#2a2440', { sh: 0 });
-    for (const x of [3,9]) if (!squint(x+1.5,-19.5+b,pose,x===3 ? -1 : 1,'#a8fbff')) {
-      D(x,-21+b,'#7fe3ff',3,3); D(x,-21+b,'#ffffff');
-    }
-    fill(E(16, -12 + (pose === 'brace' ? -9 : [0,3,0,-3][f]), 4, 5), S1);
+  crag(f, pose) { // Cragling: a boulder cub whose back split open into a geode
+    const ink = '#2b2340', deep = '#4b4470', stone = '#756e9c', lit = '#9f98bf', sun = '#cbc4dc', snow = '#f9f5ff', dark = '#1c1633', glow = '#63d8fb', hot = '#d8fbff';
+    const brace = pose === 'brace', hurt = pose === 'hurt', b = f & 1, step = [0,1,0,-1][f];
+    const foot = (x, ph, far) => at(x+ph*step*1.4, -Math.max(0,ph*step)*1.5, 0, () => {
+      cel(Q(-6,-4,[-7,-9,0,-9],[6,-9,6.6,-4],[8,-2,7,0],[-6.4,0],[-7.4,-2,-6,-4]), far ? deep : stone, () => {
+        if (far) return;
+        flat(Q(-6,-3,[-6,-8,0,-8],[3,-8,1,-4],[-2,-2,-6,-3]), lit);
+        for (const t of [1.4,4.2]) L(t,-2.6,t,0,ink,.9);
+      }, ink);
+    });
+    // One arm: shoulder boulder, forearm, then a fist nearly as big as the head
+    const arm = (x, y, a, far) => at(x, y, a, () => {
+      const c = far ? ['#3b355c',deep,'#615a88'] : [deep,stone,lit];
+      cel(Q(-3.6,0,[-5,6,-3.4,9],[3.6,9],[5,4,3.6,0]), c[0], () => flat(Q(-3.6,0,[-5,6,-3,9],[0,9],[0,4,1,0]), c[1]), ink);
+      cel(Q(-6.6,11,[-8,5,-3,5],[4,4,6.6,7],[8,12,5,16],[-1,18,-5,16],[-7,14,-6.6,11]), c[0], () => {
+        flat(Q(-6.6,11,[-7,6,-3,5.6],[3,5,4.6,8],[4,13,0,14],[-5,15,-6.6,11]), c[1]);
+        flat(P([-6,10,-3,6,3.4,6,1,9,-3,11]), c[2]);
+        if (!far) { L(-5,9,-2.6,6.6,snow,1); for (const t of [-2.6,.6,3.6]) L(t,12.4,t+.3,16.4,ink,1); }
+      }, ink);
+      cel(Q(-5,1,[-6.4,-5,0,-5.6],[6,-5,5.4,1],[3,5,-2,4.4],[-5,4,-5,1]), c[1], () => {
+        flat(P([-5,0,-4,-4,1,-5.6,3,-4,-.6,-1]), c[2]); flat(P([1,4.6,5.6,-1,6,5]), c[0]); if (!far) L(-3.6,-2.2,0,-4,snow,1);
+      }, ink);
+    });
+    foot(8.5,-1,true); foot(-7,1,false);
+    at(0, b-2+(brace ? 1 : 0), hurt ? -.07 : brace ? .06 : 0, () => {
+      arm(13,-18,brace ? -2.15 : hurt ? -.5 : -.2-step*.16,true);
+      prism(-12,-25,-.78,.52,ink); prism(3,-31,.34,.6,ink); prism(-6,-29,-.22,.86,ink);
+      cel(Q(-15,-5,[-20,-13,-17,-22],[-16,-28,-11,-29],[-7,-35,1,-34],[9,-35,12,-30],[18,-26,17,-18],[19,-10,14,-5],[0,-1,-15,-5]), deep, () => {
+        flat(Q(-15,-6,[-19,-13,-16,-22],[-15,-28,-11,-29],[-7,-34,1,-33],[8,-34,10,-28],[14,-18,9,-9],[0,-5,-15,-6]), stone);
+        flat(P([-18,-12,-17,-23,-11,-30,-1,-35,10,-33,4,-27,-3,-25,-6,-17,-12,-14]), lit);
+        flat(P([-17,-21,-11,-30,-1,-35,8,-34,1,-29,-5,-28,-10,-22]), sun);
+        C(-15,-22,-12,-27,-8,-29,snow,1.3);
+        // Geode light leaking down the cracks
+        for (const [w,c] of [[2.3,ink],[1.1,f&1 ? hot : glow]]) { L(-7,-28,-4,-22,c,w); L(-4,-22,-6,-17,c,w); L(-4,-22,0,-19,c,w); }
+        C(13,-6,17,-10,16.6,-17,'#8f7fc4',1.3); // bounce light under the chin
+      }, ink);
+      // Face: glowing eyes in a hollow under one heavy brow, over a jutting jaw
+      flat(Q(-.6,-21,[8,-25,17.6,-20],[18.6,-13,14,-10],[6,-9,.6,-12],[-2,-16,-.6,-21]), ink);
+      flat(Q(.6,-20,[8,-23,16.6,-19],[17,-14,13.6,-11.4],[6,-10.6,1.6,-13],[-.4,-16,.6,-20]), dark);
+      [[4.8,-1],[12,1]].forEach(([x,side]) => {
+        if (hurt || pose === 'blink') { at(x,-15.6,0,() => { sc(1.5); squint(0,0,pose,side,glow); }); return; }
+        flat(E(x,-15.8,3,2.9),'#22628f'); flat(E(x,-15.8,2.3,2.3),glow); flat(E(x+.3,-15.4,1.4,1.5),hot); flat(E(x-.8,-16.7,.75),'#ffffff');
+      });
+      const drop = brace ? 1.6 : 0;
+      cel(Q(-1.6,-22+drop*.3,[-1,-27,6,-27],[15,-28,18.4,-22],[19,-19,17.4,-17.6+drop],[12,-20+drop,8.6,-18+drop],[4,-20.6+drop,-.6,-18.6+drop],[-2.4,-20,-1.6,-22+drop*.3]), stone, () => {
+        flat(Q(-1.6,-21,[-1,-26,6,-26.4],[14,-27,16,-23],[8,-23,-1.6,-21]), lit); C(1,-24,6,-25.8,12,-25,snow,1.1); L(8.4,-26,9.4,-22,ink,.9);
+      }, ink);
+      cel(Q(.6,-11.4,[7,-8.6,14.6,-11],[17,-11,16.4,-7],[14,-3,8,-3],[1,-3,-.6,-7],[-1,-11,.6,-11.4]), stone, () => {
+        flat(Q(.6,-11,[7,-8,14,-10.4],[10,-6,1,-7]), lit); flat(Q(2,-5,[9,-4,16,-9],[16,-2,8,-2]), deep); L(10,-9,9,-5.6,ink,.9);
+      }, ink);
+      for (const x of [4,11.6]) cel(P([x-1.7,-10,x,-13.4,x+1.7,-10]), sun, undefined, ink); // underbite
+      arm(-11,-19,brace ? .95 : hurt ? .55 : .12+step*.16,false);
+    });
+    if (f === 2 && !brace) glint(-7,-44,2.4);
   },
   golem(f, pose) { // Crystal Golem (Crystal Depths): a walking cairn grown around a geode heart
     const ink = '#26203f', deep = '#454a76', stone = '#717ea6', lit = '#a6b8d0', sun = '#e4efec', snow = '#fffffa';
@@ -1687,34 +1738,104 @@ const MONART = {
     });
     if (tele) for (const [x,y,r] of [[-46,-62,2],[46,-58,2.2],[-20,-12,1.6]]) glint(x,y+step*2,r,'#b9fbff');
   },
-  wisp(f, pose) {
-    const k = [0, 1, 2, 1][f], W1 = '#7fe9e0';
-    fill(BL([-3, -7, -15, -4 - k, -23, -11 + k * 2, -12, -17, -6, -23]), '#5fd3cf', { sh: 2, shc: '#2a8fa8' });
-    fill(P([0, -26, 3, -34 - k, 7, -26]), W1, { sh: 0 });
-    fill(E(3, -16, 11, 12), W1, { sh: 4, shc: '#2a8fa8', in: () => fill(E(0, -20, 6, 5), '#d2fff8', off) });
-    for (const x of [4, 10]) { eye(x, -18, 4, pose, x === 4 ? -1 : 1); }
-    L(2, -22, 6, -20, EYE); L(9, -20, 13, -22, EYE); D(7, -11, EYE, 2, 2);
+  wisp(f, pose) { // Gale Wisp: a knot of wind with a swept crest, a curling tail and two loose mitts
+    const ink = '#17455f', far = '#2b86a3', deep = '#37a6b4', mid = '#5fd6d0', lit = '#a3f3e4', pale = '#e0fff4', snow = '#ffffff';
+    const brace = pose === 'brace', hurt = pose === 'hurt', w = [0,1,0,-1][f], v = [1,0,-1,0][f], b = [0,-1,-2,-1][f];
+    const lock = (p, r0, c, hi) => { // one streamer of wind with its lit upper edge
+      cel(ribbon(p,r0,.4), c, () => { flat(ribbon(p,r0,.4,-1,-.1), hi); }, ink);
+    };
+    const mitt = (x, y, a, back) => at(x, y, a, () => cel(Q(-4,0,[-5,-4,0,-4.4],[4.6,-4.4,4.6,0],[4.6,4,0,4],[-2,4.4,-7,6.4],[-5,3,-4,0]), back ? deep : mid, () => {
+      if (!back) { flat(Q(-4,0,[-4.6,-4,0,-4],[3,-4,2,-1],[-1,1.4,-4,0]), lit); C(-2,-2,-.6,-3.2,1,-2.8,snow,1); }
+      C(3.6,1.6,1.6,2.4,1.4,.4,ink,.9);
+    }, ink));
+    at(0, b, hurt ? -.1 : 0, () => {
+      // Tail: two streamers peel off behind the body and curl up at the tips
+      lock([-3,-8, -12,-1+w, -20,-2, -21,-10+v*2],4.2,far,deep);
+      lock([-6,-15, -16,-9-w, -25,-13+w, -23,-21+w*2],4.6,deep,mid);
+      mitt(brace ? 17 : 14+w*.6, brace ? -14 : -5+v, brace ? -.1 : .3, true);
+      // Crest, back lock first
+      lock([-2,-20, -11,-19, -18,-23-w, -18,-31+v],5,deep,mid);
+      lock([0,-23, -7,-27, -12,-30+w, -9,-38+v],5.6,mid,lit);
+      cel(Q(-8,-17,[-9,-27,2,-29],[4,-33,1,-37+v*.6],[10,-34,11,-27],[18,-22,16,-14],[14,-4,3,-4],[-4,-3,-11,-6],[-8,-10,-8,-17]), deep, () => {
+        flat(Q(-8,-17,[-9,-27,2,-29],[4,-33,1,-37+v*.6],[9,-33,9,-27],[15,-22,14,-15],[10,-7,1,-7],[-4,-6,-11,-6],[-8,-10,-8,-17]), mid);
+        flat(Q(-7,-17,[-7,-26,3,-28],[5,-32,3,-35],[9,-31,7,-27],[0,-25,-2,-18],[-4,-12,-7,-11]), lit);
+        // Wind turning inside the body
+        C(-8,-9,0,-4,9,-7,lit,1.3); C(-4,-12,0,-8,4,-9,pale,1);
+        C(15,-18,15.6,-10,8,-6,'#86e6ef',1.2);
+        C(-5,-20,-4,-25,1,-26.6,snow,1.6); flat(E(5,-31,.9,1.6),snow);
+      }, ink);
+      // Face
+      flat(Q(0,-15,[0,-22,8,-21.6],[16,-22,15.6,-15],[14,-8,8,-8],[1,-8,0,-15]), pale);
+      gaze(4.2,-15.6,.98,'#1c6f96','#54d9e6',pose,-1,ink); gaze(11.6,-15.6,.9,'#1c6f96','#54d9e6',pose,1,ink);
+      if (!brace) { L(1.4,-21.6,5.6,-20.2,ink,1.3); L(13.8,-21.4,10.4,-20.2,ink,1.2); }
+      blush(.6,-11.4,'#7fdcd6'); blush(12.6,-11.4,'#7fdcd6');
+      if (brace) { flat(E(8.4,-10.2,1.9,2),ink); flat(E(8.4,-9.5,1.1,.9),'#ff9fa8'); } // cheeks full, ready to blow
+      else if (hurt) C(6.6,-9.6,8.4,-11.4,10.2,-9.6,ink,1.1); else C(6.8,-11,8.4,-9.4,10,-11,ink,1.1);
+      mitt(brace ? 12 : -1+w*.5, brace ? -4.4 : -4-v, brace ? .5 : .15, false);
+      if (brace) at(22.4,-9.4,f*1.57,() => { cel(ARC(0,0,3.2,5.4,0,4.4),lit,undefined,ink); flat(ARC(0,0,4.2,5.4,0,2.6),snow); cel(ARC(0,0,0,1.9,0,6.28),snow,undefined,ink); }); // the gust it is about to throw
+    });
+    D(-27+w,-6+v,pale,1,1); D(-25-w,-28-v,pale,1,1);
   },
-  boar(f, pose) {
-    const s = f & 1, B1 = '#8f6f5c', IR = '#a3acbb', exp = pose === 'exposed';
-    [-15, -8, 6, 13].forEach((x, i) => { const u = (i ^ s) & 1; fill(R(x, -7 - u, 4, 7), '#4a3a34'); D(x, -1 - u, '#2a2020', 4, 1); });
-    C(-20,-19,-26,-23,-24,-16+[0,4,1,-3][f],'#4a3a34',2);
-    for (let i = 0; i < 6; i++) fill(P([-14 + i * 5, -27, -12 + i * 5, -34, -9 + i * 5, -27]), '#4a3a34', { sh: 0 });
-    fill(E(-2, -17, 20, 13), B1, { sh: 4, in: () => fill(E(0, -8, 14, 4), lt(B1, 0.25), off) });
-    at(0, exp ? -3 : 0, exp ? -0.16 : 0, () => {
-      fill(P([-18, -22, -12, -30, 5, -31, 10, -24, 6, -19, -15, -18]), IR, { sh: 2, hi: 1, in: () => {
-        for (const [x, y] of [[-12, -25], [-3, -27], [5, -25], [-8, -21], [2, -21]]) D(x, y, dk(IR, 0.45), 2, 2);
-        if (exp) { L(-6, -30, -2, -21, '#2b1c24', 1.4); L(-2, -21, 3, -27, '#2b1c24', 1.2); }
-      } });
+  boar(f, pose) { // Ironhide Boar: a bristling tusker under one riveted iron saddle
+    const ink = '#2f1c2a', deep = '#4d3136', hide = '#7f5847', lit = '#aa7d5c', sun = '#d9ac7c', mane = '#3b2732', tuft = '#614049';
+    const iron = '#4b5875', steel = '#8391aa', shine = '#c2d0dd', snow = '#fffef4', rust = '#8f5636', brass = '#d79c47', gold = '#ffdf85', tuskDeep = '#cc9b66', tusk = '#fff4d2';
+    const exp = pose === 'exposed', hurt = pose === 'hurt' || exp, brace = pose === 'brace', step = [0,1,0,-1][f], lag = [-1,0,1,0][f], b = f & 1;
+    const leg = (x, ph, far) => {
+      const paw = brace && !far && x > 0;
+      at(x+(paw ? 2 : ph*step*2.2), paw ? -2-b*1.4 : -Math.max(0,ph*step)*1.6, paw ? -.3 : 0, () => {
+        cel(Q(-5,-13,[-6,-7,-3.4,-3],[3.6,-3],[3.4,-7,6,-12],[1,-18,-5,-13]), far ? deep : hide, () => { if (!far) flat(Q(-5,-13,[-6,-7,-3,-3],[0,-3],[-1.6,-8,2,-15],[-2,-17,-5,-13]), lit); }, ink);
+        cel(Q(-3.6,-5,[-5.4,-2,-4.8,0],[5,0],[5.6,-2,3.8,-5],[0,-3.6,-3.6,-5]), far ? mane : '#5d4650', () => { if (!far) { flat(Q(-3.6,-4,[-5,-2,-4,-1],[.4,-1],[0,-3.4,-3.6,-4]), '#99808a'); L(1.4,-3.6,1.4,0,ink,1); } }, ink);
+      });
+    };
+    leg(-11,-1,true); leg(12,1,true);
+    const dip = brace ? 1.4 : b*.8, lean = brace ? .05 : 0, planted = (x, ph) => at(0,-dip,-lean,() => leg(x,ph,false)); // hooves ignore the body's bob
+    at(0, dip, lean, () => {
+      const tail = [-20,-21, -26,-23, -28,-18, -25,-14+lag*1.6];
+      cel(ribbon(tail,1.7,1), hide, undefined, ink);
+      at(-25,-14+lag*1.6,lag*.15,() => cel(Q(-2,-1,[-4,4,-1,7],[0,4,2,5],[3,1,1.6,-1]), mane, () => L(-1,0,-1.4,4,tuft,1), ink));
+      // Bristle mane, standing up before a charge
+      for (const [x,y,a] of [[-13,-28,-.5],[-6,-30,-.36],[1,-31,-.24],[8,-30,-.1]]) at(x,y,a+(brace ? .34 : 0)+lag*.03,() => cel(Q(-5,4,[-5,-3,-4,brace ? -10 : -7.6],[-1.6,-4,0,-6],[4,-4,5,4]), mane, () => C(-3.4,2,-3.4,-3,-3.2,-5,tuft,1.2), ink));
+      cel(Q(-21,-16,[-24,-28,-11,-31],[2,-34,13,-30],[21,-24,17,-12],[9,-5,-5,-6.4],[-19,-6,-21,-16]), deep, () => {
+        flat(Q(-21,-17,[-23,-28,-11,-30],[2,-33,12,-29],[18,-22,12,-13],[2,-9,-8,-10],[-19,-9,-21,-17]), hide);
+        flat(Q(-20,-17,[-21,-24,-14,-25],[-6,-18,-10,-13],[-18,-11,-20,-17]), lit); C(-19,-18,-18,-22,-14,-23,sun,1.5);
+        for (const [x,y] of [[-5,-11],[1,-12],[-11,-9],[7,-11]]) C(x-2,y-1.6,x,y+1.2,x+2.4,y-1.4,deep,1.1); // shaggy belly
+        C(-12,-7.6,-2,-5.6,8,-7.6,'#8d5a5c',1.3);
+        if (exp) { flat(Q(-19,-19,[-20,-30,-8,-32],[4,-33,7,-28],[4,-20,-6,-18],[-14,-16,-19,-19]), '#c9736a'); C(-16,-21,-12,-28,-3,-29,'#f0a68e',1.8); for (const x of [-12,-6,0]) L(x,-25,x+2,-20,'#8d4350',1.2); } // raw hide where the saddle sat
+      }, ink);
+      // Saddle: two overlapping iron plates on a brass-bound rim; a hard hit cracks it and throws it up
+      at(-5, exp ? -28 : -23, exp ? -.24 : 0, () => {
+        cel(Q(-15,3,[-17,-6,-7,-9.6],[2,-12,11,-9],[15,-3,11,5],[0,10,-15,3]), iron, () => {
+          flat(Q(-15,2,[-16,-6,-7,-9],[2,-11,9,-8],[11,-2,7,4],[-2,7,-15,2]), steel);
+          flat(Q(-14,0,[-14,-6,-6,-8.4],[2,-10,7,-8],[2,-3,-14,0]), shine); C(-12,-3,-9,-7,-2,-8.4,snow,1.4);
+          C(0,-11,5,-4,1,8,ink,1.1); C(1.4,-10,6,-4,2.4,7,shine,.9);
+          L(-9,-1,-6,2.6,iron,1.1); L(-6.8,-2,-4.6,.8,iron,.9);
+          flat(Q(-16,1,[-2,7,12,2],[13,9,0,11],[-12,8,-16,1]), rust); flat(Q(-16,1.4,[-2,7,12,2.6],[12,6,0,8.6],[-10,7,-16,1.4]), brass); C(-14,2.4,-4,6.4,6,5,gold,1);
+          if (exp) for (const [w,c] of [[2.6,ink],[1,'#ffb45e']]) { L(-3,-11,-6,-5,c,w); L(-6,-5,-2,-1,c,w); L(-2,-1,-5,6,c,w); }
+        }, ink);
+        for (const [x,y] of [[-11,-2.4],[-3,-5.6],[8,-5],[8.6,.6]]) { flat(E(x,y,1.7),ink); flat(E(x,y,1.2),gold); D(x-.8,y-.8,snow,1,1); }
+      });
+      planted(-13,1);
+      // Head, hung low off a heavy neck
+      at(8, -17, brace ? .24 : hurt ? -.26 : [0,.05,0,-.05][f], () => {
+        tr(-8,17);
+        const ear = (x, y, a, back) => at(x,y,a+lag*.06,() => cel(Q(-4,2,[-6,-6,-3,-10],[4,-7,4.6,1],[0,4,-4,2]), back ? deep : hide, () => { if (!back) { flat(Q(-2,1,[-4,-4,-2.4,-7],[2,-4,2.4,1]), '#d98a7c'); C(-3.6,0,-4.6,-5,-2.8,-8,lit,1.1); } }, ink));
+        ear(18,-24,brace ? -.2 : .42,true);
+        cel(Q(3,-15,[2,-26,12,-27],[20,-28,24,-19],[30,-18,30,-12],[30,-6,24,-6],[16,-2,9,-5],[4,-8,3,-15]), deep, () => {
+          flat(Q(4,-15,[3,-25,12,-26.4],[19,-27,23,-18.6],[28,-17,28,-12],[25,-8,18,-8],[6,-6,4,-15]), hide);
+          flat(Q(7,-17,[6,-25,13,-25.6],[19,-26,22,-18.6],[26,-17.4,27,-15],[20,-14,17,-17],[12,-16,7,-17]), lit); C(9,-22,12,-25,17,-23.6,sun,1.5); C(23,-17,26,-16.6,27,-15,sun,1.2);
+          for (const y of [-14,-10,-7]) flat(P([1,y-3,9,y,2,y+2]), mane); // cheek ruff
+        }, ink);
+        cel(Q(27,-18.4,[31.6,-19,32,-12.4],[32,-6.6,28.4,-6.4],[25.4,-7,25.4,-12.4],[25.4,-18,27,-18.4]), '#c97f74', () => { flat(Q(27,-18,[30.6,-18,30.4,-12],[29.6,-9,27,-9],[25,-14,27,-18]), '#efb3a0'); D(27.6,-16.6,'#ffe1d2',1,1); }, ink);
+        flat(E(28,-13.8,.9,1.5),ink); flat(E(29,-9.6,.9,1.4),ink);
+        ear(7.6,-23,brace ? -.75 : hurt ? -1 : -.28,false);
+        gaze(17,-17.4,.9,'#a33226','#ff9a45',exp ? 'hurt' : pose,-1,ink);
+        if (!hurt) at(0,pose === 'blink' ? -1.6 : 0,0,() => cel(Q(11.4,-22.6,[16,-23.4,21.4,-18.6],[16,-19,12,-19.6]), mane, undefined, ink)); // brow tuft
+        C(17,-6.6,21,-5.6,25,-8,ink,1.1);
+        cel(Q(17.6,-7.6,[18,-3.6,23,-5.4],[27,-8,26,-15.4],[23,-11,20.6,-9.6],[19,-9.6,17.6,-7.6]), tusk, () => { flat(Q(17.6,-6.6,[20,-5,23,-7],[26,-9,26,-15],[28,-6,20,-3]), tuskDeep); }, ink);
+      });
+      planted(8,-1);
     });
-    at(9,-14,pose === 'brace' ? .27 : pose === 'hurt' || exp ? -.39 : [0,.08,0,-.08][f],() => {
-      tr(-9,14);
-      fill(P([9, -22, 8, -30, 15, -24]), dk(B1, 0.25));
-      fill(E(15, -14, 10, 10), lt(B1, 0.1), { sh: 3 });
-      fill(R(21, -14, 7, 8, 3), '#dfa690', { sh: 1 }); D(25, -12, '#6b3a34', 1, 2); D(25, -9, '#6b3a34', 1, 2);
-      fill(P([18, -6, 21, -13, 23, -6]), '#fff8e8', { sh: 0 });
-      eye(14, -18, 3, exp ? 'hurt' : pose, -1); L(12, -21, 17, -19, EYE);
-    });
+    if (brace) { const s = f*1.3; for (const [x,y] of [[-24,-2],[-27,-6],[-21,-5]]) flat(E(x-s,y-s*.6,1.9-f*.25),'#d8c0a4'); } // kicked-up dust
   },
   ram(f, pose) { // Thunder Ram (Thunder Peak): a thunderhead for a fleece, with the storm wound into its horns
     const ink = '#262046', hideDeep = '#2a2c5c', hide = '#3f4a86', lit = '#6478b4', pale = '#9db4dc', snow = '#fffef4';
@@ -1927,7 +2048,7 @@ function tint([turn, sat = 1, light = 0]) {
   };
 }
 // The four regional cousins carry different shapes even in silhouette.
-function regionalMarks(type, f) {
+function regionalMarks(type, f, pose) {
   const b = [0,1,0,-1][f], ice = '#96edff', line = '#423c79';
   const crystal = (x,y,a,k) => at(x,y,a,() => {
     sc(k);
@@ -1950,13 +2071,12 @@ function regionalMarks(type, f) {
     for(const a of [0,1.047,2.094]) L(-5-Math.cos(a)*3,-9-Math.sin(a)*3,-5+Math.cos(a)*3,-9+Math.sin(a)*3,'#ffffff',1.25);
   });
   if(type==='sleet') {
-    crystal(-5,-18,-.91+.12*b,1.04); crystal(-4,-22,-.43+.09*b,.95);
-    crystal(-12,-10,-1.3+.1*b,.75);
+    crystal(-8,-19,-1.02+.12*b,1.04); crystal(-6,-25,-.5+.09*b,.95);
+    crystal(-13,-9,-1.3+.1*b,.75);
   }
   if(type==='glasscrag') {
-    crystal(-9,-25+(f&1),-.58,1.46); crystal(-2,-27+(f&1),.21,1.8);
-    crystal(7,-28+(f&1),.71,1.16); crystal(-5,-8,-.12,.9);
-    for(const x of [4,10]) fill(E(x,-20+(f&1),1.65),'#68fffe',off);
+    crystal(-9,-28+(f&1),-.58,1.46); crystal(-1,-31+(f&1),.13,1.8);
+    crystal(9,-32+(f&1),.71,1.16); crystal(-14,-22+(f&1),-1.05,.9);
   }
   // 3-Element Reuse Pilot silhouettes: acid bubbles, ore seams, and solar halos.
   if (type === 'venompuff') at(0, [0, -1, -2, -1][f], 0, () => {
@@ -1974,13 +2094,13 @@ function regionalMarks(type, f) {
     for (const [x, y] of [[-8, -17], [0, -19], [6, -16]]) fill(E(x, y, 2), '#b86eff', { ol: '#2d1c44' });
   });
   if (type === 'terracrag') at(0, f & 1, 0, () => {
-    for (const [x, y, a, s] of [[-8, -25, -0.45, 1.1], [2, -28, 0.25, 1.3], [9, -23, 0.65, 0.9]]) {
+    for (const [x, y, a, s] of [[-9, -28, -0.5, 1.1], [0, -32, 0.1, 1.3], [9, -31, 0.65, 0.9]]) {
       at(x, y, a, () => { sc(s); fill(P([-3, 0, -4, -6, 0, -11, 4, -5, 3, 0]), '#d99246', { ol: '#47281a', in: () => L(-1, -4, 0, -9, '#ffe29c', 1.2) }); });
     }
-    L(-6, -15, 2, -11, '#ffcf70', 1.4); L(2, -11, 8, -16, '#d99246', 1.2);
   });
-  if (type === 'shaleboar') at(0, b, 0, () => {
-    for (const [x, y, h] of [[-12, -21, 8], [-4, -23, 10], [4, -22, 9], [11, -20, 7]]) {
+  if (type === 'shaleboar') at(-5, (f & 1)*.8 - (pose === 'exposed' ? 28 : 23), pose === 'exposed' ? -.24 : 0, () => { // riding the saddle
+    tr(5, 23);
+    for (const [x, y, h] of [[-15, -27, 6], [-8, -30, 9], [0, -30.5, 8]]) {
       fill(P([x - 3.5, y, x, y - h, x + 3.5, y]), '#c47b3a', { ol: '#3e2318', in: () => L(x, y - h + 1, x + 1, y - 1, '#ffe0a0', 1) });
     }
   });
@@ -1989,7 +2109,8 @@ function regionalMarks(type, f) {
     for (const s of [-1, 1]) D(s * 9, -29, '#fff9c4', 2, 2);
   });
   if (type === 'dawnwisp') at(0, b, 0, () => {
-    at(0, -27, f * 0.2, () => {
+    at(1, -38, f * 0.2, () => {
+      sc(.8);
       fill(P([0, -8, 2, -2, 8, 0, 2, 2, 0, 8, -2, 2, -8, 0, -2, -2]), '#ffe87a', { ol: '#a86a18', in: () => fill(E(0, 0, 2), '#ffffff', off) });
     });
   });
@@ -1998,7 +2119,7 @@ function regionalMarks(type, f) {
 function mon(type, f = 0, pose = '', big = false) {
   return spr(`m${type}${f}${pose}${big ? 'e' : ''}`, () => {
     const d = MON[type], art = d.art || type, e = big ? ELITE.size : 1, k = e * (d.cast || d.size || 1);
-    const paint = fn => () => { sc(k,k); fn(); if (d.hue) { recolor(tint(d.hue)); regionalMarks(type, f); } };
+    const paint = fn => () => { sc(k,k); fn(); if (d.hue) { recolor(tint(d.hue)); regionalMarks(type, f, pose); } };
     if (d.cast) { const [w, h, ax, ay] = cast.box(art).map(v => Math.ceil(v * k * 1.14)); return sprite(w, h, ax, ay, paint(() => cast.paint(art, f, pose))); }
     if (art === 'dragon') return sprite(144,128,72,121,paint(() => MONART.dragon(f,pose)));
     const w = Math.round((wpx(d.w) + 34) * e), h = Math.round((wpx(d.h) + 44) * e);

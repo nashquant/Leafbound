@@ -4,6 +4,12 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Regular mobs, round 1 (Cragling, Ironhide Boar, Gale Wisp).** The Tier-S pass moves from bosses to the field monsters, in a separate worktree (`~/projects/maple-story-mobs`, branch `mob-art`), because another agent was merging in the main checkout.
+- `crag`: a boulder cub with knuckled fists, a heavy brow over glowing eyes and geode light leaking from its back. `boar`: a bristling tusker under a riveted saddle that cracks and lifts in `exposed`. `wisp`: a knot of wind with a swept crest, streaming tail and loose mitts that gather a gust in `brace`.
+- New shared helper `gaze()`: layered eyes for small faces, with the `hurt`, `blink` and `brace` variants.
+- The five palette cousins (`glasscrag`, `terracrag`, `shaleboar`, `sleet`, `dawnwisp`) inherit the paintings. `regionalMarks` was re-aligned to the new silhouettes and now receives the pose, so the Shaleboar horns ride the lifted saddle.
+- Art only: no stats, sizes or rules changed. Checked: all frames and poses in both sizes stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; bench 5,490 frames, draw p95 0.9 ms, no frame over 25 ms.
+
 **7-skill studio suite (`level`, `boss`, `UI`, `audio`) + `bossMotion` & jump-stretch animations (`skills-suite`)**
 
 - Added four more canonical cross-agent skills under `.agents/skills/` with `.claude/skills/` symlinks and updated `CLAUDE.md` to index all 7 skills (built in `maple-story-dragon` on `skills-suite`, zero edits to `sprites.js` or `main`):
