@@ -67,10 +67,10 @@ function buildHero(cls, pathId, lvl) {
 function dpsStats(p) {
   const critMult = 1 + (p.crit / 100) * 0.5; // base crit +50%
   const fists = p.path === 'assassin';
-  const basicHit = p.atk * (fists ? 0.78 : 1) * critMult;
+  const basicHit = p.atk * (fists ? 0.78 : 1) * critMult * ((2 + g.FINISH.mult) / 3);
   const basic = {};
   g.FORM_STATS.forEach((fm, idx) => {
-    const cd = g.formCooldown(p, fm);
+    const cd = g.formCooldown(p, fm) * ((2 + g.FINISH.rest) / 3);
     basic[fm.label.toLowerCase()] = r1((basicHit * fm.damage) / cd);
   });
   // Estimate sustained single-target rotation DPS: active skills on CD + filler balanced attacks.

@@ -41,6 +41,7 @@ const AFFIXES = {
   crit:     { label: 'Crit',       fmt: v => `+${v}% Crit`,         base: 2,  per: 0.14, slots: ['weapon', 'charm', 'hat'] },
   spdPct:   { label: 'Speed',      fmt: v => `+${v}% Speed`,        base: 2,  per: 0.12, slots: ['armor', 'charm', 'hat'] },
   dmgPct:   { label: 'Damage',     fmt: v => `+${v}% Damage`,       base: 2,  per: 0.16, slots: ['weapon', 'charm'] },
+  aspdPct:  { label: 'Atk Speed',  fmt: v => `+${v}% Atk Speed`,    base: 3,  per: 0.16, slots: ['weapon', 'charm'] },
   backPct:  { label: 'Back Atk',   fmt: v => `+${v}% Back Atk`,     base: 4,  per: 0.28, slots: ['weapon', 'charm', 'hat'] },
   skillPct: { label: 'Skill Dmg',  fmt: v => `+${v}% Skill Dmg`,    base: 3,  per: 0.20, slots: ['weapon', 'hat', 'charm'] },
   coinPct:  { label: 'Coins',      fmt: v => `+${v}% Coins`,        base: 5,  per: 0.35, slots: ['charm', 'hat', 'armor'] },
@@ -49,7 +50,7 @@ const AFFIXES = {
 };
 const AFFIX_KEYS = Object.keys(AFFIXES);
 
-// 89 unique named equipment pieces across 6 acquisition sources.
+// Unique named equipment pieces across 6 acquisition sources.
 // pal: [primary, accent, trim]. look: hero armor sprite index (0-5 base, 9-16 named outfits).
 // style: icon silhouette drawn by scene.js. mat: regional material returned on salvage.
 const GEAR_CATALOG = {
@@ -184,7 +185,7 @@ const GEAR_CATALOG = {
   chest_tidepearl:   { s: 'charm',  src: 'chest', chestTier: 2, minLvl: 20, name: 'Tidewell Pearl Relic',   style: 'pendant',      pal: ['#9efcff', '#1f5c78', '#fff5d6'], passive: 'critMana', mat: 'chimebit', power: 1.14 },
   chest_vaultbreaker:{ s: 'weapon', src: 'chest', chestTier: 2, minLvl: 26, name: "Vaultbreaker's Blade",   style: 'mythicblade',  pal: ['#ffca45', '#522c7a', '#ffffff'], passive: 'execute', mat: 'rimefang', power: 1.15 },
 
-  // ---------- CRAFT-ONLY MASTERWORKS (12 pieces — ONLY forgeable, NEVER drop anywhere!) ----------
+  // ---------- CRAFT-ONLY MASTERWORKS (ONLY forgeable, NEVER drop anywhere!) ----------
   // Craft-Only 4pc Set: Bellsmith
   craft_bell_weapon: { s: 'weapon', src: 'craft', set: 'bellsmith', minLvl: 26, craftR: 3, name: "Bellsmith's Tuning Blade", style: 'runeblade',  pal: ['#f6c453', '#6b3b2e', '#fff7c4'], mat: 'chimebit', power: 1.13,
     recipe: { scrap: 90, coins: 1800, crystals: 1, items: { runespark: 3, chimebit: 4 } } },
@@ -207,11 +208,32 @@ const GEAR_CATALOG = {
   craft_stormforged: { s: 'weapon', src: 'craft', minLvl: 34, craftR: 3, name: 'Stormforged Edge',         style: 'stormblade',  pal: ['#8cf2ec', '#2e4e85', '#ffe97a'], passive: 'swiftCast', mat: 'feather', power: 1.14,
     recipe: { scrap: 140, coins: 3600, crystals: 1, items: { voidcore: 2, feather: 6 } } },
   craft_dragonscale: { s: 'armor',  src: 'craft', minLvl: 40, craftR: 3, name: 'Glacierguard Aegis',       style: 'astralplate', pal: ['#94e8ff', '#283d78', '#ffd978'], look: 16, passive: 'bossWard', mat: 'rimefang', power: 1.15,
-    recipe: { scrap: 180, coins: 5200, horns: 1, items: { voidcore: 3, rimefang: 6 } } },
+    recipe: { scrap: 180, coins: 5200, crystals: 1, items: { voidcore: 3, rimefang: 6 } } },
   craft_astralcrown: { s: 'hat',    src: 'craft', minLvl: 48, craftR: 4, name: 'Astral Crown of Hearthvale', style: 'crown',     pal: ['#ffd659', '#5a2d82', '#ffffff'], passive: 'masterCraft', mat: 'chimebit', power: 1.18,
-    recipe: { scrap: 260, coins: 9500, crystals: 2, horns: 2, items: { voidcore: 4, mythicshard: 1 } } },
+    recipe: { scrap: 260, coins: 9500, crystals: 4, items: { voidcore: 4, mythicshard: 1 } } },
   craft_eternity:    { s: 'charm',  src: 'craft', minLvl: 54, craftR: 4, name: 'Eternity Pendulum',        style: 'compass',     pal: ['#ffe169', '#4a2678', '#98ffff'], passive: 'skillHaste', mat: 'rimefang', power: 1.18,
-    recipe: { scrap: 320, coins: 12000, crystals: 3, horns: 2, items: { voidcore: 5, mythicshard: 2 } } },
+    recipe: { scrap: 320, coins: 12000, horns: 3, items: { voidcore: 5, mythicshard: 2 } } },
+  craft_nightfang:   { s: 'weapon', src: 'craft', minLvl: 28, craftR: 3, name: 'Nightfang Dirk',            style: 'thornblade',  pal: ['#a98bff', '#2b1f4a', '#ffd6f2'], passive: 'backBite', mat: 'plume', power: 1.12,
+    recipe: { scrap: 100, coins: 2600, crystals: 1, items: { runespark: 4, plume: 5, dust: 4 } } },
+  craft_luckybell:   { s: 'charm',  src: 'craft', minLvl: 28, craftR: 3, name: "Merchant's Lucky Bell",     style: 'bell',        pal: ['#ffd45c', '#8a4a24', '#fff6cf'], passive: 'fortune', mat: 'nectar', power: 1.10,
+    recipe: { scrap: 90, coins: 4000, items: { runespark: 3, nectar: 3, ore: 4 } } },
+  craft_skywatch:    { s: 'hat',    src: 'craft', minLvl: 32, craftR: 3, name: 'Skywatch Circlet',          style: 'diadem',      pal: ['#8fe3df', '#2b5a7c', '#ffffff'], passive: 'skyStrike', mat: 'feather', power: 1.12,
+    recipe: { scrap: 110, coins: 3000, crystals: 1, items: { runespark: 4, feather: 5 } } },
+  craft_frostward:   { s: 'armor',  src: 'craft', minLvl: 36, craftR: 3, name: 'Frostward Mail',            style: 'frostplate',  pal: ['#b5e6ff', '#2b3e75', '#ffffff'], look: 12, passive: 'chillBane', mat: 'rimefang', power: 1.13,
+    recipe: { scrap: 150, coins: 4200, items: { voidcore: 2, rimefang: 5, bristle: 3 } } },
+  // Mythic masterworks: two for each slot. One asks for Crystals and the other for Horns, so neither token blocks a slot.
+  craft_dawnbreaker: { s: 'weapon', src: 'craft', minLvl: 46, craftR: 4, name: 'Dawnbreaker',               style: 'sunblade',    pal: ['#ffe07a', '#a8482a', '#ffffff'], passive: 'execute', mat: 'feather', power: 1.16,
+    recipe: { scrap: 280, coins: 11000, crystals: 4, items: { voidcore: 4, mythicshard: 1, feather: 6 } } },
+  craft_stormrend:   { s: 'weapon', src: 'craft', minLvl: 50, craftR: 4, name: 'Stormrend',                 style: 'stormblade',  pal: ['#8fb4ff', '#39407f', '#ffe97a'], passive: 'critMana', mat: 'bristle', power: 1.16,
+    recipe: { scrap: 280, coins: 11000, horns: 3, items: { voidcore: 4, mythicshard: 1, bristle: 6 } } },
+  craft_worldroot:   { s: 'armor',  src: 'craft', minLvl: 46, craftR: 4, name: 'Worldroot Plate',           style: 'crystalplate', pal: ['#7bd96f', '#3a4a2c', '#ffe29c'], look: 17, passive: 'ironWill', mat: 'ore', power: 1.16,
+    recipe: { scrap: 280, coins: 10000, crystals: 4, items: { voidcore: 4, mythicshard: 1, ore: 8 } } },
+  craft_duskveil:    { s: 'armor',  src: 'craft', minLvl: 50, craftR: 4, name: 'Duskveil Mantle',           style: 'robe',        pal: ['#8a6ce0', '#23194a', '#ffe68c'], look: 15, passive: 'dodgeEdge', mat: 'dust', power: 1.16,
+    recipe: { scrap: 280, coins: 10000, horns: 3, items: { voidcore: 4, mythicshard: 1, dust: 8 } } },
+  craft_stormcrest:  { s: 'hat',    src: 'craft', minLvl: 50, craftR: 4, name: 'Stormcaller Crest',         style: 'horncrown',   pal: ['#9fb8ff', '#39407f', '#ffe97a'], passive: 'swiftCast', mat: 'feather', power: 1.18,
+    recipe: { scrap: 280, coins: 10000, horns: 3, items: { voidcore: 4, mythicshard: 1, feather: 6 } } },
+  craft_hearthheart: { s: 'charm',  src: 'craft', minLvl: 48, craftR: 4, name: 'Heart of Hearthvale',       style: 'locket',      pal: ['#ff7a5c', '#7a2c38', '#fff0b2'], passive: 'vamp', mat: 'nectar', power: 1.18,
+    recipe: { scrap: 280, coins: 10000, crystals: 4, items: { voidcore: 4, mythicshard: 1, nectar: 6 } } },
 
   // Craft-Only 4pc Pilot Set: Venomweave (Poison) + Holy Sunwarden Mantle
   craft_venom_weapon: { s: 'weapon', src: 'craft', set: 'venom', minLvl: 18, craftR: 2, name: 'Venomweave Fangblade', style: 'thornblade', pal: ['#7ef248', '#381e54', '#d8ff96'], mat: 'thornbit', power: 1.10,
@@ -269,6 +291,12 @@ function gearCatalogId(it) {
 }
 const gearSource = it => gearMeta(it)?.src || (it?.set ? 'dungeon' : 'shop');
 const gearPassive = it => { const m = gearMeta(it); return m?.passive ? GEAR_PASSIVES[m.passive] : null; };
+// Intrinsic weapon Attack Speed modifier (in percent) by weapon silhouette family.
+const WEAPON_SPEED = {
+  leafblade: 12, thornblade: 12, waveblade: 12, flameblade: 12,
+  crystalblade: -10, stormblade: -10,
+};
+const weaponAspd = it => it?.s === 'weapon' ? (WEAPON_SPEED[gearMeta(it)?.style] || 0) : 0;
 
 // Compute the value of a secondary affix for a given item level and rarity.
 function affixValue(key, ilvl, r) {
@@ -456,15 +484,14 @@ function formatYield(y) {
   return parts.join(' · ');
 }
 // Safe bulk salvage: breaks down bag gear up to maxR, skipping sets, Mythic, and Boss/Craft exclusives.
+const bulkEligible = (it, maxR) => it.r <= maxR && it.r < 4 && !it.set && !['boss','craft'].includes(gearSource(it));
 function salvageBulk(maxR = 1) {
   const p = G.p;
   if (!G.map.hub) return 0;
   const keep = [];
   let count = 0;
   for (const it of p.bag) {
-    const src = gearSource(it);
-    const protectedItem = it.r > maxR || it.r >= 4 || !!it.set || src === 'boss' || src === 'craft';
-    if (protectedItem) keep.push(it);
+    if (!bulkEligible(it, maxR)) keep.push(it);
     else { applySalvageYield(p, salvageYield(it)); count++; }
   }
   if (!count) return 0;

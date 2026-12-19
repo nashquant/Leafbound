@@ -55,9 +55,9 @@ function rarityAura(p) {
 function starMantle(p) {
   let stars=0;
   for (const s of SLOTS) stars=Math.max(stars,p.eq[s]?.stars || 0);
-  if (!stars || p.rope || p.dash>0 || (!p.look && activeSet(p))) return;
+  if (!stars || p.rope || p.dash>0 || (!p.look?.wings && activeSet(p))) return;
   ctx.save(); ctx.scale(p.face,1);
-  ctx.translate(p.look?-22:-9,-19);
+  ctx.translate(p.look?.wings?-22:-9,-19);
   const beat=Math.sin(G.t*4)*.09;
   for (let i=stars-1;i>=0;i--) {
     const a=.39+beat-i*.229, n=28+i*3, x=-n*Math.cos(a), y=-n*Math.sin(a);
@@ -72,10 +72,10 @@ function activeSet(p) {
   for (const id in SETS) if (setFull(p, id)) return id;
   return null;
 }
-// Bespoke full-set wings & back mantles for all 7 sets when wearing all 4 pieces (hidden under Night Market looks).
+// Bespoke full-set wings & back mantles for all 7 sets when wearing all 4 pieces (hidden under Night Market wings).
 function setMantle(p) {
   const id = activeSet(p);
-  if (!id || p.look || p.rope || p.dash > 0) return;
+  if (!id || p.look?.wings || p.rope || p.dash > 0) return;
   const t = G.t, beat = Math.sin(t * 3.8);
   ctx.save(); ctx.translate(0, -24);
   if (id === 'warden') { // Veinwarden: faceted quartz prism-wings & orbiting crystal motes
@@ -1008,6 +1008,81 @@ function drawClassEffect(o,f) {
     for (let i=0;i<3;i++) {
       ctx.rotate(Math.PI*2/3); lightArc(12+18*expand,12+18*expand,2*f,1.82,3,'#4be3b6');
       flashPoint(0,-12-18*expand,6);
+    }
+  } else if (o.k === 'perfectDodge') {
+    const r = 16 + 26 * expand;
+    glow(() => halo(0, 0, r * 1.1, '255,230,120', 0.68 * (1 - f)));
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fff399'; ctx.lineWidth = 3.2 * (1 - f) + 0.6; ctx.stroke();
+    flashPoint(0, 0, 14 * (1 - f), '#ffffff');
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + f * 1.2;
+      flashPoint(Math.cos(a) * r, Math.sin(a) * r, 4.5 * (1 - f), '#ffe478');
+    }
+  } else if (o.k === 'thirdBurst') {
+    const st = o.style, r = Math.min(46, wpx(o.reach || 100) * 0.56);
+    if (st === 'knight' || st === 'paladin') {
+      glow(() => halo(0, 0, r * (st === 'paladin' ? 1.15 : 0.95), '255,222,120', 0.62 * (1 - f)));
+      lightArc(r * (0.45 + 0.55 * expand), r * 0.72, -1.15 + f * 0.85, 2.55, 5.2 * (1 - f * 0.55), '#ffe47a');
+      lightArc(r * (0.35 + 0.48 * expand), r * 0.58, -1.0 + f * 0.9, 2.15, 2.2, '#ffffff');
+      if (st === 'paladin') {
+        ctx.beginPath(); ctx.arc(0, 0, r * (0.35 + 0.62 * expand), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255,244,168,${0.85 * (1 - f)})`; ctx.lineWidth = 2.2; ctx.stroke();
+      }
+      for (let i = 0; i < 5; i++) {
+        const a = -0.9 + i * 0.42;
+        flashPoint(Math.cos(a) * r * (0.4 + 0.65 * expand), Math.sin(a) * r * (0.4 + 0.65 * expand), 4.5 * (1 - f), '#fff5c2');
+      }
+    } else if (st === 'lord') {
+      glow(() => halo(10, 0, r * 0.95, '255,112,72', 0.56 * (1 - f)));
+      ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(r * (0.65 + 0.55 * expand), 0); ctx.lineTo(-14, 4);
+      finishShape('#fff5d6', '#ff6440', 1.6);
+      for (let i = 0; i < 3; i++) {
+        const u = clamp(expand - i * 0.14, 0, 1);
+        ctx.save(); ctx.translate(i * 12 + u * 8, 0); ctx.scale(0.32, 1);
+        ctx.beginPath(); ctx.arc(0, 0, (12 + i * 5) * (0.5 + 0.6 * u), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255,190,104,${0.9 * (1 - f)})`; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.restore();
+      }
+    } else if (st === 'ranger' || st === 'marksman') {
+      glow(() => halo(0, 0, r * 0.85, '98,255,192', 0.55 * (1 - f)));
+      for (let i = 0; i < 2; i++) {
+        ctx.save(); ctx.translate(i * 10 * expand, 0); ctx.scale(0.36, 1);
+        ctx.beginPath(); ctx.arc(0, 0, (12 + 18 * expand) + i * 6, 0, Math.PI * 2);
+        ctx.strokeStyle = i ? '#ffe87a' : '#6effcf'; ctx.lineWidth = 2.8 * (1 - f * 0.5); ctx.stroke();
+        ctx.restore();
+      }
+      for (const s of [-1, 1]) feather(-6, s * 6, 18 * (1 - f * 0.35), 4.5 * (1 - f * 0.4), s * 0.42, '#8affd4', '#167a6e');
+    } else if (st === 'assassin') {
+      glow(() => halo(0, 0, r * 0.9, '232,102,255', 0.64 * (1 - f)));
+      for (const s of [-1, 1]) {
+        ctx.save(); ctx.rotate(s * 0.72);
+        lightArc(r * 0.78, 12, -0.4 + expand * 1.1, 2.2, 4.4 * (1 - f * 0.5), s > 0 ? '#ff6ee0' : '#d898ff');
+        flashPoint(r * 0.45 * expand, 0, 5.5 * (1 - f), '#fff5ff');
+        ctx.restore();
+      }
+    } else if (st === 'warlock') {
+      glow(() => halo(0, 0, r * 0.95, '168,98,255', 0.62 * (1 - f)));
+      ctx.save(); ctx.rotate(f * 2.4);
+      const rr = 14 + 22 * expand;
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        lightArc(rr, rr, 0.2, 1.05, 3 * (1 - f * 0.45), i % 2 ? '#ff8ef0' : '#8e5aff');
+        flashPoint(0, -rr, 4 * (1 - f), '#f6ddff');
+      }
+      ctx.restore();
+      flashPoint(0, 0, 12 * (1 - f), '#e8c4ff');
+    } else {
+      glow(() => halo(0, 0, r * 0.95, '124,205,255', 0.62 * (1 - f)));
+      ctx.save(); ctx.rotate(-f * 1.6);
+      const rr = 12 + 24 * expand;
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(rr, 0); ctx.lineTo(0, 3);
+        finishShape(i % 2 ? '#8ce8ff' : '#d4b8ff', '#ffffff', 0.9);
+      }
+      ctx.restore();
+      flashPoint(0, 0, 14 * (1 - f), '#ffffff');
     }
   }
 }

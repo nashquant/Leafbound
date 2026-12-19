@@ -1530,7 +1530,7 @@ const MONART = {
   },
   cinder(f, pose) { // Cinderpuff: a hop-happy coal with a lit fuse and nothing to lose
     const ink = '#241629', deep = '#33203a', coal = '#4d3350', lit = '#785069', ash = '#b08a96', emberDeep = '#b5322c', hot = '#ff6a2c', fire = '#ffb13c', white = '#fff4ac', brassDeep = '#8c4432', brass = '#d8824a';
-    const hurt = pose === 'hurt', hop = [0,-2,-4,-1][f], lag = [1,-.4,-1,.6][f], k = [.94,1.02,1.05,.98][f], vein = f&1 ? fire : hot;
+    const hurt = pose === 'hurt', brace = pose === 'brace', hop = [0,-2,-4,-1][f], lag = [1,-.4,-1,.6][f], k = brace ? .88 : [.94,1.02,1.05,.98][f], vein = brace ? white : f&1 ? fire : hot;
     const foot = (x, far) => cel(Q(x-3.4,hop-1.6,[x-3.6,hop-5,x,hop-5],[x+4.2,hop-4.8,x+4.4,hop-1.2],[x+4,hop,x+2.6,hop],[x-2.6,hop],[x-4,hop-.2,x-3.4,hop-1.6]), far ? emberDeep : '#d2503a', () => { if (!far) { flat(E(x-.6,hop-3.2,2,1.1),fire); L(x+1.6,hop-2,x+1.6,hop,emberDeep,.9); } }, ink);
     foot(6.6,true);
     at(0,0,hurt ? -.12 : 0,() => {

@@ -265,13 +265,13 @@ function glyph(ch, col, ol, grad) {
 function btxt(s, x, y, col) { // text painted into the current sprite; y is the baseline
   for (const ch of s) { const g = FONT[ch]; if (g) g.rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') D(x + i, y - 7 + j, col); }); x += (g ? g.w : 3) + 1; }
 }
-return { LW, LH, HR, PXS, wpx, hpx, INK, hash, hash2, ease, dith, rgbHex, mix, toHex, lt, dk, u32, tr, sc, at,
+return { LW, LH, HR, PXS, wpx, hpx, INK, hash, hash2, ease, dith, hexRGB, rgbHex, mix, toHex, lt, dk, u32, tr, sc, at,
     scan, E, R, P, Q, BL, ARC, U, SUB, AND, DZ, fill, D, L, C, spk, PT, hfield, rows, recolor, sprite, SPR, spr, bake, flashOf, FONT, tw, glyph, btxt };
 }
 
 const kit = makePaintKit();
 let { LW } = kit; // the width of the screen, set from the shape of the window. Painted art keeps the 640 of the kit
-const { LH, HR, PXS, wpx, hpx, INK, hash, ease, toHex, lt, dk, mix, sprite, fill, E, SPR, bake, flashOf, FONT, tw, glyph } = kit;
+const { LH, HR, PXS, wpx, hpx, INK, hash, ease, hexRGB, toHex, lt, dk, mix, sprite, fill, E, SPR, bake, flashOf, FONT, tw, glyph } = kit;
 let ctx; // the canvas everything is composed on, scaled so that drawing code works in art pixels
 function blit(s, x, y, flip) {
   if (flip) { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); ctx.drawImage(s.cv, -s.ax, -s.ay, s.w, s.h); ctx.restore(); } else ctx.drawImage(s.cv, x - s.ax, y - s.ay, s.w, s.h);

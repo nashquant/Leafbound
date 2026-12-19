@@ -292,19 +292,26 @@ One stands on the wreck's bow. The other stands on the upper deck in eastern Dri
 
 ## Equipment, sets and the forge
 
-114 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
+The Gear Codex lists 114 pieces across four slots and five rarities.
+Each entry shows the source of the item. Use the source filters to narrow the list.
 
 - **Snapshot item level (`ilvl`).** When a piece drops or is forged, its item level locks to the level of the encounter or hero. The same named weapon dropped at level 50 rolls much stronger primary stats and secondary affixes than a copy dropped at level 20.
 - **Secondary affixes & unique passives.** Fine and higher gear rolls 1 to 3 secondary stats (ATK, DEF, HP, MP, Crit, Speed, Damage, Back Attack, Skill Damage, Coins, HP/MP on kill). Exclusive pieces also carry unique passives (e.g. *Stoneward*, *Resonant*, *Sparkstrike*, *Shatteredge*, *Finisher*, *Lifedrinker*).
 - **Rarity shines & visuals.** Rare, Epic and Mythic gear carry animated shimmers and glints in the menus, rising loot pillars on the ground, custom armor outfits & weapon tints on the hero, and subtle in-world rarity auras (sapphire glints, violet motes, radiant solar-gold arcs).
-- **Exclusive sources:**
-  - **Field Drop (20 pieces):** biome-matched drops from regular monsters and Giants.
-  - **Boss Only (27 pieces):** signature drops tied to each boss (never from field mobs, chests or shops). The bosses of a dungeon leave theirs in a deep run only.
-  - **Dungeon Only (31 pieces):** 24 named set pieces across 6 dungeon sets plus 7 dungeon relics.
-  - **Chest Only (12 pieces):** hidden treasures exclusive to valley, dash-parkour and secret chests.
-  - **Craft Only (24 pieces):** Forge-exclusive Masterworks (including the **Bellsmith** set and Mythic endgame pieces) that never drop anywhere.
 
-A set piece shows the name of its set in the bag. The bag lists the sets you wear and what they give.
+| Source | Pieces | Where to find them |
+| --- | --- | --- |
+| Field Drop | 20 | Regular monsters and Giants in the listed areas |
+| Boss Only | 27 | Specific bosses, including dungeon bosses on deep runs |
+| Dungeon Only | 31 | Six dungeon sets and seven relics |
+| Chest Only | 12 | Treasure chests, including hidden and high chests |
+| Craft Only | 24 | Eight individual recipes and four complete sets |
+
+Press **I** and open **My sets**. The bag counts each slot once, even if you own two copies.
+Only equipped pieces activate bonuses. **View set** shows which pieces you wear, carry or still need.
+
+Monster cards stay with their slot when you swap gear. For example, the Ironhide Boar card adds 8% critical chance to the charm slot.
+The gold line on an item describes its own passive effect.
 
 | Set | Source | 2 pieces | 4 pieces |
 | --- | --- | --- | --- |
@@ -315,14 +322,20 @@ A set piece shows the name of its set in the bag. The bag lists the sets you wea
 | Hearthguard | The First Hearth | +10% damage | **Last Ember**: a knockout blow leaves you at 30% HP, once every 90s. |
 | Galefall | The First Hearth | +8% critical chance | **Downdraft**: landing from a jump strikes foes around you, once a second. |
 | Bellsmith | **Craft Only** | +10% skill damage | **Resonance**: casting a skill restores 8% max MP and rings a golden pulse. |
+| Venomweave | **Craft Only** | +8% damage | **Plaguebloom** stacks Poison on hit. Poisoned foes burst when they die. |
+| Terraplate | **Craft Only** | +12% max HP | **Quakeplate** adds 35% damage against armor and wards. Heavy and critical hits trigger Stone Tremor. |
+| Sunwarden | **Craft Only** | +10% skill damage | **Solaris** applies Solar Brand on hit. Detonating the brand restores 3% of max HP. |
 
-**I → Forge** opens the forge in town, and **I → Codex** tracks all 114 unique pieces by source with discovery hints:
+In town, press **I** and choose **Open Forge**. Outside town, you can inspect gear and preview costs.
+The wallet shows what you have. Each action lists its materials and highlights shortages.
+Closing the menu saves your gear. **I → Codex** shows where to find each named piece.
 
-- **Salvage & Bulk Dismantle** breaks spare gear into scrap, rarity essences (**Temper Dust**, **Arcane Essence**, **Aether Core**, **Radiant Prism**), regional monster materials, and rare Crystals on Epic+ Boss/Dungeon gear. Bulk dismantle safely skips sets, Boss-only, Craft-only and Mythic pieces.
-- **Attune** upgrades a lower-level piece's snapshot item level (and affixes) up to your current hero level.
-- **Refine** raises a piece by one rarity up to Epic (Mythic must be earned from drops or Masterwork crafting).
-- **Craft Exclusives** forges the Craft-Only Masterworks from salvaged essences, monster materials, Crystals and Horns, scaled to your level.
-- **Plain & Sets** builds plain Common gear or missing pieces of dungeon sets you have found.
+- **Refine** raises rarity by one step, up to Epic.
+- **Attune** raises item level to your hero's level and scales existing affixes.
+- **Salvage** permanently destroys spare gear. Review the exact rewards before confirming. Press Esc to cancel.
+- **Bulk salvage** covers Common gear or Common and Fine together. It skips sets, boss drops, craft exclusives and Mythic gear.
+- **Craft gear** makes individual exclusives and Common gear.
+- Use **Gear sets** for craft-only sets and Rare dungeon pieces. Keep at least one piece to craft more of that dungeon set.
 
 ## Beyond Bellhaven
 
@@ -449,12 +462,12 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
-- 114 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Monsters, chests, quests and the forge give them, the shop sells the common version, and a codex keeps count.
+- 114 named pieces of gear in 4 slots, 6 tiers and 5 rarities. The Gear Codex tracks discoveries.
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
 - Four dungeons of four to seven rooms. Enter alone or with two companions. Each has a clock, three tries and a deep run after the first clear.
-- Six gear sets from the dungeons and one that only the forge makes, each with a two-piece bonus and a four-piece effect. The forge salvages, refines and makes gear.
+- Six dungeon sets and four craft-only sets, each with a two-piece bonus and a four-piece effect. The forge salvages, refines and makes gear.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
 
