@@ -73,9 +73,7 @@ function show(html, kind, close = 'Close', extra = '') { // close: label of the 
 }
 function closeUI() {
   if (!G.ui || G.ui === 'title') return;
-  if (G.ui === 'create' || G.ui === 'account') return title();
-  const key = document.getElementById('classKey');
-  if (key && G.p) key.textContent = ABILITY[G.p.cls].key;
+  if (!G.p) return title(); // a screen opened from the title goes back to it
   document.getElementById('ui').hidden = true; G.ui = null; G.paused = false;
   const scene = SPEECH; SPEECH = null;
   scene?.then?.(); save();
@@ -108,24 +106,27 @@ function speak(scene, i = 0) {
 const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')}</i>
   <span class="innate"><canvas data-pic="icon:${ABILITY[id].icon}"></canvas>${ABILITY[id].name}<kbd>${ABILITY[id].key}</kbd></span></button>`).join('')}</div>`;
 function title() {
-  const key = document.getElementById('classKey');
-  if (key) key.textContent = 'Z / ↑↑';
   const saves = Array.from({ length: HEROES }, (_, i) => loadSave(i));
   const slots = saves.map((s, i) => {
     const cls = s?.cls || Object.keys(CLASSES)[i];
     const portrait = `<span class="stage"><canvas data-pic="hero:${cls}:${s?.path || ''}:${s?.eq.weapon?.t || 0}:${s ? visibleArmor(s) : 0}"></canvas></span>`;
     if (!s) return `<button class="card slot empty" onclick="create(${i})">
       <small>Slot ${i + 1}</small>${portrait}<b>New hero</b><span class="play">Create</span></button>`;
-    return `<div class="card slot"><small>Slot ${i + 1}</small>${portrait}<b>Lv ${s.lvl} ${className(s)}</b>
+    return `<div class="card slot"><small>Slot ${i + 1}</small>${portrait}<b>${s.name || `Lv ${s.lvl} ${className(s)}`} <button class="rename" title="Change name" aria-label="Change name" onclick="renameHero(${i})">✎</button></b>${s.name ? `<small>Lv ${s.lvl} ${className(s)}</small>` : ''}
       ${btn('Play', `startGame(${i})`, true, 'go play')}
       <div class="btns">${btn(DIFF[s.diff].name, `cycleDiff(${i})`)}${btn('Delete', `dropHero(${i})`, true, 'delete')}</div></div>`;
   });
   show(`<h1>Leafbound</h1><div class="cards roster">${slots.join('')}</div>
-    <p class="guide">Arrows choose · Enter confirms${saves.some(Boolean) ? ' · Gold buttons change difficulty' : ''}</p>${accountLine()}`, 'title', '');
+    <p>${btn('Controls (H)', 'controls()')}</p>${accountLine()}`, 'title', '');
 }
+const typedName = () => heroName(document.getElementById('heroName')?.value);
+function renameHero(i) { const s = prompt('Hero name (letters and digits, up to 12)', loadSave(i)?.name || ''); if (heroName(s)) { G.slot = i; G.p = loadSave(i); G.p.name = heroName(s); save(); G.p = null; title(); } }
+const CONTROLS = [['← →', 'Move'], ['↑', 'Jump'], ['↓', 'Drop, look down'], ['→ →', 'Dash'], ['E', 'Talk, enter, open'], ['Space', 'Attack'], ['X C V B', 'Skills'], ['Z / ↑ ↑', 'Class ability'], ['1 2', 'Tonics'], ['I', 'Bag'], ['K', 'Skills menu'], ['M', 'World map'], ['T', 'Town portal'], ['S', 'Sound']];
+function controls() { show(`<h2>Controls</h2><div class="controls">${CONTROLS.map(([key, does]) => `<span><kbd>${key}</kbd>${does}</span>`).join('')}</div>`, 'controls'); }
 function create(i, diff = 1) {
-  const first = G.ui !== 'create';
+  const first = G.ui !== 'create', name = typedName(); // a new difficulty redraws the screen: keep the name
   show(`<h2>New hero</h2><div class="btns mid">${DIFF.map((d, k) => btn(d.name, `create(${i},${k})`, true, k === diff ? 'go' : '')).join('')}</div><p class="sub">${DIFF[diff].note}</p>
+    <p><input id="heroName" maxlength="12" value="${name}" placeholder="Hero name" aria-label="Hero name" autocomplete="off" spellcheck="false"></p>
     ${classCards(id => `startGame(${i},'${id}',${diff})`)}<p>${btn('Back', 'title()')}</p>`, 'create', '');
   if (first) document.querySelectorAll('#ui .card')[i]?.focus({ preventScroll: true });
 }
@@ -135,7 +136,7 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
   G.slot = i;
   const p = cls ? newPlayer(cls) : loadSave(i);
   if (!p) return;
-  if (cls) p.diff = diff;
+  if (cls) { p.diff = diff; p.name = typedName(); }
   G.p = p; G.log = []; loadMap(p.home, MAPS[p.home].start); G.ui = 'game'; closeUI();
   say(cls ? 'Welcome to Hearthvale! Talk to Elder Mira (E), then head east.' : 'Welcome back to ' + G.map.name + '.', '#ffd23f');
   storyHint();
@@ -169,7 +170,7 @@ function bag() {
   const p = G.p, prog = codexProgress(p), bestR = maxEquippedRarity(p);
   const items = Object.keys(ITEMS).filter(id => p.inv[id]).map(id => `<span class="chip${ITEMS[id].forge ? ' essence' : ''}">${pic('item:' + id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('');
   show(`<h2>Equipment</h2><div class="book"><aside>
-    <div class="portrait r${bestR}" style="--rc:${RARITY[bestR].color}"><canvas data-pic="hero:"></canvas><b>${className(p)}</b><small>Level ${p.lvl} · ${DIFF[p.diff].name}</small></div><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
+    <div class="portrait r${bestR}" style="--rc:${RARITY[bestR].color}"><canvas data-pic="hero:"></canvas><b>${p.name || className(p)}</b><small>Lv ${p.lvl} ${p.name ? className(p) + ' ' : ''}· ${DIFF[p.diff].name}</small></div><div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
     <span>Critical</span><b>${p.crit}%</b><span>Back attack</span><b>+${Math.round(backBonus(p) * 100)}%</b><span>Coins</span><b class="gold">${p.coins}</b></div></aside><section>
     <div class="btns mid">${btn('Forms · ' + formsFor(p)[p.form] + (p.elem ? ' · ' + ELEMENTS[p.elem].name : ''), 'armory()')}${btn('Monster cards', 'album()')}${btn(G.mapId === 'bell' ? 'Night Market' : 'Wardrobe', 'market()')}${btn('Familiars' + (p.fam ? ' ★' : ''), 'familiars()')}${btn('Forge · ' + p.scrap, 'forge()')}${btn(`Codex · ${prog.found}/${prog.total}`, 'codex()')}</div>
     <h3>Equipped</h3><div class="equipped">${SLOTS.map(s => p.eq[s] ? gearRow(p.eq[s]) : row(`<em>No ${s}</em>`, 'Empty slot', '', pic('gear:' + s, '#b9a57a'))).join('')}
@@ -565,9 +566,11 @@ function world() {
 }
 // Where the gate of a place stands: the first map with a road there.
 const gateOf = id => Object.values(MAPS).find(m => m.portals.some(q => q.to === id) || m.sinks?.some(q => q.to === id)).name;
+// The map opens as the hero walks: a place has a name once entered, or once its gate stands in a place already entered.
+const known = id => G.p.seen.includes(atlasPlace(id)) || (!ZONES[id] && Object.entries(MAPS).some(([k, m]) => G.p.seen.includes(k) && m.portals.some(q => q.to === id && shown(q))));
 const placeNote = id => {
   const place = atlasPlace(id), seen = G.p.seen.includes(place);
-  if (ZONES[id] && !seen) return 'A place you have not found yet.';
+  if (!known(id)) return 'A place you have not found yet.';
   const gate = Object.values(MAPS).flatMap(m => m.portals).find(q => q.to === place)?.level;
   return (ZONES[id]?.[0] || MAPS[place].name) + (seen ? '' : ' · not entered yet · the gate is in ' + gateOf(place) + (G.p.lvl < gate ? ' and opens at level ' + gate : ''));
 };
@@ -576,7 +579,7 @@ const placeNote = id => {
 function places() {
   const band = m => { const l = m.spawns.map(([type]) => MON[type]).filter(d => !d.prop).map(d => d.lvl), a = Math.min(...l), b = Math.max(...l); return m.wild ? ' · Lv ' + m.wild + '+' : l.length ? ' · Lv ' + a + (b > a ? '-' + b : '') : ''; };
   const open = id => G.p.seen.includes(id);
-  const list = Object.keys(MAPS).filter(id => id !== G.mapId && !MAPS[id].room && (open(id) || !(MAPS[id].zone || MAPS[id].hidden))).sort((a, b) => open(b) - open(a) || !!MAPS[b].hub - !!MAPS[a].hub);
+  const list = Object.keys(MAPS).filter(id => id !== G.mapId && !MAPS[id].room && (open(id) || (!(MAPS[id].zone || MAPS[id].hidden) && known(id)))).sort((a, b) => open(b) - open(a) || !!MAPS[b].hub - !!MAPS[a].hub);
   const note = id => !open(id) ? 'via ' + gateOf(id) : MAPS[id].hub ? 'Town' : band(MAPS[id]).slice(3) || 'Explore';
   show(`<h2>Travel</h2><p>${G.map.hub ? 'Travel to any place you have entered.' : 'Travel leaves from a town.'} A place you have not entered shows where its gate is.</p>
     <div class="btns places">${list.map(id => btn('<span>' + MAPS[id].name + '</span><small>' + note(id) + '</small>', `if (travel('${id}')) closeUI()`, G.map.hub && open(id), MAPS[id].hub && open(id) ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));
@@ -589,6 +592,7 @@ function paintAtlas() {
     cave: [424, 121, mon('spore'), 0.8], depths: [428, 57, mon('golem'), 0.36],
     ridge: [283, 122, mon('wisp'), 0.84], peak: [285, 52, mon('ram'), 0.38], watch: [356, 89, mon('moth'), 0.8],
   };
+  for (const id in points) if (!known(id)) points[id][2] = null;
   // Beyond Bellhaven: the rooms of one place share a node, and a place appears once the hero has been there.
   const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || (MAPS[id].room ? 'cave' : id); // a dungeon room stands under the place that holds its door
   for (const z in far) points[z] = flag(seenFlag(z)) ? [...far[z], mon(ZONES[z][1]), 0.62] : [...far[z], null]; // unknown until then: a mark with no name
@@ -602,7 +606,7 @@ function paintAtlas() {
   if (G.p.seen.includes('blackwake')) side.blackwake = [45, 94];
   if (G.p.seen.includes('holds')) side.holds = [17, 103];
   if (G.p.seen.includes('tidewell')) side.tidewell = [206, 133]; // a hidden place has no mark until the hero has been there
-  for (const id in side) points[id] = [...side[id], null];
+  for (const id in side) if (known(id)) points[id] = [...side[id], null]; else delete side[id];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);
   sky.addColorStop(0, '#131831'); sky.addColorStop(1, '#315979'); rect(0, 0, 480, 210, sky);
   for (let i = 0; i < 150; i++) rect(hash(i) * 480, hash(i + 83) * 210, 1, 1, i % 6 ? '#6e70a1' : '#aeaeda');
@@ -617,7 +621,7 @@ function paintAtlas() {
   const drawn = new Set();
   for (const [id, m] of Object.entries(MAPS)) for (const q of m.portals) {
     const a = node(id), b = node(q.to), road = a < b ? a + b : b + a; // a road with no way back is still one road
-    if ((q.ferry && !shown(q)) || a === b || !points[a] || !points[b] || drawn.has(road)) continue;
+    if ((q.ferry && !shown(q)) || a === b || !points[a] || !points[b] || (!known(a) && !known(b)) || drawn.has(road)) continue;
     drawn.add(road);
     const [x,y] = points[a], [tx,ty] = points[b];
     const gate = q.level || MAPS[q.to].portals.find(r => node(r.to) === a)?.level, locked = G.p.lvl < gate;
@@ -638,7 +642,7 @@ function paintAtlas() {
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2);
       ctx.fillStyle = here ? '#ffc951' : seen ? '#8acdc9' : '#202242'; ctx.fill();
       ctx.strokeStyle = here ? '#fff1ac' : seen ? '#e2fff8' : '#8d90b5'; ctx.lineWidth = 1.15; ctx.stroke();
-      if (ZONES[id]) ptxt('?', x, y + 4, '#8d90b5', 0.5, null);
+      if (!known(id)) ptxt('?', x, y + 4, '#8d90b5', 0.5, null);
       else {
         const line=seen||here?'#152c48':'#9cacc4';
         if (MAPS[id].top) {
@@ -706,21 +710,26 @@ function familiars() {
     <div class="cards album">${list}</div>
     <p class="sub">Unlock familiars by visiting Bellhaven or earning Monster Cards.</p>`, 'familiars', 'Close', btn('Bag (I)', 'bag()'));
 }
-const SCREENS = { bag, forge, codex, familiars, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk };
+const SCREENS = { controls, bag, forge, codex, familiars, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk };
 function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } // run a game action, then redraw the open menu
 
 // ---------- boot ----------
 function boot() {
   const painter = startPainter();
   const cv = document.getElementById('game');
-  cv.width = LW * HR; cv.height = LH * HR; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.scale(HR, HR);
+  ctx = cv.getContext('2d');
+  // The game fills the window. A wide window shows more of the land; past these two shapes, bars take the rest.
   const fit = () => {
-    const dpr = window.devicePixelRatio || 1, available = innerHeight - document.getElementById('help').getBoundingClientRect().height;
-    const k = Math.max(1, Math.floor(Math.min(innerWidth, available * LW / LH) * dpr)) / LW;
+    const dpr = window.devicePixelRatio || 1, free = innerHeight - (document.getElementById('help')?.offsetHeight || 0); // a practice page keeps a line of links
+    const shape = clamp(innerWidth / free, 600 / LH, 760 / LH), k = Math.min(innerWidth / shape, free) / LH; // k: CSS pixels per art pixel
+    LW = Math.round(LH * shape / 2) * 2; W = LW / PXS;
+    cv.width = LW * HR; cv.height = LH * HR; ctx.imageSmoothingEnabled = false; ctx.scale(HR, HR);
     const wrap = document.getElementById('wrap');
-    wrap.style.width = LW * k / dpr + 'px';
-    wrap.style.setProperty('--u', k / dpr + 'px');
-    cv.style.imageRendering = k % HR ? 'auto' : 'pixelated';
+    wrap.style.width = LH * shape * k + 'px'; wrap.style.height = LH * k + 'px';
+    wrap.style.setProperty('--u', Math.min(k, LH * shape * k / kit.LW) + 'px'); // the menus are laid out for the kit's width
+    cv.style.imageRendering = k * dpr % HR ? 'auto' : 'pixelated';
+    if (G.p) G.cam = viewX(G.p.x);
+    if (G.map) draw(); // a new size clears the canvas, also behind an open menu
   };
   fit(); addEventListener('resize', fit);
   const toggle = (kind, open) => { if (G.ui === kind) closeUI(); else if (!G.ui && G.p) open(); };
@@ -728,7 +737,7 @@ function boot() {
     if (e.metaKey || e.ctrlKey) return;
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') title(); return; } // typing a name: no game key, no menu key
     audioOn();
-    if (e.repeat && /^(KeyI|KeyK|KeyM|KeyS|Escape)$/.test(e.code)) return;
+    if (e.repeat && /^(KeyI|KeyK|KeyM|KeyS|KeyH|Escape)$/.test(e.code)) return;
     if (G.ui) { // menus: arrow keys move between buttons; Enter or Space presses the focused one
       const b = live(), d = /Down|Right/.test(e.code) ? 1 : /Up|Left/.test(e.code) ? -1 : 0;
       if (d) { e.preventDefault(); if (b.length && !e.repeat) b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); }
@@ -740,6 +749,7 @@ function boot() {
     if (e.code === 'KeyI') { if (['armory', 'market', 'album', 'forge', 'codex', 'familiars'].includes(G.ui)) bag(); else toggle('bag', bag); }
     if (e.code === 'KeyK') { if (['paths', 'talents', 'armory', 'skillTree', 'attributes'].includes(G.ui)) skills(); else toggle('skills', skills); }
     if (e.code === 'KeyM') { if (G.ui === 'hunts' || G.ui === 'places') world(); else toggle('world', world); }
+    if (e.code === 'KeyH') { if (G.ui === 'title') controls(); else toggle('controls', controls); }
     if (e.code === 'KeyS' && !e.repeat) { const st = ((G.muted ? 2 : G.noMusic ? 1 : 0) + 1) % 3; G.noMusic = st === 1; G.muted = st === 2; say(['Sound on', 'Music off', 'Sound off'][st]); }
   });
   addEventListener('pointerdown', audioOn);

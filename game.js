@@ -89,8 +89,10 @@ const canAdvance = p => !p.adv && p.lvl >= ADV_LVL;
 const freeRank = (p, sk) => sk.key === 'C' || (sk.adv && p.adv) || (sk.key === 'D' && p.lvl >= sk.lvl) ? 1 : 0;
 const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt the hero right now
 
+// A hero's name uses only what the bitmap font can draw. It also reaches the menus as HTML, so nothing else may pass.
+const heroName = s => String(s ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], side: {}, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { name: '', cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], side: {}, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0, holy: 0 }, scrap: 0,
     brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
@@ -1202,6 +1204,8 @@ function travel(id) {
   if (!G.map.hub || id === G.mapId || !G.p.seen.includes(id) || (coastMap(id) && !flag('coastPass'))) return false;
   loadMap(id, ...arrival(id)); sfx('portal'); return true;
 }
+// The road behind a sealed arena shows when the arena is narrower than the view.
+const viewX = x => { const end = G.map.w - W; return clamp(x - W / 2, Math.min(leftBound(), end), end); };
 // Tall maps (top: the highest world y the view reaches) scroll up and down too. The view follows the hero's footing, so a jump does not shake it.
 // Holding Down on a ledge shows what lies below it: no jump has to be made blind.
 function viewY(p) {
@@ -1215,7 +1219,7 @@ function settle(p, x, y, ground = true) { // the hero at rest at a place, with t
   p.guardT = p.landPulse = p.chainT = p.swing = p.hurtT = p.momentum = 0; p.radiant = false;
   p.ground = ground; p.jumping = p.hop = false; p.action = null;
   p.jumpBuffer = p.grace = p.landing = p.stride = p.dropT = p.dash = 0;
-  G.cam = clamp(p.x - W / 2, leftBound(), G.map.w - W); G.aimY = p.y; G.camY = viewY(p); G.irisT = G.t;
+  G.cam = viewX(p.x); G.aimY = p.y; G.camY = viewY(p); G.irisT = G.t;
 }
 // Deep water (a map's pits: [x0, x1] spans of the floor) carries the hero back to the last bank they stood on: the floor outside the water.
 // Until they stand on one, that is the way in. The fall takes half of the health they have, so it never knocks them out.
@@ -1423,7 +1427,7 @@ function update(dt) {
   G.haz = G.haz.filter(h => h.life > 0); G.respawns = G.respawns.filter(r => r.t > 0);
   G.fx = G.fx.filter(o => o.t > 0); G.texts = G.texts.filter(o => o.t > 0); G.log = G.log.filter(o => o.t > 0); G.parts = G.parts.filter(q => q.life > 0);
   const lead = p.hurtT > 0.75 ? 0 : clamp(p.vx * 0.18, -44, 44);
-  G.cam += (clamp(p.x - W / 2 + lead, leftBound(), G.map.w - W) - G.cam) * (1 - Math.exp(-9 * dt));
+  G.cam += (viewX(p.x + lead) - G.cam) * (1 - Math.exp(-9 * dt));
   // The hero never leaves the view in a long fall or a high bounce. On a map of one screen every term is 0.
   G.camY = clamp(G.camY + (viewY(p) - G.camY) * (1 - Math.exp(-7 * dt)), Math.min(0, p.y - 420), Math.max(G.map.top || 0, p.y - 110));
 }
@@ -1507,7 +1511,7 @@ function save() {
   try {
     if (ACCOUNT.user) accountPush(G.slot);
     localStorage.setItem(slotKey(G.slot), JSON.stringify({
-      cls: p.cls, diff: p.diff, lvl: p.lvl, xp: p.xp, coins: p.coins, sp: p.sp,
+      name: p.name, cls: p.cls, diff: p.diff, lvl: p.lvl, xp: p.xp, coins: p.coins, sp: p.sp,
       adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form, elem: p.elem,
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
       defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, codex: p.codex,
@@ -1524,7 +1528,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     if (!s || !Object.hasOwn(CLASSES, s.cls)) return null;
     const int = (v, lo, hi) => Number.isFinite(v) ? clamp(Math.floor(v), lo, hi) : lo;
     const item = o => sanitizeGear(o, int);
-    const p = newPlayer(s.cls); p.diff = [0, 1, 2].includes(s.diff) ? s.diff : 1;
+    const p = newPlayer(s.cls); p.name = heroName(s.name); p.diff = [0, 1, 2].includes(s.diff) ? s.diff : 1;
     p.lvl = int(s.lvl, 1, MAX_LVL); p.xp = int(s.xp, 0, xpNeed(p.lvl) - 1); p.coins = int(s.coins, 0, 1e9);
     p.crystals = int(s.crystals, 0, 9999); p.horns = int(s.horns, 0, 9999); p.scrap = int(s.scrap, 0, 1e6);
     for (const id of Object.keys(DUNGEONS).flatMap(id => [id, deepKey(id)])) { const r = s.runs?.[id]; if (r?.clears > 0) p.runs[id] = { clears: int(r.clears, 1, 1e6), best: int(r.best, 1, 1e6), rank: ['S', 'A', 'B'].includes(r.rank) ? r.rank : 'B' }; }

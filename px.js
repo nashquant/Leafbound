@@ -270,7 +270,8 @@ return { LW, LH, HR, PXS, wpx, hpx, INK, hash, hash2, ease, dith, rgbHex, mix, t
 }
 
 const kit = makePaintKit();
-const { LW, LH, HR, PXS, wpx, hpx, INK, hash, ease, toHex, lt, dk, mix, sprite, fill, E, SPR, bake, flashOf, FONT, tw, glyph } = kit;
+let { LW } = kit; // the width of the screen, set from the shape of the window. Painted art keeps the 640 of the kit
+const { LH, HR, PXS, wpx, hpx, INK, hash, ease, toHex, lt, dk, mix, sprite, fill, E, SPR, bake, flashOf, FONT, tw, glyph } = kit;
 let ctx; // the canvas everything is composed on, scaled so that drawing code works in art pixels
 function blit(s, x, y, flip) {
   if (flip) { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); ctx.drawImage(s.cv, -s.ax, -s.ay, s.w, s.h); ctx.restore(); } else ctx.drawImage(s.cv, x - s.ax, y - s.ay, s.w, s.h);

@@ -1,7 +1,7 @@
   html, body { width: 100%; margin: 0; height: 100%; background: #12131c; color: #9aa0bd; overflow: hidden;
     font: 13px ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #wrap { --u: 2px; position: relative; width: min(100vw, calc((100vh - 34px) * 16 / 9)); aspect-ratio: 16 / 9; }
+  #wrap { --u: 2px; position: relative; width: 100vw; height: 100vh; }
   canvas { image-rendering: pixelated; }
   #game { width: 100%; height: 100%; display: block; }
 
@@ -453,3 +453,11 @@
   .codexItem.found.r4 {background:linear-gradient(105deg,#4d3626,#241e42);border-color:#f5b830}
   .codexInfo {flex:1;min-width:0}
   .codexInfo small {display:block;font-size:.86em;line-height:1.22}
+  /* A hero's name and the list of keys. */
+  #heroName {font:700 1.1em system-ui,sans-serif;text-align:center;width:13em;padding:.4em .7em;border-radius:.55em;border:.09em solid #79709b;background:#12132c;color:#fff6d3}
+  #heroName:focus-visible {outline:.13em solid #fff5b0}
+  #ui[data-screen=controls] .panel {width:calc(302*var(--u))}
+  .controls {display:grid;grid-template-columns:1fr 1fr;gap:.5em 1.4em;text-align:left;margin:.6em .8em}
+  .controls span {display:flex;align-items:center;gap:.7em}
+  .controls kbd {min-width:3.6em;text-align:center;background:#30324d;color:var(--gold);box-shadow:0 .12em 0 #535e85;padding:.12em .4em .2em;border-radius:.4em;font:inherit}
+  .roster .slot .rename {padding:0 .35em;margin:0;background:none;box-shadow:none;border:0;color:#ffdc8b;font-size:.95em}

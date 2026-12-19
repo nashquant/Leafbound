@@ -347,12 +347,13 @@ const kelpArt = (({ stamp, at, ramp, path, line, oval, box, wrap, lantern }) => 
   }
   function meter() {
     const { level, phase, remaining }=G.tide, label=['Low tide','Rising','High tide','Falling'][phase];
-    enamel(5,38,108,21,5,'#09283bee','#52e4ca');
-    ptxt(label,12,49,pearl,0,null);
-    ptxt(Math.ceil(remaining)+'s',105,49,gold,1,null);
-    rect(12,52,93,3,'#041427');
-    rect(12,52,93*level,3,'#51dfd8');
-    oval(12+93*level,53.5,2,2,pearl);
+    const y=G.hunt?38:5;
+    enamel(5,y,108,21,5,'#09283bee','#52e4ca');
+    ptxt(label,12,y+11,pearl,0,null);
+    ptxt(Math.ceil(remaining)+'s',105,y+11,gold,1,null);
+    rect(12,y+14,93,3,'#041427');
+    rect(12,y+14,93*level,3,'#51dfd8');
+    oval(12+93*level,y+15.5,2,2,pearl);
   }
   return { forest, banks, ledge, surface, gauge, cart, meter, warning };
 })(coastArt.paint);

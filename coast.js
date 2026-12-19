@@ -475,13 +475,13 @@ const coastArt = (() => {
       ctx.restore();
       bollard(end,y);
     }
-    if (x < -75 || x > LW+75) return;
-    const title = MAPS[q.to].name + ' Ferry', w = tw(title)+21;
+    if (x < -75 || x > LW+75 || !portalNear(q)) return;
+    const title = MAPS[q.to].name, w = tw(title)+21;
     const cx = clamp(x,w/2+4,LW-w/2-4), top = y-181;
     enamel(cx-w/2,top,w,16,5,'#1e2845f5','#ffcb73');
     for (const side of [-1,1]) flashPoint(cx+side*(w/2-5),top+8,2.2,'#ffc25c');
     ptxt(title,cx,top+11.5,'#ffedbf',.5,null);
-    if (G.p && Math.abs(G.p.x-q.x)<40 && Math.abs(G.p.y-(q.y || GROUND))<4) hint(locked ? 'Locked' : 'E Board',cx,top-8);
+    if (Math.abs(G.p.x-q.x)<40 && Math.abs(G.p.y-(q.y || GROUND))<4) hint(cx,top-8,locked);
   }
 
   function bollard(x,y) {
@@ -982,19 +982,7 @@ const coastArt = (() => {
     }
   }
 
-  function mapLabel(map,guide) {
-    const coast = map.theme === 'coast' && !(map.arena && inArena());
-    const w = Math.max(tw(map.name)+43+(coast?tw(COAST_NAME)+19:0),tw(guide)+44);
-    enamel(5,5,w,30,6,'#15213df2','#e5ae67');
-    oval(21,20,11.6,11.6,'#166273','#ffcf75',1);
-    gildedBell(21,10,.72,.06*Math.sin(G.t*1.9),true);
-    ptxt(map.name,37,17,'#fff3ca',0,null);
-    if (coast) {
-      const x=46+tw(map.name);
-      flashPoint(x,13,2.9,brass);
-      ptxt(COAST_NAME,x+8,17,'#e5ae67',0,null);
-    }
-    ptxt(guide,37,29,'#9ee8ee',0,null);
+  function mapLabel(map) { // the name of a place, for a moment, as the hero arrives
     const age = G.t-G.landedT;
     if (age>2.55 || G.hunt || age<.2) return;
     if (Y(G.p.y)-CAMY<98 || G.texts.some(o => Y(o.y)-CAMY<62 && Math.abs(X(o.x)-LW/2)<132)) return;
@@ -1013,7 +1001,7 @@ const coastArt = (() => {
         flashPoint(tip,-14,2.8,cream);
       }
       flashPoint(0,-14,4,brass);
-      path('M-11 12 Q-7 9 -3 12 T5 12 T13 12 M-7 16 Q-4 14 0 16 T8 16',null,'#74e4e8',1.3);
+      if (map.theme === 'coast' || map.theme === 'tidewell') path('M-11 12 Q-7 9 -3 12 T5 12 T13 12 M-7 16 Q-4 14 0 16 T8 16',null,'#74e4e8',1.3);
       ptxt(name,0,7,'#fff4ca',.5,'#231938',2,true);
     });
     ctx.restore();

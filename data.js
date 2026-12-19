@@ -1,7 +1,8 @@
 'use strict';
 // Leafbound content tables. Loaded first; game.js, draw.js and ui.js share this global scope.
 
-const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
+let W = 960; // the width of the view in world units. The page sets it from the shape of the window (fitView in ui.js)
+const H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
 const SAVE_KEY = 'leafbound-save-v2', HEROES = 3; // hero slots; slot 0 keeps the key of the older single save
 // Difficulty is chosen per hero and scales monsters when they spawn. atk scales a boss's hits, mob a field monster's.
 // Armor is subtracted from a hit, so at mob 1 a geared hero lost 2 to 4% of health per hit and the field could not hurt.

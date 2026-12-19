@@ -4,6 +4,15 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**A clean screen: full window, short HUD, names under the feet and a local minimap (`hud`)**
+
+- The game fills the browser window. `LW` and `W` now follow the window's shape (600 to 760 art pixels wide), so a wide window shows more land. Past those shapes, bars take the rest. The line of keys under the game is gone; `H` (or the title) opens a Controls screen.
+- HUD: a small plate with face, level, coins, health and magic; nine equal slots with an icon and a key, no words; experience along the foot of the screen. The `K` cap lights up when there are points or a path to choose.
+- Names: residents have a gold plate under the feet, the hero and companions a dark one. A hero now has a name (letters and digits, up to 12), typed at creation or changed with the pencil on the title. `heroName` cleans it on save load, because it reaches the menus as HTML.
+- Minimap: shows about one and a half screens around the hero and fades at the edges. Chests, signs and common monsters are not on it. A gate shows its name only when the hero is near.
+- World map: a place never entered, with no gate in a place already entered, is a `?` with no name. The `atlas` branch rewrites this screen; on merge, its version wins.
+- Goals are one short line each. The name of a map appears for a moment on arrival.
+
 **The white whale and three Underworld studies (`wreckline-art`)**
 
 - Picked up the integrated coast (`d9ed777`) and the updated creature art by fast-forwarding this checkout to `fb413d9`.
