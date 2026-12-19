@@ -441,6 +441,9 @@
   .materials canvas[data-pic^=coin] {width:1.22em!important;height:1.22em!important}
   .materials b {color:white}
   .materials .short,.materials .short b {color:#ffadad}
+  .resource.rareMat {padding:.04em .32em;border:1px solid #d7a64f88;border-radius:.45em;background:#3a281988}
+  .chip.rareMat {border-color:#e8be62;background:#2f2422}
+  .dropHint {display:block;font-size:.82em;color:#ffdca0;margin-top:.18em;line-height:1.2}
   .short strong {font-weight:550}
   .row>.gearIcon,.row>.insignia,.row>.starGear {flex:none}
   .workbench h3 {margin:.05em 0 .38em;font-size:1.05em}

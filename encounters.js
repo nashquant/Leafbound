@@ -425,9 +425,17 @@ function allySkill(a, foe) {
     if (spec.id === 'bryn') {
       fx('sunburst', a.x, a.y - 26, 0.38);
       wave(a.x, a.y - 26, 136, 1.35, '#ffdf75');
+      for (const m of G.mons) if (!m.dead && !m.d.prop && Math.abs(m.x - a.x) <= 260 && Math.abs(m.y - a.y) <= 160) {
+        m.lurk = false; m.aggro = Math.max(m.aggro, 6); m.face = Math.sign(a.x - m.x) || m.face;
+      }
+      fx('warcry', a.x, a.y - 26, 0.36, { radius: 220 });
     } else if (spec.id === 'vespa') {
       fx('sweep', a.x, a.y - 32, 0.32, { face: a.face, reach: 175 });
       melee(a, 175, 5, 1.45);
+      for (const m of G.mons) if (!m.dead && !m.d.prop && Math.abs(m.x - a.x) <= 260 && Math.abs(m.y - a.y) <= 160) {
+        m.lurk = false; m.aggro = Math.max(m.aggro, 6); m.face = Math.sign(a.x - m.x) || m.face;
+      }
+      fx('warcry', a.x, a.y - 26, 0.36, { radius: 220 });
     } else if (spec.id === 'kestrel') {
       const n = G.shots.length;
       shoot(a, 'arrow', 3, 0.9, 3);
