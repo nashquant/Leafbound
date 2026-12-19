@@ -25,7 +25,7 @@
     let frame = Math.floor(time*(id==='pip'?8:5) + offset) % 8;
     // A short rest follows each ice trail.
     if (id==='hoarfang') frame = Math.min(7, Math.floor(time*5)%10);
-    const s = id==='hero' ? heroes.hero('ranger','idle',frame,4,'marksman',6) : art.frame(id,frame);
+    const s = id==='hero' ? heroes.hero('ranger','idle',frame,4,'marksman','6.6.6') : art.frame(id,frame);
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(scale,scale);

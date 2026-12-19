@@ -11,8 +11,9 @@ function paintTitle(heading) {
   ctx = cv.getContext('2d'); ptxt(word, 1, 9, '#ffdb73', 0, INK, 1, true); ctx = main;
   heading.replaceChildren(cv);
 }
-function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
-  for (const cv of root.querySelectorAll('canvas[data-pic]')) {
+const wingLook = dress => +String(dress || 0).split('.')[2] || 0, liveFrame = () => Math.floor(performance.now() / 70) % actors.LIVE_F;
+function paint(root, only = 'canvas[data-pic]') { // <canvas data-pic="kind:id"> shows a game sprite; living wings are painted again and again (data-live)
+  for (const cv of root.querySelectorAll(only)) {
     const [kind, id, variant, tier, armor, skin] = cv.dataset.pic.split(':'), g = cv.getContext('2d'); let w, h; // size in art pixels
     if (kind === 'card') {
       const s = mon(id);
@@ -20,9 +21,10 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       const scale = MON[id].boss ? 0.65 : 1.18;
       g.translate(w,2*h-12); g.scale(scale,scale); g.drawImage(s.cv,-s.ax*s.k,-s.ay*s.k);
     } else if (kind === 'look') {
-      const s = hero(id, 'idle', 0, +tier, variant || false, +armor);
-      w = 112; h = 85; cv.width = w * 2; cv.height = h * 2;
-      g.translate(w, 156); g.scale(1.19,1.19);
+      const s = hero(id, 'idle', 0, +tier, variant || false, armor), look = wingLook(armor), live = MARKET.some(it => it.look === look && RELICS[it.id]?.live) && liveSprite(look, liveFrame()), room = live ? 172 : s.w > 150 ? 158 : s.w > 116 ? 112 : 94; // great wings need the room
+      w = room; h = Math.round(room * 85 / 112); cv.width = w * 2; cv.height = h * 2; cv.toggleAttribute('data-live', !!live);
+      g.translate(w, h * 1.835);
+      if (live) g.drawImage(live.cv, -live.ax * live.k, -live.ay * live.k);
       g.drawImage(s.cv, -s.ax*s.k, -s.ay*s.k);
     } else if (kind === 'door') {
       w = 32; h = 35; cv.width = w * 2; cv.height = h * 2;
@@ -48,9 +50,9 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       w = id === 'wick' ? 82 : 64; h = 72; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - s.ax) * s.k, (70 - s.ay) * s.k);
     } else if (kind === 'hero' || kind === 'folk') { // standing figures: feet on the bottom edge
       const wcol = skin && COMPANIONS[skin] ? COMPANIONS[skin].wcol : '';
-      const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0, false, wcol, skin || '') : heroOf(G.p, 'idle', 0);
-      const a = id ? +armor || 0 : (G.p ? visibleArmor(G.p) : 0);
-      w = a >= 6 && a <= 8 || a >= 20 ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
+      const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, armor || 0, false, wcol, skin || '') : heroOf(G.p, 'idle', 0);
+      const a = String(id ? armor || 0 : G.p ? visibleArmor(G.p) : 0);
+      w = s.w > 150 ? 104 : a.includes('.') ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
     } else {
       const s = kind === 'gear' ? gearArt(id, +variant || 0, tier || null) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
       w = h = kind === 'coin' ? 12 : 22; cv.width = cv.height = w * s.k; g.drawImage(s.cv, ((w - s.w) >> 1) * s.k, ((h - s.h) >> 1) * s.k);
@@ -165,6 +167,32 @@ const btn = (label, act, ok = true, cls = '') => `<button class="${cls}" ${ok ? 
 const row = (label, note, button, icon = '') => `<div class="row">${icon}<span>${label}<small>${note}</small></span><div class="btns">${button}</div></div>`;
 const price = n => `<canvas class="coin" data-pic="coin:0"></canvas>${n}`;
 
+// What the hero trades for a new piece: the main number, then what the worn piece gives and the new one does not.
+const versus = (p, it) => { const d = gearStat(it) - (p.eq[it.s] ? gearStat(p.eq[it.s]) : 0); return `<b class="${d < 0 ? 'down' : 'up'}">${d < 0 ? '▼' : d ? '▲' : '='} ${Math.abs(d)}</b>`; };
+function compareWorn(p, it) {
+  const cur = p.eq[it.s];
+  if (!cur) return `<small class="versus">Nothing worn in this slot: ${versus(p, it)}</small>`;
+  const loses = [], n = cur.set && cur.set !== it.set ? setCount(p, cur.set) : 0, passive = gearPassive(cur);
+  if (n === 4 || n === 2) loses.push(`${SETS[cur.set].name} ${n}pc`);
+  if (passive && passive !== gearPassive(it)) loses.push(passive.name);
+  loses.push(...(cur.aff || []).map(describeAffix));
+  return `<small class="versus">${versus(p, it)} vs worn ${gearName(cur, p)} (+${gearStat(cur)})${loses.length ? `<br><span class="down">You lose:</span> ${loses.join(' · ')}` : ''}</small>`;
+}
+// Where a recipe's material comes from.
+function itemSource(id) {
+  const essence = { emberdust: 'dismantle Fine gear or better', runespark: 'dismantle Rare gear or better', voidcore: 'dismantle Epic gear', mythicshard: 'dismantle Mythic or ★★★ Epic gear' }[id];
+  if (essence) return essence;
+  for (const map of Object.values(MAPS)) for (const [type] of map.spawns || []) if (MON[type].mat === id && !MON[type].boss) return `${MON[type].name}, ${map.name}`;
+  return 'monsters';
+}
+const tokenHunts = token => HUNTS.filter(h => h.token === token).map(h => `${h.name} (Lv ${h.level})`).join(' or ');
+function missingFrom(p, c) {
+  const need = Object.entries(c.items || {}).filter(([id, n]) => (p.inv[id] || 0) < n).map(([id]) => `<b>${ITEMS[id].name}</b>: ${itemSource(id)}`);
+  if (p.crystals < (c.crystals || 0)) need.push('<b>Crystal</b>: Bramble or Gloom hunt, any dungeon');
+  if (p.horns < (c.horns || 0)) need.push('<b>Horn</b>: Ironback or Rimepack hunt');
+  return need.length ? `<small class="source">${need.join('<br>')}</small>` : '';
+}
+
 function bag() {
   const p = G.p, prog = codexProgress(p), bestR = maxEquippedRarity(p);
   const items = Object.keys(ITEMS).filter(id => p.inv[id]).map(id => `<span class="chip${ITEMS[id].forge ? ' essence' : ''}">${pic('item:' + id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('');
@@ -192,16 +220,18 @@ const setLines = p => {
 };
 function recipeTags(p, c) {
   const tag = (ok, text) => `<i class="matTag ${ok ? 'ok' : 'no'}">${text}</i>`;
+  const have = (own, n) => own < n ? `${own}/${n}` : n;
   const list = [];
   if (c.scrap) list.push(tag(p.scrap >= c.scrap, `${c.scrap} scrap`));
   if (c.coins) list.push(tag(p.coins >= c.coins, `${c.coins}g`));
-  if (c.crystals) list.push(tag(p.crystals >= c.crystals, `${c.crystals}◆`));
-  if (c.horns) list.push(tag(p.horns >= c.horns, `${c.horns} Horn`));
-  for (const [id, n] of Object.entries(c.items || {})) list.push(tag((p.inv[id] || 0) >= n, `${n} ${ITEMS[id].name}`));
+  if (c.crystals) list.push(tag(p.crystals >= c.crystals, have(p.crystals, c.crystals) + ' ' + (c.crystals > 1 ? 'Crystals' : 'Crystal')));
+  if (c.horns) list.push(tag(p.horns >= c.horns, have(p.horns, c.horns) + ' ' + (c.horns > 1 ? 'Horns' : 'Horn')));
+  for (const [id, n] of Object.entries(c.items || {})) list.push(tag((p.inv[id] || 0) >= n, `${have(p.inv[id] || 0, n)} ${ITEMS[id].name}`));
   return list.join('');
 }
-let forgeTab = 'gear';
-function forge(tab) {
+let forgeTab = 'gear', forgeKind = 'mythic';
+function forge(tab, kind) {
+  if (kind) forgeKind = kind;
   if (tab) forgeTab = tab;
   else if (G.ui !== 'forge') forgeTab = 'gear';
   const p = G.p, town = G.map.hub, t = craftTier(p);
@@ -234,7 +264,6 @@ function forge(tab) {
     }).join('') || '<p class="sub">No spare gear to salvage.</p>';
     body = `<div class="forgeCols"><div><h3>Worn</h3>${worn}</div><div><h3>Bag gear (${p.bag.length} / ${BAG_MAX})</h3>${bulkBar}${spare}</div></div>`;
   } else if (forgeTab === 'master') {
-    const bell = SETS.bellsmith;
     const renderRecipe = id => {
       const d = GEAR_CATALOG[id], r = d.craftR ?? 2, lvl = clamp(Math.max(d.minLvl, p.lvl), 1, MAX_LVL);
       const preview = { id, s: d.s, t: Math.max(tierForLevel(d.minLvl), tierForLevel(lvl)), r, ilvl: lvl, ...(d.set && { set: d.set }) };
@@ -242,20 +271,25 @@ function forge(tab) {
       const ok = canCraftExclusive(p, id);
       return `<div class="row gearRow r${r} recipeRow" style="--rc:${RARITY[r].color}">${gearIconBadge(preview, p)}<span>
         <span class="gearTitle"><span style="--tone:${RARITY[r].color}">${RARITY[r].name} ${d.name}</span> <em>Lv ${lvl}</em><i class="srcTag" style="--src:${GEAR_SOURCES.craft.color}">Craft Only</i></span>
-        <small>+${gearStat(preview)} ${GEAR[d.s].label}${d.set ? ` · <b style="--tone:${SETS[d.set].color}">${SETS[d.set].name}</b>` : ''}${pasObj ? ` · <b class="pasText">✦ ${pasObj.name}</b>: ${pasObj.desc}` : ''}</small>
-        <div class="matList">${recipeTags(p, d.recipe)}</div></span>
+        <small>+${gearStat(preview)} ${GEAR[d.s].label}${d.set ? ` · <b style="--tone:${SETS[d.set].color}">${SETS[d.set].name}</b>` : ''}${pasObj ? ` · <b class="pasText">✦ ${pasObj.name}</b>: ${pasObj.desc}` : ''} · ${RARITY[r].affixes} random bonuses</small>
+        ${compareWorn(p, preview)}
+        <div class="matList">${recipeTags(p, d.recipe)}</div>${missingFrom(p, d.recipe)}</span>
         ${btn(p.bag.length >= BAG_MAX ? 'Bag full' : 'Forge', `act(craftExclusive,'${id}')`, ok, ok ? 'go' : '')}</div>`;
     };
-    const bellIds = CRAFT_RECIPES.filter(id => GEAR_CATALOG[id].set === 'bellsmith');
-    const soloIds = CRAFT_RECIPES.filter(id => !GEAR_CATALOG[id].set);
-    body = `<div class="blueprint" style="--set:${bell.color}"><div class="setHead"><b style="--tone:${bell.color}">Craft-Only Set · ${bell.name}</b><em>${setCount(p, 'bellsmith')}/4 worn</em><i class="srcTag" style="--src:${GEAR_SOURCES.craft.color}">Never Drops</i></div>
-      <small>2pc: ${bell.two[2]} · 4pc: ${bell.four[0]} — ${bell.four[1]}</small></div>
-      <div class="recipeGrid">${bellIds.map(renderRecipe).join('')}</div>
-      <h3>Masterwork Exclusives · Craft Only</h3>
-      <div class="recipeGrid">${soloIds.map(renderRecipe).join('')}</div>`;
+    const groups = [['mythic', 'Mythic', d => !d.set && d.craftR === 4], ['solo', 'Masterworks', d => !d.set && d.craftR !== 4],
+      ...Object.entries(SETS).filter(([, d]) => d.craftOnly).map(([id, d]) => [id, d.name + ' set', q => q.set === id])];
+    const ids = test => CRAFT_RECIPES.filter(id => test(GEAR_CATALOG[id]));
+    const kinds = groups.map(([id, name, test]) => { // the number says how many the hero can forge now
+      const ready = ids(test).filter(k => canCraftExclusive(p, k)).length;
+      return btn(name + (ready ? ` · ${ready}` : ''), `forge('master','${id}')`, id !== forgeKind, id === forgeKind ? 'active' : '');
+    }).join('');
+    const set = SETS[forgeKind];
+    body = `<div class="btns mid forgeKinds">${kinds}</div>${set ? `<div class="blueprint" style="--set:${set.color}"><div class="setHead"><b style="--tone:${set.color}">${set.name}</b><em>${setCount(p, forgeKind)}/4 worn</em><i class="srcTag" style="--src:${GEAR_SOURCES.craft.color}">Never Drops</i></div>
+      <small>2pc: ${set.two[2]} · 4pc: ${set.four[0]} — ${set.four[1]}</small></div>` : ''}
+      <div class="recipeGrid">${ids(groups.find(([id]) => id === forgeKind)[2]).map(renderRecipe).join('')}</div>`;
   } else {
     const room = p.bag.length < BAG_MAX, plain = craftCost(p);
-    const make = (slot, set) => btn(GEAR[slot].names?.[t] || 'Weapon', `act(craft,'${slot}'${set ? `,'${set}'` : ''})`, room && canPay(p, craftCost(p, set)));
+    const make = (slot, set) => btn(`${GEAR[slot].names?.[t] || 'Weapon'} ${versus(p, craftPiece(p, slot, set))}`, `act(craft,'${slot}'${set ? `,'${set}'` : ''})`, room && canPay(p, craftCost(p, set)));
     const blueprints = Object.entries(SETS).filter(([, d]) => !d.craftOnly).map(([id, d]) => {
       const found = ownsSet(p, id), n = setCount(p, id), c = craftCost(p, id);
       const dung = Object.values(DUNGEONS).find(q => q.sets.includes(id));
@@ -269,7 +303,7 @@ function forge(tab) {
       <h3>Dungeon set blueprints</h3>${blueprints}`;
   }
   show(`<h2>Forge</h2>${bar}${body}
-    <p class="sub">${town ? (forgeTab === 'gear' ? 'Dismantle spare gear for scrap, essences and materials. Attune raises item level; Refine caps at Epic.' : forgeTab === 'master' ? 'Masterworks are Forge-exclusive and never drop. They scale to your level when forged.' : 'Dungeon sets drop from dungeon bosses. Craft missing pieces once found.') : 'The forge works in a town.'}</p>`,
+    <p class="sub">${town ? (forgeTab === 'gear' ? 'Dismantle spare gear for scrap, essences and materials. Attune raises item level; Refine caps at Epic.' : forgeTab === 'master' ? 'Forge exclusives never drop. They take your level when forged. The number on a tab is how many you can forge now.' : '▲ and ▼ compare each piece with the one you wear. Dungeon sets drop from dungeon bosses. Craft missing pieces once found.') : 'The forge works in a town.'}</p>`,
     'forge', 'Close', btn('Bag (I)', 'bag()') + btn('Gear Codex', 'codex()'));
 }
 let codexFilter = 'all';
@@ -451,39 +485,60 @@ function album(slot = 'weapon') {
     <p class="sub">Changing gear keeps the card. Swap or remove it for free.</p>`, 'album', 'Close', btn('Bag (I)', 'bag()'));
 }
 
-let marketTab;
-function market(tab) {
+let marketTab = 'sets', marketSet = MARKET[0].set, lookSlot = 'head';
+const lookPic = (p, look) => `<div class="showcase"><canvas data-pic="look:${p.cls}:${p.path || ''}:${p.eq.weapon?.t || 0}:${visibleArmor({ ...p, look })}"></canvas></div>`;
+const tokens = c => [[c.crystals, 'Crystal'], [c.horns, 'Horn']].filter(([n]) => n > 0).map(([n, name]) => `${n} ${name}${n > 1 ? 's' : ''}`).join(' + ');
+// The button of one market piece: wear it, take it off, buy it, or what is still missing.
+function pieceButton(p, it, part) {
+  if (ownsPiece(p, it.id, part)) return p.look[part] === it.id ? btn('Take off', `act(wearPiece,'${part}')`, true, 'active') : btn('Wear', `act(wearPiece,'${part}','${it.id}')`, true, 'go');
+  const c = piecePrice(it, part), ok = canBuyPiece(p, it.id, part);
+  const short = tokens({ crystals: c.crystals - p.crystals, horns: c.horns - p.horns }) || c.coins - p.coins + ' coins';
+  return btn(p.lvl < c.lvl ? 'Lv ' + c.lvl : !relicReady(p, c) ? 'Locked' : ok ? 'Buy' : G.mapId === 'bell' ? 'Need ' + short : 'In Bellhaven', `act(buyPiece,'${it.id}','${part}')`, ok, ok ? 'go' : '');
+}
+const pieceCost = (p, it, part) => {
+  if (ownsPiece(p, it.id, part)) return p.look[part] === it.id ? 'Worn' : 'Owned';
+  const c = piecePrice(it, part);
+  return price(c.coins) + (tokens(c) ? ' · ' + tokens(c) : '');
+};
+function market(tab, set) {
   const p = G.p, here = G.mapId === 'bell';
-  if (tab) marketTab = tab;
-  else if (G.ui !== 'market') marketTab = (MARKET.find(it => it.id === p.look) || MARKET[0]).set;
-  const tabs = [...new Set(MARKET.map(it => it.set))].map(set => {
-    const all = MARKET.filter(it => it.set === set), n = all.filter(it => p.wardrobe.includes(it.id)).length;
-    return btn(`${set} ${n}/${all.length}`, `market('${set}')`, set !== marketTab, set === marketTab ? 'active' : '');
-  }).join('');
-  const short = it => { // what is still missing, so that the button says what to collect
-    const need = [['crystals', 'Crystal'], ['horns', 'Horn']].map(([k, name]) => [it[k] - p[k], name]).filter(([n]) => n > 0);
-    return 'Need ' + (need.map(([n, name]) => `${n} ${name}${n > 1 ? 's' : ''}`).join(' + ') || it.coins - p.coins + ' coins');
-  };
-  const from = token => HUNTS.filter(h => h.token === token).map(h => `${h.name} (Lv ${h.level})`).join(' or ');
-  const cards = MARKET.filter(it => it.set === marketTab).map(it => {
-    const owned = p.wardrobe.includes(it.id), wearing = p.look === it.id;
-    const cost = [it.crystals && it.crystals + ' Crystals', it.horns && it.horns + ' Horns'].filter(Boolean).join(' + ');
-    const buy = canBuyLook(p,it);
-    const button = owned
-      ? btn(wearing ? 'Remove' : 'Wear', `act(wearLook,${wearing ? 'null' : "'" + it.id + "'"})`, true, wearing ? 'active' : 'go')
-      : btn(p.lvl < it.lvl ? 'Requires Lv ' + it.lvl : buy ? 'Buy and wear' : here ? short(it) : 'Visit Bellhaven', `act(buyLook,'${it.id}')`, buy, buy ? 'go' : '');
-    return `<div class="look ${it.id}" style="--hue:${it.color}">
-      <div class="showcase"><canvas data-pic="look:${p.cls}:${p.path || ''}:${p.eq.weapon.t}:${it.look}"></canvas></div>
-      <b>${it.name}</b><span class="quality">Outfit · Lv ${it.lvl}</span>
-      <span class="desc">${it.note}</span>
-      <span class="cost">${owned ? (wearing ? 'Equipped' : 'In wardrobe') : price(it.coins) + '<br>' + cost}</span>${button}</div>`;
-  }).join('');
+  if (tab) marketTab = tab; else if (G.ui !== 'market') marketTab = here ? 'sets' : 'look';
+  if (set && marketTab === 'sets') marketSet = set;
+  const count = list => `${list.filter(([it, part]) => ownsPiece(p, it.id, part)).length}/${list.length}`;
+  const all = MARKET.flatMap(it => it.parts.map(part => [it, part])), winged = all.filter(([, part]) => part === 'wings');
+  const live = winged.filter(([it]) => RELICS[it.id]?.live), relic = winged.filter(([it]) => RELICS[it.id] && !RELICS[it.id].live), plain = winged.filter(([it]) => !RELICS[it.id]);
+  const tabs = [['look', 'My look'], ['sets', 'Outfits ' + count(all.filter(([, part]) => part !== 'wings'))], ['wings', 'Wings ' + count(plain)], ['relics', 'Relic wings ' + count(relic)], ['living', '✦ Living wings ' + count(live)]]
+    .map(([id, name]) => btn(name, `market('${id}')`, id !== marketTab, id === marketTab ? 'active' : '')).join('');
+  const card = (it, look, body, cls = '') => `<div class="look ${it.id} ${cls}" style="--hue:${it.color}">${lookPic(p, look)}${body}</div>`;
+  let body;
+  if (marketTab === 'look') {
+    if (Object.hasOwn(PARTS, set || '')) lookSlot = set;
+    const worn = part => MARKET.find(it => it.id === p.look[part])?.name || 'None', on = p.look[lookSlot] || null;
+    const slots = Object.entries(PARTS).map(([part, { name }]) => btn(`<span>${name}</span><small>${worn(part)}</small>`, `market('look','${part}')`, part !== lookSlot, part === lookSlot ? 'active' : '')).join('');
+    const owned = MARKET.filter(it => ownsPiece(p, it.id, lookSlot)), power = lookSlot === 'wings' && RELICS[on];
+    const rows = `<div class="btns slots">${slots}</div><div class="slotRow"><div class="btns">${btn('None', `act(wearPiece,'${lookSlot}')`, !!on, on ? '' : 'active')}
+      ${owned.map(it => btn(it.name, `act(wearPiece,'${lookSlot}','${it.id}')`, it.id !== on, it.id === on ? 'active' : '')).join('')}</div>
+      ${power ? `<small class="up">✦ ${power.note}</small>` : owned.length ? '' : '<small class="sub">You own none yet. Buy them in the other tabs.</small>'}</div>`;
+    body = `<div class="myLook"><div class="look" style="--hue:#8fb4ff">${lookPic(p, p.look)}<b>${className(p)}</b>${btn('Take everything off', 'act(wearNothing)', Object.values(p.look).some(Boolean))}</div><section>${rows}</section></div>
+      <p>Mix pieces from any outfits. Only Relic and Living wings change your stats.</p>`;
+  } else if (marketTab === 'sets') {
+    const sets = [...new Set(MARKET.map(it => it.set))].map(id => btn(id, `market('sets','${id}')`, id !== marketSet, id === marketSet ? 'active' : '')).join('');
+    body = `<div class="btns mid setTabs">${sets}</div><div class="collection">${MARKET.filter(it => it.set === marketSet).map(it => {
+      const parts = it.parts.filter(part => part !== 'wings');
+      return card(it, Object.fromEntries(parts.map(part => [part, it.id])), `<b>${it.name}</b>${parts.map(part => `<div class="piece ${part}"><span><em>${PARTS[part].name}</em><small class="cost">${pieceCost(p, it, part)}</small></span>${pieceButton(p, it, part)}</div>`).join('')}`);
+    }).join('')}</div>`;
+  } else {
+    const relics = marketTab !== 'wings', list = { wings: plain, relics: relic, living: live }[marketTab];
+    body = `<div class="collection ${{ wings: 'wingGrid', relics: 'relics', living: 'relics living' }[marketTab]}">${list.map(([it]) => {
+      const c = piecePrice(it, 'wings'), where = c.need?.map(id => DUNGEONS[id].name);
+      const need = relics && !ownsPiece(p, it.id, 'wings') ? `<small class="${relicReady(p, c) ? 'up' : 'down'}">${relicReady(p, c) ? '✓ ' : ''}Deep run${c.rank ? `, rank ${c.rank}` : ''}: ${where.length === 4 ? 'all four dungeons' : where.join(' and ')}</small>` : '';
+      return card(it, { ...p.look, wings: it.id }, `<div class="wing"><b>${it.name}</b>${relics ? `<span class="power">✦ ${c.note}</span>${need}` : ''}<div class="pay"><small class="cost">${pieceCost(p, it, 'wings')}</small>${pieceButton(p, it, 'wings')}</div></div>`);
+    }).join('')}</div>`;
+  }
   show(`<h2>${here ? 'Night Market' : 'Wardrobe'}</h2>
-    <p class="wallet">Lv ${p.lvl} · ${price(p.coins)} · ${p.crystals} Crystals · ${p.horns} Horns · ${p.wardrobe.length} / ${MARKET.length} outfits</p>
-    <div class="btns mid">${tabs}</div>
-    <div class="collection">${cards}</div>
-    <p><b>Horns:</b> hunt ${from('Horn')}.<br><b>Crystals:</b> hunt ${from('Crystal')}, or clear a dungeon.</p>
-    <p class="marketTip">${here ? 'Permanent outfits for this hero. Your equipment stats stay the same.' : 'Buy outfits at the Night Market in Bellhaven. Wear them anywhere.'}</p>`,
+    <p class="wallet">Lv ${p.lvl} · ${price(p.coins)} · ${p.crystals} Crystals · ${p.horns} Horns</p>
+    <div class="btns mid">${tabs}</div>${body}
+    <p class="marketTip"><b>Horns:</b> hunt ${tokenHunts('Horn')}. <b>Crystals:</b> hunt ${tokenHunts('Crystal')}, or clear a dungeon.${here ? '' : '<br>Buy pieces in Bellhaven. Wear them anywhere.'}</p>`,
     'market', 'Close', btn('Bag (I)', 'bag()') + (G.map.hub ? btn('Hunt board', 'hunts()') : ''));
 }
 
@@ -724,7 +779,7 @@ function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } /
 
 // ---------- boot ----------
 function boot() {
-  const painter = startPainter();
+  painter = startPainter();
   const cv = document.getElementById('game');
   cv.width = LW * HR; cv.height = LH * HR; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.scale(HR, HR);
   const fit = () => {
@@ -759,7 +814,8 @@ function boot() {
   addEventListener('keyup', e => { keys[e.code] = false; });
   addEventListener('blur', clearInput);
   setInterval(() => { if (!G.paused) save(); }, 10000);
-  let last = performance.now(), lastDraw = -Infinity, prevMap, prevGear, prevArmor, prevAdv, prevLook;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let last = performance.now(), lastDraw = -Infinity, lastLive = 0, prevMap, prevGear, prevArmor, prevAdv, prevLook;
   requestAnimationFrame(function frame(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     requestAnimationFrame(frame);
@@ -772,6 +828,7 @@ function boot() {
       prevMap = G.map; prevGear = G.p?.eq.weapon; prevArmor = G.p?.eq.armor; prevAdv = G.p?.path; prevLook = G.p?.look;
     }
     // In menus the world stands still. The animated title only needs 24 frames per second.
+    if (G.ui === 'market' && !still.matches && now - lastLive > 70) { paint(document.getElementById('ui'), 'canvas[data-live]'); lastLive = now; }
     if (!G.paused || lastDraw === -Infinity || (!G.p && now - lastDraw >= 1000 / 24)) {
       draw(); lastDraw = now;
     }

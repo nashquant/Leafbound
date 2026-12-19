@@ -55,9 +55,9 @@ function rarityAura(p) {
 function starMantle(p) {
   let stars=0;
   for (const s of SLOTS) stars=Math.max(stars,p.eq[s]?.stars || 0);
-  if (!stars || p.rope || p.dash>0 || (!p.look && activeSet(p))) return;
+  if (!stars || p.rope || p.dash>0 || (!p.look?.wings && activeSet(p))) return;
   ctx.save(); ctx.scale(p.face,1);
-  ctx.translate(p.look?-22:-9,-19);
+  ctx.translate(p.look?.wings?-22:-9,-19);
   const beat=Math.sin(G.t*4)*.09;
   for (let i=stars-1;i>=0;i--) {
     const a=.39+beat-i*.229, n=28+i*3, x=-n*Math.cos(a), y=-n*Math.sin(a);
@@ -72,10 +72,10 @@ function activeSet(p) {
   for (const id in SETS) if (setFull(p, id)) return id;
   return null;
 }
-// Bespoke full-set wings & back mantles for all 7 sets when wearing all 4 pieces (hidden under Night Market looks).
+// Bespoke full-set wings & back mantles for all 7 sets when wearing all 4 pieces (hidden under Night Market wings).
 function setMantle(p) {
   const id = activeSet(p);
-  if (!id || p.look || p.rope || p.dash > 0) return;
+  if (!id || p.look?.wings || p.rope || p.dash > 0) return;
   const t = G.t, beat = Math.sin(t * 3.8);
   ctx.save(); ctx.translate(0, -24);
   if (id === 'warden') { // Veinwarden: faceted quartz prism-wings & orbiting crystal motes
