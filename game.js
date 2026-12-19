@@ -90,7 +90,7 @@ const freeRank = (p, sk) => sk.key === 'C' || (sk.adv && p.adv) || (sk.key === '
 const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], side: {}, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0, holy: 0 }, scrap: 0,
     brace: false, deflectT: 0, riposteT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
@@ -122,7 +122,7 @@ function gainXp(p, n) {
   if (p.lvl >= MAX_LVL) return;
   p.xp += n;
   while (p.lvl < MAX_LVL && p.xp >= xpNeed(p.lvl)) {
-    p.xp -= xpNeed(p.lvl); p.lvl++; p.sp++; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
+    p.xp -= xpNeed(p.lvl); p.lvl++; p.sp++; growKeepsakes(p); calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
     fx('lvl', p.x, p.y, 1.6); sfx('level'); burst(p.x, p.y - 20, 26, { k: 1, c: '255,225,120', v0: 60, v1: 220, g: -60, l0: 0.6, l1: 1.2, r0: 2, r1: 4.5, rx: 16 }); say(`Level up! You are level ${p.lvl}. K for skills and attributes.`, '#7ee081');
     if (p.lvl === FINISHER_LVL) say('X unlocked! Dodge with a dash, then press X for bonus damage.', '#87ffe0');
     if (p.lvl === WEST_LVL) say('The west road is open! Press M.', '#ffd23f');
@@ -183,7 +183,7 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
     G.thorns = true; hitMon(src, 0.8 * hasGearPassive(p, 'thorns')); G.thorns = false;
   }
   p.landPulse = 0; p.jumping = false; p.grace = p.jumpBuffer = 0; p.hurtN++; // rites read hurtN to tell a clean dodge
-  p.evadeT = p.linkT = 0; p.downT = p.action = null;
+  p.evadeT = p.linkT = 0; p.downT = p.action = null; questHurt();
   p.hp -= dmg; p.hurtT = braced ? 0.55 : 1; p.dash = 0; p.rope = null; G.shake = 0.15; sfx(braced ? 'hit' : 'hurt');
   if (!braced && p.cards.armor !== 'knothop') { p.vx = dir * 220; p.vy = -260; p.ground = false; }
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
@@ -566,156 +566,18 @@ function openChest(c) {
 }
 const dust = (x, y, n) => burst(x, y - 2, n, { k: 2, c: '255,250,235', dir: -1.57, spread: 1.4, v0: 20, v1: 70, g: 30, l0: 0.25, l1: 0.5, r0: 3, r1: 6, rx: 8 });
 function collect(d) {
-  const p = G.p, q = QUESTS[p.q.i]; // d.prize: like a chest, the gear of a Hunt or run boss may overflow the bag, as far as a save keeps it
+  const p = G.p; // d.prize: like a chest, the gear of a Hunt or run boss may overflow the bag, as far as a save keeps it
   if (d.k === 'coin') { p.coins += d.n; say(`+${d.n} coins`, '#ffd23f'); sfx('coin'); }
   else if (d.k === 'item') {
     p.inv[d.id]++; say(`Picked up ${ITEMS[d.id].name}`); sfx('pick');
-    if (q && p.q.st === 'active' && q.item === d.id && p.inv[d.id] === q.n) { say('Quest ready: return to Elder Mira.', '#ffd23f'); sfx('quest'); }
-    for (const id in CONTRACTS) {
-      const t = sideTask(p, id);
-      if (t && sideState(p, id).st === 'active' && t.type === 'collect' && t.item === d.id && p.inv[d.id] === t.n) {
-        say('Contract ready: return to ' + FOLK[id].name + '.', '#8dff9a'); sfx('quest');
-      }
-    }
   } else {
-    if (p.bag.length >= BAG_MAX + (d.prize ? QUESTS.length : 0)) return say('Bag is full. Salvage or sell gear in town.', '#ff9a9a');
+    if (p.bag.length >= BAG_MAX + (d.prize ? BAG_SPARE : 0)) return say('Bag is full. Salvage or sell gear in town.', '#ff9a9a');
     const it = d.it, name = gearName(it, p), cur = p.eq[it.s];
     p.bag.push(it); recordCodex(p, it); sfx(it.r >= 4 ? 'quest' : 'pick');
     if (p.lvl >= itemLevel(it) && (!cur || gearStat(it) > gearStat(cur))) { equip(p.bag.length - 1); say(`Equipped ${name}!`, '#7ee081'); }
     else say(`Picked up ${name}. Press I to see your bag.`, it.r ? RARITY[it.r].color : '#fff');
   }
   d.got = 0.2; // flies to the hero, then disappears
-}
-
-// ---------- quests ----------
-const questGoal = q => q.type === 'visit' ? 1 : q.n;
-function questCount(p) { const q = QUESTS[p.q.i]; return q.type === 'collect' ? Math.min(q.n, p.inv[q.item]) : p.q.n; }
-function questReady(p) { const q = QUESTS[p.q.i]; return !!q && p.q.st === 'active' && questCount(p) >= questGoal(q); }
-function questEvent(type, key) {
-  const p = G.p, q = QUESTS[p.q.i];
-  if (!q || p.q.st !== 'active' || q.type !== type || (q.mon || q.map) !== key || p.q.n >= questGoal(q)) return;
-  if (++p.q.n >= questGoal(q)) { say('Quest ready: return to Elder Mira.', '#ffd23f'); sfx('quest'); }
-}
-function questAccept() {
-  const p = G.p, q = QUESTS[p.q.i];
-  if (!q || p.q.st !== 'new') return false;
-  p.q.st = 'active'; p.q.n = 0;
-  return true;
-}
-function questComplete() {
-  const p = G.p, q = QUESTS[p.q.i];
-  if (!questReady(p)) return null;
-  if (q.type === 'collect') p.inv[q.item] -= q.n;
-  p.coins += q.coins;
-  for (const id in q.items || {}) p.inv[id] += q.items[id];
-  if (q.gear) p.bag.push({ ...q.gear }); // a quest reward may overflow the bag on purpose
-  p.q = { i: p.q.i + 1, st: 'new', n: 0 };
-  for (const m of Object.values(MAPS)) if (m.portals.some(o => o.after === q.name)) say('A sealed door has opened in ' + m.name + '.', '#ffd23f');
-  gainXp(p, q.xp); sfx('quest');
-  return q;
-}
-
-// ---------- regional side contracts (field residents) ----------
-const CONTRACTS = {
-  clover: [
-    { name: 'Meadow Petals', type: 'kill', mon: 'puff', n: 6, xp: 110, coins: 140, items: { emberdust: 2 }, gearId: 'meadow_edge', r: 1,
-      ask: 'Bumblepuffs keep bumping my flower basket! Thin out six of them in Sunny Meadow and I will share my lucky finds.',
-      done: 'Thank you! The meadow smells sweet again. Take this blade and some Temper Dust for the forge.' },
-    { name: 'Clover Shells', type: 'kill', mon: 'beetle', n: 8, xp: 260, coins: 300, items: { emberdust: 4 }, gearId: 'carapace_vest', r: 2,
-      ask: 'Clover Beetles are chewing the eastern patch. Clear eight of them and I have a sturdy brigandine for you.',
-      done: 'Clean work! Wear that brigandine well on the eastern road.' },
-  ],
-  sorrel: [
-    { name: 'Bramble Watch', type: 'kill', mon: 'thorn', n: 8, xp: 480, coins: 460, items: { emberdust: 4, runespark: 2 }, gearId: 'hoot_cap', r: 1,
-      ask: 'Thornlings are blocking the lower paths of Whisperwood. Cut down eight so scouts can pass safely.',
-      done: 'The trails breathe easier already. Keep this cap for the damp canopy.' },
-    { name: 'Lantern Thieves', type: 'kill', mon: 'owl', n: 8, xp: 850, coins: 720, items: { runespark: 3 }, gearId: 'firefly_jar', r: 2,
-      ask: 'Hootlings stole three trail lanterns last night. Drive off eight of them across the wood.',
-      done: 'My cousins are stubborn, but you made the point. This Firefly Lantern will light your way.' },
-  ],
-  flint: [
-    { name: 'Ore for the Anvil', type: 'collect', item: 'ore', n: 5, xp: 1100, coins: 850, scrap: 45, items: { emberdust: 4, runespark: 2 }, gearId: 'glowstone_cleaver', r: 2,
-      ask: 'Craglings carry the purest Ore Chips in Glowcave. Bring me five and I will temper a fresh cutter for you.',
-      done: 'Prime vein! Hear that ring on the anvil? Take the blade, the scrap and these essences.' },
-    { name: 'Breaking the Shell', type: 'kill', mon: 'bulwark', n: 4, xp: 2000, coins: 1500, scrap: 85, items: { runespark: 4, voidcore: 2 }, gearId: 'crag_shard', r: 3,
-      ask: 'Bulwark Beetles shrug off front blows. Stun them or strike their backs and bring down four in the wilds or tunnels.',
-      done: 'Masterful craft! You have earned this Epic shard and a stack of forge materials.' },
-  ],
-  penn: [
-    { name: 'Clear the Squall', type: 'kill', mon: 'wisp', n: 8, xp: 2600, coins: 1900, items: { runespark: 4, voidcore: 2 }, gearId: 'gale_visor', r: 2,
-      ask: 'Gale Wisps scatter every letter I carry up Stormridge. Disperse eight of them along the ridge.',
-      done: 'Much calmer up here! This visor keeps the wind out of your eyes.' },
-    { name: 'Iron Road', type: 'kill', mon: 'boar', n: 8, xp: 4200, coins: 3000, crystals: 1, items: { voidcore: 3 }, gearId: 'storm_brooch', r: 3,
-      ask: 'Ironhide Boars have claimed the upper switchbacks. Clear eight so the courier road stays open.',
-      done: 'Road is clear! Take this Epic brooch, a Crystal and my thanks, traveler.' },
-  ],
-};
-const sideState = (p, id) => (p.side && p.side[id]) || { i: 0, st: 'new', n: 0 };
-const sideTask = (p, id) => CONTRACTS[id]?.[sideState(p, id).i] || null;
-const sideCount = (p, id) => { const t = sideTask(p, id); return !t ? 0 : t.type === 'collect' ? Math.min(t.n, p.inv[t.item] || 0) : sideState(p, id).n; };
-const sideReady = (p, id) => { const t = sideTask(p, id); return !!t && sideState(p, id).st === 'active' && sideCount(p, id) >= t.n; };
-function sideAccept(id) {
-  const p = G.p, t = sideTask(p, id), st = sideState(p, id);
-  if (!t || st.st !== 'new') return false;
-  p.side[id] = { i: st.i, st: 'active', n: 0 };
-  say(`Contract accepted: ${t.name}`, '#8dff9a'); sfx('quest'); save();
-  return true;
-}
-function sideComplete(id) {
-  const p = G.p, t = sideTask(p, id), st = sideState(p, id);
-  if (!sideReady(p, id)) return null;
-  if (t.type === 'collect') p.inv[t.item] -= t.n;
-  p.coins += t.coins || 0;
-  if (t.scrap) p.scrap += t.scrap;
-  if (t.crystals) p.crystals += t.crystals;
-  for (const k in t.items || {}) p.inv[k] = (p.inv[k] || 0) + t.items[k];
-  let got = null;
-  if (t.gearId && GEAR_CATALOG[t.gearId]) {
-    got = makeGear(t.gearId, { r: t.r ?? 1, ilvl: Math.max(GEAR_CATALOG[t.gearId].minLvl, p.lvl) });
-    p.bag.push(got); recordCodex(p, got);
-  }
-  p.side[id] = { i: st.i + 1, st: 'new', n: 0 };
-  gainXp(p, t.xp || 0); sfx('quest');
-  say(`Contract complete! ${t.name}${got ? ' · ' + gearName(got, p) : ''}`, '#ffd23f'); save();
-  return t;
-}
-function sideEvent(type, key) {
-  const p = G.p; if (!p) return;
-  for (const id in CONTRACTS) {
-    const st = sideState(p, id), t = sideTask(p, id);
-    if (!t || st.st !== 'active' || t.type !== type || t.mon !== key || st.n >= t.n) continue;
-    p.side[id] = { ...st, n: st.n + 1 };
-    if (p.side[id].n >= t.n) { say('Contract ready: return to ' + FOLK[id].name + '.', '#8dff9a'); sfx('quest'); }
-  }
-}
-function contractScene(id, idleLine, withForge = false) {
-  const p = G.p, t = sideTask(p, id), st = sideState(p, id), ready = sideReady(p, id);
-  if (!t) return { lines: [[id, idleLine]], ...(withForge && { forgeBtn: true }) };
-  const what = t.type === 'kill' ? 'Defeat ' + t.n + ' ' + MON[t.mon].name : 'Bring ' + t.n + ' ' + ITEMS[t.item].name;
-  const rew = [t.xp && t.xp + ' EXP', t.coins && t.coins + ' coins', t.scrap && t.scrap + ' scrap', t.crystals && t.crystals + ' Crystal',
-    ...Object.entries(t.items || {}).map(([k, n]) => n + ' ' + ITEMS[k].name),
-    t.gearId && GEAR_CATALOG[t.gearId] ? RARITY[t.r ?? 1].name + ' ' + GEAR_CATALOG[t.gearId].name : ''].filter(Boolean).join(' · ');
-  if (st.st === 'new') return {
-    mark: true, contract: { id, mode: 'accept', name: t.name, what, rew }, ...(withForge && { forgeBtn: true }),
-    lines: [[id, t.ask], [id, t.name + ': ' + what + '. Reward: ' + rew + '.']],
-  };
-  if (ready) return {
-    mark: '?', contract: { id, mode: 'claim', name: t.name, what, rew }, ...(withForge && { forgeBtn: true }),
-    lines: [[id, t.done]],
-  };
-  return {
-    contract: { id, mode: 'progress', name: t.name, what, cur: sideCount(p, id), goal: t.n, rew }, ...(withForge && { forgeBtn: true }),
-    lines: [[id, t.name + ' (' + sideCount(p, id) + '/' + t.n + '): ' + what + '.'], [id, idleLine]],
-  };
-}
-function restoreSide(p, raw, int) {
-  p.side = {};
-  for (const id in CONTRACTS) {
-    const o = raw?.[id], max = CONTRACTS[id].length;
-    if (!o) continue;
-    const i = int(o.i, 0, max);
-    p.side[id] = { i, st: o.st === 'active' && i < max ? 'active' : 'new', n: int(o.n, 0, 999) };
-  }
 }
 
 // ---------- monsters ----------
@@ -1035,7 +897,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (!m.d.boss && !m.d.prop) m.kbv = (Math.sign(m.x - p.x) || p.face) * (m.d.elite ? 50 : 160) * (G.heavy ? FINISH.push : 1);
   if (G.heavy && !m.d.boss && !m.d.prop && (m.cast > 0 || m.mendT > 0 || m.plan?.warn > 0)) { // caught while winding up
     m.cast = m.mendT = 0; m.plan = null; m.rushT = rnd(2.4, 4.6); m.stun = Math.max(m.stun, INTERRUPT.stun);
-    fx('interrupt', m.x, m.y - m.d.h / 2, 0.34);
+    fx('interrupt', m.x, m.y - m.d.h / 2, 0.34); if (!G.by) questAct('interrupt');
     floatText(m.x, m.y - m.d.h - 46, 'Interrupt!', '#ffffff', '#ffb347');
     if (!G.interruptTold) { G.interruptTold = true; say('Interrupt! A third strike or the X power stops an attack that is winding up.', '#ffcf8a'); }
   }
@@ -1058,6 +920,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   }
   if (crit && hasGearPassive(p, 'critMana')) p.mp = Math.min(p.maxMp, p.mp + 3 * hasGearPassive(p, 'critMana'));
   if (back && !m.d.boss && !m.d.prop && G.t >= (m.snapT || 0) && setFull(p, 'cold')) { m.ice = m.stun = Math.max(SET_FX.snap, m.stun); m.snapT = G.t + SET_FX.thaw; fx('coldsnap', m.x, m.y - m.d.h / 2, 0.38); } // Cold Snap
+  m.blow = { finish: G.heavy, back, open: !!m.d.shell && !shelled, air: !p.ground && !p.rope, blast: G.detonateHit }; // how this hit landed, for the quests
   if (m.hp <= 0 && !(m.d.ai?.startsWith('twin') && twinFalls(m))) killMon(m);
   if (crit && !G.flare && setFull(p, 'kiln')) { // Backdraft. The burst cannot start another one
     G.flare = true; fx('backdraft', m.x, m.y - m.d.h / 2, 0.38, { radius: SET_FX.flare });
@@ -1133,7 +996,7 @@ function killMon(m) {
   }
   if (m.type === 'kraken' || m.type === 'harbor') G.haz = [];
   if (m.type !== 'kraken' && !m.summoned && !m.bossAdd && !runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, giant: tidewellGuardian(m), t: d.boss ? 60 : rnd(5, 9) });
-  questEvent('kill', m.type); sideEvent('kill', m.type); gainXp(p, d.xp);
+  gainXp(p, d.xp); questKill(m);
   tidewellPrize(m);
   if (d.boss) save();
   if (d.spare) spare(m);
@@ -1275,7 +1138,7 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.fam = p.fam ? { x: x - p.face * 42, y, face: p.face, ph: 0 } : null;
   if (hunt) { hunt.foot = [x, y]; hunt.wave = hunt.lit = 0; }
   if (!hunt && p) calcStats(p);
-  questEvent('visit', id); storyEnter(id); save();
+  G.questClock = null; storyEnter(id); questFoes(); save();
 }
 // The wind pulls on the rigging. One impact per cycle, even during hit stop.
 const GUST = { period: 3.6, warn: 1, radius: 87, height: 30 };
@@ -1304,6 +1167,7 @@ function update(dt) {
   for (let i = G.pending.length - 1; i >= 0; i--)
     if ((G.pending[i].t -= dt) <= 0) G.pending.splice(i, 1)[0].run();
   storyTick(dt);
+  questTick(dt);
   if (G.map.bells) windGusts(dt);
   if (p.fam) {
     const f = G.fam || (G.fam = { x: p.x - p.face * 42, y: p.y, face: p.face, ph: 0 });
@@ -1490,11 +1354,9 @@ function sellGear(i) {
   return true;
 }
 const matValue = p => Object.keys(ITEMS).reduce((s, id) => s + (ITEMS[id].sell || 0) * p.inv[id], 0);
-function sellMats() { // keeps what the active collect quest or contract still needs
-  const p = G.p, q = QUESTS[p.q.i], keep = new Set();
-  if (q && q.type === 'collect' && p.q.st === 'active') keep.add(q.item);
-  for (const id in CONTRACTS) { const t = sideTask(p, id); if (t && sideState(p, id).st === 'active' && t.type === 'collect') keep.add(t.item); }
-  for (const id in ITEMS) if (ITEMS[id].sell && !keep.has(id)) { p.coins += ITEMS[id].sell * p.inv[id]; p.inv[id] = 0; }
+function sellMats() {
+  const p = G.p;
+  for (const id in ITEMS) if (ITEMS[id].sell) { p.coins += ITEMS[id].sell * p.inv[id]; p.inv[id] = 0; }
   sfx('coin');
 }
 
@@ -1511,9 +1373,9 @@ function save() {
       adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form, elem: p.elem,
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
       defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, codex: p.codex,
-      side: p.side, party: p.party, fam: p.fam,
+      quests: p.quests, track: p.track, oldDoor: p.oldDoor, party: p.party, fam: p.fam,
       wardrobe: p.wardrobe, look: p.look, home: p.home, bellVisited: p.bellVisited, seen: p.seen,
-      inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, q: p.q, story: p.story, muted: G.muted, noMusic: G.noMusic,
+      inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, story: p.story, muted: G.muted, noMusic: G.noMusic,
     }));
   }
   catch { if (!G.saveWarned) { G.saveWarned = true; say('Could not save progress in this browser.', '#ff9a9a'); } }
@@ -1532,7 +1394,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     if (p.wardrobe.includes(s.look)) p.look = s.look;
     for (const id in ITEMS) p.inv[id] = int(s.inv && s.inv[id], 0, 9999);
     for (const slot of SLOTS) { const it = item(s.eq && s.eq[slot]); p.eq[slot] = it && it.s === slot && itemLevel(it) <= p.lvl ? it : p.eq[slot]; }
-    p.bag = (Array.isArray(s.bag) ? s.bag : []).map(item).filter(Boolean).slice(0, BAG_MAX + QUESTS.length + Object.values(CONTRACTS).flat().length); // quest and contract gear may overflow the bag
+    p.bag = (Array.isArray(s.bag) ? s.bag : []).map(item).filter(Boolean).slice(0, BAG_MAX + BAG_SPARE); // chests, prizes and quest rewards may overflow the bag
     p.codex = Array.isArray(s.codex) ? [...new Set(s.codex.filter(id => Object.hasOwn(GEAR_CATALOG, id)))] : [];
     for (const it of [...SLOTS.map(k => p.eq[k]), ...p.bag]) recordCodex(p, it);
     // Older campaigns granted B at 10 and traits at 15. Keep earned ranks across later saves.
@@ -1570,10 +1432,8 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     p.sp = clamp(int(s.sp, 0, MAX_LVL), 0, Math.max(0, p.lvl - spent)); // one point per level
     const known = Object.values(MAPS).flatMap(m => m.chests || []).map(c => c.id);
     p.chests = known.filter(id => Array.isArray(s.chests) && s.chests.includes(id));
-    const qi = int(s.q && s.q.i, 0, QUESTS.length);
-    p.q = { i: qi, st: s.q && s.q.st === 'active' && qi < QUESTS.length ? 'active' : 'new', n: int(s.q && s.q.n, 0, 999) };
     restoreStory(p, s.story);
-    restoreSide(p, s.side, int);
+    restoreQuests(p, s, int);
     if (Array.isArray(s.party) && s.party.length === 2 && s.party[0] !== s.party[1] && s.party.every(id => Object.hasOwn(COMPANIONS, id))) p.party = s.party.slice();
     if (typeof s.fam === 'string' && FAMILIARS.some(f => f.id === s.fam) && familiarUnlocked(p, s.fam)) p.fam = s.fam;
     if (p.story.coastPass && s.home === 'driftmoor') p.home = 'driftmoor';

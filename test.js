@@ -6,12 +6,12 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'quests.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
-    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
+    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questOpen, questOn, questDone, questStep, questScene, questAnswer, questClear, questAct, questPay, killMon, questTick, questFinish, questNotes, goalOf, guide, wayTo, nextSpot, tracked, growKeepsakes, PEOPLE, QUEST_IDS, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
 Math.random = () => 0.5; // deterministic rolls: no crit, coin drops, no rare drops
@@ -259,7 +259,24 @@ for (const [id, m] of Object.entries(g.MAPS)) {
   }
   for (const c of m.chests || []) assert(surfaces(c.x).includes(c.y) && m.ropes.every(r => Math.abs(r[0] - c.x) > 40), `${id}: chest on a surface, clear of ropes`);
 }
-for (const q of g.QUESTS) assert(q.type === 'kill' ? g.MON[q.mon] : q.type === 'visit' ? g.MAPS[q.map] : q.item, `quest ${q.name}`);
+// quests: every step names a real resident, foe, spot or door, the HUD can print it, and the pay exists
+for (const [id, q] of Object.entries(g.QUESTS)) {
+  const onMap = (npc, map) => g.MAPS[map]?.npcs?.some(n => n.id === npc), print = s => assert([...s].every(c => c === ' ' || g.FONT[c]), `${id}: the canvas font can print "${s}"`);
+  assert(g.PEOPLE[q.giver] && (!q.after || g.QUESTS[q.after]) && q.lvl < g.MAX_LVL && q.steps.length >= 4 && q.why && q.truth, `quest ${id}`);
+  assert(g.GEAR_CATALOG[q.gear]?.src === 'quest' && q.r >= 3 && Object.keys(q.items).every(k => g.ITEMS[k]), `${id}: pays with a keepsake and real materials`);
+  for (const [who] of [...q.pitch, ...q.steps.flatMap(s => [...(s.lines || []), ...(s.tale || [])])]) assert(!who || g.VOICE[who], `${id}: ${who} has a voice`);
+  print(q.name); assert(q.steps.at(-1).ask && q.steps.slice(0, -1).every(s => !s.ask), `${id}: ends on its question`);
+  for (const s of q.steps) {
+    const map = s.map || s.foe.map, m = g.MAPS[map], stands = (x, y) => y === GROUND || m.plats.some(p => p[1] === y && x >= p[0] && x <= p[0] + p[2]);
+    assert(s.goal && s.hint && m, `${id}: ${s.goal}`); print(s.goal + ' 10/10');
+    if (s.talk) assert((g.PEOPLE[s.talk] || s.talk === 'count') && onMap(s.talk, map), `${id}: ${s.talk} lives on ${map}`);
+    else if (s.find) assert(s.spots.every(([x, y]) => stands(x, y)) && s.spots.length < 30, `${id}: every ${s.find} stands on a surface`);
+    else if (s.foe) { const [a, b, y] = s.foe.at; print(s.foe.name); assert(g.MON[s.foe.mon] && b > a && [a, b].every(x => g.MON[s.foe.mon].fly || stands(x, y)), `${id}: ${s.foe.name} stands on a surface`); for (const [t] of s.foe.with || []) assert(g.MON[t]); }
+    else if (s.clear) assert(g.DUNGEONS[s.clear] && m.portals.some(o => o.dungeon === s.clear), `${id}: ${s.clear} has a door on ${map}`);
+    else assert(s.n > 0 && (s.act === 'interrupt' || s.kill === null || [...m.spawns].some(o => o[0] === s.kill)), `${id}: ${s.goal} can be done on ${map}`);
+    if (s.ask) assert(s.ask[2][s.ask[1]] && s.ask[2].length === 3 && s.ask[3], `${id}: the question has an answer`);
+  }
+}
 
 // music: every map has a tune and an ambience, tunes are well formed, and the scheduler runs against a stand-in audio clock
 for (const [id, T] of Object.entries(g.TUNES)) {
@@ -336,15 +353,23 @@ assert.deepStrictEqual([p.coins, p.eq.weapon.t, p.bag.length], [0, 1, 1], 'bette
 assert.strictEqual(g.sellGear(0), true); assert.strictEqual(p.bag.length, 0); assert(p.coins > 0);
 p.bag.push({ s: 'armor', t: 5, r: 3 }); assert.strictEqual(g.equip(0), false, 'tier 5 gear needs level 26');
 
-// quests: accept, progress on kills, reward on completion; collect quests hand items in
-assert.strictEqual(g.questReady(p), false); g.questAccept();
-for (let i = 0; i < 5; i++) { const x = g.spawnMon('puff', 900, 900, GROUND); x.hp = 1; p.x = 880; p.y = GROUND; p.vy = 0; p.face = 1; keys.Space = true; step(0.6); release(); }
-assert(g.questReady(p), 'five kills finish First Steps');
-const tonics = p.inv.hp; assert.strictEqual(g.questComplete().name, 'First Steps');
-assert.deepStrictEqual([p.q.i, p.q.st, p.inv.hp], [1, 'new', tonics + 3]);
-g.questAccept(); p.inv.fuzz = 3; assert.strictEqual(g.questReady(p), false);
-p.inv.fuzz = 6; g.sellMats(); assert.strictEqual(p.inv.fuzz, 6, 'selling keeps quest items');
-const bagN = p.bag.length; g.questComplete(); assert.deepStrictEqual([p.inv.fuzz, p.bag.length, p.q.i], [2, bagN + 1, 2]);
+// quests: a blow must land the way the step asks, and only then does it count
+{
+  const oldMap = G.mapId, hold = { ...p }; p.quests = {}; p.track = null;
+  assert(g.questOpen(p, 'mira1') && !g.questOpen(p, 'mira2') && !g.questAccept('nope') && !g.questAccept('constructor'), 'only an open quest can start');
+  assert(g.questScene('elder', 'town').offer === 'mira1' && g.questAccept('mira1') && !g.questAccept('mira1') && g.tracked(p) === 'mira1');
+  g.questScene('clover', 'meadow').then(); assert(g.questStep(p, 'mira1').kill === 'puff' && g.questNotes(p, 'mira1').length === 0);
+  g.loadMap('meadow', 880); G.mons.length = 0;
+  const puff = () => { const m = g.spawnMon('puff', 900, 900, GROUND); m.face = -1; m.hp = 1; return m; };
+  g.hitMon(puff(), 99); assert.strictEqual(p.quests.mira1.n, 0, 'a plain blow does not count');
+  const tough = puff(); tough.hp = 1e4; tough.stun = 99; p.x = 870; p.y = GROUND; p.face = 1; p.ground = true; keys.Space = true;
+  for (let i = 0; i < 400 && p.motion !== 'follow'; i++) frame(1 / 60); tough.hp = 1; // the next strike is the third
+  for (let i = 0; i < 90 && !tough.dead; i++) frame(1 / 60); release();
+  assert(tough.dead && p.quests.mira1.n === 1, 'a real third strike counts');
+  p.quests.mira1 = { step: 3, n: 0 }; const beetle = f => { const m = g.spawnMon('beetle', 900, 900, GROUND); m.hp = 1; m.face = f; m.stun = 9; p.x = 870; p.face = 1; g.hitMon(m, 99); };
+  beetle(-1); assert.strictEqual(p.quests.mira1.n, 0, 'a blow to the front does not count'); beetle(1); assert.strictEqual(p.quests.mira1.n, 1, 'a blow from behind does');
+  Object.assign(p, hold); g.calcStats(p); g.loadMap(oldMap, 680); G.mons.length = 0; G.drops.length = 0;
+}
 
 // knockout: back to town, 10% of coins lost
 p.coins = 100; p.hp = 1; g.hurtPlayer(50, 1);
@@ -441,15 +466,16 @@ keys.Space = true; step(2); g.draw(); release();
 assert(el.dead && G.drops.some(d => d.k === 'gear' && d.it.r >= 1), 'elite drops gear'); assert.strictEqual(g.MON.puff.hp, 18, 'the base monster is untouched');
 
 // save round trip, tampered and corrupt saves
-p = G.p = g.newPlayer('mage'); p.lvl = 9; p.coins = 90; p.sp = 2; p.skills.spark = 3; p.bag.push({ s: 'hat', t: 2, r: 3 }); p.chests = ['wood2']; p.q = { i: 4, st: 'active', n: 7 };
+p = G.p = g.newPlayer('mage'); p.lvl = 9; p.coins = 90; p.sp = 2; p.skills.spark = 3; p.bag.push({ s: 'hat', t: 2, r: 3 }); p.chests = ['wood2']; p.quests = { mira1: { step: 3, n: 5 }, clover: { done: true } }; p.track = 'mira1';
 g.save();
 const s = g.loadSave();
-assert.deepStrictEqual([s.cls, s.lvl, s.coins, s.sp, s.skills.spark, s.bag, s.chests, s.q], ['mage', 9, 90, 2, 3, [{ s: 'hat', t: 2, r: 3 }], ['wood2'], { i: 4, st: 'active', n: 7 }]);
+assert.deepStrictEqual([s.cls, s.lvl, s.coins, s.sp, s.skills.spark, s.bag, s.chests, s.quests, s.track], ['mage', 9, 90, 2, 3, [{ s: 'hat', t: 2, r: 3 }], ['wood2'], { mira1: { step: 3, n: 5 }, clover: { done: true } }, 'mira1']);
 store[g.SAVE_KEY] = JSON.stringify({ cls: 'knight', lvl: 5, coins: -5, sp: 99, skills: { cleave: 99, slam: 8 }, eq: { weapon: { s: 'weapon', t: 77, r: 9 }, hat: { s: 'armor', t: 1, r: 1 } },
-  bag: [{ s: 'x' }, null, { s: 'charm', t: -3, r: 2.7 }], chests: ['nope', 'meadow1', 'meadow1'], inv: { hp: 'x' }, q: { i: 999, st: 'active' } });
+  bag: [{ s: 'x' }, null, { s: 'charm', t: -3, r: 2.7 }], chests: ['nope', 'meadow1', 'meadow1'], inv: { hp: 'x' }, quests: { mira1: { step: 999, n: -4 }, clover: { step: 0, n: 1e9 }, penn: 'x', nope: { done: true } }, track: 'constructor', q: { i: 9, st: 'active' } });
 const t = g.loadSave();
 assert.deepStrictEqual([t.coins, t.inv.hp, t.skills.cleave, t.skills.slam, t.sp], [0, 0, 8, 0, 0], 'skills clamp to level and points');
-assert.deepStrictEqual([t.eq.weapon.t, t.eq.hat, t.bag, t.chests, t.q], [0, null, [{ s: 'charm', t: 0, r: 2 }], ['meadow1'], { i: g.QUESTS.length, st: 'new', n: 0 }]);
+assert.deepStrictEqual([t.eq.weapon.t, t.eq.hat, t.bag, t.chests, t.track, t.oldDoor], [0, null, [{ s: 'charm', t: 0, r: 2 }], ['meadow1'], null, true], 'a finisher of the old quests keeps the mine open');
+assert.deepStrictEqual(t.quests, { mira1: { step: g.QUESTS.mira1.steps.length - 1, n: 0 }, clover: { step: 0, n: 30 }, penn: { step: 0, n: 0 } }, 'quest progress is clamped, and a find step always has one spot left');
 p = G.p = g.newPlayer('ranger'); p.lvl = g.ADV_LVL; g.advance(); p.sp = 3; p.skills.comet = 4; g.save();
 const a = g.loadSave(); assert.deepStrictEqual([a.adv, a.skills.comet, a.sp], [true, 4, 3], 'advancement survives a save');
 store[g.SAVE_KEY] = JSON.stringify({ cls: 'ranger', lvl: 9, adv: true, sp: 9, skills: { comet: 8 } });
@@ -1372,6 +1398,12 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
       assert(!need || !some(need - 1, c.x, c.y), `${id}: chest ${c.id} asks for ${need > 1 ? 'the dash, the jump and the second dash' : 'the dash'}`);
     }
   }
+  // Quest spots: every one can be stood on by a hero who knows the dash, from the ways into its map.
+  for (const [id, q] of Object.entries(g.QUESTS)) for (const s of q.steps) if (s.find) {
+    runner();
+    const ways = Object.values(g.MAPS).filter(o => !o.room).flatMap(o => o.portals.filter(o => o.to === s.map).map(o => [o.tx, o.ty || GROUND])), can = ways.map(w => reach(s.map, ...w, 2));
+    for (const [x, y] of s.spots) assert(can.some(c => c(x, y)), `${id}: the ${s.find} at ${x}, ${y} can be reached`);
+  }
   // Deep water. Ways in and out stand on a bank, and no walker is asked to cross it.
   for (const [id, m] of Object.entries(g.MAPS)) if (m.pits) {
     const wet = x => m.pits.some(([a, b]) => x >= a && x <= b);
@@ -1425,14 +1457,14 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(!m.waves || (m.clear !== false && m.waves.every(w => w.length)), `${id}: only a sealed room has waves`);
   }
   {
-    const p = runner('cave', 2080, 260), door = g.MAPS.cave.portals.find(q => q.dungeon), spec = g.DUNGEONS[door.dungeon], quest = g.QUESTS.findIndex(q => q.name === door.after);
+    const p = runner('cave', 2080, 260), door = g.MAPS.cave.portals.find(q => q.dungeon), spec = g.DUNGEONS[door.dungeon], quest = door.after;
     const use = () => { pressed.KeyE = true; frame(1 / 60); }, at = x => { p.x = x; p.y = GROUND; p.ground = true; p.vx = p.vy = 0; };
     // The open door asks how the hero goes in (ui.js: a menu, checked in tools/menus.js). Here the answer is given straight away.
     const enter = (lvl, party) => { p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; g.loadMap('cave', 2080, 260); G.mons.length = 0; if (g.portalLock(door, p)) use(); else g.startRun(door.dungeon, party); return G.hunt; };
     const toBoss = h => { h.room = spec.rooms.length - 1; g.loadMap(spec.rooms.at(-1), g.MAPS[spec.rooms.at(-1)].arena + 130, GROUND, null, h); return G.mons.find(m => m.d.boss); };
     const fell = m => { m.seal.phase = 'open'; m.hp = 1; g.hitMon(m, 1e6); };
-    assert(quest >= 0 && spec.rooms.length === 7 && spec.par === 600 && g.portalLock(door, p) && !enter(34) && G.mapId === 'cave', 'the door is sealed before its quest');
-    p.q = { i: quest, st: 'active', n: 1 }; G.log = []; assert(g.questComplete() && G.log.some(o => o.s === 'A sealed door has opened in Glowcave.') && !g.portalLock(door, p), 'the quest opens it and says so');
+    assert(g.QUESTS[quest] && spec.rooms.length === 7 && spec.par === 600 && g.portalLock(door, p) && !enter(34) && G.mapId === 'cave', 'the door is sealed before its quest');
+    p.quests[quest] = { step: 4, n: 0 }; G.log = []; assert(!g.questAnswer(quest, 1) && g.questOn(p, quest) && g.questAnswer(quest, 0) && G.log.some(o => o.s === 'A sealed door has opened in Glowcave.') && !g.portalLock(door, p), 'the quest opens it and says so');
     let h = enter(34);
     assert(G.mapId === 'vein1' && h.spec === spec && h.lvl === 34 && h.stars === 1 && h.lives === 3 && !p.seen.includes('vein1'), "the door starts a run at the hero's level");
     assert(G.mons.length && G.mons.every(m => m.d.lvl === 34), 'the foes of a room take that level');
@@ -2018,13 +2050,6 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   step(0.9);
   assert(!G.shots.some(s => s.k === 'star'), 'Moon Shuriken returns and is caught');
 
-  // Regional side contracts for Clover, Sorrel, Flint and Penn + persistence.
-  assert(g.sideAccept('clover') && g.sideState(p, 'clover').st === 'active');
-  for (let i = 0; i < 6; i++) { const m = g.spawnMon('puff', 450, 450, GROUND); g.hitMon(m, 1e6); }
-  assert(g.sideReady(p, 'clover'), 'killing 6 Bumblepuffs completes Clover contract');
-  const prevBag = p.bag.length;
-  assert(g.sideComplete('clover') && p.bag.length === prevBag + 1 && p.inv.emberdust >= 2 && g.sideState(p, 'clover').i === 1, 'completing contract pays gear, essences and advances');
-
   // Named selectable Companions: palette distinctness, selection, active skill casting, and party passives.
   assert(g.toggleCompanion('sable') && g.toggleCompanion('corvus'), 'player can select any two named companions');
   assert.deepStrictEqual(g.partyIds(p), ['sable', 'corvus']);
@@ -2043,7 +2068,37 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   step(0.3); assert(G.fam && Math.abs(G.fam.x - p.x) < 120, 'familiar follows hero');
   G.slot = 0; g.save();
   const s = g.loadSave();
-  assert(s.side.clover?.i === 1 && s.fam === 'cinder' && s.party[0] === 'sable' && s.party[1] === 'corvus', 'save preserves side contracts, party selection and familiar');
+  assert(s.fam === 'cinder' && s.party[0] === 'sable' && s.party[1] === 'corvus', 'save preserves party selection and familiar');
+}
+
+// Every quest from the first talk to the pay: the guide always knows the way, the notes fill up, a wrong answer costs nothing and the keepsake grows.
+for (const [id, q] of Object.entries(g.QUESTS)) {
+  release(); const p = G.p = g.newPlayer('ranger'); p.lvl = q.lvl; p.diff = 1; g.calcStats(p); p.hp = p.maxHp; G.hunt = null;
+  if (q.after) { assert(!g.questOpen(p, id)); for (let k = q.after; k; k = g.QUESTS[k].after) p.quests[k] = { done: true }; }
+  Object.assign(p.story, { handbell: true, dusk: true, stair: true });
+  const home = Object.keys(g.MAPS).find(m => g.MAPS[m].npcs?.some(n => n.id === q.giver)); g.loadMap(home, 680);
+  assert(g.questScene(q.giver).offer === id && g.questAccept(id), `${id} starts`);
+  for (const [n, s] of q.steps.entries()) {
+    g.loadMap('town', 680); G.t += 1; let goal = g.guide(p);
+    assert(goal.id === id && goal.title === q.name && (goal.map === 'town' || goal.way?.gate), `${id} step ${n}: the HUD knows the way from town`);
+    g.loadMap(s.map || s.foe.map, s.spots?.[0][0] ?? 680, s.spots?.[0][1]); G.t += 1; goal = g.guide(p);
+    assert(goal.map === G.mapId && (!(s.talk || s.find || s.foe || s.clear) || (goal.x > 0 && goal.y <= GROUND)), `${id} step ${n}: and the spot`);
+    g.draw();
+    if (s.talk) { const scene = g.questScene(s.talk); assert(scene.id === id && scene.mark === '?'); if (s.ask) { assert(!g.questAnswer(id, (s.ask[1] + 1) % 3) && g.questOn(p, id), `${id}: a wrong answer changes nothing`); const from = { coins: p.coins, lvl: p.lvl, bag: p.bag.length, scrap: p.scrap }; assert(g.questAnswer(id, s.ask[1]) && p.lvl >= from.lvl + 2 && p.coins > from.coins && p.scrap === from.scrap + q.scrap && p.bag.length === from.bag + 1, `${id}: the pay`); } else scene.then(); }
+    else if (s.find) {
+      G.mons.length = 0; if (s.secs) { [p.x, p.y] = s.spots[1]; g.questTick(0.01); assert(!p.quests[id].n, 'a timed run starts at the first mark'); [p.x, p.y] = s.spots[0]; g.questTick(0.01); assert(G.questClock?.t > 0 && p.quests[id].n === 1); g.draw(); p.x = 30; g.questTick(s.secs); assert(!G.questClock && !p.quests[id].n, 'and ends when the time is up'); }
+      for (const [x, y] of s.spots) { p.x = x; p.y = y; g.questTick(0.01); }
+    }
+    else if (s.foe) { const m = G.mons.find(m => m.questFoe === id); assert(m && m.d.name === s.foe.name && G.mons.filter(m => m.questFoe).length === 1, `${id}: ${s.foe.name} waits`); m.seal && (m.seal.phase = 'open'); m.stun = 9; m.hp = 1; g.hitMon(m, 1e6); }
+    else if (s.clear) g.questClear(s.clear);
+    else { const st = p.quests[id]; if (s.how === 'clean') { st.n = 3; p.hp = p.maxHp; p.hurtT = 0; g.hurtPlayer(1, 1); assert.strictEqual(st.n, 0, 'a hit starts a clean count again'); } st.n = s.n - 1; if (s.act) g.questAct(s.act); else { p.ground = s.how !== 'air'; const m = g.spawnMon(s.kill || 'puff', p.x + 40, p.x + 40, p.y); Object.assign(m, { hp: 1, stun: 9, face: 1 }); p.face = 1; G.heavy = s.how === 'finish'; G.detonateHit = s.how === 'blast'; G.mons = [m]; m.seal && (m.seal.phase = 'open'); if (s.n === 1) g.killMon(m); else g.hitMon(m, 1e6); G.heavy = G.detonateHit = false; } }
+    assert(n === q.steps.length - 1 ? g.questDone(p, id) : p.quests[id].step === n + 1, `${id} step ${n} ends: ${s.goal}`);
+    p.hp = p.maxHp; release();
+  }
+  assert.strictEqual(g.questNotes(p, id).length, q.steps.filter(s => s.note).length);
+  const it = p.bag.find(it => it.id === q.gear); assert(it?.r === q.r && it.ilvl === p.lvl, `${id}: the keepsake has the level of the hero`);
+  const before = JSON.stringify(g.codexProgress(p)); g.gainXp(p, g.xpNeed(p.lvl)); assert(it.ilvl === p.lvl && JSON.stringify(g.codexProgress(p)) === before, 'and grows with it');
+  assert(!g.questOpen(p, id) && !g.questAccept(id), `${id} pays once`);
 }
 
 // 3-Element Reuse Pilot: Poison (Venom DoT + Venom Burst), Earth (+35% vs shell + Stone Tremor), Holy (Solar Brand + heal), 7 elemental monsters, 9 gear pieces & Aspect persistence.

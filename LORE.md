@@ -467,3 +467,25 @@ Built on 2026-12-18. The owner asked for a dragon. The rest was left to Fable.
 
 - Two sets: Hearthguard (the fire that does not go out: Last Ember) and Galefall (the dive: Downdraft).
 - Open thread: the bell in the mould of section 11 would be the first one poured since the cracked one. Not decided.
+
+## 13. The valley quests (levels 1 to 25)
+
+Seven long quests tell what the first world forgot. Each gives the hero one true piece, and no one in the valley holds more than one.
+The text lives in `quests.js`. Nobody says "Glassing", "Hoarfang" or "Vesper" here: those belong to the story beyond Bellhaven.
+
+| Quest | What the player works out | How it ties in |
+| --- | --- | --- |
+| The Pairs on the Post | Mira's grandmother climbed Dusk Watch every dusk of her life and cut one pair for two bells. The last years are missing a ring. | The Dusk Count, the rhyme, the cracked bell in the flowerpot |
+| The Flood Line | Glassbloom grows along a shore. One flood came from the west, in one night. | The flood and the split |
+| The Road of Lanterns | The walkers left a light at every stop for those behind. Half of them never came. The Hootlings still hang the lights. | The split, seen from Hearthvale |
+| The Forty-First Tag | The foreman counted forty because he forgot himself. He went back, and the crew sealed the door when the water came. | The Drowned Vein, section 11b |
+| Bell Metal | All the ore of Glowcave became bells. The last order was never poured, and two apprentices still wait for the metal. | The Bellfoundry, section 11 |
+| The Last Letter | The last courier from the north saw the pass freeze and go silent. She warned the tuners that somebody up there could not hear the bell any more. The warning came three tuners late. | The Glassing, Odo's tuning fork |
+| Where the Storm Comes From | The storm is weather that cannot pass the ice. The Thunder Ram only lived in it. | Foxstep Rise, and why to go west |
+
+Rules for a new quest:
+
+- It adds a true piece to the table above. If it does not, it is not a quest.
+- It trains one or two rules of the fight or of movement and asks for them under pressure.
+- It ends on a question. The clues before it are enough, and nobody gives the answer away.
+- The pay is worth an evening: a keepsake at Epic or better, about three levels of EXP, and materials.

@@ -7,6 +7,7 @@ const GEAR_SOURCES = {
   dungeon: { name: 'Dungeon Only', color: '#5eead4', note: 'Drops only inside dungeons.' },
   chest:   { name: 'Chest Only',   color: '#fcd34d', note: 'Found only in treasure chests.' },
   craft:   { name: 'Craft Only',   color: '#f59e0b', note: 'Forged only. Never drops.' },
+  quest:   { name: 'Keepsake',     color: '#f0abfc', note: 'Earned once, from a quest. Grows with your level.' },
   shop:    { name: 'Shop',         color: '#cbd5e1', note: 'Sold in town shops or forged plain.' },
 };
 
@@ -240,6 +241,15 @@ const GEAR_CATALOG = {
     recipe: { scrap: 68, coins: 1250, crystals: 1, items: { runespark: 2, dust: 5, plume: 3 } } },
   craft_sun_charm:    { s: 'charm',  src: 'craft', set: 'sunwarden', minLvl: 24, craftR: 3, name: 'Sunwarden Sunstone',   style: 'sigil',    pal: ['#fff096', '#9e621c', '#ffffff'], mat: 'dust', power: 1.12,
     recipe: { scrap: 68, coins: 1250, crystals: 1, items: { runespark: 2, dust: 4, feather: 3 } } },
+
+  // ---------- KEEPSAKES (7 pieces: one per quest, earned once, and they grow with the hero) ----------
+  quest_tally:       { s: 'charm',  src: 'quest', quest: 'mira1',  minLvl: 1,  name: "Grandmother's Tally",   style: 'sigil',       pal: ['#f2d9a0', '#7a4f2c', '#8ff5e6'], passive: 'critMana',   power: 1.14 },
+  quest_bloom:       { s: 'hat',    src: 'quest', quest: 'clover', minLvl: 5,  name: 'Glassbloom Garland',    style: 'diadem',      pal: ['#7cc8ff', '#2f6f58', '#eafcff'], passive: 'tonicBoost', power: 1.14 },
+  quest_cloak:       { s: 'armor',  src: 'quest', quest: 'sorrel', minLvl: 10, name: "Last Walker's Cloak",   style: 'coat',        pal: ['#3f8a6a', '#2c3a52', '#ffcf6e'], look: 10, passive: 'dodgeEdge', power: 1.14 },
+  quest_pick:        { s: 'weapon', src: 'quest', quest: 'mira2',  minLvl: 12, name: 'Forty-First Pick',      style: 'crystalblade', pal: ['#ffd27a', '#39465e', '#7fe3ff'], passive: 'earthBreak', power: 1.16 },
+  quest_apron:       { s: 'armor',  src: 'quest', quest: 'flint',  minLvl: 16, name: "Bellcaster's Apron",    style: 'plate',       pal: ['#e0a040', '#5a2c28', '#ffe9a8'], look: 13, passive: 'thorns', power: 1.16 },
+  quest_cap:         { s: 'hat',    src: 'quest', quest: 'penn',   minLvl: 20, name: 'Cap of the North Road', style: 'feathercap',  pal: ['#4f7fd0', '#25345e', '#ffffff'], passive: 'skillHaste', power: 1.16 },
+  quest_vane:        { s: 'weapon', src: 'quest', quest: 'mira3',  minLvl: 22, name: 'Clearsky Vane',         style: 'stormblade',  pal: ['#9fe6ff', '#3c4478', '#fff8c4'], passive: 'skyStrike', power: 1.18 },
 };
 
 const GEAR_IDS = Object.keys(GEAR_CATALOG);
@@ -463,7 +473,7 @@ function salvageBulk(maxR = 1) {
   let count = 0;
   for (const it of p.bag) {
     const src = gearSource(it);
-    const protectedItem = it.r > maxR || it.r >= 4 || !!it.set || src === 'boss' || src === 'craft';
+    const protectedItem = it.r > maxR || it.r >= 4 || !!it.set || src === 'boss' || src === 'craft' || src === 'quest';
     if (protectedItem) keep.push(it);
     else { applySalvageYield(p, salvageYield(it)); count++; }
   }

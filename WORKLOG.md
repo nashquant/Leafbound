@@ -2,6 +2,23 @@
 
 Newest first, one entry per day.
 
+## 2026-12-19
+
+**Seven long quests and a journal instead of twenty errands (branch `quests`).**
+- Owner: few quests, long and hard, that teach the game or its past and pay very well. The HUD said "Return to Penn" and nothing said who or where Penn is.
+- Removed: Mira's 12 quests and the 8 contracts of Clover, Sorrel, Flint and Penn. New `quests.js`: 7 quests of 4 to 9 steps, each with clues, a closing question and a keepsake (`quest_*` in `gear.js`, Epic or Mythic, its level follows the hero).
+- Steps: third strike, back, broken shell, air, Cinderpuff blast, clean kills, interrupts, spots to find, two runs against the clock, five named Giants, the Golem, the Ram and The Drowned Vein.
+- **J** opens the journal: task, place, gates on the way, people (who, role, where), clues and pay. It covers the story beyond Bellhaven too. `T` was taken by the town portal.
+- The HUD follows one goal and names its place. A gold mark shows the spot or the gate to it in the field, on the minimap and on the world map.
+- Saves: new `quests`, `track` and `oldDoor`. Progress in the old quests and contracts is dropped. A hero who had finished "Heart of the Cave" keeps the mine door open, and everybody can play all seven.
+- Calibrated with one-off scripts: the fastest route is 22 s for the lanterns (limit 50 s) and 26 s for Penn's route (limit 60 s), without monsters. A simple bot that dodges beats each named Giant with each class. The Ranger and the Mage mostly lose when they only hold attack.
+- `README.md` also named the old N and M keys. It now says M for the map and S for the sound.
+- `tools/shot.sh` has `quest:<id>:<step>:<n>:<frames>`, and `render_menus.mjs` knows the journal, the question and the reward.
+- Checked: diff, test (plays all seven from the first talk to the pay), dungeons, server, accounts, menus (one quest by hand, every journal page and scene fits), story, duels (same results as before; only the quest EXP line moved), the four skill audits, and captures of the HUD, the marks, the journal and the reward.
+- Bench: 5,490 frames, draw p95 1.0 to 1.3 ms. Two of three runs had five slow draws in `town` while other sessions loaded the machine; `fb413d9` had ten in the same conditions, and the clean run had none.
+- Not checked: manual play from start to finish, the timed runs with monsters, Safari, mobile.
+- Not merged: `main` holds uncommitted work of another session in `game.js`, `ui.js`, `draw.js`, `data.js` and `test.js`.
+
 ## 2026-12-18
 
 **Regular mobs, round 6 (Ember Fox, Gullet, Bulwark Beetle, Dune Crab, Glowfin, Kelpling).**

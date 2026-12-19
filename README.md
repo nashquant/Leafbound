@@ -25,10 +25,11 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 | Z | Class ability: the Knight braces, the Mage gathers. The Ranger's ability is a second press of ↑ in the air. |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
 | I | Bag, weapon forms, monster cards and wardrobe |
+| J | Journal: what to do now, where it is, who is involved and the clues you have found |
 | K | Skills, passive tree, attributes, class paths and free resets in town |
-| N | World map, travel, hunts and the Night Market in Bellhaven |
+| M | World map, travel, hunts and the Night Market in Bellhaven |
 | T | Visit the last town, then press T again to return to the field |
-| M | Sound: all on, music off, all off |
+| S | Sound: all on, music off, all off |
 
 In a menu, the arrow keys move between buttons, Enter presses one and Esc closes it. The mouse works too.
 
@@ -178,7 +179,7 @@ Amberwood leads to Bellhaven. The upper portal in Amberwood connects directly to
 Bellhaven offers the shop, quests, class changes and fast recovery.
 The last town you visited becomes your home.
 
-A town leads to every place you have entered. Press **N** in a town and click the place on the world map.
+A town leads to every place you have entered. Press **M** in a town and click the place on the world map.
 **Travel list** shows every place by name, rooms of a region too, with its level band. You arrive where the road enters the place.
 A session starts in your home town, so this is the way back to where you stopped. A place you have not entered is grey on the map.
 The list also names every field you have not entered and the map that holds its gate. It opens from the world map in the field too.
@@ -222,11 +223,30 @@ One span of deep water somewhere is a way down. It costs nothing, and no map sho
 | Tidewater Flats | 20 | East end of the Thicket, or the platform in Bellhaven | The floor is flooded and slow. A dash jump from island to island keeps you dry. |
 | Starfall Crags | 50 | Platform in Thunder Peak, at level 50 | The last climb. The way up needs the dash, and the far chest needs a dash, a jump inside it and a second dash. |
 
-## Contracts and familiars
+## Quests
 
-Clover (Sunny Meadow), Sorrel (Whisperwood), Smith Flint (Hearthvale and Glowcave) and Penn (Stormridge) offer two contracts each.
-A contract asks for kills or materials and pays EXP, coins, forge materials and a named piece of gear.
+There are seven quests, and each one is long. None of them is needed to level.
+Elder Mira gives three. Clover (Sunny Meadow), Sorrel (Whisperwood), Smith Flint (Hearthvale) and Penn (Stormridge) give one each.
+
+| Quest | Level | Giver | Trains | Keepsake |
+| --- | ---: | --- | --- | --- |
+| The Pairs on the Post | 1 | Elder Mira | Third strike, back attack, interrupt, climbing | Epic charm |
+| The Flood Line | 5 | Clover | Dash jumps, shells | Epic hat |
+| The Road of Lanterns | 10 | Sorrel | Fighting in the air, a run against the clock | Epic armor |
+| The Forty-First Tag | 12 | Elder Mira | Breaking a Bulwark, the Crystal Golem | Epic weapon |
+| Bell Metal | 16 | Smith Flint | Cinderpuff blasts, The Drowned Vein | Mythic armor |
+| The Last Letter | 20 | Penn | A route against the clock, Gale Steps | Mythic hat |
+| Where the Storm Comes From | 22 | Elder Mira | A clean fight, the Thunder Ram | Mythic charm |
+
+- A quest ends on a question about what happened. The clues in the journal answer it. A wrong answer costs nothing.
+- Five quests have a named Giant at your level. It stays on its map until you beat it.
+- The pay follows your level: two and a half to three levels of EXP, coins, Crystals, scrap and forge materials. The keepsake grows with you and salvage all leaves it alone.
+- **J** opens the journal. It names the task, the place, the gates on the way and the people: who they are, what they do and where they stand. The story beyond Bellhaven has its page there too.
+- The screen shows one quest at a time with its place. A gold mark shows the spot, or the gate that leads to it, in the field, on the minimap and on the world map.
+
 Flint's anvil in Hearthvale and the Town Forge in Bellhaven open the forge.
+
+## Familiars
 
 **I → Familiars** shows six small creatures that follow you and widen your loot pickup. Visiting Bellhaven unlocks the first, and monster cards unlock the others.
 
@@ -240,7 +260,7 @@ Pick any two of six at the door: Sir Bryn, Vespera, Kestrel, Sable, Lyra and Cor
 The game plays them until other players can join. They keep to your footing, strike what comes near and cannot be hurt.
 Their hits use their own attack. The kill, its loot and its EXP are yours. The monsters of a party run have 80% more health.
 
-**The Drowned Vein** is behind a sealed door above the lower gallery of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
+**The Drowned Vein** is behind a sealed door above the lower gallery of Glowcave. Elder Mira's quest "The Forty-First Tag" opens it.
 The Hunt board in town says where the door is and keeps your best time and rank.
 
 - Monsters take your level when the run starts, and never stand below level 15.
@@ -283,7 +303,7 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 
 ## Equipment, sets and the forge
 
-90 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
+121 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
 
 - **Snapshot item level (`ilvl`).** When a piece drops or is forged, its item level locks to the level of the encounter or hero. The same named weapon dropped at level 50 rolls much stronger primary stats and secondary affixes than a copy dropped at level 20.
 - **Secondary affixes & unique passives.** Fine and higher gear rolls 1 to 3 secondary stats (ATK, DEF, HP, MP, Crit, Speed, Damage, Back Attack, Skill Damage, Coins, HP/MP on kill). Exclusive pieces also carry unique passives (e.g. *Stoneward*, *Resonant*, *Sparkstrike*, *Shatteredge*, *Finisher*, *Lifedrinker*).
@@ -421,9 +441,9 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
-- 90 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Monsters, chests, quests and the forge give them, the shop sells the common version, and a codex keeps count.
+- 121 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Monsters, chests, quests and the forge give them, the shop sells the common version, and a codex keeps count.
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
-- A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
+- Seven long quests about the past of the valley, with a journal, and a story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
 - Three dungeons of five to seven rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The first has a second boss on the way, the second ends in a fight against a pair of bosses, the third against a dragon. Each has a deep run after the first clear.
 - Six gear sets from the dungeons and one that only the forge makes, each with a two-piece bonus and a four-piece effect. The forge salvages, refines and makes gear.
@@ -434,13 +454,14 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 
 | File | Role |
 | --- | --- |
-| `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
-| `gear.js` | Equipment catalog (90 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
-| `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
+| `data.js` | Content tables: classes, skills, gear, monsters, maps. Tune the game here. |
+| `gear.js` | Equipment catalog (121 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
+| `game.js` | Logic: player, combat, monsters, loot, shop, save. No DOM. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |
 | `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
 | `story.js` | Beyond Bellhaven: story flags, residents and their lines, the dusk bell and the boss rites. |
+| `quests.js` | The quests: people, steps, clues, pay, the named Giants and the way to the next goal. |
 | `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
 | `px.js` | Paint kit: a software rasterizer (shapes, shading, outlines, see-through fills), the sprite cache and the bitmap font. |
 | `dungeons/art.js`, `dungeons/scenes.js` | Town and field residents, story creatures, three story backdrops and the Dusk Watch skyline. See the Residents tab in `dungeons/index.html` for the animated cast. |

@@ -510,7 +510,7 @@ function finishRun(h) {
     h.prize = it.s;
     p.bag.push(it); recordCodex(p, it); say('First clear! ' + gearName(it, p) + ' is in your bag.', '#c9a5ff');
   }
-  say(`Dungeon clear! Rank ${rank} in ${clock(h.t)}. +${coins} coins and a Crystal.`, '#96ffbf'); sfx('quest'); save();
+  say(`Dungeon clear! Rank ${rank} in ${clock(h.t)}. +${coins} coins and a Crystal.`, '#96ffbf'); sfx('quest'); questClear(h.id); save();
 }
 function huntGoal(h) {
   if (h.spec.rooms) {

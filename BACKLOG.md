@@ -225,8 +225,3 @@ Not done:
 - Mirror Arena. `LORE.md` holds an optional seed for it.
 - A bank and a paid bag expansion.
 - More classes.
-
-## Designed, waiting for work
-
-- Four residents painted by Astra have no place in the fields yet: Clover (meadow), Sorrel (forest), Flint (cave) and Penn (ridge).
-  They need a spot, a few lines and a part in Elder Mira's quests.

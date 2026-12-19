@@ -598,7 +598,7 @@ function drawNpc(n) {
     if (near) hint('E Trade', x, GY - 122);
   } else {
     blit(folk('elder', anim(4, 8)), x, GY, p && p.x < n.x);
-    const mark = !p ? '' : canAdvance(p) ? '!' : !QUESTS[p.q.i] ? '' : p.q.st === 'new' ? '!' : questReady(p) ? '?' : '';
+    const quest = p && questScene('elder')?.mark, mark = !p ? '' : quest === '?' ? '?' : quest || canAdvance(p) ? '!' : '';
     ptxt('Elder Mira', x, GY - 60, '#ffffff', 0.5);
     if (mark) { const by = GY - 72 + Math.round(Math.sin(G.t * 5) * 2); glow(() => halo(x, by - 7, 16, '255,220,100', 0.5)); ptxt(mark, x, by, '#ffd23f', 0.5, INK, 2, true); }
     if (near) hint('E Talk', x, GY - (mark ? 94 : 72));
@@ -2101,6 +2101,51 @@ function arenaStandard() {
   }
   ctx.restore();
 }
+// The one goal the hero follows: what, who and where. Everything else is in the journal.
+function drawGoal(p, map, qx, ty) {
+  const g = guide(p), well = map.theme === 'tidewell' && p.story.ending; // the right bank belongs to the Giant's health bar
+  const x = well ? 7 : qx, y = well ? 47 : ty, al = well ? 0 : 1;
+  if (!g) {
+    const id = QUEST_IDS.find(id => questOpen(p, id));
+    if (id) { ptxt('◆ ' + PEOPLE[QUESTS[id].giver][0] + ' has a quest', x, y, '#ffd23f', al); ptxt('J   Journal', x, y + 11, '#c1cae7', al); }
+    return;
+  }
+  const who = PEOPLE[g.who]?.[0], way = g.way;
+  const where = !g.map ? '' : g.map === G.mapId ? (who ? who + ' is on this map' : 'On this map') : way?.lock ? MAPS[g.map].name + ' · the road is closed' : MAPS[g.map].name + (way ? ' · gate to ' + MAPS[way.path[0]].name : '');
+  ptxt('◆ ' + g.title, x, y, g.id === 'story' ? '#8ff5e6' : '#ffd23f', al);
+  ptxt(g.goal, x, y + 11, g.ready ? '#8dff9a' : '#ffffff', al);
+  ptxt(where, x, y + 22, '#ffcf8a', al);
+  ptxt('J   Journal', x, y + 33, '#c1cae7', al);
+  const c = G.questClock;
+  if (c) {
+    const w = 118, cx = 5, hot = c.t < 10;
+    enamel(cx, 40, w, 20, 5, '#181a34e6', hot ? '#ff7a8a' : '#ffd23f');
+    ptxt(c.t.toFixed(1) + 's', cx + w / 2, 51, hot ? '#ff9a9a' : '#ffe9a8', 0.5);
+    rect(cx + 5, 54.5, (w - 10) * clamp(c.t / c.t0, 0, 1), 2, hot ? '#ff7a8a' : '#ffd23f');
+  }
+}
+// Things a quest asks the hero to find. Each stands on a ledge; y is the surface.
+const FINDS = {
+  bloom(x, y) { pline(x, y, x, y - 13, '#2f6f58', 2); pline(x - 4, y - 4, x, y - 7, '#4fa36f', 2); for (const [dx, dy] of [[-4, -15], [4, -15], [0, -20], [-3, -11], [3, -11]]) panel(x + dx - 3, y + dy - 3, 6, 6, '#7cc8ff', INK, '#eafcff'); rect(x - 1.5, y - 16.5, 3, 3, '#fff3a6'); },
+  lantern(x, y, lit) { rect(x - 1.5, y - 26, 3, 26, INK); rect(x - .5, y - 26, 1, 26, '#9a6638'); rect(x, y - 27, 9, 2, INK); panel(x + 4, y - 25, 10, 13, lit ? '#ffd35e' : '#3a4058', INK, lit ? '#fff6ca' : '#6b7590'); if (lit) glow(() => halo(x + 9, y - 18, 30, '255,180,80', .8)); },
+  tag(x, y) { pline(x, y - 26, x, y - 18, '#9a6638', 1); rect(x - 5, y - 27, 10, 2, INK); panel(x - 5, y - 18, 11, 13, '#e0a040', INK, '#ffe9a8'); rect(x - 2, y - 13, 5, 1, '#7a4f2c'); rect(x - 2, y - 10, 5, 1, '#7a4f2c'); },
+  slag(x, y) { panel(x - 11, y - 11, 22, 11, '#5e3c3c', INK, '#8a5a52'); panel(x - 7, y - 16, 14, 7, '#6e4846', INK, '#a06a5c'); pline(x - 5, y - 4, x - 2, y - 9, '#ffb04a', 2); pline(x - 2, y - 9, x + 3, y - 9, '#ffb04a', 2); pline(x + 3, y - 9, x + 6, y - 4, '#ffb04a', 2); glow(() => halo(x, y - 8, 18, '255,130,50', .45)); },
+  post(x, y, lit) { rect(x - 2, y - 28, 4, 28, INK); rect(x - 1, y - 27, 2, 27, '#b98a56'); panel(x + 1, y - 28, 13, 9, lit ? '#5fd49a' : '#3c68b8', INK, '#e6f0ff'); rect(x + 4, y - 25, 6, 3, '#ffffff'); },
+  page(x, y) { const b = y - 8 + Math.sin(G.t * 3) * 2; glow(() => halo(x, b - 6, 18, '255,240,190', .5)); panel(x - 6, b - 14, 12, 15, '#fff4d6', INK, '#ffffff'); for (let i = 0; i < 4; i++) rect(x - 3, b - 11 + i * 3, i % 2 ? 5 : 7, 1, '#8a6a52'); },
+  vane(x, y) { rect(x - 1.5, y - 30, 3, 30, INK); rect(x - .5, y - 30, 1, 30, '#9aa3ad'); pline(x - 11, y - 30, x + 11, y - 30, INK, 4); pline(x - 10, y - 30, x + 10, y - 30, '#b5654a', 2); pline(x + 6, y - 34, x + 11, y - 30, INK, 2); pline(x + 6, y - 26, x + 11, y - 30, INK, 2); panel(x - 13, y - 34, 6, 8, '#8fe3df', INK, '#e6ffff'); },
+};
+function drawQuestMarks(p) {
+  const chevron = (x, y) => { const b = y + Math.sin(G.t * 5) * 2; glow(() => halo(x, b, 15, '255,210,63', .6)); for (const [w, c] of [[6, INK], [3, '#ffd23f']]) { pline(x - 5, b - 5, x, b, c, w); pline(x, b, x + 5, b - 5, c, w); } };
+  for (const [id, s] of activeSteps(p)) if (s.find && s.map === G.mapId) for (const [i, [x, y]] of s.spots.entries()) {
+    const got = p.quests[id].n >> i & 1, next = !s.secs || i === nextSpot(p, id);
+    if (Math.abs(X(x) - LW / 2) > LW / 2 + 30 || (got && !s.secs)) continue;
+    ctx.globalAlpha = got || next ? 1 : .55; ctx.save(); ctx.translate(X(x), Y(y)); ctx.scale(1.4, 1.4); FINDS[s.find](0, 0, got); ctx.restore(); ctx.globalAlpha = 1;
+    if (!got && next) chevron(X(x), Y(y) - 50);
+  }
+  const g = guide(p), gate = g?.way?.gate;
+  if (gate) chevron(X(gate.x), Y(gate.y || GROUND) - 78);
+  else if (g && g.map === G.mapId && !g.who && !questStep(p, g.id)?.find && !questStep(p, g.id)?.foe && g.x !== undefined) chevron(X(g.x), Y(g.y) - 78);
+}
 function drawMinimap(map, p) {
   const th = TH(map.theme), mw = clamp(Math.round(map.w / 48),120,184), mx = LW-mw-4, span = map.top ? 46 : 26;
   const sx = (mw-10)/map.w, high = 110 + (map.top || 0);
@@ -2154,6 +2199,13 @@ function drawMinimap(map, p) {
     const quest = tidewellGuardian(m) && coastReady(p) && !p.story.tideClapper;
     const b = quest ? 4 : m.d.boss ? 3 : 1.5;
     rect(px(m.x)-b/2,py(m.y)-b-1,b,b,quest ? '#ffcd43' : '#ff7880');
+  }
+  const g = !G.hunt && guide(p), mark = g && (g.map === G.mapId ? [g.x, g.y] : g.way?.gate && [g.way.gate.x, g.way.gate.y || GROUND]);
+  if (mark?.[0] !== undefined && mark) { // where the tracked goal is, or the gate that leads there
+    const gx = px(mark[0]), gy = py(mark[1]) - 5, r = 4 + Math.sin(G.t * 6);
+    glow(() => halo(gx, gy, 9, '255,210,63', .8));
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(gx, gy-r-1); ctx.lineTo(gx+r+1, gy); ctx.lineTo(gx, gy+r+1); ctx.lineTo(gx-r-1, gy); ctx.fill();
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(gx, gy-r); ctx.lineTo(gx+r, gy); ctx.lineTo(gx, gy+r); ctx.lineTo(gx-r, gy); ctx.fill();
   }
   const x = px(p.x), y = py(p.y)-3;
   enamel(x-3.5,y-3.5,7,7,3,'#e89330','#fff9ad');
@@ -2325,31 +2377,12 @@ function drawHud() {
   const { mx, span } = drawMinimap(map, p);
   // Keep the summit clear for enemy health bars and interaction prompts.
   const qx = map.top ? mx - 8 : LW - 5, qy = map.top ? 15 : span + 32;
-  const q = QUESTS[p.q.i], adv = canAdvance(p) || (p.adv && p.lvl >= traitLevel(p) && !p.trait), ty = qy + (adv ? 11 : 0);
+  const adv = canAdvance(p) || (p.adv && p.lvl >= traitLevel(p) && !p.trait), ty = qy + (adv ? 11 : 0);
   if (adv) ptxt(p.adv ? '★ K   Choose a trait' : '★ K   Choose a path', qx, qy, '#8dff9a', 1);
   if (G.hunt && !runOf()) {
     ptxt('★ ' + G.hunt.spec.name, 6, 45, '#ffd579');
     ptxt(huntGoal(G.hunt), 6, 57, '#ffffff');
-  } else if (!G.hunt && q && p.q.st === 'active') {
-    const what = q.type === 'kill' ? `Defeat ${MON[q.mon].name}` : q.type === 'collect' ? `Collect ${ITEMS[q.item].name}` : `Reach ${MAPS[q.map].name}`, ok = questReady(p);
-    ptxt(`◆ ${q.name}`, qx, ty, '#ffd23f', 1); ptxt(ok ? 'Return to Elder Mira' : `${what} ${questCount(p)}/${questGoal(q)}`, qx, ty + 11, ok ? '#8dff9a' : '#ffffff', 1);
-  } else if (!G.hunt && q) ptxt('◆ Elder Mira has a task', qx, ty, '#ffd23f', 1);
-  const goal = storyGoal(p), sy = ty + (G.hunt || !q ? 0 : p.q.st === 'active' ? 24 : 13);
-  // Leave the right bank clear for the Giant's name and health bar.
-  const atWell = map.theme === 'tidewell' && p.story.ending;
-  if (goal && !G.hunt) {
-    const x = atWell ? 7 : qx, y = atWell ? 47 : sy, align = atWell ? 0 : 1;
-    ptxt('◆ ' + (p.story.ending ? SALT_BELL : 'Beyond Bellhaven'), x, y, '#8ff5e6', align);
-    ptxt(goal, x, y + 11, '#ffffff', align);
-  }
-  if (!G.hunt) {
-    const activeSide = Object.keys(CONTRACTS).find(id => sideState(p, id).st === 'active' && sideTask(p, id));
-    if (activeSide) {
-      const t = sideTask(p, activeSide), ok = sideReady(p, activeSide), cy = sy + (goal && !atWell ? 24 : 0);
-      ptxt(`◇ ${t.name}`, qx, cy, '#ffb870', 1);
-      ptxt(ok ? `Return to ${FOLK[activeSide].name}` : `${sideCount(p, activeSide)}/${t.n}`, qx, cy + 11, ok ? '#8dff9a' : '#ffffff', 1);
-    }
-  }
+  } else if (!G.hunt) drawGoal(p, map, qx, ty);
   if (p.story.vesper) ptxt(p.echoT > 0 ? 'Echo ' + Math.ceil(p.echoT) : 'Echo ready', LW - 8, y - 4, p.echoT > 0 ? '#7a96a8' : '#8ff5e6', 1);
   const bosses = G.mons.filter(m => m.d.boss && inArena() && m.seal?.phase !== 'calm').sort((a, b) => a.x - b.x), boss = bosses[0]?.seal?.lead || bosses[0];
   const twinPair = bosses.length === 2 && bosses[0].seal?.rite === 'twins';
@@ -2444,6 +2477,7 @@ function draw() {
   if (G.map.arena && visible(G.map.arena,140)) arenaStandard();
   for (const q of G.map.portals) if (shown(q) && visible(q.x, q.ferry ? 400 : 146)) drawPortal(q);
   if (G.returnTrip) drawPortal({ x: G.map.start, returning: true, to: G.returnTrip.id });
+  if (p && !G.hunt) drawQuestMarks(p);
   for (const n of G.map.npcs || []) if (shown(n) && (visible(n.x, 110) || n.id === 'cinder')) drawNpc(n);
   for (const c of G.map.chests || []) if (visible(c.x, 50)) drawChest(c);
   if (runOf()) for (const [i, [x, y]] of (G.map.beacons || []).entries()) if (visible(x, 40)) drawBeacon(X(x), Y(y), i, G.hunt);

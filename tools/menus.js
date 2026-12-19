@@ -105,7 +105,22 @@ module.exports = async function () {
     press('KeyM'); checkMenu('world'); click('[onclick*="enterArena()"]'); await frame();
     check(G.mapId === 'peak' && G.hunt.stage === 0,'Hunt arena');
     press('KeyT'); await frame();
-    p.q.i = QUESTS.length; loadMap('cave', 2080, 260); press('KeyE'); await frame(); checkMenu('rundoor');
+    // A quest by hand: hear it, accept it, read it, answer it wrong, answer it right.
+    if (G.mapId !== 'town') loadMap('town', 680);
+    const elder = async () => { p.x = 1130; p.y = GROUND; p.ground = true; press('KeyE'); await frame(); checkMenu('talk'); click('.say .go'); checkMenu('speak'); for (let j = 0; j < 12 && document.querySelector('#ui [onclick^="speak(SPEECH"]'); j++) { click('[onclick^="speak(SPEECH"]'); checkMenu('speak'); } };
+    await elder(); click('[onclick*="questAccept"]'); check(questOn(p, 'mira1') && !G.ui && !G.paused, 'Accept a quest');
+    press('KeyJ'); checkMenu('journal'); press('KeyJ'); check(!G.ui, 'J closes the journal'); press('KeyJ'); click('[onclick="world()"]'); checkMenu('world'); press('Escape');
+    const at = QUESTS.mira1.steps.length - 1, right = QUESTS.mira1.steps[at].ask[1]; p.quests.mira1 = { step: at, n: 0 };
+    await elder(); click(`[onclick*="questAnswer('mira1',${(right + 1) % 3})"]`); checkMenu('speak'); check(questOn(p, 'mira1'), 'A wrong answer keeps the quest'); press('Escape');
+    await elder(); click(`[onclick*="questAnswer('mira1',${right})"]`); checkMenu('reward'); check(questDone(p, 'mira1') && p.bag.some(it => it.id === 'quest_tally'), 'The right answer pays'); press('Escape'); check(!G.ui && !G.paused, 'The reward closes');
+    for (const id of QUEST_IDS) { // every page of the journal and every scene fits its box
+      journal(id); checkMenu('journal');
+      for (const [step, s] of QUESTS[id].steps.entries()) { p.quests[id] = { step, n: 0 }; journal(id); checkMenu('journal'); for (const lines of [s.lines, s.tale]) for (const j in lines || []) { speak({ lines, ...(s.ask && lines === s.lines && { ask: s.ask, id }) }, +j); checkMenu('speak'); } }
+      journal(id, 'notes'); checkMenu('journal'); p.quests[id] = { done: true }; for (const page of ['task', 'notes']) { journal(id, page); checkMenu('journal'); }
+    }
+    for (const id in p.story) if (p.story[id] === true) { journal('story'); checkMenu('journal'); break; }
+    press('Escape'); p.home = 'bell'; // the visit to Mira moved it
+    loadMap('cave', 2080, 260); press('KeyE'); await frame(); checkMenu('rundoor');
     press('Escape'); p.runs.vein = { rank: 'S', best: 523, clears: 3 }; press('KeyE'); await frame(); checkMenu('rundoor'); click('[onclick="runDoor(\'vein\',true)"]'); checkMenu('rundoor');
     click('[onclick*="startRun(\'vein\',true,true)"]');
     check(runOf()?.deep && runOf().allies.length === 2 && !G.paused && G.mapId === 'vein1', 'Party run');

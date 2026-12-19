@@ -2,7 +2,7 @@
 // Run from Node. Use the game's actual 60 Hz input loop with deterministic rolls and no persistent saves.
 const fs = require('node:fs');
 const path = require('node:path');
-const source = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'story', 'tools/seals'].map(file =>
+const source = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'story', 'quests', 'tools/seals'].map(file =>
   fs.readFileSync(path.join(__dirname, '..', file + '.js'), 'utf8')).join('\n');
 const makeGame = new Function('Math', 'localStorage', source + `
 return { G, MAPS, MON, CLASSES, PATHS, SLOTS, QUESTS, ADV_LVL, MAX_LVL, GROUND, keys, pressed, clearInput, newPlayer, loadMap,
@@ -137,7 +137,7 @@ if (process.argv.includes('--explore')) {
   console.log(JSON.stringify({ trials, noTonics, ranger }, null, 2));
   return;
 }
-const xp = { path: cost(game.ADV_LVL), cap: cost(MAX_LVL), quests: sum(QUESTS.map(q => q.xp)), lastQuest: QUESTS.at(-1).xp,
+const xp = { path: cost(game.ADV_LVL), cap: cost(MAX_LVL), quests: sum(Object.values(QUESTS).map(q => Math.round(xpNeed(q.lvl) * q.levels))),
   lastBoss: MON.ram.xp, toPathFrom25: cost(game.ADV_LVL) - cost(25) };
 const results = { trials, xp, patrol: {}, normal: {}, hard: {}, ignore: {}, react: {} };
 for (const cls in CLASSES) {

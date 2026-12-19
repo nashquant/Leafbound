@@ -1,7 +1,7 @@
 'use strict';
 // Leafbound content tables. Loaded first; game.js, draw.js and ui.js share this global scope.
 
-const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
+const W = 960, H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, BAG_SPARE = 20, SKILL_MAX = 8;
 const SAVE_KEY = 'leafbound-save-v2', HEROES = 3; // hero slots; slot 0 keeps the key of the older single save
 // Difficulty is chosen per hero and scales monsters when they spawn. atk scales a boss's hits, mob a field monster's.
 // Armor is subtracted from a hit, so at mob 1 a geared hero lost 2 to 4% of health per hit and the field could not hurt.
@@ -258,7 +258,7 @@ const MAPS = {
     chests: [{ id: 'caveHigh', x: 7577, y: 130, t: 3 }],
     npcs: [{ id: 'flint', x: 320, y: 345 }, { id: 'wick', x: 1090, y: 260, if: 'walk1', not: 'walk2' }],
     portals: [{ x: 60, to: 'wood', tx: 8240 }, { x: 8340, to: 'ridge', tx: 130 }, { x: 1500, y: 130, to: 'depths', tx: 130 },
-      { x: 1760, y: 345, to: 'shafts', tx: 7040 }, { x: 2080, y: 260, to: 'vein1', tx: 130, dungeon: 'vein', after: 'Heart of the Cave' }],
+      { x: 1760, y: 345, to: 'shafts', tx: 7040 }, { x: 2080, y: 260, to: 'vein1', tx: 130, dungeon: 'vein', after: 'mira2' }],
     spawns: [['moth', 4, 300, 2010, null, 365], ['moth', 2, 750, 1900, null, -130], ['moth', 2, 2150, 3360, null, 100], ['spore', 2, 800, 1320, null, 260],
       ['spore', 2, 2040, 2440, null, 45], ['crag', 5, 1680, 3510, null, 430], ['crag', 2, 2300, 2720, null, 260], ['crag', 3, 3900, 5037, null, 430],
       ['moth', 2, 3805, 4254, null, 345], ['spore', 2, 4239, 4982, null, 90], ['crag', 3, 5397, 6533, null, 430], ['spore', 2, 5327, 5785, null, 345],
@@ -902,31 +902,3 @@ const THEMES = {
   glass: { stage: 'glacier', tile: 'stone', grass: '#cfefff', dirt: '#5a5cae', stone: '#93b6f2', ambient: 'snow' },
   pass: { stage: 'glacier', shade: 'rgba(14,16,62,.42)', tile: 'stone', grass: '#cfefff', dirt: '#4a4a98', stone: '#7f9fe0', ambient: 'snow' },
 };
-
-// One quest chain, given by Elder Mira. type: kill (mon), collect (item, handed in), visit (map).
-const QUESTS = [
-  { name: 'First Steps', type: 'kill', mon: 'puff', n: 5, xp: 30, coins: 40, items: { hp: 3 },
-    text: 'Welcome, traveler. Bumblepuffs are raiding our flower beds. Thin them out in the Sunny Meadow, east of town.' },
-  { name: 'Soft Stuffing', type: 'collect', item: 'fuzz', n: 4, xp: 50, coins: 60, gear: { s: 'hat', t: 1, r: 1 },
-    text: 'The innkeeper needs Fuzz Tufts for new pillows. Bumblepuffs drop them. Bring me four.' },
-  { name: 'Shell Game', type: 'kill', mon: 'beetle', n: 8, xp: 120, coins: 100, items: { mp: 3 },
-    text: 'Clover Beetles are chewing through the far side of the meadow. Drive off eight of them.' },
-  { name: 'Whispers in the Wood', type: 'visit', map: 'wood', xp: 120, coins: 80, gear: { s: 'charm', t: 1, r: 1 },
-    text: 'Travelers hear rustling beyond the meadow. Walk east to Whisperwood, then tell me what you saw.' },
-  { name: 'Prickly Problem', type: 'kill', mon: 'thorn', n: 10, xp: 320, coins: 200,
-    text: 'So the Thornlings have woken. They choke the old paths. Cut down ten of them.' },
-  { name: 'Night Watch', type: 'collect', item: 'plume', n: 5, xp: 450, coins: 260, gear: { s: 'armor', t: 2, r: 1 },
-    text: 'Hootlings snatch our lanterns at dusk. Bring five Owl Plumes as proof that they have learned manners.' },
-  { name: 'Lights Below', type: 'kill', mon: 'moth', n: 10, xp: 650, coins: 350,
-    text: 'Past the wood lies the Glowcave. Lantern Moths swarm its mouth. Clear ten so the miners can return.' },
-  { name: 'Ore for the Forge', type: 'collect', item: 'ore', n: 6, xp: 900, coins: 500, gear: { s: 'weapon', t: 3, r: 2 },
-    text: 'Our smith can forge you something better. Craglings carry Ore Chips. Bring six.' },
-  { name: 'Heart of the Cave', type: 'kill', mon: 'golem', n: 1, xp: 1500, coins: 800, gear: { s: 'hat', t: 3, r: 2 },
-    text: 'A rope in the Glowcave leads up to a hidden door. Behind it sleeps the Crystal Golem. It must not wake fully.' },
-  { name: 'Storm Feathers', type: 'collect', item: 'feather', n: 6, xp: 1800, coins: 900,
-    text: 'The storm on the ridge is no weather. Gale Wisps carry its mark. Bring six Storm Feathers so I can read it.' },
-  { name: 'Boar Hunt', type: 'kill', mon: 'boar', n: 12, xp: 2400, coins: 1200, gear: { s: 'armor', t: 4, r: 2 },
-    text: 'The feathers point to the peak. Ironhide Boars guard the way. Clear twelve and the path opens.' },
-  { name: 'The Thunder Ram', type: 'kill', mon: 'ram', n: 1, xp: 5000, coins: 3000, gear: { s: 'weapon', t: 5, r: 3 }, end: true,
-    text: 'The Thunder Ram waits on the peak, and the storm is its breath. End it, and Hearthvale sleeps safe.' },
-];

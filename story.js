@@ -47,7 +47,7 @@ function seenBefore(p, id) {
 // Why a portal will not open, or null when it does.
 function portalLock(q, p = G.p) {
   const s = p.story;
-  if (q.after && p.q.i <= QUESTS.findIndex(o => o.name === q.after)) return 'The miners sealed this door. Finish the quest ' + q.after + ' first.';
+  if (q.after && !questDone(p, q.after) && !p.oldDoor) return 'The miners sealed this door. Finish the quest ' + QUESTS[q.after].name + ' first.';
   if (q.cleared && !p.runs[q.cleared]) return 'This door opens to a hero who has cleared ' + DUNGEONS[q.cleared].name + '.';
   if (q.door && runOf() && !G.hunt.done && roomSealed()) return G.map.arena ? 'The door is sealed until the boss falls.' : roomFoes() ? 'The door is sealed until the room is clear.' : 'The door is sealed until every beacon burns.';
   if (coastMap(q.to) && !s.coastPass) return 'Odo needs the salt bell to find the coast.';
@@ -58,31 +58,35 @@ function portalLock(q, p = G.p) {
   if (p.lvl < q.level) return q.to === 'landing' ? 'Odo: Tide would have you. Come back heavier. (Level ' + q.level + ')' : 'This road opens at level ' + q.level + '.';
   return null;
 }
-// One line for the HUD: what the story asks for next.
-function storyGoal(p) {
+// What the story asks for next: [HUD line, map, resident, why and how for the journal, place if no resident stands there].
+function storyStep(p) {
   const s = p.story;
-  if (s.ending) return coastGoal(p);
+  if (s.ending) return coastStep(p);
   if (!s.bellSeen) return null;
-  if (!s.dusk) return 'Ask Neri about the bell';
-  if (!s.handbell) return 'Find Peal high in Bellroot Grove';
-  if (!s.neriDock) return 'Bring the handbell to the Grove dock';
-  if (!s.branch) return p.lvl < FERRY_LVL ? 'Reach level ' + FERRY_LVL + ' for the ferry' : s.seenBelfry ? 'Pick a way down: the Stair or the Nave' : 'Take the ferry at the Grove dock';
-  if (!s.duel) return 'Go down to the Sounding Room';
-  if (!s.vesper) return 'Enter the Bell Chamber';
-  if (!s.seenRise) return p.lvl < NORTH_LVL ? 'Reach level ' + NORTH_LVL + ' for the north gate' : 'Climb to the north gate on Stormridge';
-  if (!s.wickLit) return 'Follow Cinder up the Glass Pass';
-  if (!s.hoarfang) return 'Enter Horn Hall';
-  return 'Return to Bellhaven at dusk';
+  if (!s.dusk) return ['Ask Neri about the bell', 'bell', 'neri', 'A bell rang from far below, and the tower of Bellhaven stayed silent. Neri rings that bell. He will know that something is wrong.'];
+  if (!s.handbell) return ['Find Peal high in Bellroot Grove', 'perch', 'peal', "Peal took Neri's practice bell, and Odo will not row without it. Take the stair under the bell tower down to Bellroot Grove. Climb the first ropes to the old branch. Jump the rings that Peal sends, and stand under the bell when it slips."];
+  if (!s.neriDock) return ['Bring the handbell to the Grove dock', 'grove', 'neri', 'Neri ran down to the dock at the far end of Bellroot Grove. The practice bell is his.'];
+  if (!s.branch) return p.lvl < FERRY_LVL ? ['Reach level ' + FERRY_LVL + ' for the ferry', 'grove', 'odo', 'Odo says the tide would take you as you are now. Hunts, side roads and the quests of the residents make you heavier.']
+    : s.seenBelfry ? ['Pick a way down: the Stair or the Nave', 'landing', 'odo', 'The Stair is dry and tall. The Nave is wet and wide. Wick takes the way that you leave. Both lead to the Sounding Room.', [875, GROUND]]
+    : ['Take the ferry at the Grove dock', 'landing', 'odo', 'The second ring comes from the low river. Odo rows you there from the far end of Bellroot Grove.'];
+  if (!s.duel) return ['Go down to the Sounding Room', 'sounding', 'wick', 'Both ways through the belfry meet there. Wick wants the ringing to end, and she will not let you pass.', [2400, GROUND]];
+  if (!s.vesper) return ['Enter the Bell Chamber', 'chamber', '', 'The second ring comes from the chamber behind the Sounding Room. Whatever rings it has kept time for ninety winters.', [2400, GROUND]];
+  if (!s.seenRise) return p.lvl < NORTH_LVL ? ['Reach level ' + NORTH_LVL + ' for the north gate', 'ridge', '', 'The deep bell leans north now. The gate on the high ledge of Stormridge leads there, but the cold would stop you.', [6430, 175]]
+    : ['Climb to the north gate on Stormridge', 'rise', 'cinder', 'The deep bell leans north. A new gate stands on a high ledge in the east of Stormridge. A fox with a bell on its collar waits behind it.'];
+  if (!s.wickLit) return ['Follow Cinder up the Glass Pass', 'glass', 'wick', 'The fox knows the old ember road. Wick went ahead alone, and nobody has seen her light since.'];
+  if (!s.hoarfang) return ['Enter Horn Hall', 'hall', '', 'What should answer the deep bell is behind the clear ice. Wick marks the safe ground with her flame.', [2400, GROUND]];
+  return ['Return to Bellhaven at dusk', 'bell', 'neri', 'Neri stands at the rope of the great bell. Go and listen with him.'];
 }
-
-function coastGoal(p) {
+function coastStep(p) {
   const s = p.story;
   if (!coastReady(p) || s.coastPass) return null;
-  if (s.saltBell) return 'Bring the bell to Odo in Bellroot Grove';
-  if (s.tideClapper) return 'Show the clapper to Mira in Hearthvale';
-  if (!s.tideLead) return 'Ask Mira about the bell in Hearthvale';
-  return p.seen.includes('tidewell') ? 'Defeat the Giant Tide Jelly in the Tidewell' : 'Follow the bubbles in Sunken Gallery';
+  if (s.saltBell) return ['Bring the bell to Odo in Bellroot Grove', 'grove', 'odo', 'Odo rowed the whole river and never had a note to steer by past its mouth. This bell comes from the coast.'];
+  if (s.tideClapper) return ['Show the clapper to Mira in Hearthvale', 'town', 'elder', 'The clapper might fit the cracked bell by her door, the one with the flowers in it.'];
+  if (!s.tideLead) return ['Ask Mira about the bell in Hearthvale', 'town', 'elder', 'The cracked bell by her door hums again at dusk, but one note is missing.'];
+  return p.seen.includes('tidewell') ? ['Defeat the Giant Tide Jelly in the Tidewell', 'tidewell', '', 'The jelly on the far bank keeps the clapper of the flowerpot bell.', [6900, GROUND]]
+    : ['Follow the bubbles in Sunken Gallery', 'gallery', '', 'Mira saw that salt ate the pin of the bell. Look for bubbles between the first stones of Sunken Gallery and let the current take you down.', [710, GROUND]];
 }
+const storyGoal = p => storyStep(p)?.[0] || null;
 const tidewellGuardian = m => G.mapId === 'tidewell' && m.type === 'brine' && m.giant && m.d.elite;
 function tidewellPrize(m) {
   if (tidewellGuardian(m) && coastReady(G.p))
@@ -187,10 +191,10 @@ const SCENES = {
   cinder(s, map) {
     return { lines: [[N, map === 'glass' ? 'Cinder sits by the lantern and watches the hall door.' : 'The fox wears a bell on its collar. It looks at you, then north, and trots ahead.']] };
   },
-  clover() { return contractScene('clover', 'The meadow blooms are thick today. My basket is nearly full, and the breeze feels lucky.'); },
-  sorrel() { return contractScene('sorrel', 'Quiet steps in Whisperwood. The high branches hide chests, and Lantern Hollow waits past the north rope.'); },
-  flint(s, map) { return contractScene('flint', map === 'town' ? 'Bring me spare gear and I will melt it into scrap, essences and masterworks. A good blade earns its keep.' : 'Fine crystal ore down here. Clear the beetles and bring me chips if you want a sharper edge.', map === 'town'); },
-  penn() { return contractScene('penn', 'Letters still climb Stormridge, storm or shine. Watch the gusts on the high steps and keep your footing.'); },
+  clover: () => ({ lines: [['clover', 'The meadow blooms are thick today. My basket is nearly full, and the breeze feels lucky.']] }),
+  sorrel: () => ({ lines: [['sorrel', 'Quiet steps in Whisperwood. The high branches hide chests, and Lantern Hollow waits past the north rope.']] }),
+  flint: (s, map) => ({ forgeBtn: map === 'town', lines: [['flint', map === 'town' ? 'Bring me spare gear and I will melt it into scrap, essences and masterworks. A good blade earns its keep.' : 'Fine crystal ore down here. The forge in Hearthvale takes all you can carry.']] }),
+  penn: () => ({ lines: [['penn', 'Letters still climb Stormridge, storm or shine. Watch the gusts on the high steps and keep your footing.']] }),
   sable: () => ({ lines: [
     ['sable', 'Need a fast blade for a dungeon run? Call on me at any dungeon door.'],
     ['sable', 'My Moon Shuriken marks targets on the way out and back, and my pace keeps the whole party moving quick.'],
@@ -248,7 +252,11 @@ function coastMiraScene(p = G.p) {
     ['mira', 'Look for bubbles between the first stones of Sunken Gallery. Let the current take you down.'],
     ['mira', 'A Giant Tide Jelly keeps the far bank. Look for my clapper there.']] };
 }
-const sceneFor = (id, map = G.mapId) => SCENES[id] ? SCENES[id](G.p.story, map) : null;
+// The story speaks first where it has something to do. Otherwise a quest does.
+function sceneFor(id, map = G.mapId) {
+  const own = SCENES[id]?.(G.p.story, map), quest = own?.mark ? null : questScene(id, map);
+  return quest ? { ...quest, forgeBtn: own?.forgeBtn } : own || null;
+}
 function talkTo(n) { const sc = sceneFor(n.id); if (sc) speak(sc); } // speak() lives in ui.js
 function neriReward() {
   const p = G.p;
