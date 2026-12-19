@@ -63,7 +63,7 @@ const PATHS = {
     mastery: ['Soulbinder', 'Night Pact binds up to three foes.'],
     cls: 'mage', name: 'Warlock', color: '#503683',
     weapons: ['Old Tome', 'Bound Tome', 'Hex Codex', 'Rune Book', 'Lost Pages', 'Black Sun'],
-    power: { C: 0.6, B: 0.45 },
+    power: { C: 0.52, B: 0.35 },
     icons: { X: 'tome', C: 'veil', B: 'pact' },
     C: ['Hex', 'Curse nearby foes for two pulses.'],
     B: ['Night Pact', 'Curse the nearest foe for four strong pulses.'],

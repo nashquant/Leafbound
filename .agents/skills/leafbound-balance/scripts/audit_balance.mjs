@@ -83,10 +83,11 @@ function dpsStats(p) {
     const lv = Math.max(1, p.skills[sk.id]);
     let mult = g.skillMult(sk, lv) * (powerOver[sk.key] ?? 1);
     // Approximate multi-hit skill totals where base is per-arrow/pulse.
-    if (sk.id === 'volley') mult *= 2.2;       // 3 piercing arrows, ~2.2 avg vs single big target or close range
-    if (sk.id === 'twin' || (p.path === 'assassin' && sk.key === 'C')) mult *= 2.0; // Twin Fang strikes twice
-    if (p.path === 'warlock' && sk.key === 'C') mult *= 2.0; // Hex: 2 pulses
-    if (p.path === 'warlock' && sk.key === 'B') mult *= 4.0; // Night Pact: 4 pulses
+    if (p.path === 'assassin' && sk.key === 'C') mult *= 2.32;       // Twin Fang: 2 hits + avg Star Mark proc per V cycle
+    else if (p.path === 'assassin' && sk.key === 'V') mult *= 2.0;   // Moon Shuriken: outgoing + returning hit (hit set clears on turn)
+    else if (sk.id === 'volley') mult *= 2.5;                        // 3 piercing arrows (~2.5 avg vs boss/mid target)
+    else if (p.path === 'warlock' && sk.key === 'C') mult *= 2.0;    // Hex: 2 pulses
+    else if (p.path === 'warlock' && sk.key === 'B') mult *= 4.0;    // Night Pact: 4 pulses
     if (sk.id === 'spark') mult *= 1.0;        // single-target bounce value
     const cd = sk.cd;
     skillDps += (p.atk * mult * critMult) / cd;
