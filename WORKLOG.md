@@ -20,6 +20,11 @@ Newest first, one entry per day.
 - `main` moved during those checks (`5913db8`: elements), so it was merged and checked again. Each slot shows the sign of the element it strikes with, only when it has one; `N` has its slot and its line in Controls; the element of a boss follows the bar. All suites passed on this result; full bench: 5,490 frames, draw p95 1 ms, frame median 16.7 ms.
 - Not checked: a person playing, Safari, mobile.
 
+**The phase of a boss stands beside its name (`hud`)**
+
+- In a narrow window the `PHASE I` label at the end of the health bar touched the minimap. It is now on the line of the name, centred with it over the bar.
+- The name of the map no longer appears behind the bar when the hero arrives inside the arena of a boss.
+
 **A clean screen: full window, short HUD, names under the feet and a local minimap (`hud`)**
 
 - The game fills the browser window. `LW` and `W` now follow the window's shape (600 to 760 art pixels wide), so a wide window shows more land. Past those shapes, bars take the rest. The line of keys under the game is gone; `H` (or the title) opens a Controls screen.

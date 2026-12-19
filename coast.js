@@ -984,7 +984,7 @@ const coastArt = (() => {
 
   function mapLabel(map) { // the name of a place, for a moment, as the hero arrives
     const age = G.t-G.landedT;
-    if (age>2.55 || G.hunt || age<.2) return;
+    if (age>2.55 || G.hunt || age<.2 || (inArena() && G.mons.some(m => m.d.boss))) return; // the bar of a boss takes this place
     if (Y(G.p.y)-CAMY<98 || G.texts.some(o => Y(o.y)-CAMY<62 && Math.abs(X(o.x)-LW/2)<132)) return;
     const k = clamp(Math.min((age-.2)*2.8,(2.55-age)*2),0,1);
     const name = map.name, half = tw(name)+40;
