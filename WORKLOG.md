@@ -4,6 +4,14 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Cross-agent `leafbound-balance` and `leafbound-animation` skills (`skills-suite`)**
+
+- Added canonical workspace skills under `.agents/skills/` with `.claude/skills/` symlinks and updated the `CLAUDE.md` skill index (built in `maple-story-dragon` on `skills-suite` from `796b19c` to avoid conflicting with ongoing sprite work on `main`):
+  - **`leafbound-balance`**: `SKILL.md`, `references/formulas.md`, and `scripts/audit_balance.mjs` (prints XP curve, Lv 15/30/45/60 class/path power matrix with `±20%` flags, combat boss threat/TTK table including dynamic `quench`, and gear monotonicity check).
+  - **`leafbound-animation`**: `SKILL.md`, `references/motion-patterns.md`, and `scripts/render_anim.mjs` (renders horizontal frame-by-frame filmstrips with `y=0` ground baseline, center crosshair, buffer bounds, and `f0` onion-skin ghosts).
+- Baseline balance findings surfaced by `audit_balance.mjs`: Assassin (`+40.8%..+55.7%`) and Warlock (`+30.0%..+30.1%`) exceed the `+20%` idealized rotation DPS flag while Paladin/Lord trail (`-20.3%` at Lv 60); Swift basic form out-DPSes Balanced/Heavy; Alpha and Lv 30–55 boss threat/TTK is softer than Auldcinder (40,000 HP, 5.6 hits-to-KO); gear monotonicity is clean.
+- Checks: `git diff --check`, `node test.js` (`ok`), `audit_balance.mjs` (all 4 tables clean), and `render_anim.mjs` filmstrip smoke test (`anim_strip_smoke.png`: `hero:knight:third`, `cast:pip`, `mon:dragon:fly`, `mon:kraken:idle`) inspected in headless Chrome.
+
 **Cross-agent `leafbound-sprite-art` skill, `CLAUDE.md`, and Tier-S boss pilot (`main`)**
 
 - Added canonical workspace skill `.agents/skills/leafbound-sprite-art/` (`SKILL.md`, `references/craft-patterns.md`, `scripts/render_sheet.mjs`), Claude Code symlink `.claude/skills/leafbound-sprite-art`, and root `CLAUDE.md` so Opus, Antigravity, and Codex share the Tier-S procedural art standard (`heroes.js`, `dungeons/art.js`, `MONART.dragon`) and iterative visual review workflow.
