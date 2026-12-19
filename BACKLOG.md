@@ -151,8 +151,16 @@ Open questions for the owner:
 - Fable: the maps of the second world can use deep water from their first screen. The two crossings of 2026-12-17 are the vocabulary.
 - Owner, 2026-12-17: start it. Started with the design: `LORE.md` section 10 has the premise, the quest that opens it, ten places, ten monsters, three bosses and the progression to level 100.
   Owner, later the same day, kept the cap at 60. On 2026-12-18 the owner asked to start the second world.
-  The Salt Bell and the coast through Kelpwood are playable. Next is the Wreckline with sinking decks.
+  The Salt Bell, the coast through the Holds, Blackwake Strait and the Sunk Light are playable.
+  Saltglass Pans is next on the proposed route. Progression tuning remains separate.
   A cap per attribute already exists (`ATTR_MAX`).
+
+### Underworld
+
+- The owner asked for a visual direction first. Review the three animated scenes in `tools/underworld.html`.
+- The Bone Gate has skeleton sentries and ghosts. Banshees sing in sequence above the water.
+  The horned guardian signals each chain strike with a glowing crown and a landing mark.
+- The story, map connection, combat and progression remain open.
 
 ### New places open through quests
 

@@ -299,14 +299,17 @@ Every sound above has a visible twin listed in the warning tables. Nothing depen
 
 ## 10. Part two · The Tidereach (levels 60 to 100)
 
-Status as of 2026-12-18. The Salt Bell quest, the Tidewell guardian, Driftmoor, the Slackwater, Buoy Line and Kelpwood are playable.
-All three coastal fields scale from level 55 to the current cap of 60. The level ranges below describe later progression.
+Status as of 2026-12-19. The Salt Bell quest, the Tidewell guardian and the coast through the Holds are playable.
+That includes Blackwake Strait and the Sunk Light. Coastal fields scale from level 55 to the current cap of 60.
+All higher levels below are proposals.
 On Buoy Line the wind pulls on the silent bells. The rigging shakes the boards beneath them.
 A scrap of tide chart at the top points toward Kelpwood.
 For the first time in ninety winters the sea rises and falls beneath the forest.
 Beyond the third channel, a broken cart bears forty round dents. Its chart points to the Wreckline.
-The rest is a proposal by Fable from 2026-12-17.
-The place list is firm enough to draw from. Numbers are a first pass.
+A scarred white whale surfaces beside the first wreck. The amber hatch drops into the Holds.
+The logbook below lists one name for each lost boat. Beside it lie forty clappers wrapped in sailcloth.
+Above the third channel, an optional gate leads to Blackwake Strait. The Kraken blocks the far end.
+Wick waits at the bow. Her chart opens the Sunk Light, where the Harbor Warden keeps the lens turning.
 
 ### The idea in one breath
 
@@ -361,14 +364,14 @@ She races the hero for the tide charts and loses on purpose once. One duel on th
 | 3 | Buoy Line | 64 to 70 | Masts, rigging and hanging bells over open water | A tall map. Ropes go up. The best chest and a portal are at the top |
 | 4 | Kelpwood | 68 to 76 | A drowned forest, kelp as tall as trees, green light | Knee-deep water. The water rises on a clock and falls again |
 | 5 | The Wreckline | 74 to 82 | A graveyard of ships, rust and barnacles | Decks that sink a moment after the hero lands |
-| 6 | The Holds | 78 to 84, hidden | Inside the wrecks, under the water line | Entered by a fall, like the Tidewell. Dark, narrow, aquatic |
+| 6 | The Holds | 78 to 84, hidden | Inside the wrecks, under the water line | Ride the amber hatch down. Climb the rigging inside the hulls |
 | 7 | Saltglass Pans | 80 to 88 | White salt flats, mirror pools, pink sky | Floes of salt that drift. The hero rides them |
 | 8 | Stormhead | 86 to 94 | Sea stacks in wind and rain | A tall map. Gusts push a hero in the air |
 | 9 | The Long Slack | 92 to 100 | Open sea held still, stars in the water | The last road. Every trap of the world once more |
 | 10 | Lull's Rest | 100, boss | A basin of still water under a ring of buoy bells | The rite of the tide |
 
-Two dungeons give the gear: **The Sunk Light** (a lighthouse, from level 65) and **The Tide Engine** (from level 85).
-Both take the solo and party modes of the Drowned Vein.
+**The Sunk Light** opens at level 55 with Wick's chart. The four rooms support solo, party and deep runs.
+**The Tide Engine** remains a proposal for level 85.
 
 ### Monsters, by what they ask
 
@@ -379,13 +382,14 @@ Both take the solo and party modes of the Drowned Vein.
 | Diver | Gullet (built) | 65 | It marks a spot and dives. Move, then strike it on the ground |
 | Leaper from deep water | Glowfin (built) | 68 | A glow under the surface is the warning. Do not stand over it |
 | Lurker | Kelpling (built) | 71 | Looks like kelp until the hero is close |
-| Caller | Buoy Mimic | 75 | It rings and a pack comes. Interrupt the ring |
-| Heavy | Rustguard | 79 | A slow slam with a long wind-up. Interrupt it or leave |
-| Shooter | Salt Wisp | 83 | Shots that leave a slowing patch on the floor |
-| Chain shooter | Storm Jelly | 89 | Its shot jumps to a second target: keep away from companions |
-| Healer | Tide Moth | 93 | Kill it first |
+| Caller | Buoy Mimic (built) | 75 | It rings and a pack comes. Interrupt the ring |
+| Heavy | Rustguard (built) | 79 | A slow slam with a long wind-up. Interrupt it or leave |
+| Shooter | Salt Wisp (built) | 83 | Shots that leave a slowing patch on the floor |
+| Chain shooter | Storm Jelly (built) | 89 | Its shot jumps to a second target: keep away from companions |
+| Healer | Tide Moth (built) | 93 | Kill it first |
 
-Bosses: the **Harbor Warden** (the Sunk Light, level 70), **Wick** (the Wreckline, level 82, spared) and **Lull** (level 100, a rite, spared).
+**Wick**, **the Kraken** and **the Harbor Warden** are playable. Wick yields her chart and stays behind.
+**Lull** remains a proposal for the last rite.
 
 ### Lull, the rite of the tide
 
@@ -406,9 +410,9 @@ The lasting reward is a movement skill for water. The proposal: **Tidewalk**, th
 ### Order of building
 
 1. Keep the current cap while building the coast. The first higher cap and curves remain in git history (`ce5e6d6`, reverted).
-2. The ferry quest and the first four places are playable. Kelpwood has rising leaves, Glowfins and Kelplings.
-3. Continue one place per block, each with its trap and its two monsters. The Wreckline is next.
-4. The dungeons and Lull last.
+2. The ferry quest, first six places, Blackwake Strait and the Sunk Light are playable.
+3. Saltglass Pans is next on the proposed route.
+4. The Tide Engine and Lull come later.
 
 ## 11. The Bellfoundry (a dungeon, from level 30)
 
