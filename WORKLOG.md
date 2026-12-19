@@ -4,6 +4,11 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Regular mobs, round 6 (Ember Fox, Gullet, Bulwark Beetle, Dune Crab, Glowfin, Kelpling).**
+- `fox`: a kit with a burning brush, cream mask and blaze. `gullet`: a pelican with a swaying pouch and a supper tail caught in the bill. `bulwark`: lapped gilt-edged plates and a hinged helm; the stun pose throws the helm back off a soft face. `dunecrab`: a banded whelk shell with barnacles and an oversized claw that rises in the guard pose. `glowfin`: a lantern fish whose lure flares before it leaps. `kelpling`: a holdfast sprite; its `root` pose shows only weed and float pods.
+- Art only: no change to sizes, stats, rules or maps.
+- Checked: frames and poses in both sizes stay off the canvas edge (`root` was checked by eye); diff, test, dungeons, server, accounts, menus and story pass; in-game captures on `wreckline` and `peak`.
+
 **Regular mobs, round 5 (Moon Jelly, Cinderpuff, Foampuff, Salve Moth).**
 - `shade`: a night-sky bell with a raised crescent and trailing veils. `cinder`: a cracked coal with magma veins, flame ears and a live fuse. `foam`: a rolled-up wave with a froth crown and fins. `salve`: a hedge healer with sage-leaf wings that lifts a dew lamp when it mends.
 - `brine` inherits the Moon Jelly; its coral crown moved up 5 px to sit on the taller bell. The two healers (`salve`, `tidemoth`) now mend with closed eyes instead of an attack scowl.
