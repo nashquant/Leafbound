@@ -2,7 +2,7 @@
 // Leafbound content tables. Loaded first; game.js, draw.js and ui.js share this global scope.
 
 let W = 960; // the width of the view in world units. The page sets it from the shape of the window (fitView in ui.js)
-const H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, SKILL_MAX = 8;
+const H = 540, GROUND = 430, GRAV = 1800, MAX_LVL = 60, BAG_MAX = 24, BAG_SPARE = 20, SKILL_MAX = 8;
 const SAVE_KEY = 'leafbound-save-v2', HEROES = 3; // hero slots; slot 0 keeps the key of the older single save
 // Difficulty is chosen per hero and scales monsters when they spawn. atk scales a boss's hits, mob a field monster's.
 // Armor is subtracted from a hit, so at mob 1 a geared hero lost 2 to 4% of health per hit and the field could not hurt.
@@ -144,12 +144,12 @@ const MON = {
   moth: { name: 'Lantern Moth', lvl: 10, hp: 110, atk: 24, xp: 42, coin: [14, 26], spd: 60, w: 46, h: 44, mat: 'dust', gear: 2, fly: true },
   spore: { name: 'Sporecap', lvl: 11, hp: 130, atk: 27, xp: 50, coin: [16, 30], spd: 28, w: 46, h: 46, mat: 'dust', gear: 2, shot: { k: 'spore', cd: 3, lob: true, range: 400 } },
   crag: { name: 'Cragling', lvl: 13, hp: 170, atk: 30, xp: 62, coin: [20, 38], spd: 44, w: 56, h: 54, mat: 'ore', gear: 3, castSkill: { name: 'TREMOR', time: 1.2, r: 122, cd: 5.6, kind: 'dodge' } },
-  golem: { name: 'Crystal Golem', lvl: 15, hp: 1800, atk: 44, xp: 900, coin: [250, 400], spd: 68, w: 108, h: 114, gear: 3, boss: true, ai: 'slam' },
+  golem: { name: 'Crystal Golem', lvl: 15, hp: 2520, atk: 44, xp: 900, coin: [250, 400], spd: 68, w: 108, h: 114, gear: 3, boss: true, ai: 'slam' },
   wisp: { name: 'Gale Wisp', lvl: 17, hp: 240, atk: 40, xp: 95, coin: [30, 55], spd: 75, w: 46, h: 48, mat: 'feather', gear: 4, fly: true, shot: { k: 'gust', cd: 3.6, v: 290, aim: true, range: 400 } },
   boar: { name: 'Ironhide Boar', lvl: 20, hp: 360, atk: 50, xp: 140, coin: [45, 80], spd: 70, w: 72, h: 50, mat: 'bristle', gear: 4 },
   fox: { name: 'Ember Fox', lvl: 15, hp: 196, atk: 34, xp: 80, coin: [24, 44], spd: 86, w: 55, h: 46, mat: 'bristle', gear: 3 },
   shade: { name: 'Moon Jelly', lvl: 18, hp: 255, atk: 42, xp: 113, coin: [36, 60], spd: 61, w: 50, h: 56, fly: true, shot: { k: 'gust', cd: 3.3, v: 254, aim: true, range: 380 }, mat: 'dust', gear: 4 },
-  ram: { name: 'Thunder Ram', lvl: 25, hp: 5000, atk: 72, xp: 3000, coin: [600, 900], spd: 80, w: 128, h: 100, gear: 5, boss: true, ai: 'charge' },
+  ram: { name: 'Thunder Ram', lvl: 25, hp: 7000, atk: 72, xp: 3000, coin: [600, 900], spd: 80, w: 128, h: 100, gear: 5, boss: true, ai: 'charge' },
   // Beyond Bellhaven. cast: painted by dungeons/art.js at this scale, with an eight-frame cycle. art, size, hue: a palette cousin of an older monster.
   // spare: the boss yields instead of dying. prop: a thing a boss leaves in the room, with no loot.
   pip: { name: 'Pip', lvl: 19, hp: 300, atk: 46, xp: 128, coin: [40, 70], spd: 66, w: 46, h: 40, mat: 'nectar', gear: 4, cast: 1.05 },
@@ -178,25 +178,25 @@ const MON = {
   stormjelly: { name: 'Storm Jelly', lvl: 55, hp: 575, atk: 122, xp: 805, coin: [108,191], spd: 57, w: 62, h: 65, mat: 'chimebit', gear: 5, fly: true, shot: { k: 'spark', cd: 3.8, aim: true, v: 278, range: 405 } },
   tidemoth: { name: 'Tide Moth', lvl: 55, hp: 480, atk: 99, xp: 765, coin: [92,173], spd: 62, w: 63, h: 49, mat: 'nectar', gear: 5, fly: true, mend: { r: 255, share: .2, cd: 5, time: .9 } },
   chartwick: { name: 'Wick of the Wreckline', lvl: 55, hp: 15600, atk: 158, xp: 4200, coin: [500,700], spd: 185, w: 44, h: 70, gear: 5, boss: true, ai: 'chartwick', art: 'wick', cast: 1.08, spare: true },
-  kraken: { name: 'The Kraken', lvl: 55, hp: 38000, atk: 240, xp: 4600, coin: [700,920], spd: 0, w: 238, h: 214, gear: 5, boss: true, ai: 'kraken' },
-  harbor: { name: 'Harbor Warden', lvl: 55, hp: 9600, atk: 190, xp: 3400, coin: [510,750], spd: 95, w: 125, h: 136, gear: 5, boss: true, ai: 'harbor' },
+  kraken: { name: 'The Kraken', lvl: 55, hp: 53200, atk: 240, xp: 4600, coin: [700,920], spd: 0, w: 238, h: 214, gear: 5, boss: true, ai: 'kraken' },
+  harbor: { name: 'Harbor Warden', lvl: 55, hp: 13440, atk: 190, xp: 3400, coin: [510,750], spd: 95, w: 125, h: 136, gear: 5, boss: true, ai: 'harbor' },
   glowfin: { name: 'Glowfin', lvl: 55, hp: 535, atk: 132, xp: 785, coin: [105, 193], spd: 78, w: 57, h: 42, mat: 'chimebit', gear: 5, fly: true, breach: true },
   kelpling: { name: 'Kelpling', lvl: 55, hp: 685, atk: 119, xp: 792, coin: [114, 180], spd: 72, w: 52, h: 58, mat: 'nectar', gear: 5, lurk: true },
   gullet: { name: 'Gullet', lvl: 55, hp: 520, atk: 132, xp: 765, coin: [106, 182], spd: 88, w: 58, h: 41, mat: 'feather', gear: 5, fly: true, dive: true },
   // The Foundry Twins. tint: the color of their ward. See RITES.twins in story.js.
-  scald: { name: 'Scald', lvl: 30, hp: 2800, atk: 96, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twins', art: 'kiln', size: 0.85, tint: '255,128,56' },
-  quench: { name: 'Quench', lvl: 30, hp: 2800, atk: 96, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
+  scald: { name: 'Scald', lvl: 30, hp: 3920, atk: 96, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twins', art: 'kiln', size: 0.85, tint: '255,128,56' },
+  quench: { name: 'Quench', lvl: 30, hp: 3920, atk: 96, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
   // Halfway down The Drowned Vein. See RITES.diver in story.js.
-  diver: { name: 'The Bell Diver', lvl: 15, hp: 1000, atk: 42, xp: 500, coin: [150, 240], spd: 84, w: 72, h: 78, gear: 3, boss: true, ai: 'diver', art: 'foreman', shell: 0.25 },
+  diver: { name: 'The Bell Diver', lvl: 15, hp: 1400, atk: 42, xp: 500, coin: [150, 240], spd: 84, w: 72, h: 78, gear: 3, boss: true, ai: 'diver', art: 'foreman', shell: 0.25 },
   // Crystal Golem destructible Resonance Pylon prop.
   pylon: { name: 'Resonance Pylon', lvl: 15, hp: 220, atk: 36, xp: 0, coin: [0, 0], spd: 0, w: 46, h: 78, prop: true },
   // Option A Biome Alpha Hunt bosses (no invulnerable shields; each tests a distinct combat verb).
-  matriarch: { name: 'Bramble Matriarch', lvl: 20, hp: 4200, atk: 76, xp: 1400, coin: [320, 480], spd: 72, w: 96, h: 102, mat: 'thornbit', gear: 4, boss: true, ai: 'matriarch' },
-  broodmother: { name: 'Gloom Broodmother', lvl: 30, hp: 10500, atk: 130, xp: 2800, coin: [520, 760], spd: 92, w: 96, h: 86, fly: true, mat: 'dust', gear: 5, boss: true, ai: 'broodmother' },
-  ironback: { name: 'Ironback Alpha', lvl: 40, hp: 16000, atk: 155, xp: 4500, coin: [760, 1100], spd: 86, w: 106, h: 84, mat: 'bristle', gear: 5, boss: true, ai: 'ironback', shell: 0.3 },
-  frostclaw: { name: 'Frostclaw Alpha', lvl: 50, hp: 24000, atk: 195, xp: 6800, coin: [980, 1400], spd: 108, w: 108, h: 82, mat: 'rimefang', gear: 5, boss: true, ai: 'frostclaw' },
+  matriarch: { name: 'Bramble Matriarch', lvl: 20, hp: 5880, atk: 76, xp: 1400, coin: [320, 480], spd: 72, w: 96, h: 102, mat: 'thornbit', gear: 4, boss: true, ai: 'matriarch' },
+  broodmother: { name: 'Gloom Broodmother', lvl: 30, hp: 14700, atk: 130, xp: 2800, coin: [520, 760], spd: 92, w: 96, h: 86, fly: true, mat: 'dust', gear: 5, boss: true, ai: 'broodmother' },
+  ironback: { name: 'Ironback Alpha', lvl: 40, hp: 22400, atk: 155, xp: 4500, coin: [760, 1100], spd: 86, w: 106, h: 84, mat: 'bristle', gear: 5, boss: true, ai: 'ironback', shell: 0.3 },
+  frostclaw: { name: 'Frostclaw Alpha', lvl: 50, hp: 33600, atk: 195, xp: 6800, coin: [980, 1400], spd: 108, w: 108, h: 82, mat: 'rimefang', gear: 5, boss: true, ai: 'frostclaw' },
   // The dragon of The First Hearth. See RITES.dragon in story.js.
-  dragon: { name: 'Auldcinder', lvl: 50, hp: 10000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
+  dragon: { name: 'Auldcinder', lvl: 50, hp: 14000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   // 3-Element Reuse Pilot variants (Poison, Earth, Holy) built on existing sprites via hue + regionalMarks.
   venompuff: { name: 'Venompuff', lvl: 10, hp: 112, atk: 24, xp: 46, coin: [14, 28], spd: 64, w: 43, h: 39, mat: 'fuzz', gear: 2, art: 'puff', size: 1.08, hue: [74, 0.85, -0.05], burst: { r: 100, t: 0.75, atk: 1.5, mult: 1.8 }, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
@@ -259,7 +259,7 @@ const MAPS = {
     chests: [{ id: 'caveHigh', x: 7577, y: 130, t: 3 }],
     npcs: [{ id: 'flint', x: 320, y: 345 }, { id: 'wick', x: 1090, y: 260, if: 'walk1', not: 'walk2' }],
     portals: [{ x: 60, to: 'wood', tx: 8240 }, { x: 8340, to: 'ridge', tx: 130 }, { x: 1500, y: 130, to: 'depths', tx: 130 },
-      { x: 1760, y: 345, to: 'shafts', tx: 7040 }, { x: 2080, y: 260, to: 'vein1', tx: 130, dungeon: 'vein', after: 'Heart of the Cave' }],
+      { x: 1760, y: 345, to: 'shafts', tx: 7040 }, { x: 2080, y: 260, to: 'vein1', tx: 130, dungeon: 'vein', after: 'mira2' }],
     spawns: [['moth', 4, 300, 2010, null, 365], ['moth', 2, 750, 1900, null, -130], ['moth', 2, 2150, 3360, null, 100], ['spore', 2, 800, 1320, null, 260],
       ['spore', 2, 2040, 2440, null, 45], ['crag', 5, 1680, 3510, null, 430], ['crag', 2, 2300, 2720, null, 260], ['crag', 3, 3900, 5037, null, 430],
       ['moth', 2, 3805, 4254, null, 345], ['spore', 2, 4239, 4982, null, 90], ['crag', 3, 5397, 6533, null, 430], ['spore', 2, 5327, 5785, null, 345],
@@ -904,31 +904,3 @@ const THEMES = {
   glass: { stage: 'glacier', tile: 'stone', grass: '#cfefff', dirt: '#5a5cae', stone: '#93b6f2', ambient: 'snow' },
   pass: { stage: 'glacier', shade: 'rgba(14,16,62,.42)', tile: 'stone', grass: '#cfefff', dirt: '#4a4a98', stone: '#7f9fe0', ambient: 'snow' },
 };
-
-// One quest chain, given by Elder Mira. type: kill (mon), collect (item, handed in), visit (map).
-const QUESTS = [
-  { name: 'First Steps', type: 'kill', mon: 'puff', n: 5, xp: 30, coins: 40, items: { hp: 3 },
-    text: 'Welcome, traveler. Bumblepuffs are raiding our flower beds. Thin them out in the Sunny Meadow, east of town.' },
-  { name: 'Soft Stuffing', type: 'collect', item: 'fuzz', n: 4, xp: 50, coins: 60, gear: { s: 'hat', t: 1, r: 1 },
-    text: 'The innkeeper needs Fuzz Tufts for new pillows. Bumblepuffs drop them. Bring me four.' },
-  { name: 'Shell Game', type: 'kill', mon: 'beetle', n: 8, xp: 120, coins: 100, items: { mp: 3 },
-    text: 'Clover Beetles are chewing through the far side of the meadow. Drive off eight of them.' },
-  { name: 'Whispers in the Wood', type: 'visit', map: 'wood', xp: 120, coins: 80, gear: { s: 'charm', t: 1, r: 1 },
-    text: 'Travelers hear rustling beyond the meadow. Walk east to Whisperwood, then tell me what you saw.' },
-  { name: 'Prickly Problem', type: 'kill', mon: 'thorn', n: 10, xp: 320, coins: 200,
-    text: 'So the Thornlings have woken. They choke the old paths. Cut down ten of them.' },
-  { name: 'Night Watch', type: 'collect', item: 'plume', n: 5, xp: 450, coins: 260, gear: { s: 'armor', t: 2, r: 1 },
-    text: 'Hootlings snatch our lanterns at dusk. Bring five Owl Plumes as proof that they have learned manners.' },
-  { name: 'Lights Below', type: 'kill', mon: 'moth', n: 10, xp: 650, coins: 350,
-    text: 'Past the wood lies the Glowcave. Lantern Moths swarm its mouth. Clear ten so the miners can return.' },
-  { name: 'Ore for the Forge', type: 'collect', item: 'ore', n: 6, xp: 900, coins: 500, gear: { s: 'weapon', t: 3, r: 2 },
-    text: 'Our smith can forge you something better. Craglings carry Ore Chips. Bring six.' },
-  { name: 'Heart of the Cave', type: 'kill', mon: 'golem', n: 1, xp: 1500, coins: 800, gear: { s: 'hat', t: 3, r: 2 },
-    text: 'A rope in the Glowcave leads up to a hidden door. Behind it sleeps the Crystal Golem. It must not wake fully.' },
-  { name: 'Storm Feathers', type: 'collect', item: 'feather', n: 6, xp: 1800, coins: 900,
-    text: 'The storm on the ridge is no weather. Gale Wisps carry its mark. Bring six Storm Feathers so I can read it.' },
-  { name: 'Boar Hunt', type: 'kill', mon: 'boar', n: 12, xp: 2400, coins: 1200, gear: { s: 'armor', t: 4, r: 2 },
-    text: 'The feathers point to the peak. Ironhide Boars guard the way. Clear twelve and the path opens.' },
-  { name: 'The Thunder Ram', type: 'kill', mon: 'ram', n: 1, xp: 5000, coins: 3000, gear: { s: 'weapon', t: 5, r: 3 }, end: true,
-    text: 'The Thunder Ram waits on the peak, and the storm is its breath. End it, and Hearthvale sleeps safe.' },
-];

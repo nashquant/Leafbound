@@ -4,6 +4,7 @@
 const RING = 5.4; // seconds between two strokes of the bell
 const hillY = x => { const u = x / LW; return 266 + 34 * Math.sin(u * 3.1) ** 2 - 16 * u + 2 * Math.sin(u * 23); }; // the near hill, from the heroes on the left to the tower on the right
 function drawOpening() {
+  if (!veil) shade([[LW / 2, LH / 2, 60, 1]]); // the browser takes half a second to prepare the first veil: better here, under the sky, than at the mouth of a cave
   const t = G.t, beat = t % RING, tx = Math.round(LW * .84), ty = Math.round(hillY(tx)) + 4, bx = tx, by = ty - 150;
   CAM = CAMY = 0;
   const sky = skyArt('bell'), wide = 1.12 * LW / kit.LW; // the moon of this sky stands behind the tower

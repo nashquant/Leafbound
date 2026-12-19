@@ -37,6 +37,8 @@
 <script src="encounters.js"></script>
 <script src="builds.js"></script>
 <script src="story.js"></script>
+<script src="quests.js"></script>
+<script src="combat.js"></script>
 <script src="audio.js"></script>
 <script src="px.js"></script>
 <script src="dungeons/art.js"></script>
@@ -49,6 +51,7 @@
 <script src="coast.js"></script>
 <script src="kelpwood.js"></script>
 <script src="wrecks.js"></script>
+<script src="combatart.js"></script>
 <script src="draw.js"></script>
 <script src="opening.js"></script>
 <script src="preload.js"></script>
@@ -70,7 +73,7 @@
     const p = G.p = newPlayer('ranger');
     G.slot = 0;
     p.lvl = 60; p.sp = 59;
-    p.home = 'driftmoor'; p.bellVisited = true; p.q.i = QUESTS.length;
+    p.home = 'driftmoor'; p.bellVisited = true; p.oldDoor = true;
     p.seen.push('bell', 'driftmoor', 'slackwater', 'buoyline', 'kelpwood', 'wreckline');
     for (const flag of [...FLAGS, ...COAST_FLAGS]) p.story[flag] = true;
     p.story.seaChart = MAPS[id].room === 'light';

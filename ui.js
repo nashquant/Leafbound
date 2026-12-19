@@ -89,13 +89,10 @@ function speak(scene, i = 0) {
   const [who, text] = scene.lines[i], [name, pic, color] = VOICE[who] || [], last = i === scene.lines.length - 1;
   const art = who !== 'wick' ? pic : flag('wickLit') ? pic + '::amber' : G.mapId === 'glass' ? pic + ':sit:out' : pic;
   let extra = last ? '' : btn('Next (Enter)', `speak(SPEECH, ${i + 1})`, true, 'go');
-  if (last && scene.contract) {
-    const c = scene.contract;
-    if (c.mode === 'accept') extra += btn('Accept contract', `sideAccept('${c.id}');closeUI()`, true, 'go');
-    else if (c.mode === 'claim') extra += btn('Claim reward', `sideComplete('${c.id}');closeUI()`, true, 'go');
-  }
-  if (scene.forgeBtn) extra += btn('Open Forge', `SPEECH=null;forge()`, true, last && !scene.contract?.mode ? 'go' : '');
-  show(who ? `<div class="who"><canvas class="por" data-pic="${art}"></canvas><div class="say"><b style="--tone:${color}">${name}</b><p>${text}</p></div></div>` : `<p class="tale">${text}</p>`,
+  if (last && scene.offer) extra += btn('Accept quest', `SPEECH=null;questAccept('${scene.offer}');closeUI()`, true, 'go');
+  if (scene.forgeBtn) extra += btn('Open Forge', `SPEECH=null;forge()`, true, last && !scene.offer && !scene.ask ? 'go' : '');
+  const ask = last && scene.ask ? `<div class="answers"><b>${scene.ask[0]}</b>${scene.ask[2].map((label, n) => btn(label, `SPEECH=null;questAnswer('${scene.id}',${n})`)).join('')}</div>` : '';
+  show((who ? `<div class="who"><canvas class="por" data-pic="${art}"></canvas><div class="say"><b style="--tone:${color}">${name}</b><p>${text}</p></div></div>` : `<p class="tale">${text}</p>`) + ask,
     'speak', last ? 'Close' : 'Skip', extra);
 }
 
@@ -125,7 +122,7 @@ function title() {
 }
 const typedName = () => heroName(document.getElementById('heroName')?.value);
 function renameHero(i) { const s = prompt('Hero name (letters and digits, up to 12)', loadSave(i)?.name || ''); if (heroName(s)) { G.slot = i; G.p = loadSave(i); G.p.name = heroName(s); save(); G.p = null; title(); } }
-const CONTROLS = [['← →', 'Move'], ['↑', 'Jump'], ['↓', 'Drop, look down'], ['→ →', 'Dash'], ['E', 'Talk, enter, open'], ['Space', 'Attack'], ['X C V B', 'Skills'], ['Z / ↑ ↑', 'Class ability'], ['1 2', 'Tonics'], ['I', 'Bag'], ['K', 'Skills menu'], ['M', 'World map'], ['T', 'Town portal'], ['S', 'Sound']];
+const CONTROLS = [['← →', 'Move'], ['↑', 'Jump'], ['↓', 'Drop, look down'], ['→ →', 'Dash'], ['E', 'Talk, enter, open'], ['Space', 'Attack'], ['↓ Space', 'Plunge'], ['X C V B', 'Skills'], ['Z / ↑ ↑', 'Class ability'], ['1 2', 'Tonics'], ['3', 'Blooms'], ['I', 'Bag'], ['J', 'Journal'], ['K', 'Skills menu'], ['M', 'World map'], ['T', 'Town portal'], ['S', 'Sound']];
 function controls() { show(`<h2>Controls</h2><div class="controls">${CONTROLS.map(([key, does]) => `<span><kbd>${key}</kbd>${does}</span>`).join('')}</div>`, 'controls'); }
 function create(i, diff = 1) {
   const first = G.ui !== 'create', name = typedName(); // a new difficulty redraws the screen: keep the name
@@ -370,6 +367,7 @@ function codexHint(d) {
   if (d.src === 'boss') return `Drops only from ${MON[d.boss]?.name || 'a boss'}`;
   if (d.src === 'dungeon') return `${DUNGEONS[d.dungeon]?.name || 'Dungeon'}${d.set ? ` · ${SETS[d.set].name} Set` : ' Relic'}`;
   if (d.src === 'chest') return ['Treasure chests across the valley', 'Dash-jump parkour chests', 'Summit & Tidewell secret chests'][d.chestTier || 0];
+  if (d.src === 'quest') return `Reward of the quest ${QUESTS[d.quest].name}`;
   if (d.src === 'craft') return `Forge exclusive · Lv ${d.minLvl}+${d.set ? ` · ${SETS[d.set].name} Set` : ''}`;
   const places = (d.biomes || []).slice(0, 3).map(k => MAPS[k]?.name).filter(Boolean).join(', ');
   return places ? `Wild drops in ${places}` : 'Field monster drops';
@@ -386,7 +384,7 @@ function codex(filter) {
   const list = GEAR_IDS.filter(id => codexFilter === 'all' || GEAR_CATALOG[id].src === codexFilter);
   const cards = list.map(id => {
     const d = GEAR_CATALOG[id], found = p.codex?.includes(id), src = GEAR_SOURCES[d.src];
-    const r = d.craftR ?? (d.src === 'boss' || d.src === 'dungeon' ? 3 : d.src === 'chest' && d.chestTier === 2 ? 4 : 2);
+    const r = d.craftR ?? QUESTS[d.quest]?.r ?? (d.src === 'boss' || d.src === 'dungeon' ? 3 : d.src === 'chest' && d.chestTier === 2 ? 4 : 2);
     const sample = { id, s: d.s, t: tierForLevel(d.minLvl), r, ilvl: d.minLvl, ...(d.set && { set: d.set }) };
     const pasObj = d.passive ? GEAR_PASSIVES[d.passive] : null;
     return `<div class="codexItem ${found ? 'found' : 'unseen'} r${r}" style="--rc:${RARITY[r].color};--src:${src.color}">
@@ -636,7 +634,7 @@ function hunts() {
     const d = DUNGEONS[id], m = Object.values(MAPS).find(m => m.portals.some(q => q.dungeon === id)), r = p.runs[id];
     const gate = m.portals.find(q => q.dungeon === id), locked = portalLock(gate);
     const picId = id === 'vein' ? 'door:open' : `door:${id}:open`;
-    const why = gate.need === 'seaChart' && !p.story.seaChart ? "Win Wick's chart" : gate.after && p.q.i <= QUESTS.findIndex(o => o.name === gate.after) ? 'Finish ' + gate.after : gate.cleared && !p.runs[gate.cleared] ? 'Clear ' + DUNGEONS[gate.cleared].name : 'Reach level ' + gate.level;
+    const why = gate.need === 'seaChart' && !p.story.seaChart ? "Win Wick's chart" : gate.after && portalLock(gate) ? 'Finish ' + QUESTS[gate.after].name : gate.cleared && !p.runs[gate.cleared] ? 'Clear ' + DUNGEONS[gate.cleared].name : 'Reach level ' + gate.level;
     return `<div class="bounty dungeon"><div class="scene"><canvas data-pic="${picId}"></canvas></div><div class="contract"><b>${d.name}</b> · Lv ${d.level}+<br>
       <small>${d.rooms.length} rooms · door in ${m.name}</small><br>
       <strong class="${locked ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div></div>`;
@@ -668,7 +666,7 @@ function world() {
   }[G.mapId];
   show(`<h2>World map</h2><p>${coastTip ? COAST_NAME + ' · ' : ''}${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
     <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
-    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : storyGoal(p) ? '◆ ' + storyGoal(p) : coastTip || 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
+    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : tracked(p) ? `◆ ${goalOf(p).title}: ${goalOf(p).goal}` : coastTip || 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
     <p id="atlasTip">${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
   const atlas = document.getElementById('atlas'), main = ctx;
   let points = {};
@@ -793,6 +791,8 @@ function paintAtlas() {
     ptxt(name, x, y + 12, here ? '#33233f' : color, 0.5, null);
     if (here) ptxt('▲', x, y + 25, color, 0.5);
   }
+  const goal = !G.hunt && G.p && guide(G.p)?.map, spot = goal && points[node(goal)];
+  if (spot) { glow(() => halo(spot[0], spot[1] - (spot[2] ? 28 : 8), 14, '255,210,63', .7)); ptxt('◆', spot[0], spot[1] - (spot[2] ? 25 : 8), '#ffd23f', 0.5); }
   return points;
 }
 function shop() {
@@ -803,25 +803,69 @@ function shop() {
     h += row(`${ITEMS[id].name} <em>×${p.inv[id]}</em>`, `Restores 40% ${id.toUpperCase()} · ${TONIC_CD}s cooldown`, btn(price(c), `act(buy,'${id}')`, p.coins >= c) + btn(`×5 ${price(c * 5)}`, `act(buy,'${id}',5)`, p.coins >= c * 5), pic('item:' + id));
   }
   for (const s of SLOTS) h += gearRow({ s, t, r: 0 }, btn(price(gearPrice(s, t)), `act(buyGear,'${s}')`, p.coins >= gearPrice(s, t) && p.bag.length < BAG_MAX));
-  h += `</section><section><h3>Sell</h3>` + row('All monster materials', 'Keeps what your quest still needs', btn(`Sell ${price(v)}`, 'act(sellMats)', v > 0), pic('item:fuzz'));
+  h += `</section><section><h3>Sell</h3>` + row('All monster materials', 'No quest needs them, the Forge may', btn(`Sell ${price(v)}`, 'act(sellMats)', v > 0), pic('item:fuzz'));
   h += p.bag.map((it, i) => gearRow(it, btn(`Sell ${price(gearValue(it))}`, `act(sellGear,${i})`))).join('');
   show(h + '</section></div>', 'shop', 'Leave', btn(G.mapId === 'bell' ? 'Night Market' : 'Preview Night Market', 'market()'));
 }
 const elder = body => `<h2>Elder Mira</h2><div class="who"><canvas class="por" data-pic="folk:elder"></canvas><div class="say">${body}</div></div><p>${btn('Class paths', 'paths()')}${G.mapId === 'town' && coastMiraScene() ? btn(SALT_BELL, 'speak(coastMiraScene())', true, 'go') : ''}</p>`;
 function talk() {
-  const p = G.p, q = QUESTS[p.q.i];
-  if (!q) return show(elder('<p>The storm has passed and Hearthvale sleeps safe. The valley is yours to roam, hero.</p>'), 'talk');
-  const reward = `<p class="sub">Reward: ${q.xp} EXP · ${q.coins} coins${Object.keys(q.items || {}).map(id => ` · ${q.items[id]} ${ITEMS[id].name}`).join('')}${q.gear ? ` · <span style="--tone:${RARITY[q.gear.r].color}">${gearName(q.gear, p)}</span>` : ''}</p>`;
-  const body = p.q.st === 'new' ? `<p>${q.text}</p>${reward}${btn('Accept quest', 'act(questAccept)', true, 'go')}`
-    : questReady(p) ? `<p>Well done. You have earned this.</p>${reward}${btn('Complete quest', 'finishQuest()', true, 'go')}`
-    : `<p>${q.text}</p><p class="sub">Progress: ${questCount(p)} / ${questGoal(q)}</p>`;
-  show(elder(`<h3>${q.name} <em>(${p.q.i + 1} of ${QUESTS.length})</em></h3>${body}`), 'talk');
+  const sc = questScene('elder'), q = sc && QUESTS[sc.id];
+  if (!q) return show(elder('<p>One for the town and one for the deep. Count them both or lose your sleep.</p><p class="sub">Mira has no task for you now. The journal (J) shows who does.</p>'), 'talk');
+  show(elder(`<h3>${q.name}</h3><p>${sc.mark ? q.why : sc.lines[0][1]}</p>${sc.mark ? btn(sc.offer ? 'Hear her out' : 'Talk about the quest', "speak(questScene('elder'))", true, 'go') : ''}`), 'talk');
 }
-function finishQuest() {
-  const q = questComplete();
-  if (q && q.end) show(`<h1>The storm has passed</h1><p>The Thunder Ram is gone and the sky over Hearthvale is clear. You finished the story of Duskbell.</p>
-    <p class="sub">You can keep exploring. The bosses return, and better gear still drops.</p>`, 'talk', 'Keep playing');
-  else talk();
+// ---------- journal ----------
+const whoPic = id => id === 'elder' ? 'folk:elder' : id === 'peal' || id === 'cinder' ? 'card:' + (id === 'cinder' ? 'fox' : id) : 'cast:' + id;
+const homesOf = id => Object.values(MAPS).filter(m => m.npcs?.some(n => n.id === id && shown(n))).map(m => m.name);
+function whoRow(id) { // who this is, what they do and where they stand
+  const [name, role, at, bio] = PEOPLE[id] || [];
+  if (!name) return '';
+  const homes = id === 'peal' ? ['Bellroot Grove'] : homesOf(id);
+  return `<div class="person"><canvas class="por" data-pic="${whoPic(id)}"></canvas><span><b>${name}</b> · ${role}<small>${homes.length ? `<b class="up">${homes.join(', ')}</b>, ${at}` : 'Not seen around now'}</small><small>${bio}</small></span></div>`;
+}
+function wayLine(p, g) {
+  if (!g.map) return '';
+  if (g.map === G.mapId) return `<b class="up">On this map</b>.${g.id && g.id === tracked(p) && g.x !== undefined ? ' The gold mark on the minimap shows the spot.' : ''}`;
+  const way = wayTo(p, g.map), name = MAPS[g.map].name;
+  if (!way) return `<b class="up">${name}</b>`;
+  const quick = p.seen.includes(g.map) && !MAPS[g.map].room ? ' Or travel there from any town with the map (M).' : '';
+  return `<b class="up">${name}</b>. From here: ${way.path.map(id => MAPS[id].name).join(' → ')}.${quick}${way.lock ? ` <b class="gold">${way.lock}</b>` : ''}`;
+}
+function payLine(p, id) {
+  const pay = questPay(p, id);
+  return `<div class="pay">${gearIconBadge(pay.it, p)}<span><b style="--tone:${RARITY[pay.it.r].color}">${RARITY[pay.it.r].name} ${GEAR_CATALOG[pay.it.id].name}</b> · ${gearPassive(pay.it).desc}
+    <small>Keepsake: grows with your level · ${pay.xp.toLocaleString('en')} EXP · ${pay.coins.toLocaleString('en')} coins · ${pay.crystals} Crystal${pay.crystals > 1 ? 's' : ''} · ${pay.scrap} scrap · ${Object.entries(pay.items).map(([k, n]) => `${n} ${ITEMS[k].name}`).join(' · ')}</small></span></div>`;
+}
+function journal(pick, page = 'task') {
+  const p = G.p, all = [...(storyGoal(p) ? ['story'] : []), ...QUEST_IDS];
+  const id = all.includes(pick) ? pick : tracked(p) || QUEST_IDS.find(id => questOpen(p, id)) || QUEST_IDS[0], q = QUESTS[id], on = id === 'story' || questOn(p, id), done = questDone(p, id);
+  const list = all.map(k => {
+    const o = QUESTS[k], state = k === 'story' ? 'Story' : questDone(p, k) ? 'Done' : questOn(p, k) ? `${p.quests[k].step + 1}/${o.steps.length}` : questOpen(p, k) ? 'New' : 'Lv ' + o.lvl;
+    const title = k === 'story' ? goalOf(p, k).title : o.name;
+    return btn(`<span>${k === tracked(p) ? '◆ ' : ''}${title}</span><small>${state}</small>`, `journal('${k}')`, true, k === id ? 'chosen' : questDone(p, k) ? 'done' : '');
+  }).join('');
+  const g = on ? goalOf(p, id) : null, notes = q ? questNotes(p, id) : [];
+  const steps = !q ? '' : `<div class="steps">${q.steps.map((s, i) => `<i class="${done || i < p.quests[id]?.step ? 'lit' : on && i === p.quests[id].step ? 'now' : ''}"></i>`).join('')}</div>`;
+  let body;
+  if (page === 'notes') body = `<h3>What you know</h3>${notes.map(n => `<p class="note">${n}</p>`).join('') || '<p class="sub">No notes yet. Every clue that you find is written down here.</p>'}`;
+  else if (on) body = `${q ? `<p>${q.why}</p>` : ''}<div class="now"><b>Now: ${g.goal}</b><small>${g.hint}</small><small>${wayLine(p, g)}</small></div>${g.who ? whoRow(g.who) : ''}${q && q.giver !== g.who ? whoRow(q.giver) : ''}${q ? payLine(p, id) : ''}`;
+  else if (done) body = `<p>${q.truth}</p><p class="sub">Finished. ${GEAR_CATALOG[q.gear].name} is yours.</p>`;
+  else {
+    const why = q.after && !questDone(p, q.after) ? `Opens after ${QUESTS[q.after].name}${p.lvl < q.lvl ? ', at level ' + q.lvl : ''}.` : p.lvl < q.lvl ? `Opens at level ${q.lvl}.` : `Talk to ${PEOPLE[q.giver][0]} to start it.`;
+    const giver = { map: [G.mapId, ...Object.keys(MAPS)].find(m => MAPS[m].npcs?.some(n => n.id === q.giver)) };
+    body = `<p>${q.why}</p><div class="now"><b>${why}</b><small>${wayLine(p, giver)}</small></div>${whoRow(q.giver)}${payLine(p, id)}`;
+  }
+  show(`<h2>Journal</h2><div class="log"><aside>${list}</aside><section><h3>${q ? q.name : g.title}</h3>${steps}${body}</section></div>`, 'journal', 'Close',
+    (q && (on || done) ? page === 'notes' ? btn(done ? 'The truth' : 'Task', `journal('${id}')`) : btn(`Notes (${notes.length})`, `journal('${id}','notes')`) : '') +
+    (on ? btn(tracked(p) === id ? 'On screen' : 'Show on screen', `track('${id}')`, tracked(p) !== id, 'go') : '') + btn('Map (M)', 'world()'));
+}
+function track(id) { G.p.track = id; save(); journal(id); }
+function questReward(id, got) { // the moment the work pays off
+  const p = G.p, q = QUESTS[id];
+  const prize = (art, n, label) => `<div class="prize">${art}<b>${n.toLocaleString('en')}</b><small>${label}</small></div>`;
+  show(`<h2>Quest complete</h2><h3>${q.name}</h3><p class="truth">${q.truth}</p>
+    ${gearRow(got.it)}<p class="sub">This keepsake grows with your level. There is only one.</p>
+    <div class="prizes">${prize(pic('icon:nova'), got.xp, p.lvl > got.from ? `EXP · Lv ${got.from} to ${p.lvl}` : 'EXP')}${prize(pic('coin:0'), got.coins, 'Coins')}${prize(pic('item:ore'), got.crystals, 'Crystals')}${prize(pic('icon:ironskin'), got.scrap, 'Scrap')}${Object.entries(got.items).map(([k, n]) => prize(pic('item:' + k), n, ITEMS[k].name)).join('')}</div>`,
+  'reward', 'Close', btn('Bag (I)', 'bag()') + btn('Journal (J)', `journal('${id}')`));
 }
 function familiars() {
   const p = G.p;
@@ -865,7 +909,7 @@ function boot() {
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') title(); return; } // typing a name: no game key, no menu key
     audioOn();
     if (G.ui === 'title' && !opened) { e.preventDefault(); return openRoster(); }
-    if (e.repeat && /^(KeyI|KeyK|KeyM|KeyS|KeyH|Escape)$/.test(e.code)) return;
+    if (e.repeat && /^(KeyI|KeyJ|KeyK|KeyM|KeyS|KeyH|Escape)$/.test(e.code)) return;
     if (G.ui) { // menus: arrow keys move between buttons; Enter or Space presses the focused one
       const b = live(), d = /Down|Right/.test(e.code) ? 1 : /Up|Left/.test(e.code) ? -1 : 0;
       if (d) { e.preventDefault(); if (b.length && !e.repeat) b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); }
@@ -875,8 +919,9 @@ function boot() {
     }
     if (e.code === 'Escape') { if (G.ui === 'salvage') forge('gear',forgePick); else closeUI(); }
     if (e.code === 'KeyI') { if (['armory', 'market', 'album', 'forge', 'salvage', 'codex', 'familiars'].includes(G.ui)) bag(); else toggle('bag', bag); }
+    if (e.code === 'KeyJ') { if (G.ui === 'world' || G.ui === 'reward') journal(); else toggle('journal', journal); }
     if (e.code === 'KeyK') { if (['paths', 'talents', 'armory', 'skillTree', 'attributes'].includes(G.ui)) skills(); else toggle('skills', skills); }
-    if (e.code === 'KeyM') { if (G.ui === 'hunts' || G.ui === 'places') world(); else toggle('world', world); }
+    if (e.code === 'KeyM') { if (['hunts', 'places', 'journal'].includes(G.ui)) world(); else toggle('world', world); }
     if (e.code === 'KeyH') { if (G.ui === 'title') controls(); else toggle('controls', controls); }
     if (e.code === 'KeyS' && !e.repeat) { const st = ((G.muted ? 2 : G.noMusic ? 1 : 0) + 1) % 3; G.noMusic = st === 1; G.muted = st === 2; say(['Sound on', 'Music off', 'Sound off'][st]); }
   });

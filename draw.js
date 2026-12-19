@@ -206,27 +206,31 @@ function drawNight(id, n) { // over the finished world: its light goes, and then
 }
 // Darkness with holes of light: the hero's circle, and what shines by itself (gates, shots, lantern moths, bosses, marked attacks).
 let veil;
-function drawVeil() {
-  if (G.sight > SIGHT.open - 60) return;
+function shade(lights) { // lights: [x, y, radius, strength] on the screen
   veil ||= typeof document === 'undefined' ? { getContext: () => ctx } : document.createElement('canvas');
   if (veil.width !== LW) { veil.width = LW; veil.height = LH; }
-  const main = ctx, p = G.p, dim = G.blindT > 0 ? .55 : 1; // a blinded hero sees less of every light
+  const main = ctx;
   ctx = veil.getContext('2d');
   ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, LW, LH); rect(0, 0, LW, LH, '#06040fF2');
   ctx.globalCompositeOperation = 'destination-out';
-  const light = (x, y, r, a = 1) => {
-    if (x < G.cam - 200 || x > G.cam + W + 200) return;
-    const cx = X(x), cy = Y(y) - CAMY, g = ctx.createRadialGradient(cx, cy, r * .5, cx, cy, r);
+  for (const [cx, cy, r, a] of lights) {
+    const g = ctx.createRadialGradient(cx, cy, r * .5, cx, cy, r);
     g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); rect(cx - r, cy - r, r * 2, r * 2, g);
-  };
+  }
+  ctx = main;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(veil, 0, 0, LW, LH); ctx.restore();
+}
+function drawVeil() {
+  if (G.sight > SIGHT.open - 60) return;
+  const p = G.p, dim = G.blindT > 0 ? .55 : 1, lights = []; // a blinded hero sees less of every light
+  const light = (x, y, r, a = 1) => { if (x > G.cam - 200 && x < G.cam + W + 200) lights.push([X(x), Y(y) - CAMY, r, a]); };
   light(p.x, p.y - 28, wpx(G.sight) * (1 + .015 * Math.sin(G.t * 7)));
   for (const q of G.map.portals) if (shown(q)) light(q.x, (q.y || GROUND) - 40, 58 * dim, .85 * dim);
   for (const s of G.shots) light(s.x, s.y, 54 * dim, .8);
   for (const h of G.haz) if (h.x !== undefined) light(h.x, h.y ?? GROUND, (h.r ? wpx(h.r) * 1.2 : 30) * (h.r ? 1 : dim), .6);
   for (const m of G.mons) if (!m.dead && (m.d.boss || (m.d.art || m.type) === 'moth')) light(m.x, m.y - m.d.h / 2, (m.d.boss ? 74 : 52) * dim, .8 * dim);
   for (const a of runOf()?.allies || []) light(a.x, a.y - 28, 60 * dim, .7);
-  ctx = main;
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(veil, 0, 0, LW, LH); ctx.restore();
+  shade(lights);
 }
 function drawBack(id, th) {
   if (['watch','steps','crags'].includes(G.mapId)) return drawClimb(G.mapId);
@@ -688,7 +692,7 @@ function drawNpc(n) {
     if (near) hint(x, GY - 122);
   } else {
     blit(folk('elder', anim(4, 8)), x, GY, p && p.x < n.x);
-    const mark = !p ? '' : canAdvance(p) ? '!' : !QUESTS[p.q.i] ? '' : p.q.st === 'new' ? '!' : questReady(p) ? '?' : '';
+    const quest = p && questScene('elder')?.mark, mark = !p ? '' : quest === '?' ? '?' : quest || canAdvance(p) ? '!' : '';
     nameplate('Elder Mira', x, GY, '#ffe6a5', '#e3a864');
     if (mark) { const by = GY - 62 + Math.round(Math.sin(G.t * 5) * 2); glow(() => halo(x, by - 7, 16, '255,220,100', 0.5)); ptxt(mark, x, by, '#ffd23f', 0.5, INK, 2, true); }
     if (near) hint(x, GY - (mark ? 84 : 62));
@@ -785,7 +789,8 @@ function drawDrop(d) {
   if (d.t < 3 && Math.floor(d.t * 8) % 2) return; // blink before vanishing
   const still = d.vy === 0 && !d.got, x = X(d.x), y = Y(d.y) - (still ? 2 + Math.round(Math.sin(G.t * 4 + d.x) * 1.5) : 0);
   if (still) shadow(x, Y(d.y) + 1, 5);
-  if (d.k === 'coin') blit(coinArt(anim(8, 4, d.x)), x, y);
+  if (d.k === 'bloom') drawBloom(d, x, y, still);
+  else if (d.k === 'coin') blit(coinArt(anim(8, 4, d.x)), x, y);
   else if (d.k === 'gear') {
     const r = d.it.r || 0, rgb = RARITY[r]?.rgb || '210,215,225', t = G.t;
     const beamH = [0, 52, 86, 122, 164][r] || 0;
@@ -1033,6 +1038,8 @@ function drawRite(m) {
   } else if (q.rite === 'dragon') dragonCue(m,x,y,k);
 }
 function drawSeal(m) {
+  if (m.sign) return drawSign(m); // the rite waits while a signature runs
+  if (m.staggerT > 0) return; // no ward and no threat to show
   if (m.seal.rite) return drawRite(m);
   const q = m.seal;
   if (q.phase === 'open') {
@@ -1098,6 +1105,7 @@ function cue(q) {
   if (q.phase === 'charge' || q.left < 0.2) return 'Hold ↑ to jump now!';
   return q.locked ? 'Locked! Wait for the jump cue' : 'Missed! Dodge the impact';
 }
+const bossCue = m => m.staggerT > 0 ? { rite: 'stagger', phase: 'open', cue: 'Staggered! Spend everything now', left: m.staggerT, duration: POISE.time } : m.sign || m.seal;
 function drawBossCue(q, cx = LW / 2) {
   const text = cue(q), w = Math.max(206, tw(text)+24);
   if (!text) return;
@@ -1168,8 +1176,10 @@ function drawMon(m) {
   const d = m.d, x = X(m.x), y = Y(m.y), top = y - wpx(d.h) - (d.boss ? 0 : 5);
   if (m.seal?.rite === 'twins') drawTwin(m, x, y);
   if (m.type === 'kraken') wreckArt.arms(x,y);
+  if (d.champ) champMark(m,x,y);
   drawCreature(m,x,y);
   if (d.prop || m.lurk) return;
+  monCombat(m,x,y,top);
   if (m.markUntil > G.t) {
     const mx = x, my = y - wpx(d.h) * 0.56, pulse = 1 + 0.12 * Math.sin(G.t * 11);
     const rr = (d.boss ? 20 : d.elite ? 16 : 13) * pulse;
@@ -1213,10 +1223,10 @@ function drawMon(m) {
   if (m.plan?.warn > 0 || m.cast > 0 || m.mendT > 0) drawWarning(m,x,y,top);
   if (m.mendT > 0) gatherSalve(x,y-wpx(d.h)/2,1-m.mendT/d.mend.time);
   if (m.stun > 0 && m.ice <= 0) drawDizzy(x,top+1);
-  if ((m.hp < d.hp || d.elite) && !d.boss) {
-    const bw = d.elite ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
+  if ((m.hp < d.hp || d.elite || d.champ) && !d.boss) {
+    const bw = d.elite || d.champ ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
     panel(bx - 1, top - 10, bw + 2, 5, '#4a2030'); rect(bx, top - 9, w, 3, '#ff5d6c'); rect(bx, top - 9, w, 1, '#ffb3ba');
-    ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : '#ffffff', 0.5);
+    ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : d.champ ? CHAMPS[d.champ].color : '#ffffff', 0.5);
   }
 }
 const weaponTint = p => p.compWcol || gearMeta(p.eq.weapon)?.pal?.[0] || '';
@@ -1234,6 +1244,7 @@ function drawPose(p) {
   const show = s => blit(s, 0, 0, p.face < 0);
   if (p.rope) { show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1)); if (liveLook(p)) drawLiveWings(p); return; }
   if (liveLook(p)) drawLiveWings(p);
+  if (p.plunge != null) return show(heroOf(p, 'third', Math.min(3, Math.floor((p.y - p.plunge) / 26)))); // the weapon comes down with the hero
   if (p.evadeT > 0) return show(heroOf(p, 'evade', Math.min(3, Math.floor((1 - p.evadeT/EVADE.time)*4))));
   if (p.leapT > 0) {
     const k = clamp(1 - p.leapT / PARTY.leap, 0, 1);
@@ -1343,7 +1354,9 @@ function drawHero(p) {
   starMantle(p);
   setMantle(p);
   if (p.surgeT > 0) surgeAura(p);
+  if (p === G.p) heroCombat(p);
   drawPose(p);
+  if (p === G.p) heroGuard(p);
   if ((p.look?.wings || p.look?.tail) && !p.rope && !liveLook(p)) drawLookLight(p);
   if (p.guardT > 0) {
     ctx.beginPath(); ctx.ellipse(0, -26, 28, 33, 0, 0, Math.PI * 2);
@@ -1488,6 +1501,7 @@ const backEffects = new Set(['die','thaw','afterimage','slip','frostseal','pact'
 const behindHero = o => backEffects.has(o.k) || (o.k === 'fang' && o.step);
 function drawFx(o) {
   const f = 1 - o.t / o.t0, p = G.p, x = X(o.x), y = Y(o.y), fr = n => Math.min(n - 1, Math.floor(f * n));
+  if (COMBATFX[o.k]) { ctx.save(); COMBATFX[o.k](o, x, y, f, p); ctx.restore(); return; }
   if (o.k === 'afterimage' && p) {
     ctx.save(); ctx.globalAlpha = .28 * (1-f);
     if (o.riptide) glow(() => halo(x, y - 22, 22, '90,221,226', .38 * (1 - f)));
@@ -2222,6 +2236,46 @@ function arenaStandard() {
   }
   ctx.restore();
 }
+// The one goal the hero follows, in two short lines. The gold mark on the minimap and the journal (J) tell the rest.
+function drawGoal(p, x, y, al) {
+  const c = G.questClock, g = guide(p);
+  if (c) {
+    const w = 118, cx = 5, hot = c.t < 10;
+    enamel(cx, 40, w, 20, 5, '#181a34e6', hot ? '#ff7a8a' : '#ffd23f');
+    ptxt(c.t.toFixed(1) + 's', cx + w / 2, 51, hot ? '#ff9a9a' : '#ffe9a8', 0.5);
+    rect(cx + 5, 54.5, (w - 10) * clamp(c.t / c.t0, 0, 1), 2, hot ? '#ff7a8a' : '#ffd23f');
+  }
+  if (!g) {
+    const id = QUEST_IDS.find(id => questOpen(p, id));
+    if (id) ptxt('! ' + PEOPLE[QUESTS[id].giver][0], x, y, '#ffd23f', al);
+    return;
+  }
+  ptxt(g.goal, x, y, g.ready ? '#8dff9a' : g.id === 'story' ? '#8ff5e6' : '#ffffff', al);
+  const next = g.map && g.map !== G.mapId && g.way?.path?.[0];
+  if (next) ptxt('→ ' + MAPS[next].name, x, y + 12, '#ffcf8a', al);
+}
+// Things a quest asks the hero to find. Each stands on a ledge; y is the surface.
+const FINDS = {
+  bloom(x, y) { pline(x, y, x, y - 13, '#2f6f58', 2); pline(x - 4, y - 4, x, y - 7, '#4fa36f', 2); for (const [dx, dy] of [[-4, -15], [4, -15], [0, -20], [-3, -11], [3, -11]]) panel(x + dx - 3, y + dy - 3, 6, 6, '#7cc8ff', INK, '#eafcff'); rect(x - 1.5, y - 16.5, 3, 3, '#fff3a6'); },
+  lantern(x, y, lit) { rect(x - 1.5, y - 26, 3, 26, INK); rect(x - .5, y - 26, 1, 26, '#9a6638'); rect(x, y - 27, 9, 2, INK); panel(x + 4, y - 25, 10, 13, lit ? '#ffd35e' : '#3a4058', INK, lit ? '#fff6ca' : '#6b7590'); if (lit) glow(() => halo(x + 9, y - 18, 30, '255,180,80', .8)); },
+  tag(x, y) { pline(x, y - 26, x, y - 18, '#9a6638', 1); rect(x - 5, y - 27, 10, 2, INK); panel(x - 5, y - 18, 11, 13, '#e0a040', INK, '#ffe9a8'); rect(x - 2, y - 13, 5, 1, '#7a4f2c'); rect(x - 2, y - 10, 5, 1, '#7a4f2c'); },
+  slag(x, y) { panel(x - 11, y - 11, 22, 11, '#5e3c3c', INK, '#8a5a52'); panel(x - 7, y - 16, 14, 7, '#6e4846', INK, '#a06a5c'); pline(x - 5, y - 4, x - 2, y - 9, '#ffb04a', 2); pline(x - 2, y - 9, x + 3, y - 9, '#ffb04a', 2); pline(x + 3, y - 9, x + 6, y - 4, '#ffb04a', 2); glow(() => halo(x, y - 8, 18, '255,130,50', .45)); },
+  post(x, y, lit) { rect(x - 2, y - 28, 4, 28, INK); rect(x - 1, y - 27, 2, 27, '#b98a56'); panel(x + 1, y - 28, 13, 9, lit ? '#5fd49a' : '#3c68b8', INK, '#e6f0ff'); rect(x + 4, y - 25, 6, 3, '#ffffff'); },
+  page(x, y) { const b = y - 8 + Math.sin(G.t * 3) * 2; glow(() => halo(x, b - 6, 18, '255,240,190', .5)); panel(x - 6, b - 14, 12, 15, '#fff4d6', INK, '#ffffff'); for (let i = 0; i < 4; i++) rect(x - 3, b - 11 + i * 3, i % 2 ? 5 : 7, 1, '#8a6a52'); },
+  vane(x, y) { rect(x - 1.5, y - 30, 3, 30, INK); rect(x - .5, y - 30, 1, 30, '#9aa3ad'); pline(x - 11, y - 30, x + 11, y - 30, INK, 4); pline(x - 10, y - 30, x + 10, y - 30, '#b5654a', 2); pline(x + 6, y - 34, x + 11, y - 30, INK, 2); pline(x + 6, y - 26, x + 11, y - 30, INK, 2); panel(x - 13, y - 34, 6, 8, '#8fe3df', INK, '#e6ffff'); },
+};
+function drawQuestMarks(p) {
+  const chevron = (x, y) => { const b = y + Math.sin(G.t * 5) * 2; glow(() => halo(x, b, 15, '255,210,63', .6)); for (const [w, c] of [[6, INK], [3, '#ffd23f']]) { pline(x - 5, b - 5, x, b, c, w); pline(x, b, x + 5, b - 5, c, w); } };
+  for (const [id, s] of activeSteps(p)) if (s.find && s.map === G.mapId) for (const [i, [x, y]] of s.spots.entries()) {
+    const got = p.quests[id].n >> i & 1, next = !s.secs || i === nextSpot(p, id);
+    if (Math.abs(X(x) - LW / 2) > LW / 2 + 30 || (got && !s.secs)) continue;
+    ctx.globalAlpha = got || next ? 1 : .55; ctx.save(); ctx.translate(X(x), Y(y)); ctx.scale(1.4, 1.4); FINDS[s.find](0, 0, got); ctx.restore(); ctx.globalAlpha = 1;
+    if (!got && next) chevron(X(x), Y(y) - 50);
+  }
+  const g = guide(p), gate = g?.way?.gate;
+  if (gate) chevron(X(gate.x), Y(gate.y || GROUND) - 78);
+  else if (g && g.map === G.mapId && !g.who && !questStep(p, g.id)?.find && !questStep(p, g.id)?.foe && g.x !== undefined) chevron(X(g.x), Y(g.y) - 78);
+}
 // The minimap follows the hero and shows only the land around them: gates, people and ledges. Chests, signs and monsters stay for the hero to find.
 const MINI = { w: 132, h: 50, k: .085 }; // k: art pixels per world unit, so it shows about one and a half screens
 function drawMinimap(map, p) {
@@ -2256,7 +2310,12 @@ function drawMinimap(map, p) {
     for (const [r, col] of [[1, INK], [0, '#66b8ff'], [-1.1, '#eafaff']]) { ctx.beginPath(); ctx.ellipse(x, y, 2.6 + r, 4 + r, 0, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); }
   }
   for (const n of map.npcs || []) if (shown(n) && !FOLK[n.id]?.sign) spot(px(n.x), py(n.y || GROUND) - 3, 1.7, '#7dff9b');
-  for (const m of G.mons) if (!m.dead && m.d.boss) spot(px(m.x), py(m.y) - 4, 2.6, '#ff5f68');
+  for (const m of G.mons) if (!m.dead && !m.lurk && m.d.boss) spot(px(m.x), py(m.y) - 4, 2.6, '#ff5f68');
+  const g = !G.hunt && guide(p), mark = g && (g.map === G.mapId ? [g.x, g.y] : g.way?.gate && [g.way.gate.x, g.way.gate.y || GROUND]);
+  if (mark && mark[0] !== undefined) { // where the goal is, or the gate that leads there, once it is near enough to be on the minimap
+    const gx = px(mark[0]), gy = py(mark[1]) - 5, gem = (r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(gx, gy - r); ctx.lineTo(gx + r, gy); ctx.lineTo(gx, gy + r); ctx.lineTo(gx - r, gy); ctx.fill(); }, r = 3.4 + .8 * Math.sin(G.t * 6);
+    glow(() => halo(gx, gy, 9, '255,210,63', .8)); gem(r + 1, INK); gem(r, '#ffd23f');
+  }
   const x = px(p.x), y = py(p.y) - 3, beat = (G.t * .9) % 1;
   ctx.strokeStyle = `rgba(255,233,130,${1 - beat})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 3 + beat * 6, 0, 6.2832); ctx.stroke();
   spot(x, y, 2.4, '#ffe14d');
@@ -2349,17 +2408,6 @@ function drawRun(h) {
   }
 }
 const short = n => n < 1e5 ? `${n}` : n < 1e6 ? `${Math.floor(n / 1e3)}k` : `${(n / 1e6).toFixed(1)}m`;
-// The goals under the minimap, one short line each. The journal pages and the map tell the rest.
-function goalLines(p) {
-  if (G.hunt) return runOf() ? [] : [['★ ' + huntGoal(G.hunt), '#ffd579']];
-  const out = [], q = QUESTS[p.q.i], done = '#8dff9a';
-  if (q && p.q.st !== 'active') out.push(['! Elder Mira', '#ffd23f']);
-  else if (q) out.push(questReady(p) ? ['? Elder Mira', done] : [q.type === 'reach' ? '→ ' + MAPS[q.map].name : `${q.type === 'kill' ? MON[q.mon].name : ITEMS[q.item].name} ${questCount(p)}/${questGoal(q)}`, '#ffffff']);
-  const goal = storyGoal(p), side = Object.keys(CONTRACTS).find(id => sideState(p, id).st === 'active' && sideTask(p, id));
-  if (goal) out.push([goal, '#8ff5e6']);
-  if (side) out.push(sideReady(p, side) ? ['? ' + FOLK[side].name, done] : [`${sideTask(p, side).name} ${sideCount(p, side)}/${sideTask(p, side).n}`, '#ffb870']);
-  return out;
-}
 function drawHud() {
   const p = G.p, c = CLASSES[p.cls], map = G.map, y = LH - 40, need = xpNeed(p.lvl), xp = p.lvl >= MAX_LVL ? 1 : p.xp / need;
   // Experience runs along the foot of the screen, in ten steps.
@@ -2404,19 +2452,22 @@ function drawHud() {
     if (p.cdT[pot] > 0) slotWait(x, sy, p.cdT[pot], TONIC_CD);
   });
   abilitySlot(p, ABILITY[p.cls], at(n + 3), sy);
+  drawCombatHud(p, y - 3, LW - 126);
   if (runOf()) drawRun(G.hunt);
   else coastArt.mapLabel(map);
   if (G.tide) kelpArt.meter();
   const { mx, bottom } = drawMinimap(map, p), atWell = map.theme === 'tidewell' && p.story.ending; // the right bank belongs to the Giant's health bar
-  goalLines(p).forEach(([s, col], i) => ptxt(s, atWell ? 7 : LW - 6, (atWell ? 15 : bottom + 12) + i * 12, col, atWell ? 0 : 1));
-  if (p.story.vesper) ptxt(p.echoT > 0 ? 'Echo ' + Math.ceil(p.echoT) : 'Echo', LW - 8, y - 5, p.echoT > 0 ? '#7a96a8' : '#8ff5e6', 1);
+  const gx = atWell ? 7 : LW - 6, gy = atWell ? 15 : bottom + 12, al = atWell ? 0 : 1;
+  if (!G.hunt) drawGoal(p, gx, gy, al); else if (!runOf()) ptxt('★ ' + huntGoal(G.hunt), gx, gy, '#ffd579', al);
+  if (p.story.vesper) ptxt(p.echoT > 0 ? 'Echo ' + Math.ceil(p.echoT) : 'Echo', LW - 8, y - 34, p.echoT > 0 ? '#7a96a8' : '#8ff5e6', 1);
   const bosses = G.mons.filter(m => m.d.boss && inArena() && m.seal?.phase !== 'calm').sort((a, b) => a.x - b.x), boss = bosses[0]?.seal?.lead || bosses[0];
   const barX = runOf() ? (LW + 24) / 2 : LW / 2; // beside the run card
   const twinPair = bosses.length === 2 && bosses[0].seal?.rite === 'twins';
   if (twinPair) {
     const tcx = barX;
     drawTwinBars(bosses, tcx);
-    if (boss?.seal) drawBossCue(boss.seal, tcx);
+    drawPoise(boss, tcx - 133, 30, 266);
+    if (boss?.seal) drawBossCue(bossCue(boss), tcx);
     const openTwin = bosses.find(b => b.seal?.phase === 'open');
     if (openTwin && (X(openTwin.x) < 42 || X(openTwin.x) > LW - 42 || Math.abs(openTwin.x - p.x) > 210)) {
       const goLeft = openTwin.x < p.x, txt = goLeft ? `← ${openTwin.d.name.toUpperCase()} OPEN!` : `${openTwin.d.name.toUpperCase()} OPEN! →`;
@@ -2433,6 +2484,7 @@ function drawHud() {
       const ph = BOSS_ADDS[b.type] ? bossPhase(b) : 0;
       ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5);
       bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : ph === 3 ? '#d93a4c' : ph === 2 ? '#e07a24' : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
+      drawPoise(b, bx, 27, bw);
       if (ph) {
         for (const frac of [0.35, 0.7]) rect(bx + Math.round(bw * frac), 16, 1, 10, '#fff4cc');
         const tag = ['PHASE I', 'PHASE II', 'PHASE III'][ph - 1], tcol = ['#c8d8f8', '#ffbe5c', '#ff7a8a'][ph - 1];
@@ -2441,9 +2493,11 @@ function drawHud() {
         ptxt(tag, bx + bw + 4 + pw / 2, 23.5, tcol, 0.5, null);
       }
     });
-    if (boss?.seal) drawBossCue(boss.seal, barX);
+    if (boss?.seal) drawBossCue(bossCue(boss), barX);
   }
-  G.log.forEach((o, i) => { ctx.globalAlpha = Math.min(1, Math.max(0, o.t)); ptxt(o.s, 8, y - 5 - (G.log.length - 1 - i) * 10, o.c); });
+  drawSignBanner(boss);
+  const logY = y - (G.log.some(o => tw(o.s) > 440) ? 32 : 5); // a long line clears the flow bar and the active blooms
+  G.log.forEach((o, i) => { ctx.globalAlpha = Math.min(1, Math.max(0, o.t)); ptxt(o.s, 8, logY - (G.log.length - 1 - i) * 10, o.c); });
   ctx.globalAlpha = 1;
 }
 
@@ -2505,6 +2559,7 @@ function draw() {
   if (G.map.arena && visible(G.map.arena,140)) arenaStandard();
   for (const q of G.map.portals) if (shown(q) && visible(q.x, q.ferry ? 400 : 146)) drawPortal(q);
   if (G.returnTrip) drawPortal({ x: G.map.start, returning: true, to: G.returnTrip.id });
+  if (p && !G.hunt) drawQuestMarks(p);
   for (const n of G.map.npcs || []) if (shown(n) && (visible(n.x, 110) || n.id === 'cinder')) drawNpc(n);
   for (const c of G.map.chests || []) if (visible(c.x, 50)) drawChest(c);
   if (runOf()) for (const [i, [x, y]] of (G.map.beacons || []).entries()) if (visible(x, 40)) drawBeacon(X(x), Y(y), i, G.hunt);
@@ -2532,6 +2587,7 @@ function draw() {
   for (const s of G.shots) drawShot(s);
   for (const h of G.haz) if (h.art !== 'fire') drawHaz(h);
   for (const o of G.fx) if (!behindHero(o)) drawFx(o);
+  for (const m of G.mons) if (m.sign && inArena()) drawSignFront(m);
   drawParts(); drawTexts();
   ctx.restore();
   const n = nightNow(th);

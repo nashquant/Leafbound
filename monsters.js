@@ -35,7 +35,7 @@ function monSprite(m) {
 function drawCreature(m,x,y) {
   const d = m.d, s = monSprite(m), w = wpx(d.w), h = wpx(d.h);
   const rise = (m.lift > 0 || m.plan?.progress || m.bs === 'fly') && !d.fly ? wpx(m.baseY - m.y) : 0;
-  shadow(x, (d.fly ? GY : y + rise) + 1, w * (d.fly ? .3 : .42) / (1+rise/80));
+  if (!m.decoy) shadow(x, (d.fly ? GY : y + rise) + 1, w * (d.fly ? .3 : .42) / (1+rise/80));
   if (d.elite) glow(() => halo(x,y-h/2,w,'255,200,90',.24+.08*Math.sin(G.t*4)));
   ctx.save(); ctx.translate(x,y); ctx.scale(m.face,1);
   if ((m.lurk && m.type !== 'kelpling') || m.emerge > 0) {
@@ -44,7 +44,7 @@ function drawCreature(m,x,y) {
     ctx.translate(0,19*(1-ease(q))-5*Math.sin(Math.PI*q));
   }
   if (d.boss || d.prop) {
-    if (d.boss) bossMotion(m);
+    if (d.boss || m.decoy) bossMotion(m.decoy ? m.owner : m); // a mask moves like the one it copies
   } else if (!m.lurk && m.ice <= 0 && m.listen <= 0) {
     if (m.lift > 0) {
       const arc = Math.sin(Math.PI*m.lift/.55);

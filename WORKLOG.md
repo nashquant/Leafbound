@@ -22,6 +22,49 @@ Newest first, one entry per day.
 - World map: a place never entered, with no gate in a place already entered, is a `?` with no name. The `atlas` branch rewrites this screen; on merge, its version wins.
 - Goals are one short line each. The name of a map appears for a moment on arrival.
 
+**Seven long quests and a journal instead of twenty errands (branch `quests`).**
+- Owner: few quests, long and hard, that teach the game or its past and pay very well. The HUD said "Return to Penn" and nothing said who or where Penn is.
+- Removed: Mira's 12 quests and the 8 contracts of Clover, Sorrel, Flint and Penn. New `quests.js`: 7 quests of 4 to 9 steps, each with clues, a closing question and a keepsake (`quest_*` in `gear.js`, Epic or Mythic, its level follows the hero).
+- Steps: third strike, back, broken shell, air, Cinderpuff blast, clean kills, interrupts, spots to find, two runs against the clock, five named Giants, the Golem, the Ram and The Drowned Vein.
+- **J** opens the journal: task, place, gates on the way, people (who, role, where), clues and pay. It covers the story beyond Bellhaven too. `T` was taken by the town portal.
+- The HUD follows one goal and names its place. A gold mark shows the spot or the gate to it in the field, on the minimap and on the world map.
+- Saves: new `quests`, `track` and `oldDoor`. Progress in the old quests and contracts is dropped. A hero who had finished "Heart of the Cave" keeps the mine door open, and everybody can play all seven.
+- Calibrated with one-off scripts: the fastest route is 22 s for the lanterns (limit 50 s) and 26 s for Penn's route (limit 60 s), without monsters. A simple bot that dodges beats each named Giant with each class. The Ranger and the Mage mostly lose when they only hold attack.
+- `README.md` also named the old N and M keys. It now says M for the map and S for the sound.
+- `tools/shot.sh` has `quest:<id>:<step>:<n>:<frames>`, and `render_menus.mjs` knows the journal, the question and the reward.
+- Checked: diff, test (plays all seven from the first talk to the pay), dungeons, server, accounts, menus (one quest by hand, every journal page and scene fits), story, duels (same results as before; only the quest EXP line moved), the four skill audits, and captures of the HUD, the marks, the journal and the reward.
+- Bench: 5,490 frames, draw p95 1.0 to 1.3 ms. Two of three runs had five slow draws in `town` while other sessions loaded the machine; `fb413d9` had ten in the same conditions, and the clean run had none.
+- Timed runs with live monsters, by a bot that only presses keys, never dodges and pauses 0.1 to 0.4 s before each move (24 runs per class and route): lanterns 24, 15 and 13 (Knight, Ranger, Mage), Penn's route 8, 8 and 13. The limits stay.
+- Dimmerel was too hard for the Mage (1 win in 16): attack 1.15 to 1.0, health 14 to 13, one moth instead of two. Now the dodging bot wins 16, 8 and 4 of 16.
+- `test.js` proves every kind of blow through the real fight: third strike, back, Cinderpuff blast, air, stunned Bulwark, interrupt.
+- Not checked: a person playing a quest from start to finish, Safari, mobile.
+- Merged `combat-depth` into `quests` and calibrated again, because blows are stronger and Space now strikes once per press: Dimmerel, Gloam, Slagjaw and Rustmane have 1.3 to 1.8 times the health they had. A bot that dodges wins with every class; one that only strikes loses to three of them every time. Old Grindle did not change. Both timed runs can still be finished.
+- The help bar has shorter labels, so that the new keys of both branches fit one line.
+- Merged the gear studio, the wardrobe pieces and `combat-depth` (`3c60526`) into `quests` before landing on `main`. The old contracts stay removed. Bulk salvage never takes a keepsake. `tools/shot.sh` dresses the hero with the new wardrobe pieces.
+- Checked after this merge: diff, test, dungeons, server, accounts, menus, story, duels, the four audits and captures of the shop, bag, forge, journal and reward. The bot beats the five named Giants as often as before. Bench: 5,490 frames, draw p95 0.8 ms, no slow draws, four long frames (one of 500 ms in `gallery`) while other sessions used the machine.
+
+**Combat depth: place, flow, blooms, champions, poise and boss signatures (`combat-depth`, new files `combat.js` and `combatart.js`).**
+- Why: fights were won by walking up and pressing keys. Nothing asked where to stand, what to press next or what to save.
+- Place: `SPOT` gives each class and path one distance that deals 20% more. Plunge (↓ + Space in the air) is a heavy landing that grows with the fall.
+- Next move: `FLOW` rewards a move that is not one of the last two (up to 25% damage). A blow removes 22%. Full flow makes the X power 60% stronger and spends the bar.
+- Temporary power: five `BLOOMS` drop in the middle of a fight, wait in a flask of two and are drunk with `3`. Not saved.
+- Field: `CHAMPS` (Warding, Rallying, Storming) change how a pack is fought. Open world only, never in a Hunt or a run.
+- Bosses: a poise bar leads to a Stagger. Each of the 11 combat fights has a signature from phase II on. The rite of the boss waits while it runs. Spared story bosses are unchanged.
+- Data: combat boss HP is 1.4 times what it was (`data.js`), because a good player now deals far more.
+- `tools/balance.js --duels`: the `react` script learned the Storm Brand. `ignore` 0/30 and `react` 30/30 for every class. The `normal` and `hard` columns use the old practice Ram; `normal` fell from 30/26/13 to 30/6/0 with the added HP.
+- `test.js` plays every signature in phases II and III: a script that follows the cue wins without a hit, and a hero who stands still never wins.
+- Built on the tactical batch below (attack speed, cast bars, perfect dodge, interrupts).
+- Leveling pace (`tools/balance.js`, level 30): 4 to 10% faster than before, with fewer knockouts.
+- Checked: diff, test, dungeons, server, accounts, menus, story, boss, balance, map and audio audits, all rerun with the three entries of this day merged; in-game captures of all signatures.
+- Bench, merged, 5,490 frames, three runs while other sessions used the machine: draw p95 0.7 to 1.2 ms, frame p95 16.7 ms. The first run had six slow draws in `town` (26 to 31 ms at load 18); the next two had none. One or two long frames fell in a different map each time (`forge1`, `perch`).
+- Played with real key events in a real Chrome, in real time, by a script that reads the screen state with a 200 ms delay: the title screen, four fields and all 11 bosses. It found what the unit checks had missed, now fixed:
+  - Flow hardly ever left zero in normal play. A blow costs 22% instead of 40%, a finished combo and a fallen foe pay a little, and the meter holds for 5 s.
+  - One opening carried a boss from phase I to III, so a fight showed one signature. `SIGN.gate` holds the boss at 36% and at 13% until the signature of that phase has begun (6 s at most, so nothing can lock).
+  - The Maelstrom of the Kraken never began in a real fight: it waited for a move that the rite plays once. The test now waits 20 s before the first hit, and fails without the fix.
+  - Either foundry twin now opens the next phase for both. The ticks on the Flow bar read as letters, so they are gone.
+- After these fixes the script beat all 11 bosses. A fight lasts 24 to 80 s and shows every signature twice (the twins: once).
+- Not checked: a human player, Safari, mobile.
+
 **Tactical combat overhaul — Lote A (`main`).**
 - Tap-only `Space` basic attacks with a `0.14s` tap buffer; holding `Space` no longer auto-fires repeated swings, while skill cast recovery stays snappy (`CLASSES[p.cls].cd * 0.75`).
 - Real Attack Speed (`p.aspd`, clamped `[0.75, 2.2]`) driven by Agility (`+2.5%/pt`), intrinsic weapon speed (`WEAPON_SPEED` / `weaponAspd` in `gear.js`), and the new `aspdPct` affix (`+3%..+12%`), surfaced in `attributeMenu()` and `gearRow()`.
