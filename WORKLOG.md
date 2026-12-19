@@ -4,6 +4,13 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Cross-agent `leafbound-sprite-art` skill, `CLAUDE.md`, and Tier-S boss pilot (`main`)**
+
+- Added canonical workspace skill `.agents/skills/leafbound-sprite-art/` (`SKILL.md`, `references/craft-patterns.md`, `scripts/render_sheet.mjs`), Claude Code symlink `.claude/skills/leafbound-sprite-art`, and root `CLAUDE.md` so Opus, Antigravity, and Codex share the Tier-S procedural art standard (`heroes.js`, `dungeons/art.js`, `MONART.dragon`) and iterative visual review workflow.
+- Applied the skill over two visual refinement passes to rework **The Kraken** (`MONART.kraken` + matching `wreckArt.arm` abyssal palette/highlights in `wrecks.js`: sleek spear-crowned mantle, high swept arrowhead fins, V-chevron crown pearls, fierce angular V-brows, sharp `>`/`<` open wince + radiant 3rd abyssal eye, compact hooked beak, and 6 cubic-Bezier S-curve curled tentacles) and **Harbor Warden** (`MONART.harbor`: 3/4 weathered brass-and-verdigris lighthouse colossus, curved 3D glass Fresnel turret, porthole chest lens, tattered cape tail, gripping brass gauntlet over a beveled ship's anchor-halberd, and steaming cracked `open` pose).
+- Checks: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (61 maps, 5,490 frames, draw median 0.9 ms / p95 1.6 ms / max 12.8 ms, frame median 16.7 ms / p95 16.7 ms / max 16.8 ms, zero frames > 25 ms, zero `slowDraws`; `blackwake` first draw 1.7 ms, `light4` first draw 1.6 ms) all passed.
+- Captures inspected in headless Chrome: `pilot_before.png`, `pilot_after.png`, `pilot_ingame_kraken.png`, `pilot_ingame_harbor.png`.
+
 **The Wreckline, Blackwake Strait, The Holds, and The Sunk Light (`wreckline-art`)**
 
 - Added three new coastal maps (`wreckline` with sinking breakaway rafts `DECK` and an amber hatch drop into `holds`, `blackwake` boss arena, and vertical `holds`) plus the 4th dungeon *The Sunk Light* (`light1`–`light4`, Lv 55, entrances in Driftmoor and Wreckline).

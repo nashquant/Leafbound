@@ -6,6 +6,10 @@ const { wpx, mix, lt, dk, tr, sc, at, E, R, P, Q, BL, ARC, U, SUB, AND, DZ, fill
 const cast = makeBellroot(kit); // the Beyond Bellhaven cast, painted by dungeons/art.js
 const EYE = '#33252b', BLUSH = '#ff9a8f', WOOD = '#8a5a30', GOLD = '#f2c94c';
 const off = { ol: false, sh: 0 }; // flat paint: no outline, no shadow
+const flat = (s, c) => fill(s, c, off);
+const cel = (s, c, inside, ol = '#301e39', o = {}) => fill(s, c, { ol, sh: 0, ...o, in: inside });
+const glint = (x, y, r, col = '#fffef1') => flat(P([x, y - r, x + r * .23, y - r * .2, x + r * .8, y, x + r * .23, y + r * .2,
+  x, y + r, x - r * .23, y + r * .2, x - r * .8, y, x - r * .23, y - r * .2]), col);
 // Eyes pinch toward the nose on contact and narrow before an attack.
 function squint(x,y,pose,side,c = EYE) {
   if (pose === 'hurt') {
@@ -281,80 +285,425 @@ const MONART = {
     fill(E(0,-21,11,10),'#fff1ac'); fill(E(2,-22,9,6),'#549e9d');
     for (const x of [-2,5]) {fill(E(x,-22,3.2),'#fffbea',off);eye(x,-25,5,pose,1);}
   },
-  harbor(f,pose) {
-    const iron='#182644', sea='#327687', brass='#d6853d', edge='#ffdd81';
-    const open=pose==='open', hot=pose==='tele', lamp=open?'#94ffc2':hot?'#fff699':'#60e7ff', b=[0,2,0,-2][f];
-    for(const s of [-1,1]) {
-      fill(R(s*16-11,-28,22,24,5),sea);
-      fill(R(s*16-12,-17,25,14,4),iron);
-      fill(R(s*16-12,-11,27,7,2),brass);
-    }
-    at(0,b+(open?8:0),open?.09:0,()=>{
-      for(const s of [-1,1]) {
-        C(0,-51,54*s,-98,21*s,-94,iron,8);
-        C(0,-51,54*s,-98,21*s,-94,brass,4);
+  // Harbor Warden (The Sunk Light boss): 3/4 weathered brass-and-iron lighthouse automaton facing right.
+  harbor(f, pose) {
+    const ink = '#2c1b36', navy = '#1a2d4c', slate = '#2f5378', teal = '#3a8c99', verdi = '#6ed4c5';
+    const bronze = '#8b4a33', brass = '#d9833a', gold = '#ffc459', cream = '#fff2b2', snow = '#fffef4';
+    const steel = '#507294', steelHi = '#9bc9e6', rope = '#e8c488';
+    const open = pose === 'open', hot = pose === 'tele';
+    const lamp = open ? '#7cf7c4' : hot ? '#fff79e' : '#68f2ff';
+    const lampMid = open ? '#2e8c7a' : hot ? '#ffa834' : '#1fa4cc';
+    const lampDeep = open ? '#1a4752' : hot ? '#b8422c' : '#154b75';
+    const bob = [0, 1.8, 0, -1.5][f], stride = open ? 0 : [0, 2.2, 0, -2.2][f];
+
+    // Layer 1: far armored sea-boot (planted on y <= -2 so outlines stay clear of the buffer edge)
+    at(11 + stride, -2, 0, () => {
+      cel(Q(-11, 0, [-13, -11, -9, -24], [6, -25, 10, -14], [16, -9, 14, 0], [4, 1, -11, 0]), '#15223a', () => {
+        flat(Q(-8, -22, [4, -22, 9, -12], [11, -3, -6, -3]), navy);
+        flat(Q(1, -11, [12, -10, 14, -1], [-1, -1]), bronze);
+        flat(Q(2, -10, [10, -10, 12, -5], [2, -5]), brass);
+        C(-9, -4, 4, -5, 13, -4, '#5a3228', 1.4);
+      }, ink);
+    });
+
+    // Layer 2: tattered sea-pennant / cape tail sweeping left for strong 3/4 silhouette
+    at(-10, -48 + (open ? 4 : bob), open ? 0.08 : [0, 0.04, 0.02, -0.03][f], () => {
+      cel(Q(0, -10, [-14, -4, -24, 14], [-28, 28, -27, 36], [-19, 29, -14, 34], [-9, 25, -4, 32], [4, 15, 0, -10]), '#15394d', () => {
+        flat(Q(-2, -6, [-14, 2, -22, 22], [-12, 24, -2, 10]), '#22657a');
+        C(-24, 29, -15, 25, -4, 29, brass, 2.2);
+        C(-24, 27.4, -15, 23.4, -4, 27.4, gold, 1.1);
+      }, ink);
+    });
+
+    // Layer 3: near armored sea-boot & domed brass knee-guard
+    at(-9 - stride, -2, 0, () => {
+      cel(Q(-12, 0, [-14, -13, -9, -27], [7, -28, 12, -14], [18, -9, 15, 0], [3, 1, -12, 0]), navy, () => {
+        flat(Q(-11, -24, [3, -24, 8, -11], [6, -3, -9, -3]), slate);
+        flat(Q(-10, -22, [-2, -23, 2, -14], [-6, -12, -10, -22]), teal);
+        flat(Q(2, -11, [14, -10, 16, -1], [-1, -1]), bronze);
+        flat(Q(3, -10, [13, -10, 14, -4], [2, -4]), brass);
+        C(-12, -3.6, 2, -4.6, 14, -3.4, '#5a3228', 1.4);
+        C(4, -9.2, 10, -9.5, 13, -6, cream, 1.3);
+      }, ink);
+      cel(Q(-6, -17, [-6, -24, 4, -24], [10, -22, 9, -16], [3, -13, -6, -17]), bronze, () => {
+        flat(Q(-4, -22, [3, -23, 7, -18], [0, -16, -4, -22]), brass);
+        flat(E(-1, -20.5, 3, 1.5), cream);
+      }, ink);
+    });
+
+    // Main upper torso group (gentle slump in open; boots remain planted)
+    at(open ? 2 : 0, open ? 4 : bob, open ? 0.08 : hot ? -0.04 : 0, () => {
+      // Layer 4: far arm + forged Ship's Anchor-Halberd
+      at(29, -56, open ? 0.24 : hot ? -0.28 : 0.06 + [0, 0.03, 0, -0.03][f], () => {
+        // Far dark pauldron & gripping gauntlet
+        cel(Q(-9, -6, [-6, -14, 7, -11], [12, -3, 8, 6], [-2, 6, -9, -6]), '#592e24', () => {
+          flat(Q(-5, -10, [5, -9, 8, -2], [1, -1, -5, -10]), bronze);
+        }, ink);
+        cel(Q(-3, -2, [8, -4, 11, 8], [10, 16, 1, 16], [-3, 10, -3, -2]), '#182642', () => {
+          flat(Q(0, 6, [8, 5, 9, 13], [2, 14, 0, 6]), bronze);
+        }, ink);
+        // Anchor-halberd shaft (kept inside x <= 49, y >= -114, y <= -4 across all poses)
+        const wy0 = hot ? -48 : open ? -34 : -42, wy1 = hot ? 30 : open ? 36 : 36;
+        L(7, wy0, 7, wy1, ink, 7.6);
+        L(7, wy0, 7, wy1, '#294059', 4.4);
+        L(5.8, wy0 + 2, 5.8, wy1 - 2, steelHi, 1.3);
+        // Rope lashing around grip & neck
+        for (const ry of [2, 6, -24, -20]) {
+          cel(Q(2, ry, [7, ry - 1.5, 12, ry], [12, ry + 3, 2, ry + 3]), '#a87d4a', () => {
+            C(3, ry + 0.5, 7, ry, 11, ry + 1.2, rope, 1.1);
+          }, ink);
+        }
+        // Overlapping gripping brass gauntlet wrapping across the anchor shaft
+        cel(Q(1, 2, [2, -1, 12, -1], [14, 4, 13, 12], [5, 14, 1, 10], [0, 5, 1, 2]), bronze, () => {
+          flat(Q(2.5, 2.5, [7, 1, 12, 3], [12, 10, 4, 11], [2, 6, 2.5, 2.5]), brass);
+          for (const fy of [3.5, 6.8, 10]) {
+            C(3, fy, 7.5, fy - 0.8, 12, fy + 0.6, gold, 1.4);
+            C(2.5, fy + 1.4, 7.5, fy + 0.8, 12, fy + 1.8, ink, 0.9);
+          }
+          C(4, 2.2, 7.5, 1.5, 11, 2.5, cream, 1.1);
+        }, ink);
+        // Shackle ring & luminous beacon pommel
+        cel(E(7, wy0 - 5, 6.2, 5.4), bronze, () => {
+          flat(E(6, wy0 - 6, 4.2, 3.6), brass);
+          flat(E(7, wy0 - 5, 2.7), lamp);
+          flat(E(6, wy0 - 6.2, 1.2), snow);
+        }, ink);
+        // Massive beveled crescent anchor flukes + crossbar stock
+        cel(Q(-6, wy0 + 7, [7, wy0 + 4, 20, wy0 + 7], [20, wy0 + 11, 7, wy0 + 12], [-6, wy0 + 11, -6, wy0 + 7]), bronze, () => {
+          flat(Q(-4, wy0 + 6.8, [7, wy0 + 5, 18, wy0 + 7.2], [7, wy0 + 9, -4, wy0 + 6.8]), gold);
+        }, ink);
+        cel(Q(-9, wy1 - 14, [-12, wy1 - 2, -2, wy1 + 7], [7, wy1 + 10, 17, wy1 + 5], [22, wy1 - 4, 21, wy1 - 15],
+          [16, wy1 - 9, 13, wy1 - 2], [7, wy1 + 2, 0, wy1 - 3], [-4, wy1 - 9, -9, wy1 - 14]), steel, () => {
+          flat(Q(-8, wy1 - 12, [-10, wy1 - 2, 0, wy1 + 4], [7, wy1 + 6, 15, wy1 + 2], [11, wy1 + 1, -2, wy1 + 1]), steelHi);
+          C(-9, wy1 - 8, -7, wy1 + 1, 7, wy1 + 5, '#e8f8ff', 1.4);
+          L(17, wy1 - 11, 14, wy1 - 2, '#223854', 1.2);
+        }, ink);
+        glint(7, wy0 - 6, 3.6, hot ? '#fff7b0' : snow);
+      });
+
+      // Layer 5: lower armored belt fauld & tasset plates
+      cel(Q(-22, -32, [0, -28, 22, -31], [23, -19, 14, -18], [0, -15, -18, -18], [-25, -21, -22, -32]), navy, () => {
+        for (const tx of [-12, -1, 10]) {
+          flat(Q(tx - 5, -29, [tx + 5, -29, tx + 6, -18], [tx - 4, -18, tx - 5, -29]), tx < 4 ? slate : '#244163');
+          L(tx - 3, -27, tx + 3, -27, teal, 1.3);
+          flat(E(tx, -21, 1.5), gold);
+        }
+        flat(Q(-22, -32, [0, -28, 22, -31], [22, -26, 0, -24], [-22, -27, -22, -32]), bronze);
+        flat(Q(-20, -31, [0, -28, 16, -30], [10, -27.5, -18, -28.5]), brass);
+      }, ink);
+
+      // Layer 6: barrel-chested nautical breastplate
+      cel(Q(-24, -61, [-16, -70, 6, -70], [22, -68, 25, -52], [26, -36, 18, -29],
+        [2, -26, -17, -29], [-27, -37, -24, -61]), navy, () => {
+        flat(Q(-22, -59, [-14, -68, 6, -68], [20, -64, 21, -48], [16, -34, -14, -33], [-23, -44, -22, -59]), slate);
+        flat(Q(-20, -58, [-13, -67, 2, -67], [4, -56, -8, -42], [-20, -45, -20, -58]), teal);
+        // Curved hammered brass pectoral harness bands
+        cel(Q(-24, -58, [0, -63, 25, -57], [24, -51, 0, -55], [-24, -52, -24, -58]), bronze, () => {
+          flat(Q(-22, -57, [0, -61.5, 22, -56], [16, -54, -20, -55]), brass);
+          C(-18, -57, -2, -60, 14, -57.5, cream, 1.3);
+        }, ink);
+        for (const [rx, ry] of [[-16, -38], [-16, -48], [20, -38], [20, -50]]) flat(E(rx, ry, 1.4), gold);
+        // Moss/verdigris tuft on upper-left collar
+        cel(Q(-21, -63, [-16, -70, -8, -68], [-7, -63, -15, -60], [-22, -61, -21, -63]), '#256b5e', () => {
+          flat(Q(-18, -64, [-14, -68, -10, -66], [-13, -63, -18, -64]), verdi);
+        }, ink);
+      }, ink);
+
+      // Central 3/4 Porthole Compass Lens (heart of the Warden)
+      const lx = 7, ly = -44;
+      cel(E(lx, ly, 13.8, 14.8), bronze, () => {
+        flat(E(lx - 1.2, ly - 1.5, 12.2, 13.2), brass);
+        flat(ARC(lx, ly, 10.5, 13.6, -2.5, 0.7), gold);
+        C(lx - 8, ly - 9, lx - 2, ly - 13, lx + 4, ly - 12, cream, 1.5);
+      }, ink);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + 0.3;
+        flat(E(lx + Math.cos(a) * 11.4, ly + Math.sin(a) * 12.2, 1.4), i < 2 ? cream : gold);
       }
-      fill(R(-26,-71,52,49,11),iron);
-      for(let i=0;i<4;i++) fill(R(-22,-47+6*i,44,6,2),i%2?sea:brass);
-      fill(R(-23,-98,46,38,13),brass); fill(R(-20,-93,40,30,8),iron);
-      for(let i=0;i<8;i++) fill(R(-17+i*4.6,-89,3,19,1),lamp,off);
-      fill(P([-29,-96,-7,-109,8,-109,29,-96]),'#2a556e');
-      fill(R(-29,-98,58,5,2),edge); fill(E(0,-111,5),lamp);
-      fill(R(-25,-68,50,8,3),brass); fill(E(4,-56,17),edge);
-      fill(E(4,-56,14),sea); fill(E(4,-56,10),lamp);
-      fill(E(5,-56,4,open?2:8),iron,off); fill(E(0,-61,3),'#fff9db',off);
-      for(const s of [-1,1]) {
-        const x=s*31, y=-57+(s===1&&hot?-15:0);
-        fill(R(x-10,y,21,33,6),iron); fill(E(x,y,14,12),brass);
-        fill(R(x-14,y-2,28,5,2),edge); fill(E(x,y,5),sea);
-        fill(R(x-11,y+16,22,17,5),sea);
-        for(let i=-1;i<=1;i++) fill(R(x+i*6-3,y+21,6,12,2),brass);
-      }
-      L(39,-80,39,-16,iron,7); L(39,-80,39,-16,edge,3);
-      fill(E(39,-83,9),brass); fill(E(39,-83,5),lamp);
-      C(24,-30,39,-8,52,-30,iron,7); C(24,-30,39,-8,52,-30,brass,4);
+      cel(E(lx + 0.8, ly, 9.6, 10.6), lampDeep, () => {
+        flat(E(lx + 0.2, ly - 0.8, 7.8, 8.6), lampMid);
+        flat(E(lx - 0.4, ly - 1.4, 5.4, 6.2), lamp);
+        if (open) {
+          L(lx - 5, ly - 6, lx + 2, ly + 1, ink, 1.4);
+          L(lx + 2, ly + 1, lx - 2, ly + 7, ink, 1.2);
+          L(lx + 2, ly + 1, lx + 7, ly - 1, '#ff7847', 1.2);
+        } else {
+          flat(E(lx + 0.6, ly, 2.2, hot ? 3.2 : 5.6), ink);
+          C(lx - 6, ly + 4, lx + 0.5, ly + 8, lx + 7, ly + 3, lamp, 1.1);
+        }
+        C(lx - 6, ly - 2, lx - 4, ly - 7.5, lx + 2, ly - 7.5, snow, 1.4);
+        flat(E(lx - 3, ly - 4.2, 2.1, 1.3), snow);
+      }, ink);
+      if (!open) glint(lx + 4, ly - 5, hot ? 3.4 : 2.4, hot ? '#fff8b8' : snow);
+
+      // Layer 7: Curved 3D Domed Fresnel Lighthouse Turret Head
+      at(open ? 3 : 1, -67 + (open ? 4 : 0), open ? 0.14 : 0, () => {
+        // Riveted gorget collar
+        cel(Q(-22, -4, [0, 3, 22, -3], [21, 5, 0, 9], [-21, 5, -22, -4]), bronze, () => {
+          flat(Q(-19, -2, [0, 3.5, 19, -2], [15, 2, -16, 2]), brass);
+          C(-16, -0.5, -2, 3, 12, 0.5, cream, 1.2);
+        }, ink);
+        // Glass Fresnel lantern drum
+        cel(Q(-18, -3, [-20, -17, -17, -30], [0, -33, 19, -29], [22, -17, 19, -3], [0, 1, -18, -3]), lampDeep, () => {
+          flat(Q(-14, -4, [-16, -17, -13, -29], [0, -31, 13, -28], [15, -17, 13, -4], [0, -1, -14, -4]), lampMid);
+          flat(Q(-8, -5, [-9, -18, -7, -28], [2, -30, 8, -27], [10, -18, 8, -5], [0, -3, -8, -5]), lamp);
+          // Vertical glowing Fresnel beam core + curved horizontal prism ridges
+          flat(E(2, -17, hot ? 7 : 5.2, 11.5), open ? '#ff7c48' : snow);
+          if (open) flat(E(2, -17, 3.2, 7.2), '#ffe896');
+          for (const py of [-23, -17, -11]) C(-17, py, 2, py + 2.5, 19, py - 0.5, open ? '#331d2c' : snow, open ? 1.3 : 1.1);
+          if (open) {
+            L(-9, -25, 2, -16, ink, 1.5); L(2, -16, -3, -6, ink, 1.3); L(2, -16, 12, -19, ink, 1.3);
+          } else if (hot) glint(-2, -17, 4.2, snow);
+          // 3/4-spaced curved brass vertical cage ribs wrapping the round glass
+          for (const [rx, curve] of [[-12, -4], [-2, -2], [9, 2], [16, 4]]) {
+            C(rx, -31, rx + curve, -17, rx, -2, ink, 3.4);
+            C(rx, -31, rx + curve, -17, rx, -2, rx < 10 ? brass : bronze, 1.7);
+          }
+        }, ink);
+        // Steam vents puffing up in open state
+        if (open) {
+          for (const [sx, sy, sr] of [[-14, -36, 4.2], [-20, -43, 3.2], [15, -35, 3.8]]) {
+            cel(E(sx, sy + (f % 2), sr, sr * 0.8), '#d6fff0', () => flat(E(sx - 1, sy - 1 + (f % 2), sr * 0.5), snow), '#2e7d78');
+          }
+        }
+        // Conical riveted verdigris cupola roof & flared brass eave brim
+        cel(Q(-25, -28, [0, -25, 26, -28], [24, -33, 0, -31], [-24, -33, -25, -28]), bronze, () => {
+          flat(Q(-22, -29.5, [0, -27.2, 22, -29.5], [16, -31.5, -18, -31.5]), brass);
+          C(-18, -30.5, -3, -29, 12, -30.5, cream, 1.2);
+        }, ink);
+        cel(Q(-21, -31, [-13, -44, 0, -46], [14, -44, 21, -31], [0, -29, -21, -31]), '#1e4a5e', () => {
+          flat(Q(-18, -32, [-11, -43, 0, -44.5], [8, -42, 10, -32], [-18, -32]), teal);
+          flat(Q(-15, -33, [-9, -41.5, -1, -43], [-2, -35, -15, -33]), verdi);
+          C(-12, -33.5, -7, -40, -1, -42.5, cream, 1.3);
+          for (const rx of [-11, 2, 13]) flat(E(rx, -33.5, 1.2), gold);
+        }, ink);
+        // Brass finial spire orb (peak stays around y = -117 even at bob = -1.5)
+        cel(E(0, -48.5, 4.4, 4.2), bronze, () => {
+          flat(E(-1, -49.5, 2.8), lamp);
+          flat(E(-1.5, -50.2, 1.1), snow);
+        }, ink);
+        if (!open) glint(1, -50, 2.6, hot ? '#fff8b8' : snow);
+      });
+
+      // Layer 8: near domed brass pauldron & heavy articulated gauntlet
+      at(-23, -55 + (open ? 4 : 0), open ? 0.22 : hot ? -0.18 : [0, -0.05, 0, 0.05][f], () => {
+        // Upper arm & forearm curving forward into heavy diving gauntlet
+        cel(Q(-6, 4, [-12, 16, -9, 28], [0, 31, 6, 25], [7, 14, 5, 4]), navy, () => {
+          flat(Q(-7, 6, [-10, 16, -6, 24], [0, 22, 2, 6]), slate);
+          flat(Q(-8, 16, [2, 15, 4, 21], [-7, 21]), teal);
+        }, ink);
+        cel(Q(-10, 20, [-12, 31, -2, 36], [7, 35, 8, 26], [6, 19, -10, 20]), bronze, () => {
+          flat(Q(-8, 21, [-9, 29, -2, 32], [5, 30, 4, 21]), brass);
+          C(-8, 23, -2, 21, 5, 23, cream, 1.2);
+          for (const kx of [-5, -1, 3]) flat(R(kx, 28, 3, 5, 1.2), gold);
+          flat(E(-2, 25, 2.2), lamp);
+        }, ink);
+        // Sculpted domed brass pauldron
+        cel(Q(-14, 4, [-14, -10, 2, -13], [13, -10, 14, 3], [4, 10, -14, 4]), bronze, () => {
+          flat(Q(-11, 2, [-11, -8, 1, -10.5], [10, -8, 9, 2], [-11, 2]), brass);
+          flat(Q(-9, -1, [-8, -7, 0, -9], [2, -4, -9, -1]), gold);
+          C(-8, -6, -1, -9.5, 7, -6.5, cream, 1.4);
+          for (const rx of [-7, 0, 7]) flat(E(rx, 2.5, 1.3), gold);
+        }, ink);
+      });
     });
   },
-  kraken(f,pose) {
-    const ink='#281744', dusk='#52337e', skin='#9e529d', coral='#ff9074', hot=pose==='tele', open=pose==='open';
-    const b=[0,3,0,-3][f];
-    for (const s of [-1,1]) for(let i=0;i<2;i++) {
-      const x=(60+i*11)*s, y=-12-i*26+s*b;
-      C(s*21,-71,107*s,-13-i*35,x,y,ink,24);
-      C(s*21,-71,107*s,-13-i*35,x,y,skin,19);
-      C(s*21,-71,99*s,-16-i*35,x,y,coral,7);
-      fill(E(x,y,8),dusk); fill(E(x,y,4),coral);
+  // The Kraken (Blackwake Strait boss): colossal 3/4 abyssal leviathan with S-curve tentacles, swept fins & glowing 3rd eye.
+  kraken(f, pose) {
+    const ink = '#24143b', abyss = '#341b5c', plum = '#5b2e88', orchid = '#924cad';
+    const lilac = '#cf82db', sheen = '#fae0ff', coral = '#e46974', peach = '#ffa796', cup = '#ffe4c4';
+    const teal = '#38d9cf', mint = '#a2fff0', amber = '#ffaa30', gold = '#ffe678', snow = '#fffef4';
+    const hot = pose === 'tele', open = pose === 'open';
+    const b = [0, 2.5, 0, -2.5][f];
+
+    // Smooth tapered cubic-Bezier S-curve tentacle with coral-peach underside, glossy wet dorsal rim & diminishing suction cups.
+    function tentacle(x0, y0, x1, y1, x2, y2, x3, y3, r0, r1, cups, far, bellySide = 1) {
+      const N = 18, Lpts = [], Rpts = [], Cpts = [], Bpts = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, u = 1 - t;
+        const x = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+        const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+        const tx = 3 * u * u * (x1 - x0) + 6 * u * t * (x2 - x1) + 3 * t * t * (x3 - x2);
+        const ty = 3 * u * u * (y1 - y0) + 6 * u * t * (y2 - y1) + 3 * t * t * (y3 - y2);
+        const len = Math.hypot(tx, ty) || 1, nx = -ty / len, ny = tx / len;
+        const r = r0 * Math.pow(1 - t, 1.15) + r1 * t;
+        Lpts.push(x + nx * r, y + ny * r);
+        Rpts.unshift(x - nx * r, y - ny * r);
+        Cpts.push([x, y, nx, ny, r, t]);
+        Bpts.push([
+          x + nx * bellySide * r * 0.25, y + ny * bellySide * r * 0.25,
+          x + nx * bellySide * r * 1.03, y + ny * bellySide * r * 1.03,
+        ]);
+      }
+      const poly = Lpts.concat(Rpts);
+      const belly = Bpts.map(p => [p[0], p[1]]).concat(Bpts.slice().reverse().map(p => [p[2], p[3]])).flat();
+      cel(P(poly), far ? abyss : plum, () => {
+        if (!far) {
+          const mid = Cpts.map(([x, y, nx, ny, r]) => [x - nx * bellySide * r * 0.16, y - ny * bellySide * r * 0.16])
+            .concat(Cpts.slice().reverse().map(([x, y, nx, ny, r]) => [x - nx * bellySide * r * 0.96, y - ny * bellySide * r * 0.96])).flat();
+          flat(P(mid), orchid);
+          for (let i = 1; i < N - 1; i++) {
+            const [x, y, nx, ny, r] = Cpts[i], [x2p, y2p, nx2, ny2, r2] = Cpts[i + 1];
+            L(x - nx * bellySide * r * 0.62, y - ny * bellySide * r * 0.62,
+              x2p - nx2 * bellySide * r2 * 0.62, y2p - ny2 * bellySide * r2 * 0.62,
+              i < N * 0.55 ? lilac : sheen, Math.max(1.0, r * 0.24));
+          }
+        }
+        flat(P(belly), far ? '#7d3757' : coral);
+        if (!far) {
+          const strip = Bpts.map(([x, y]) => [x, y]).concat(Bpts.slice().reverse().map(([x, y, x2, y2]) => [x * 0.42 + x2 * 0.58, y * 0.42 + y2 * 0.58])).flat();
+          flat(P(strip), peach);
+        }
+      }, ink);
+      for (let i = 1; i <= cups; i++) {
+        const idx = Math.min(N - 1, Math.round((i / (cups + 1)) * N * 0.86 + 0.7));
+        const [x, y, nx, ny, r, t] = Cpts[idx];
+        const cr = Math.max(1.6, r * 0.4 * (1 - t * 0.22));
+        const cx = x + nx * bellySide * r * 0.72, cy = y + ny * bellySide * r * 0.72;
+        cel(E(cx, cy, cr, cr * 0.78), far ? '#632948' : '#943d5e', () => {
+          flat(E(cx - cr * 0.12, cy - cr * 0.12, cr * 0.58, cr * 0.44), far ? coral : cup);
+        }, ink);
+      }
     }
-    at(0,b+(open?5:0),0,()=>{
-      for (const s of [-1,1]) {
-        fill(P([s*25,-118,s*75,-143,s*57,-106,s*80,-116,s*62,-79,s*26,-71]),skin);
-        for(let i=0;i<4;i++) L(s*32,-94+i*6,s*(60+i*2),-127+i*11,coral,3);
+
+    // Layer 1: far sweeping background S-curve tentacles (curling upward/outward inside x [-84..84], y [-112..-5])
+    tentacle(-30, -68, -74, -46 + b, -46, -80 + b, -81, -96 + b * 1.3, 14, 2.1, 5, true, -1);
+    tentacle(34, -64, 78, -42 - b, 52, -74 - b, 81, -88 - b * 1.2, 13.5, 2.1, 5, true, 1);
+
+    // Mantle, swept spear fins, fierce brow & eyes (gentle hover; open shifts only +3)
+    at(0, b * 0.8 + (open ? 3 : 0), open ? 0.03 : 0, () => {
+      // Far high swept arrowhead mantle fin tucked behind upper-right crest
+      cel(Q(4, -142, [26, -158, 56, -162], [44, -144, 52, -132], [38, -124, 18, -118], [6, -128, 4, -142]), abyss, () => {
+        flat(Q(8, -140, [26, -152, 48, -156], [39, -142, 45, -133], [32, -127, 16, -122]), plum);
+        C(12, -143, 30, -149, 48, -155, teal, 1.8);
+        C(14, -132, 30, -136, 46, -134, '#2a8f96', 1.4);
+      }, ink);
+
+      // Layer 2: Sleek spear-crowned 3/4 cephalopod mantle (tapered apex at (-16, -166))
+      cel(Q(-44, -92, [-58, -128, -32, -154], [-18, -166, -12, -166], [8, -156, 36, -132],
+        [52, -104, 50, -78], [46, -54, 24, -46], [2, -43, -28, -50], [-46, -58, -44, -92]), abyss, () => {
+        // Rich plum mid-volume
+        flat(Q(-42, -90, [-52, -124, -29, -150], [-16, -160, -10, -160], [6, -150, 30, -126],
+          [39, -98, 37, -76], [28, -56, 2, -50], [-36, -56, -42, -90]), plum);
+        // Bright orchid upper-left dome swell
+        flat(Q(-36, -94, [-46, -124, -26, -148], [-15, -156, -6, -146], [14, -122, 4, -94],
+          [-18, -86, -36, -94]), orchid);
+        // Glossy wet lilac & sleek sheen moonlight streak
+        flat(Q(-32, -112, [-38, -134, -22, -152], [-12, -154, -10, -142], [-18, -132, -26, -112]), lilac);
+        flat(Q(-26, -130, [-28, -142, -18, -148], [-15, -144, -18, -130]), sheen);
+        flat(E(-28, -124, 2.5, 1.5), snow);
+        // Opposite-edge cool teal/violet rim bounce on right flank
+        C(42, -118, 47, -96, 44, -74, '#4e7eb5', 2.2);
+        // Sculpted crown ridge creases echoing the V-brow below
+        C(-30, -116, -4, -104, 24, -112, abyss, 2.4);
+        C(-28, -118, -4, -107, 22, -115, lilac, 1.1);
+        // 5 glowing bioluminescent crown pearls in a sleek V-chevron curving over the brow
+        const pearls = [[-28, -130, 4.4], [-13, -122, 5.0], [3, -118, 5.4], [19, -122, 5.0], [34, -129, 4.2]];
+        for (const [sx, sy, sr] of pearls) {
+          flat(E(sx, sy, sr * 1.18, sr * 1.0), abyss);
+          flat(E(sx, sy, sr * 0.85, sr * 0.72), hot ? '#d94826' : teal);
+          flat(E(sx - sr * 0.12, sy - sr * 0.1, sr * 0.5, sr * 0.4), hot ? gold : mint);
+          flat(E(sx - sr * 0.25, sy - sr * 0.25, 1.2), snow);
+        }
+      }, ink);
+
+      // Layer 3: near high swept arrowhead mantle fin (dragon-wing silhouette off upper-left crown)
+      cel(Q(-24, -148, [-52, -162, -82, -160], [-66, -142, -76, -128], [-58, -124, -48, -112],
+        [-36, -118, -28, -128], [-22, -136, -24, -148]), plum, () => {
+        flat(Q(-28, -145, [-50, -156, -73, -155], [-60, -140, -67, -129], [-53, -126, -46, -117], [-34, -126, -28, -145]), orchid);
+        C(-30, -147, -54, -156, -76, -155, lilac, 2.2);
+        C(-32, -137, -52, -140, -70, -131, teal, 2.0);
+        C(-34, -126, -47, -126, -54, -118, mint, 1.5);
+        flat(E(-58, -150, 4.0, 1.6), sheen);
+      }, ink);
+
+      // Layer 4: carved V-crest & iconic 3rd Abyssal Eye (high on brow at ex3 = 20, ey3 = -108)
+      const ex3 = 20, ey3 = -108;
+      if (open) {
+        for (const a of [-0.65, 0.65]) C(ex3 - 22, ey3 + a * 26, ex3, ey3 + a * 32, ex3 + 22, ey3 + a * 24, '#7cf7e4', 1.5);
       }
-      fill(Q(-54,-73,[-73,-123,-4,-165],[61,-148,57,-77],[49,-38,0,-37],[-42,-37,-54,-73]),dusk);
-      fill(Q(-48,-89,[-48,-130,-3,-157],[47,-139,48,-98],[9,-126,-48,-89]),skin,off);
-      for(let i=-3;i<=3;i++) {
-        const x=i*12, y=-128+Math.abs(i)*7;
-        fill(E(x,y,6,7),dusk,off);fill(E(x,y,3,4),hot?'#ffb94f':'#78ebdc',off);
+      cel(E(ex3, ey3, open ? 20.5 : 15.8, open ? 18.5 : hot ? 7.2 : 10.6), '#522254', () => {
+        flat(E(ex3 - 0.8, ey3 - 0.8, open ? 18.2 : 13.8, open ? 16.4 : hot ? 5.6 : 8.8), coral);
+        if (open) {
+          flat(E(ex3, ey3, 15.8, 14.6), gold);
+          flat(E(ex3, ey3, 12.8, 11.8), teal);
+          flat(E(ex3, ey3, 9.0, 8.6), mint);
+          flat(E(ex3 + 0.8, ey3, 4.2, 7.6), ink);
+          flat(E(ex3 - 4.4, ey3 - 4.5, 3.6, 2.8), snow);
+          flat(E(ex3 + 4.2, ey3 + 3.8, 1.6), snow);
+        } else if (hot) {
+          flat(E(ex3, ey3, 13.2, 3.8), '#ff5938');
+          flat(E(ex3, ey3, 9.4, 2.2), gold);
+          flat(E(ex3 + 1, ey3, 2.2, 3.0), ink);
+          for (const s of [-1, 1]) flat(P([ex3 + s * 13, ey3, ex3 + s * 22, ey3 - 5, ex3 + s * 17, ey3 + 2]), gold);
+        } else {
+          flat(E(ex3, ey3, 12.0, 7.2), '#c9442b');
+          flat(E(ex3 + 0.4, ey3 + 0.5, 9.8, 5.4), amber);
+          flat(E(ex3 + 0.6, ey3 + 1.8, 7.4, 2.8), gold);
+          flat(E(ex3 + 0.8, ey3, 2.6, 5.8), ink);
+          flat(E(ex3 - 3.2, ey3 - 2.3, 2.2, 1.6), snow);
+          flat(E(ex3 + 3.2, ey3 + 1.9, 1.0), snow);
+        }
+      }, ink);
+      if (open) { glint(ex3 - 9, ey3 - 10, 4.6, snow); glint(ex3 + 12, ey3 + 6, 3.4, mint); }
+
+      // Two fierce angular 3/4 predator eyes (outer corner high, inner bridge plunged low)
+      for (const [ex, ey, sx, side] of [[43, -76, 0.74, -1], [3, -74, 1.0, 1]]) {
+        at(ex, ey, 0, () => {
+          sc(sx, 1);
+          if (open) {
+            // Sharp grimacing > / < wince creases (zero mustache look)
+            const inward = side * 9;
+            L(-9 * side, -8, inward, 0, ink, 4.2);
+            L(-9 * side, 8, inward, 0, ink, 4.2);
+            L(-8 * side, -7, inward - side * 1.5, 0, lilac, 1.3);
+            L(-9 * side, -12, inward * 0.7, -5, abyss, 2.2);
+            return;
+          }
+          // Sharp angular downward-slanted almond/diamond socket
+          const sock = side === 1
+            ? Q(-15, -10, [-3, -10, 13, -1], [10, 8, -2, 10], [-14, 5, -15, -10])
+            : Q(14, -10, [3, -10, -13, -1], [-10, 8, 2, 10], [14, 5, 14, -10]);
+          cel(sock, ink, () => {
+            flat(E(side * 1, 1.5, 12.2, hot ? 6.6 : 9.4), hot ? '#d93829' : '#c9442b');
+            flat(E(side * 1.4, 2.0, 10.2, hot ? 4.8 : 7.6), hot ? '#ff7c2e' : amber);
+            flat(E(side * 1.6, 4.2, 7.6, 3.4), gold);
+            flat(E(side * 2.2, 1.2, 2.8, hot ? 5.2 : 7.8), ink);
+            flat(E(-side * 3.8, -2.6, 2.6, 1.9), snow);
+            flat(E(side * 4.8, 3.6, 1.2), '#fff7bf');
+          }, ink);
+          // Heavy angry V-slanted overhanging brow ridge plunging low toward the inner bridge
+          const brow = side === 1
+            ? Q(-18, -11, [-4, -16, 15, -3], [16, 2, 11, 2], [-3, -5, -17, -7], [-18, -11])
+            : Q(18, -11, [4, -16, -15, -3], [-16, 2, -11, 2], [3, -5, 17, -7], [18, -11]);
+          cel(brow, plum, () => {
+            L(-14 * side, -11, 11 * side, -3, orchid, 2.8);
+            L(-12 * side, -12.5, 7 * side, -5.5, lilac, 1.2);
+          }, ink);
+        });
       }
-      for (const s of [-1,1]) {
-        fill(P([s*6,-83,s*45,-108,s*64,-99,s*42,-66,s*11,-62]),ink);
-        fill(E(32*s,-83,19,14),hot?'#ff713b':'#ffba52');
-        fill(E(32*s+4,-83,4,12),ink,off);fill(E(32*s+1,-89,3),'#fffbe6',off);
-        L(s*12,-87,s*52,-98,dusk,7);
-      }
-      fill(E(0,-55,32,20),ink);
-      for(let i=-2;i<=2;i++) fill(P([i*10-4,-65,i*10+4,-65,i*10,-55+(i%2)*3]),'#ffe7b8');
-      fill(E(0,-103,20,hot?7:open?18:11),coral);
-      fill(E(0,-103,14,hot?4:open?14:8),open?'#a6ffe2':'#fbd55b',off);
-      fill(E(1,-103,open?8:4,hot?4:open?12:8),ink,off);
-      fill(E(-3,-107,3),'#fffdf4',off);
-      for(let i=-2;i<=2;i++) {
-        const x=i*17;
-        C(i*9,-49,x+b*3,-25,x,-17+Math.abs(i)*2,ink,14);
-        C(i*9,-49,x+b*3,-25,x,-17+Math.abs(i)*2,skin,10);
-        fill(E(x,-17+Math.abs(i)*2,4.2),coral);
-      }
+
+      // Layer 5a: dark recessed abyssal maw collar & compact sharp hooked dark-ivory beak
+      cel(Q(-6, -56, [18, -60, 38, -54], [35, -42, 18, -39], [-2, -41, -6, -56]), ink, () => {
+        flat(Q(2, -54, [18, -57, 32, -52], [29, -45, 16, -44], [4, -46, 2, -54]), '#3b1536');
+        // Sharp compact hooked upper beak
+        cel(Q(11, -55, [22, -56, 30, -47], [29, -40, 24, -39], [22, -45, 16, -46], [9, -50, 11, -55]), '#9c7154', () => {
+          flat(Q(13, -53.5, [21, -54.5, 27, -46.5], [22, -45.5, 13, -53.5]), '#d9b589');
+          flat(Q(15, -52.5, [20, -53.2, 24, -48.5], [19, -48.5, 15, -52.5]), '#fff5d6');
+        }, ink);
+        // Smaller tucked lower beak barb
+        cel(Q(14, -44, [21, -42.5, 25, -45], [23, -39.5, 17, -40], [14, -42, 14, -44]), '#7a5240', () => {
+          flat(E(19.5, -42, 2.8, 1.3), '#d9b589');
+        }, ink);
+      }, ink);
     });
+
+    // Layer 5b: 4 lush grounded foreground cubic S-curve tentacles (strictly inside x [-84..84], y [-110..-4])
+    const rise = hot ? -22 : open ? 4 : 0;
+    tentacle(-30, -56, -56, -24 + b, -62, -16 + rise * 0.4, -81, -46 + rise * 0.8, 16.5, 2.5, 6, false, -1);
+    tentacle(-14, -48, -32, -26 - b * 0.6, -44, -14, -32, -26, 12.0, 2.3, 4, false, -1);
+    tentacle(24, -46, 40, -24 + b * 0.6, 48, -14, 38, -26, 11.5, 2.3, 4, false, 1);
+    tentacle(34, -54, 60, -22 - b, 68, -16 + rise * 0.5, 82, -52 + rise, 16.0, 2.5, 6, false, 1);
   },
   glowfin(f, pose) {
     const flick=[0,1,0,-1][f], orange='#ff7342', lemon='#ffe674', lagoon='#266196', teal='#42decf';

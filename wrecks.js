@@ -388,13 +388,15 @@ const wreckArt = (({stamp, at, ramp, path, line, oval, box, wrap, lantern}) => {
     at(x,y,()=>{
       const c=bend+sway;
       const d=`M-21 4 C-35 ${-h*.57} ${c-16} ${-h*.63} ${c-10} ${-h+24} q-7 -29 -19 -9 q7 -38 31 -14 C${c+33} ${-h*.69} 6 ${-h*.57} 22 4Z`;
-      path(d,ramp(-h,0,'#bd68ad','#78408e','#452363'),ink,3);
-      path(`M12 2 C-4 ${-h*.55} ${c+22} ${-h*.63} ${c-1} ${-h+11}`,null,'#f58a89',9);
+      path(d,ramp(-h,0,'#924cad','#5b2e88','#341b5c'),'#24143b',3);
+      path(`M-15 0 C-27 ${-h*.52} ${c-11} ${-h*.6} ${c-6} ${-h+21}`,null,'#cf82db',3);
+      path(`M12 2 C-4 ${-h*.55} ${c+22} ${-h*.63} ${c-1} ${-h+11}`,null,'#ffa796',9);
+      path(`M14 2 C-1 ${-h*.55} ${c+24} ${-h*.63} ${c+1} ${-h+11}`,null,'#e46974',3.5);
       for(let j=0;j<10;j++) {
         const u=j/10,v=1-u;
         const dx=12*v**3-12*v*v*u+3*(c+22)*v*u*u+(c-1)*u**3;
         const dy=-h*(1.65*v*v*u+1.89*v*u*u+u**3)+11*u**3;
-        disc(dx,dy,4.5-u*2,'#83396b','#ffb597',1.5);
+        disc(dx,dy,4.5-u*2,'#943d5e','#ffe4c4',1.4);
       }
     });
   }
