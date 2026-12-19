@@ -368,6 +368,18 @@ p.bag.push({ s: 'armor', t: 5, r: 3 }); assert.strictEqual(g.equip(0), false, 't
   assert(tough.dead && p.quests.mira1.n === 1, 'a real third strike counts');
   p.quests.mira1 = { step: 3, n: 0 }; const beetle = f => { const m = g.spawnMon('beetle', 900, 900, GROUND); m.hp = 1; m.face = f; m.stun = 9; p.x = 870; p.face = 1; g.hitMon(m, 99); };
   beetle(-1); assert.strictEqual(p.quests.mira1.n, 0, 'a blow to the front does not count'); beetle(1); assert.strictEqual(p.quests.mira1.n, 1, 'a blow from behind does');
+  // The other ways to land a blow, through the real fight: nothing here sets a flag by hand.
+  const at = (id, step, map = 'meadow') => { release(); p.quests = { [id]: { step, n: 0 } }; g.loadMap(map, 880); G.mons.length = 0; G.freeze = 0; p.x = 870; p.y = GROUND; p.face = 1; p.ground = true; p.hp = p.maxHp; p.hurtT = p.atkT = p.chainT = p.swing = 0; p.action = null; return p.quests[id]; };
+  let st = at('flint', 0); const fuse = g.spawnMon('cinder', 1200, 1200, GROUND), caught = g.spawnMon('puff', 1230, 1230, GROUND), far = g.spawnMon('puff', 1700, 1700, GROUND); for (const m of [fuse, caught, far]) { m.stun = 99; m.hp = 1; }
+  g.hitMon(fuse, 99); assert.strictEqual(st.n, 0, 'the Cinderpuff itself is not a blast kill'); step(1.5); assert(caught.dead && !far.dead && st.n === 1, 'a foe caught in its blast is');
+  st = at('sorrel', 0); const owl = () => { const m = g.spawnMon('owl', 905, 905, GROUND - 40); m.y = m.hov = GROUND - 40; m.hp = 1; m.stun = 99; return m; };
+  owl(); keys.Space = true; step(0.5); release(); assert.strictEqual(st.n, 0, 'a blow from the ground does not count');
+  st = at('sorrel', 0); owl(); keys.ArrowUp = pressed.ArrowUp = true; frame(1 / 60);  keys.Space = true; step(0.2); release(); assert.strictEqual(st.n, 1, 'a blow in the air does');
+  st = at('mira2', 1); const bull = stun => { const m = g.spawnMon('bulwark', 910, 910, GROUND); m.face = -1; m.hp = 1; m.stun = stun; m.rushT = 99; g.hitMon(m, 99); return m; };
+  assert(bull(0).dead && st.n === 0, 'a closed shell does not count'); assert(bull(9).dead && st.n === 1, 'a stunned Bulwark does');
+  st = at('mira1', 5); const brute = g.spawnMon('beetle', 905, 905, GROUND); brute.hp = 1e6; keys.Space = true;
+  for (let i = 0; i < 900 && !st.n; i++) { p.x = 870; p.hurtT = 9; brute.x = 905; brute.stun = 0; if (!brute.plan) brute.plan = { x: 905, y: GROUND, fromX: 905, fromY: GROUND, warn: 0.6, windup: 0.6, progress: 0 }; frame(1 / 60); }
+  release(); assert.strictEqual(st.n, 1, 'a third strike in the wind-up counts as an interrupt');
   Object.assign(p, hold); g.calcStats(p); g.loadMap(oldMap, 680); G.mons.length = 0; G.drops.length = 0;
 }
 

@@ -48,7 +48,7 @@ const QUESTS = {
           ['', 'The highest pairs are shaky. Above them the wood is bare.'],
           ['', 'The light of your lamp goes thin. Something has landed behind you.']],
         note: 'The marks are pairs. The lowest sit at the height of a child, the highest at the height of a grown hand. One left hand cut them all.' },
-      { foe: { mon: 'owl', name: 'Dimmerel, Drinker of Lamps', map: 'watch', at: [3400, 3640, -640], hp: 14, atk: 1.15, with: [['moth', 2]] }, goal: 'Defeat Dimmerel', hint: 'It hunts around the summit of Dusk Watch. It draws back before each dive: interrupt it.',
+      { foe: { mon: 'owl', name: 'Dimmerel, Drinker of Lamps', map: 'watch', at: [3400, 3640, -640], hp: 13, atk: 1, with: [['moth', 1]] }, goal: 'Defeat Dimmerel', hint: 'It hunts around the summit of Dusk Watch. It draws back before each dive: interrupt it.',
         note: 'Dimmerel only ever drank the lamps that were left on the summit. Someone used to leave one there every night.' },
       { talk: 'elder', map: 'town', goal: 'Tell Mira what the post says', hint: 'She wants an answer. Read your notes in the journal first.',
         lines: [['mira', 'Pairs. One for the town and one for the deep. So there were two of them to count.'], ['mira', 'But who stood up there every dusk to do it? What did the marks tell you?']],
