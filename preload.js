@@ -1,7 +1,7 @@
 'use strict';
 // A Blob keeps the same painters usable from file:// without a server or a second copy of the art code.
 function paintWorker() {
-  let kit, actors, scene, maps, monsters, rushes;
+  let kit, actors, scene, towns, maps, monsters, rushes;
   const prepared = new Set();
   function sendFrames() {
     for (const [key, s] of kit.SPR) postMessage({ key, s }, [s.d.buffer]);
@@ -13,6 +13,7 @@ function paintWorker() {
       kit = makePaintKit();
       actors = makeActors(kit, data);
       scene = makeScene(kit, actors, data);
+      towns = makeTowns(kit, data.GROUND);
     }
     const { map, player, wings } = data;
     const frames = (n, paint) => { for (let i = 0; i < n; i++) paint(i); };
@@ -51,11 +52,12 @@ function paintWorker() {
       if (chests) frames(2, scene.chestArt);
       if (maps[map].hub) {
         if (id === 'bell') scene.bellTowerArt();
-        else { scene.millArt(); scene.millArt(true); }
+        else if (id === 'town') { scene.millArt(); scene.millArt(true); }
         frames(3, scene.houseArt);
         frames(2, scene.stallArt);
         frames(8, i => { actors.folk('shop', i); actors.folk('elder', i); });
-        scene.lampArt(); scene.fenceArt(); scene.signArt('MEADOW');
+        scene.lampArt(); scene.fenceArt();
+        towns.prepare(map, scene.houseArt, scene.signArt);
       }
       // Signs and scenery can contain figures that never spawn as monsters on this map.
       for (const { id: prop } of maps[map].npcs || []) {
@@ -64,7 +66,7 @@ function paintWorker() {
         else if (prop === 'tally' || prop === 'count') scene.storyArt('post');
         else if (prop === 'tally2') scene.storyArt('stone');
         else if (['wall', 'shelf', 'pot', 'gauge'].includes(prop)) scene.storyArt(prop);
-        else if (['neri', 'wick', 'odo', 'clover', 'sorrel', 'flint', 'penn'].includes(prop) && !prepared.has(prop)) {
+        else if (['neri', 'wick', 'odo', 'clover', 'sorrel', 'flint', 'penn', 'banker', 'dealer', 'baker', 'fiddler', 'tot'].includes(prop) && !prepared.has(prop)) {
           frames(8, i => actors.cast.frame(prop, i));
           prepared.add(prop);
         }
@@ -168,7 +170,7 @@ function selectOutfit(p) {
 
 function startPainter() {
   if (typeof Worker === 'undefined') return null;
-  const src = [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\n') + '\npaintWorker();';
+  const src = [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, makeTowns, paintWorker].join('\n') + '\npaintWorker();';
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   let worker;
   try { worker = new Worker(url); } catch { return null; }

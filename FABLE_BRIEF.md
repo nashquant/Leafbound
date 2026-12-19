@@ -55,6 +55,4 @@ Let the player predict something before an NPC explains it. Change the seed if a
 - Mirror Arena. Fight a snapshot of your build or an opponent of another class at the same level.
   Make timing matter through melee reach and attack speed, spell casts and Ranger or Assassin attacks chained with dodges.
   A rival encounter can foreshadow this. The arena remains optional.
-- Banking. Consider a shared vault for heroes and per-hero bag expansions bought with in-game coins.
-  The current bag has 24 equipment slots. Currency, shared access, costs and capacity are open design choices.
-  Neither banking nor the arena should block the story.
+  The arena should not block the story.

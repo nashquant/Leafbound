@@ -50,7 +50,7 @@ function burst(x, y, n, o = {}) {
 const SFX = { hit: ['square', 220, 90, 0.08, 0.07], swing: ['triangle', 320, 130, 0.07, 0.05], shoot: ['triangle', 720, 300, 0.08, 0.05],
   skill: ['sawtooth', 520, 140, 0.2, 0.06], hurt: ['sawtooth', 180, 60, 0.2, 0.08], coin: ['square', 990, 1480, 0.09, 0.04],
   pick: ['triangle', 520, 780, 0.08, 0.06], jump: ['triangle', 260, 420, 0.1, 0.035], level: ['square', 440, 1320, 0.5, 0.06],
-  buy: ['square', 660, 990, 0.1, 0.045], portal: ['sine', 300, 900, 0.3, 0.07], down: ['sawtooth', 300, 40, 0.6, 0.08],
+  buy: ['square', 660, 990, 0.1, 0.045], tick: ['square', 1150, 820, 0.025, 0.03], portal: ['sine', 300, 900, 0.3, 0.07], down: ['sawtooth', 300, 40, 0.6, 0.08],
   quest: ['triangle', 520, 1040, 0.4, 0.08], slam: ['sawtooth', 110, 35, 0.35, 0.1], spit: ['triangle', 520, 190, 0.12, 0.05],
   dash: ['sawtooth', 260, 880, 0.2, 0.05], boom: ['sawtooth', 170, 28, 0.55, 0.11],
   gust: ['sine', 155, 52, .53, .13],
@@ -92,7 +92,7 @@ const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt
 // A hero's name uses only what the bitmap font can draw. It also reaches the menus as HTML, so nothing else may pass.
 const heroName = s => String(s ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
 function newPlayer(cls) {
-  const p = { name: '', cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, unsealed: [], wardrobe: [], look: {}, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[], N:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { name: '', cls, diff: 1, lvl: 1, xp: 0, coins: 0, bagUp: 0, crystals: 0, horns: 0, runs: {}, unsealed: [], wardrobe: [], look: {}, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[], N:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, warcry: 0, riptide: 0, resonance: 0, holy: 0, perfectDodge: 0 }, scrap: 0,
     brace: false, deflectT: 0, riposteT: 0, perfectT: 0, combatT: 0, streakN: 0, streakT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
@@ -579,7 +579,7 @@ function updPlayer(dt) {
   if (pressed.Digit2) usePotion('mp');
   if (pressed.Digit3) drinkFlask(p);
   if (p.pickT <= 0) { // walking over loot that has landed picks it up (a Familiar widens reach)
-    const full = p.bag.length >= BAG_MAX, reach = p.fam ? 76 : 24;
+    const full = p.bag.length >= bagMax(p), reach = p.fam ? 76 : 24;
     const d = G.drops.find(d => d.t > 0 && !d.got && Math.abs(d.x - p.x) < reach && Math.abs(d.y - p.y) < 62 && d.vy === 0 && d.y >= d.fy && !(d.k === 'gear' && full));
     if (d) { collect(d); p.pickT = 0.1; }
   }
@@ -605,7 +605,7 @@ function updPlayer(dt) {
       else say('Finish the hunt kills and gather all relics first.', '#ffcf8a');
     }
     else if (chest) openChest(chest);
-    else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : npc.id === 'elder' ? talk : npc.id === 'anvil' ? forge : () => talkTo(npc))(); // menus live in ui.js
+    else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : npc.id === 'elder' ? talk : npc.id === 'anvil' ? forge : npc.id === 'banker' ? bank : npc.id === 'dealer' ? wheel : () => talkTo(npc))(); // menus live in ui.js
   }
 }
 function openChest(c) {
@@ -635,7 +635,7 @@ function collect(d) {
     if (ITEMS[d.id]?.rare) { say(`Rare reagent: ${ITEMS[d.id].name}!`, '#ffe47a'); sfx('quest'); }
     else { say(`Picked up ${ITEMS[d.id].name}`); sfx('pick'); }
   } else {
-    if (p.bag.length >= BAG_MAX + (d.prize ? BAG_SPARE : 0)) return say('Bag is full. Salvage or sell gear in town.', '#ff9a9a');
+    if (p.bag.length >= bagMax(p) + (d.prize ? BAG_SPARE : 0)) return say('Bag is full. Sell, salvage or store gear in town.', '#ff9a9a');
     const it = d.it, name = gearName(it, p), cur = p.eq[it.s];
     p.bag.push(it); recordCodex(p, it); sfx(it.r >= 4 ? 'quest' : 'pick');
     const tuned = cur && gearElement(cur) && gearElement(it) !== gearElement(cur); // never swap away an element the hero chose
@@ -1516,7 +1516,7 @@ function buy(id, n = 1) {
 const shopTier = p => TIER_LVL.findLastIndex(l => l <= p.lvl);
 function buyGear(slot) {
   const p = G.p, t = shopTier(p), cost = gearPrice(slot, t);
-  if (!(p.coins >= cost) || p.bag.length >= BAG_MAX) return false;
+  if (!(p.coins >= cost) || p.bag.length >= bagMax(p)) return false;
   p.coins -= cost; p.bag.push({ s: slot, t, r: 0 }); sfx('buy');
   if (!p.eq[slot] || gearStat(p.bag.at(-1)) > gearStat(p.eq[slot])) equip(p.bag.length - 1);
   return true;
@@ -1526,12 +1526,14 @@ const scrapOf = it => Math.round((it.t + 1) * FORGE.scrap[it.r] * (1 + (it.stars
 const refineCost = it => it.r >= 3 ? null : { scrap: (it.t + 1) * FORGE.refine[it.r], coins: Math.round(gearPrice(it.s, it.t) * FORGE.coins[it.r]), crystals: it.r === 2 ? 1 : 0 };
 const craftTier = p => TIER_LVL.findLastIndex(l => l <= p.lvl);
 const craftCost = (p, set) => set ? { scrap: (craftTier(p) + 1) * FORGE.set.scrap, crystals: FORGE.set.crystals } : { scrap: (craftTier(p) + 1) * FORGE.craft };
-const canPay = (p, c) => !!c && G.map.hub && p.scrap >= c.scrap && p.coins >= (c.coins || 0) && p.crystals >= (c.crystals || 0);
+// Forge work needs an anvil in reach: Flint in Hearthvale, the Town Forges elsewhere. Anywhere else the menu is a preview.
+const atForge = () => !!G.map.hub && G.map.npcs.some(n => (n.id === 'anvil' || n.id === 'flint') && Math.abs(n.x - G.p.x) < 110 && (n.y || GROUND) === G.p.y);
+const canPay = (p, c) => !!c && atForge() && p.scrap >= c.scrap && p.coins >= (c.coins || 0) && p.crystals >= (c.crystals || 0);
 function pay(p, c) { p.scrap -= c.scrap; p.coins -= c.coins || 0; p.crystals -= c.crystals || 0; sfx('quest'); }
 const ownsSet = (p, id) => [...SLOTS.map(s => p.eq[s]), ...p.bag].some(it => it?.set === id);
 function salvage(i) {
   const p = G.p, it = p.bag[i];
-  if (!G.map.hub || !it) return false;
+  if (!atForge() || !it) return false;
   applySalvageYield(p, salvageYield(it)); p.bag.splice(i, 1); sfx('coin'); save();
   return true;
 }
@@ -1560,7 +1562,7 @@ function craftPiece(p, slot, set) { // what craft() would make
 }
 function craft(slot, set = null) { // a Common piece of the hero's tier, or a Rare piece of a set the hero has found
   const p = G.p, c = craftCost(p, set);
-  if (!SLOTS.includes(slot) || p.bag.length >= BAG_MAX || (set && !ownsSet(p, set)) || !canPay(p, c)) return false;
+  if (!SLOTS.includes(slot) || p.bag.length >= bagMax(p) || (set && !ownsSet(p, set)) || !canPay(p, c)) return false;
   pay(p, c); p.bag.push(craftPiece(p, slot, set)); save();
   return true;
 }
@@ -1581,12 +1583,13 @@ function sellMats() {
 // A signed-in player's heroes have their own keys, so a guest's heroes in the same browser stay apart. account.js fills this in.
 const ACCOUNT = { online: false, user: null };
 const slotKey = i => SAVE_KEY + (ACCOUNT.user ? '@' + ACCOUNT.user : '') + (i ? '-' + i : '');
-function save() {
-  const p = G.p; if (!p) return;
+const int = (v, lo, hi) => Number.isFinite(v) ? clamp(Math.floor(v), lo, hi) : lo; // a number from a save
+function save() { // true when the browser kept it
+  const p = G.p; if (!p) return false;
   try {
     if (ACCOUNT.user) accountPush(G.slot);
     localStorage.setItem(slotKey(G.slot), JSON.stringify({
-      name: p.name, cls: p.cls, diff: p.diff, lvl: p.lvl, xp: p.xp, coins: p.coins, sp: p.sp,
+      name: p.name, cls: p.cls, diff: p.diff, lvl: p.lvl, xp: p.xp, coins: p.coins, bagUp: p.bagUp, sp: p.sp,
       adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form,
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
       defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, unsealed: p.unsealed, codex: p.codex,
@@ -1594,17 +1597,18 @@ function save() {
       wardrobe: p.wardrobe, look: p.look, home: p.home, bellVisited: p.bellVisited, seen: p.seen,
       inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, story: p.story, muted: G.muted, noMusic: G.noMusic,
     }));
+    return true;
   }
   catch { if (!G.saveWarned) { G.saveWarned = true; say('Could not save progress in this browser.', '#ff9a9a'); } }
+  return false;
 }
 function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field with clamps
   try {
     const s = JSON.parse(localStorage.getItem(slotKey(i)));
     if (!s || !Object.hasOwn(CLASSES, s.cls)) return null;
-    const int = (v, lo, hi) => Number.isFinite(v) ? clamp(Math.floor(v), lo, hi) : lo;
     const item = o => sanitizeGear(o, int);
     const p = newPlayer(s.cls); p.name = heroName(s.name); p.diff = [0, 1, 2].includes(s.diff) ? s.diff : 1;
-    p.lvl = int(s.lvl, 1, MAX_LVL); p.xp = int(s.xp, 0, xpNeed(p.lvl) - 1); p.coins = int(s.coins, 0, 1e9);
+    p.lvl = int(s.lvl, 1, MAX_LVL); p.xp = int(s.xp, 0, xpNeed(p.lvl) - 1); p.coins = int(s.coins, 0, 1e9); p.bagUp = int(s.bagUp, 0, BAG_UP.cost.length);
     p.crystals = int(s.crystals, 0, 9999); p.horns = int(s.horns, 0, 9999); p.scrap = int(s.scrap, 0, 1e6);
     for (const id of Object.keys(DUNGEONS).flatMap(id => [id, deepKey(id)])) { const r = s.runs?.[id]; if (r?.clears > 0) p.runs[id] = { clears: int(r.clears, 1, 1e6), best: int(r.best, 1, 1e6), rank: ['S', 'A', 'B'].includes(r.rank) ? r.rank : 'B' }; }
     p.unsealed = [...new Set([
@@ -1614,7 +1618,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     loadWardrobe(p, s);
     for (const id in ITEMS) p.inv[id] = int(s.inv && s.inv[id], 0, 9999);
     for (const slot of SLOTS) { const it = item(s.eq && s.eq[slot]); p.eq[slot] = it && it.s === slot && itemLevel(it) <= p.lvl ? it : p.eq[slot]; }
-    p.bag = (Array.isArray(s.bag) ? s.bag : []).map(item).filter(Boolean).slice(0, BAG_MAX + BAG_SPARE); // chests, prizes and quest rewards may overflow the bag
+    p.bag = (Array.isArray(s.bag) ? s.bag : []).map(item).filter(Boolean).slice(0, bagMax(p) + BAG_SPARE); // chests, prizes and quest rewards may overflow the bag
     p.codex = Array.isArray(s.codex) ? [...new Set(s.codex.filter(id => Object.hasOwn(GEAR_CATALOG, id)))] : [];
     for (const it of [...SLOTS.map(k => p.eq[k]), ...p.bag]) recordCodex(p, it);
     // Older campaigns granted B at 10 and traits at 15. Keep earned ranks across later saves.

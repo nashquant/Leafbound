@@ -4,6 +4,23 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Wide towns, a shared bank, a bigger bag and a wheel of fortune (branch `towns`).**
+- Owner: the game has no bank, no bag expansion and no betting game, and the towns are small, with every service side by side. They should be wider than the mob maps, and reaching the forge or the casino should take ropes and climbs.
+- Towns: Hearthvale 5,100 to 7,400 units, Bellhaven 4,950 to 6,900, Driftmoor 4,300 to 5,200. Hearthvale and Bellhaven now use a tall camera with terraces up to seven tiers high. The street stays a clear way from gate to gate; shop, forge, bank and wheel each stand on a terrace. Arrivals from the neighbouring maps moved with the gates.
+- New `towns.js`: town houses, bakery, smithy, Counting House, the Lucky Bell pavilion with a turning wheel, gates, fountain, market props, and the masonry or timber that carries each terrace. Before, ledges cut through the houses.
+- Five new residents in `dungeons/art.js`: Tilda (banker), Jinks (wheel), Dilly (baker), Reed (fiddler) and Button (a duckling). Their lines change with the town and hold no story.
+- New `services.js`: a vault shared by the heroes of one player, saved as a fourth slot and synced by accounts (`SLOTS` 3 to 4 in `server/server.js`: deploy the server before the page). Store and take write both saves or neither. Coins in the vault are safe from a knockout.
+- Bag 24 to 48 places and vault 24 to 60, paid in coins. `bagUp` is a new field of the save; old saves start at 0.
+- Wheel: three stakes, 20 equal wedges, odds on the screen. Average coins back: 54% of the stake. The prize is granted and saved before the wheel turns.
+- Found by the new menu check: closing the wheel in mid-spin left it turning behind the game, and every redraw started one more animation loop. Both fixed.
+- Menus keep the scroll of every list after an action, not only of the last list. The bag grid of the forge scrolls when the bag is bigger.
+- Owner's decision: forge work needs an anvil in reach (`atForge` in `game.js`). Away from it the menu is a preview, in towns too, so the climb counts.
+- Merged `main` `5913db8` (atlas, hunt rituals, rare reagents, forge comparison, elements) into `towns`; both sides kept. Infusing an element needs the anvil too.
+- Checked: diff, test (vault, refused saves, every wedge of the wheel, ledges against buildings), dungeons, server, accounts, menus (bank and wheel by hand), story, duels, the map and audio audits, and captures of the three towns and both menus.
+- Bench after the merge: 5,490 frames, draw p95 1.1 ms, no slow draws, two 33 ms frames. The title is ready in 1,401 ms; `5913db8` took 1,106 ms (one run each), because the worker paints the new town first. One earlier run had six slow draws in `town` at the first C skill; the next run had none.
+- Merged with `hud` on branch `landing`: the night lights of Hearthvale follow the houses and lamps of `towns.js`, and the name plates and the E key stand on the floor of each resident.
+- Not checked: a person playing it, Safari, mobile, the effect of the wheel on the economy over many hours.
+
 **Tasogare: a name, an opening, a hero stage, day and night, and the dark (`hud`)**
 
 - Name: the game is now called Tasogare on the page and the title. It is the Japanese word for twilight, from a question, "who is that?", asked when faces can no longer be seen. The anime is *Kimi no Na wa* (Your Name), where twilight is the hour when two worlds meet. A first name, Duskbell, was dropped the same day: the user did not like it and wants no bells on the opening. The save key, the repository, the skills and the docs keep "Leafbound", so saves are safe and the name is one word in `title()` and one in `index.html`.

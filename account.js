@@ -10,6 +10,7 @@ async function api(method, path, body) {
   if (!r.ok) throw Error(data.error || 'The server did not answer.');
   return data;
 }
+const KEPT = HEROES + 1; // the heroes and the vault they share
 const unsent = i => slotKey(i) + ':unsent';
 // Send a slot soon. A hero saves every few seconds, so several saves become one call.
 function accountPush(i) {
@@ -19,7 +20,7 @@ function accountPush(i) {
 async function accountFlush() {
   clearTimeout(ACCOUNT.timer); ACCOUNT.timer = null;
   if (!ACCOUNT.user) return;
-  for (let i = 0; i < HEROES; i++) if (localStorage.getItem(unsent(i))) {
+  for (let i = 0; i < KEPT; i++) if (localStorage.getItem(unsent(i))) {
     const sent = localStorage.getItem(slotKey(i));
     try {
       await api('PUT', '/saves/' + i, JSON.parse(sent));
@@ -29,10 +30,10 @@ async function accountFlush() {
 }
 // adopt: a new account takes the heroes this browser already has.
 async function accountEnter(user, adopt = false) {
-  const guest = adopt ? Array.from({ length: HEROES }, (_, i) => localStorage.getItem(slotKey(i))) : [];
+  const guest = adopt ? Array.from({ length: KEPT }, (_, i) => localStorage.getItem(slotKey(i))) : [];
   ACCOUNT.user = user;
   const { saves } = await api('GET', '/saves');
-  for (let i = 0; i < HEROES; i++) {
+  for (let i = 0; i < KEPT; i++) {
     if (localStorage.getItem(unsent(i))) continue; // played here with no connection: this copy is the newer one
     if (saves[i]) localStorage.setItem(slotKey(i), JSON.stringify(saves[i]));
     else if (guest[i]) { localStorage.setItem(slotKey(i), guest[i]); localStorage.setItem(unsent(i), '1'); }
@@ -86,7 +87,7 @@ async function accountSubmit(mode) {
 async function accountLeave() {
   await accountFlush();
   // The server has them now. A hero it never received stays here, with its mark, for the next sign-in.
-  for (let i = 0; i < HEROES; i++) if (!localStorage.getItem(unsent(i))) localStorage.removeItem(slotKey(i));
+  for (let i = 0; i < KEPT; i++) if (!localStorage.getItem(unsent(i))) localStorage.removeItem(slotKey(i));
   try { await api('POST', '/logout'); } catch { /* the session ends on its own */ }
   ACCOUNT.user = null;
   title();

@@ -56,15 +56,13 @@ const live = () => [...document.querySelectorAll('#ui button:not(:disabled)')];
 function show(html, kind, close = 'Close', extra = '') { // close: label of the button under the scrolling part, or '' for none
   const u = document.getElementById('ui'), body = () => u.querySelector('.body'), same = G.ui === kind && body(), top = same ? body().scrollTop : 0;
   const was = same ? [...u.querySelectorAll('button')].indexOf(document.activeElement) : -1; // keep the place after an action redraws the menu
-  const scroll = same && u.querySelector('.stock,.recipePane,.shopStock section:last-child');
-  const scrollTop = scroll && scroll.scrollTop;
+  const lists = () => [...u.querySelectorAll('.stock,.recipePane,.bagTiles,.shopStock section')], old = same ? lists().map(l => [l.scrollTop, l.dataset.list]) : [];
   clearInput(); G.paused = true; G.ui = kind; u.hidden = false;
   u.dataset.screen = kind;
   u.innerHTML = `<div class="panel"><div class="body">${html}</div>${close ? `<div class="foot">${extra}<button class="big" onclick="closeUI()">${close} (Esc)</button></div>` : ''}</div>`;
   if (kind === 'title') paintTitle(u.querySelector('h1'));
   paint(u); body().scrollTop = top;
-  const list = scroll && u.querySelector('.stock,.recipePane,.shopStock section:last-child');
-  if (list && scrollTop && list.dataset.list === scroll.dataset.list) list.scrollTop = scrollTop;
+  lists().forEach((l, i) => { if (old[i]?.[0] && old[i][1] === l.dataset.list) l.scrollTop = old[i][0]; });
   const all = [...u.querySelectorAll('button')], next = was < 0 ? null : all.slice(was).find(b => !b.disabled);
   (next || u.querySelector('.forgeBar .active,.cards button') || u.querySelector('.go:not(:disabled)') || u.querySelector('.card') || all.at(-1)).focus({ preventScroll: true });
 }
@@ -80,6 +78,7 @@ function closeUI() {
 const VOICE = {
   neri: ['Neri', 'cast:neri', '#9c5a12'], wick: ['Wick', 'cast:wick', '#b83a2e'], odo: ['Odo', 'cast:odo', '#23727c'], mira: ['Elder Mira', 'folk:elder', '#3f8344'],
   clover: ['Clover', 'cast:clover', '#d4486a'], sorrel: ['Sorrel', 'cast:sorrel', '#1e8268'], flint: ['Smith Flint', 'cast:flint', '#b85c34'], penn: ['Penn', 'cast:penn', '#3c68b8'],
+  banker: ['Tilda', 'cast:banker', '#2f7f86'], dealer: ['Jinks', 'cast:dealer', '#b8323f'], baker: ['Dilly', 'cast:baker', '#a8642a'], fiddler: ['Reed', 'cast:fiddler', '#4c8a3c'], tot: ['Button', 'cast:tot', '#c98a12'],
   sable: ['Sable', 'hero:ranger:assassin:5:15:sable', '#c45be0'], bryn: ['Sir Bryn', 'hero:knight:paladin:5:13:bryn', '#5298e8'],
 };
 let SPEECH = null;
@@ -201,7 +200,7 @@ function bag(tab) {
   if (tab || G.ui!=='bag') bagTab = tab || 'gear';
   const p = G.p, prog = codexProgress(p), bestR = maxEquippedRarity(p);
   const sets = Object.keys(SETS).filter(id=>ownsSet(p,id));
-  const tabs = [['gear',`Bag gear · ${p.bag.length}/${BAG_MAX}`],['sets',`My sets · ${sets.length}`],['items','Items & essences']];
+  const tabs = [['gear',`Bag gear · ${p.bag.length}/${bagMax(p)}`],['sets',`My sets · ${sets.length}`],['items','Items & essences']];
   let list;
   if (bagTab==='sets') {
     list = sets.map(id=>setCard(p,id)).join('') || '<p>Equip 2 or 4 pieces of a set to activate its bonuses.</p>';
@@ -215,8 +214,8 @@ function bag(tab) {
     <div class="portrait r${bestR}" style="--rc:${RARITY[bestR].color}"><canvas data-pic="hero:"></canvas><b>${p.name || className(p)}</b><small>Lv ${p.lvl} ${p.name ? className(p) + ' ' : ''}· ${DIFF[p.diff].name}</small></div>
     <div class="grid"><span>Attack</span><b>${Math.round(p.atk)}</b><span>Defense</span><b>${p.def}</b><span>Max HP</span><b>${p.maxHp}</b><span>Max MP</span><b>${p.maxMp}</b>
     <span>Critical</span><b>${p.crit}%</b><span>Back attack</span><b>+${Math.round(backBonus(p)*100)}%</b><span>Coins</span><b class="gold">${price(p.coins)}</b></div>
-    ${btn('Open Forge','forge()',true,'go')}
-    <small>${G.map.hub ? 'Salvage, refine and craft gear.' : 'Return to town to work on gear.'}</small>
+    ${btn(atForge() ? 'Open Forge' : 'Preview Forge','forge()',true,'go')}
+    <small>${atForge() ? 'Salvage, refine and craft gear.' : 'Go to an anvil in town to work on gear.'}</small>
 </aside><section>
     <div class="btns mid">${btn('Forms · '+formsFor(p)[p.form],'armory()')}${btn('Elements · '+elementName(gearElement(p.eq.weapon)),"forge('infuse')")}${btn('Monster cards','album()')}${btn(G.mapId==='bell'?'Night Market':'Wardrobe','market()')}${btn('Familiars'+(p.fam?' ★':''),'familiars()')}${btn(`Codex · ${prog.found}/${prog.total}`,'codex()')}</div>
     <h3>Equipped · ${SLOTS.filter(s=>p.eq[s]).length}/4</h3>
@@ -271,14 +270,14 @@ function gearTile(it, action, selected, label='') {
 }
 function gearRack(p,selected) {
   const slots = SLOTS.map(s=>p.eq[s]?gearTile(p.eq[s],`forge('gear','${s}')`,selected===s,traitName(s)):`<span class="vacant">Empty<br>${s}</span>`);
-  const bag = Array.from({length:BAG_MAX},(_,i)=>p.bag[i]?gearTile(p.bag[i],`forge('gear',${i})`,selected===i):'<span class="vacant"></span>');
+  const bag = Array.from({length:Math.max(bagMax(p),p.bag.length)},(_,i)=>p.bag[i]?gearTile(p.bag[i],`forge('gear',${i})`,selected===i):'<span class="vacant"></span>');
   const bulk = [0,1].map(r=>{
     const n = p.bag.filter(it=>bulkEligible(it,r)).length;
-    return btn(`${r?'Common + Fine':'Common'} (${n})`,`reviewSalvage(${r})`,!!G.map.hub && n>0);
+    return btn(`${r?'Common + Fine':'Common'} (${n})`,`reviewSalvage(${r})`,atForge() && n>0);
   });
   return `<div class="rack">
     <h3>Equipped <small>${SLOTS.filter(s=>p.eq[s]).length}/4</small></h3><div class="wornTiles">${slots.join('')}</div>
-    <h3>Bag gear <small>${p.bag.length}/${BAG_MAX}</small></h3><div class="bagTiles">${bag.join('')}</div>
+    <h3>Bag gear <small>${p.bag.length}/${bagMax(p)}</small></h3><div class="bagTiles">${bag.join('')}</div>
     <div class="bulkBar"><div class="btns">Bulk salvage ${bulk.join('')}</div><small>Keeps sets, boss drops, craft exclusives and Mythic gear.</small></div>
   </div>`;
 }
@@ -294,7 +293,7 @@ function gearDetail(p,i) {
   const attuneRow = attune ? forgeAction(`Lv ${gearLevel(it)} → ${p.lvl} · ${change({...it,t:Math.max(it.t,tierForLevel(p.lvl)),ilvl:p.lvl})}`, materials(attune),btn('Attune',`act(attuneGear,${key})`,canPayRecipe(p,attune),'upgrade'))
     : '<div class="limit">Attune · Already at or above your level.</div>';
   const salvageRow = equipped ? '<div class="limit">Salvage · Equip a replacement first. Only spare gear can be destroyed.</div>'
-    : forgeAction('Destroy this piece to recover',materials(salvageYield(it),'gain'),btn('Salvage','reviewSalvage()',!!G.map.hub,'salvage'));
+    : forgeAction('Destroy this piece to recover',materials(salvageYield(it),'gain'),btn('Salvage','reviewSalvage()',atForge(),'salvage'));
   return `<section class="forgeDetail">
     ${gearRow(it,equipped?'<small class="up">Equipped</small>':btn('Equip',`equipAtForge(${i})`,p.lvl>=itemLevel(it)),true)}${it.set?setCard(p,it.set):''}
     <div class="operations">${refineRow}${attuneRow}${salvageRow}</div></section>`;
@@ -318,7 +317,7 @@ function reviewSalvage(maxR) {
   show(`<h2>Salvage ${pieces.length===1?'this item':pieces.length+' items'}?</h2><p class="down">This permanently destroys the gear below.</p>
     ${lastPiece?`<p class="gold">This is your last ${SETS[pieces[0].set].name} piece. You'll need another to craft this set again.</p>`:''}
     <div class="stock" tabindex="0">${pieces.map(it=>gearRow(it)).join('')}</div><h3>You receive</h3>${materials(gain,'gain')}
-    <div class="foot">${btn('Cancel (Esc)',"forge('gear',forgePick)",true,'go')}${btn('Confirm salvage',action,!!G.map.hub,'salvage')}</div>`, 'salvage','');
+    <div class="foot">${btn('Cancel (Esc)',"forge('gear',forgePick)",true,'go')}${btn('Confirm salvage',action,atForge(),'salvage')}</div>`, 'salvage','');
 }
 
 // What the hero gives up by wearing a new piece in place of the current one.
@@ -351,7 +350,7 @@ function setBook(p,id) {
   const note = crafted ? 'Craft these pieces here. They never drop.' : owned ? 'Keep one piece to craft more. Each new piece is Rare.' : `Find a piece in ${dungeon.name} to unlock crafting.`;
   const rows=SLOTS.map((s,i)=>{
     const key=SET_CATALOG[id+':'+s], d=GEAR_CATALOG[key], cost=crafted?d.recipe:craftCost(p,id);
-    const unlocked=crafted||owned, full=p.bag.length>=BAG_MAX;
+    const unlocked=crafted||owned, full=p.bag.length>=bagMax(p);
     const action = crafted?`act(craftExclusive,'${key}')`:`act(craft,'${s}','${id}')`;
     const ok = crafted?canCraftExclusive(p,key):unlocked&&!full&&canPayRecipe(p,cost);
     const made=crafted?{id:key,s,t:tierForLevel(Math.max(p.lvl,d.minLvl)),ilvl:Math.max(p.lvl,d.minLvl),r:d.craftR??2,set:id}:craftPiece(p,s,id);
@@ -365,7 +364,7 @@ function setBook(p,id) {
     <section class="forgeDetail">${setCard(p,id,false)}<p class="sub">${note}</p>${rows.join('')}</section>`;
 }
 function craftBook(p) {
-  const tier = craftTier(p), full = p.bag.length>=BAG_MAX;
+  const tier = craftTier(p), full = p.bag.length>=bagMax(p);
   function recipe(it,cost,action,ok) {
     return `<div class="recipe">${gearRow(it)}${tradeLoss(p,it)}${shortSources(p,cost)}<div>${materials(cost)}${btn(full?'Bag full':'Craft',action,!full&&ok,ok?'upgrade':'')}</div></div>`;
   }
@@ -411,7 +410,7 @@ function forge(tab,pick) {
   const actions=tabs.map(([id,name])=>btn(name,`forge('${id}')`,true,forgeTab===id?'active':'')).join('');
   const wallet = Object.keys(forgeResources).map(k=>resource(k,balanceOf(p,k),'wallet')).join('');
   const instructions = {gear:'Refine raises rarity. Attune raises level. Salvage destroys spare gear.',master:'Craft individual pieces here. Open Gear sets for matching pieces.',craft:'Collect different pieces. Duplicates count once.',infuse:'A change keeps the look and the stats of the piece. Normal is free.'};
-  const guide = G.map.hub ? instructions[forgeTab] : 'Preview only · Return to town to salvage, upgrade or craft gear.';
+  const guide = atForge() ? instructions[forgeTab] : 'Preview only · Go to an anvil in town to salvage, upgrade or craft gear.';
   let body;
   if (forgeTab==='gear') {
     if (forgePick==null || (typeof forgePick==='number' && !p.bag[forgePick])) forgePick=p.bag.length?0:'weapon';
@@ -420,9 +419,9 @@ function forge(tab,pick) {
   else if(forgeTab==='infuse') body=infuseBody(p);
   else body=setBook(p,forgePick);
   show(`<header class="forgeBar"><h2><canvas data-pic="icon:anvil"></canvas>Forge</h2>
-    <div class="btns">${actions}</div><span>${forgeTab==='gear'?(G.map.hub?G.map.name:'Away from town'):`${p.bag.length}/${BAG_MAX} in bag`}</span></header>
+    <div class="btns">${actions}</div><span>${forgeTab==='gear'?(atForge()?G.map.name:'Away from the anvil'):`${p.bag.length}/${bagMax(p)} in bag`}</span></header>
     <div class="forgeWallet">${wallet}</div>
-    <p class="${G.map.hub?'sub':'gold'}">${guide}</p><div class="workbench">${body}</div>`,
+    <p class="${atForge()?'sub':'gold'}">${guide}</p><div class="workbench">${body}</div>`,
     'forge','Close',btn('Bag (I)','bag()')+btn('Gear Codex','codex()'));
 }
 
@@ -966,15 +965,85 @@ function paintAtlas(view, sheet = atlasLayout(view), to = null, goal = null) {
 }
 function shop() {
   const p = G.p, t = shopTier(p), v = matValue(p);
-  let h = `<h2>${G.map.name} Shop</h2><p class="wallet">${price(p.coins)} coins · Bag ${p.bag.length}/${BAG_MAX}</p><div class="shopStock"><section><h3>Buy</h3>`;
+  let h = `<h2>${G.map.name} Shop</h2><p class="wallet">${price(p.coins)} coins · Bag ${p.bag.length}/${bagMax(p)}</p><div class="shopStock"><section><h3>Buy</h3>`;
   for (const id of ['hp', 'mp']) {
     const c = ITEMS[id].buy;
     h += row(`${ITEMS[id].name} <em>×${p.inv[id]}</em>`, `Restores 40% ${id.toUpperCase()} · ${TONIC_CD}s cooldown`, btn(price(c), `act(buy,'${id}')`, p.coins >= c) + btn(`×5 ${price(c * 5)}`, `act(buy,'${id}',5)`, p.coins >= c * 5), pic('item:' + id));
   }
-  for (const s of SLOTS) h += gearRow({ s, t, r: 0 }, btn(price(gearPrice(s, t)), `act(buyGear,'${s}')`, p.coins >= gearPrice(s, t) && p.bag.length < BAG_MAX));
+  for (const s of SLOTS) h += gearRow({ s, t, r: 0 }, btn(price(gearPrice(s, t)), `act(buyGear,'${s}')`, p.coins >= gearPrice(s, t) && p.bag.length < bagMax(p)));
   h += `</section><section><h3>Sell</h3>` + row('All monster materials', 'Keeps rare forge reagents and essences', btn(`Sell ${price(v)}`, 'act(sellMats)', v > 0), pic('item:fuzz'));
   h += p.bag.map((it, i) => gearRow(it, btn(`Sell ${price(gearValue(it))}`, `act(sellGear,${i})`))).join('');
   show(h + '</section></div>', 'shop', 'Leave', btn(G.mapId === 'bell' ? 'Night Market' : 'Preview Night Market', 'market()'));
+}
+// ---------- town services ----------
+const servicePitch = id => `<p class="pitch"><canvas class="por" data-pic="cast:${id}"></canvas><span><b>${FOLK[id].name}</b> ${SCENES[id]().lines[0][1]}</span></p>`;
+function bank() {
+  const p = G.p, v = loadVault(), bagRoom = v.gear.length < vaultMax(v), vaultRoom = p.bag.length < bagMax(p);
+  const coins = (n, sign) => [1000, 10000].map(k => btn(amount(k), `act(moveCoins,${sign * k})`, n >= k)).join('') + btn('All', `act(moveCoins,${sign * n})`, n > 0);
+  const grow = (title, now, step, cost, action, icon) => row(title, cost ? `${now} places, ${now + step} after this` : `${now} places, the most there is`,
+    cost ? btn(price(cost), `act(${action})`, p.coins >= cost, 'upgrade') : '', pic(icon));
+  const side = (title, count, max, money, moneyRow, growRow, list, empty) => `<section><h3>${title} <small>${count}/${max}</small></h3>
+    ${row(`${price(money)} coins`, moneyRow[0], moneyRow[1], pic('icon:' + moneyRow[2]))}${growRow}${list.join('') || `<p class="sub">${empty}</p>`}</section>`;
+  show(`<h2>Counting House</h2>${servicePitch('banker')}<div class="shopStock">
+    ${side('Your bag', p.bag.length, bagMax(p), p.coins, ['Put coins in the vault', coins(p.coins, 1), 'scrap'], grow('Bigger bag', bagMax(p), BAG_UP.step, BAG_UP.cost[p.bagUp], 'growBag', 'gear:armor'),
+      p.bag.map((it, i) => gearRow(it, btn('Store', `act(storeGear,${i})`, bagRoom))), 'No spare gear to store.')}
+    ${side('Shared vault', v.gear.length, vaultMax(v), v.coins, ['Safe from a knockout', coins(v.coins, -1), 'crystal'], grow('Bigger vault', vaultMax(v), VAULT.step, VAULT.cost[v.up], 'growVault', 'gear:charm'),
+      v.gear.map((it, i) => gearRow(it, btn('Take', `act(takeGear,${i})`, vaultRoom))), 'Gear you store here waits for all of your heroes.')}</div>`, 'bank', 'Leave');
+}
+
+const prizeName = ([k, n] = []) => !k ? 'Nothing' : ITEMS[k] ? `${ITEMS[k].name} ×${n}` : `${amount(n)} ${n === 1 ? k.replace(/s$/, '') : k}`;
+const prizePic = k => k === 'coins' ? 'coin:0' : k === 'crystals' ? 'icon:crystal' : k === 'horns' ? 'icon:horn' : k === 'scrap' ? 'icon:scrap' : 'item:' + k;
+const SPIN = { tier: 0, turn: 0, run: null, won: undefined }; // turn: the wheel's angle. run: { from, to, t0, at } while it turns. won: the last prize, null for none
+function wheel(tier) {
+  const p = G.p;
+  if (SPIN.run) return;
+  if (Number.isInteger(tier) && tier !== SPIN.tier) { SPIN.tier = tier; SPIN.won = undefined; }
+  else if (G.ui !== 'wheel') SPIN.won = undefined;
+  const w = WHEEL[SPIN.tier], counts = new Map();
+  for (const q of w.prizes) { const k = JSON.stringify(q); counts.set(k, [q, (counts.get(k)?.[1] || 0) + 1]); }
+  const worth = ([q]) => !q ? -1 : q[0] === 'coins' ? q[1] : q === w.prizes[0] ? 1e9 : 1e6; // the top prize, the materials, the coins, nothing
+  const odds = [...counts.values()].sort((a, b) => worth(b) - worth(a)).map(([q, n]) => `<span class="${q ? '' : 'none'}">${q ? `<canvas data-pic="${prizePic(q[0])}"></canvas>` : '<i></i>'}<b>${prizeName(q || [])}</b><em>${n} in ${w.prizes.length}</em></span>`).join('');
+  const result = SPIN.won === undefined ? 'Every wedge is the same size.' : SPIN.won ? `You won ${prizeName(SPIN.won)}!` : 'Nothing this time.';
+  show(`<h2>The Lucky Bell</h2><div class="luck"><canvas id="wheel" width="640" height="664" role="img" aria-label="Prize wheel with ${w.prizes.length} equal wedges"></canvas><section>
+    ${servicePitch('dealer')}
+    <div class="btns bagTabs">${WHEEL.map((q, i) => btn(`${q.name} ${amount(q.stake)}`, `wheel(${i})`, true, i === SPIN.tier ? 'active' : '')).join('')}</div>
+    <div class="odds">${odds}</div>
+    <p class="won${SPIN.won ? ' gold' : ''}" role="status">${result}</p>
+    <div class="spinBar"><span class="wallet" id="purse">${price(p.coins)}</span>${btn(`Spin for ${price(w.stake)}`, 'startSpin()', p.coins >= w.stake, 'go')}</div>
+    </section></div>`, 'wheel', 'Leave');
+  const cv = document.getElementById('wheel'); requestAnimationFrame(now => turnWheel(now, cv));
+}
+function startSpin() {
+  if (SPIN.run) return;
+  const before = G.p.coins, w = WHEEL[SPIN.tier], at = spinWheel(SPIN.tier); // the prize is already safe in the save; the rest is show
+  if (at < 0) return;
+  const tau = Math.PI * 2, wedge = tau / w.prizes.length, to = -at * wedge + (hash(G.t + at) - .5) * wedge * .7;
+  SPIN.won = w.prizes[at];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { SPIN.turn = to; return endSpin(); }
+  SPIN.run = { from: SPIN.turn, to: to + tau * (Math.ceil((SPIN.turn - to) / tau) + 6), t0: performance.now() };
+  for (const b of document.querySelectorAll('#ui section button')) b.disabled = true;
+  document.getElementById('purse').innerHTML = price(before - w.stake); paint(document.getElementById('purse'));
+  document.querySelector('#ui .won').textContent = 'Round it goes...';
+  sfx('buy');
+}
+function endSpin() {
+  SPIN.run = null;
+  say(SPIN.won ? `The Lucky Bell pays ${prizeName(SPIN.won)}.` : 'The Lucky Bell pays nothing.', SPIN.won ? '#ffd23f' : '#c1cae7');
+  sfx(!SPIN.won ? 'pick' : SPIN.won === WHEEL[SPIN.tier].prizes[0] ? 'bellGold' : 'quest');
+  if (G.ui === 'wheel') wheel();
+}
+function turnWheel(now, cv) { // one frame; each drawing of the menu has its own canvas and its own loop
+  const r = SPIN.run;
+  if (!cv.isConnected || G.ui !== 'wheel') return r && endSpin(); // left early: the prize was paid at the start
+  if (r) {
+    const k = clamp((now - r.t0) / 4200, 0, 1), was = SPIN.turn, wedge = Math.PI * 2 / WHEEL[SPIN.tier].prizes.length;
+    SPIN.turn = r.from + (r.to - r.from) * (1 - (1 - k) ** 3.4);
+    if (Math.floor(SPIN.turn / wedge + .5) !== Math.floor(was / wedge + .5)) { if (now - (SPIN.tick || 0) > 45) sfx('tick'); SPIN.tick = now; }
+    if (k === 1) return endSpin();
+  }
+  const main = ctx; ctx = cv.getContext('2d');
+  try { drawWheel(WHEEL[SPIN.tier], SPIN.turn, now, SPIN.won !== undefined && !r); } finally { ctx = main; }
+  if (r || !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(next => turnWheel(next, cv));
 }
 const elder = body => `<h2>Elder Mira</h2><div class="who"><canvas class="por" data-pic="folk:elder"></canvas><div class="say">${body}</div></div><p>${btn('Class paths', 'paths()')}${G.mapId === 'town' && coastMiraScene() ? btn(SALT_BELL, 'speak(coastMiraScene())', true, 'go') : ''}</p>`;
 function talk() {
@@ -1049,7 +1118,7 @@ function familiars() {
     <div class="cards album">${list}</div>
     <p class="sub">Unlock familiars by visiting Bellhaven or earning Monster Cards.</p>`, 'familiars', 'Close', btn('Bag (I)', 'bag()'));
 }
-const SCREENS = { controls, bag, forge, salvage: () => forge('gear',forgePick), codex, familiars, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk };
+const SCREENS = { controls, bag, forge, salvage: () => forge('gear',forgePick), codex, familiars, skills, paths, skillTree, talents, attributes: attributeMenu, armory, market, world, places, hunts, shop, talk, bank, wheel };
 function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } // run a game action, then redraw the open menu
 
 // ---------- boot ----------

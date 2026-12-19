@@ -500,7 +500,7 @@ function formatYield(y) {
 const bulkEligible = (it, maxR) => it.r <= maxR && it.r < 4 && !it.set && !['boss','craft','quest'].includes(gearSource(it));
 function salvageBulk(maxR = 1) {
   const p = G.p;
-  if (!G.map.hub) return 0;
+  if (!atForge()) return 0;
   const keep = [];
   let count = 0;
   for (const it of p.bag) {
@@ -531,7 +531,7 @@ function attuneCost(it, p = G.p) {
   };
 }
 function canPayRecipe(p, c) {
-  if (!c || !G.map.hub) return false;
+  if (!c || !atForge()) return false;
   if (!(p.scrap >= (c.scrap || 0) && p.coins >= (c.coins || 0) && p.crystals >= (c.crystals || 0) && p.horns >= (c.horns || 0))) return false; // each must be a number and enough, as in canPay
   for (const [id, n] of Object.entries(c.items || {})) if ((p.inv[id] || 0) < n) return false;
   return true;
@@ -567,7 +567,7 @@ const CRAFT_RECIPES = GEAR_IDS.filter(id => GEAR_CATALOG[id].src === 'craft');
 function craftRecipeCost(id) { return GEAR_CATALOG[id]?.recipe || null; }
 function canCraftExclusive(p, id) {
   const d = GEAR_CATALOG[id];
-  if (!d || d.src !== 'craft' || !d.recipe || p.bag.length >= BAG_MAX) return false;
+  if (!d || d.src !== 'craft' || !d.recipe || p.bag.length >= bagMax(p)) return false;
   return canPayRecipe(p, d.recipe);
 }
 function craftExclusive(id) {

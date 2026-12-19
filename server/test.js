@@ -55,29 +55,31 @@ function browser(base) {
     // Saves.
     assert.strictEqual((await call('GET', '/api/saves')).status, 401);
     assert.strictEqual((await call('PUT', '/api/saves/0', { cls: 'knight' })).status, 401);
-    assert.deepStrictEqual((await call('GET', '/api/saves', undefined, as)).json, { saves: [null, null, null] });
+    assert.deepStrictEqual((await call('GET', '/api/saves', undefined, as)).json, { saves: [null, null, null, null] });
     assert.strictEqual((await call('PUT', '/api/saves/1', { cls: 'mage', lvl: 12 }, as)).status, 200);
-    assert.deepStrictEqual((await call('GET', '/api/saves', undefined, as)).json.saves, [null, { cls: 'mage', lvl: 12 }, null]);
-    assert.strictEqual((await call('PUT', '/api/saves/3', { cls: 'mage' }, as)).status, 404, 'three slots');
+    assert.deepStrictEqual((await call('GET', '/api/saves', undefined, as)).json.saves, [null, { cls: 'mage', lvl: 12 }, null, null]);
+    assert.strictEqual((await call('PUT', '/api/saves/4', { cls: 'mage' }, as)).status, 404, 'three heroes and a vault');
     assert.strictEqual((await call('PUT', '/api/saves/1', [1, 2], as)).status, 400);
     assert.strictEqual((await call('PUT', '/api/saves/1', { junk: 'x'.repeat(200000) }, as)).status, 413, 'a save has a size limit');
     assert.strictEqual((await call('PUT', '/api/saves/1', { cls: 'mage' }, { ...as, Origin: 'https://elsewhere.example' })).status, 403, 'another site cannot write');
     assert.strictEqual((await call('PUT', '/api/saves/1', { cls: 'mage', lvl: 13 }, { ...as, Origin: base })).status, 200, 'the game page can');
     assert.strictEqual((await call('PUT', '/api/saves/1', null, as)).status, 200);
-    assert.deepStrictEqual((await call('GET', '/api/saves', undefined, as)).json.saves, [null, null, null], 'null deletes a hero');
+    assert.deepStrictEqual((await call('GET', '/api/saves', undefined, as)).json.saves, [null, null, null, null], 'null deletes a hero');
     assert.strictEqual((await call('POST', '/api/logout', undefined, as)).status, 200);
     assert.deepStrictEqual((await call('GET', '/api/session', undefined, as)).json, { user: null }, 'signing out ends the session on the server');
 
     // Two browsers and the real account.js. A new account takes the guest's heroes, and they follow the player.
     const a = browser(base), b = browser(base), hero = lvl => JSON.stringify({ cls: 'ranger', lvl });
-    a.store.set('save', hero(7)); a.store.set('save-2', hero(3));
+    a.store.set('save', hero(7)); a.store.set('save-2', hero(3)); a.store.set('save-3', '{"coins":40}');
     const { user } = await a.api('POST', '/register', { name: 'wick', password: 'lantern lantern' });
     await a.accountEnter(user, true);
     assert(a.ACCOUNT.user === 'wick' && a.store.get('save@wick') === hero(7) && a.store.get('save@wick-2') === hero(3) && a.store.get('save') === hero(7), 'the account gets a copy and the guest keeps theirs');
+    assert.strictEqual(a.store.get('save@wick-3'), '{"coins":40}', 'the vault comes too');
     a.ACCOUNT.online = true; // accountInit sets this once the server answers
     assert(!a.store.has('save@wick:unsent') && a.accountLine().includes('wick'));
     await b.api('POST', '/login', { name: 'wick', password: 'lantern lantern' }); await b.accountEnter('wick');
     assert(b.store.get('save@wick') === hero(7) && !b.store.has('save@wick-1') && !b.store.has('save'), 'the heroes arrive in another browser');
+    assert.strictEqual(b.store.get('save@wick-3'), '{"coins":40}', 'and so does the vault');
     b.store.set('save@wick', hero(8)); b.accountPush(0); assert(b.store.has('save@wick:unsent')); await b.accountFlush();
     assert(!b.store.has('save@wick:unsent'));
     await a.accountEnter('wick'); assert.strictEqual(a.store.get('save@wick'), hero(8), "the server's copy wins over an older one");

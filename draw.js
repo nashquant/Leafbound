@@ -197,11 +197,12 @@ function drawNight(id, n) { // over the finished world: its light goes, and then
   ctx.save(); ctx.translate(0, -CAMY);
   glow(() => {
     if (id === 'town') {
-      for (const [x] of HOUSES) if (visible(x, 145)) {
-        for (const side of [-29, 29]) { rect(X(x) + side - 8, GY - 59, 16, 18, `rgba(255,176,74,${.62 * n})`); halo(X(x) + side, GY - 50, 34, '255,180,90', .5 * n); }
-        halo(X(x), GY - 89, 20, '255,190,100', .8 * n);
+      for (const [kind, x, y] of towns.PLAN.town.build) if (kind !== 'arch' && visible(x, 145)) {
+        if (kind !== 'house') { halo(X(x), Y(y) - 50, 60, '255,190,96', .4 * n); continue; }
+        for (const side of [-29, 29]) { rect(X(x) + side - 8, Y(y) - 59, 16, 18, `rgba(255,176,74,${.62 * n})`); halo(X(x) + side, Y(y) - 50, 34, '255,180,90', .5 * n); }
+        halo(X(x), Y(y) - 89, 20, '255,190,100', .8 * n);
       }
-      for (const x of LAMPS) if (visible(x, 90)) { halo(X(x), GY - 70, 74, '255,196,110', .6 * n); halo(X(x), GY - 6, 60, '255,180,90', .25 * n); }
+      for (const [x, y] of towns.PLAN.town.lamps) if (visible(x, 90)) { halo(X(x), Y(y) - 70, 74, '255,196,110', .6 * n); halo(X(x), Y(y) - 6, 60, '255,180,90', .25 * n); }
     }
     for (const q of G.map.portals) if (shown(q) && visible(q.x, 146)) halo(X(q.x), Y(q.y || GROUND) - 30, 58, '110,180,255', .5 * n);
     for (const x of G.map.npcs || []) if (shown(x) && visible(x.x, 110)) halo(X(x.x), Y(x.y || GROUND) - 24, 46, '255,210,150', .26 * n);
@@ -437,11 +438,6 @@ function drawAmbient(th) { // drifting pixels in screen space, stateless
 
 // ---------- world ----------
 function drawBellhaven() {
-  for (const [x, v] of [[335, 2], [1335, 1], [2200, 0], [2820, 2], [3840, 1], [4500, 2]]) if (visible(x,175)) blit(houseArt(v), X(x), GY + 1);
-  for (const x of [1970, 2460, 3190, 4060, 4710]) if (visible(x,90)) {
-    blit(lampArt(), X(x), GY + 1);
-    glow(() => halo(X(x), GY - 70, 36, '255,194,95', .56));
-  }
   const center = X(MAPS.bell.start);
   for (const side of [-1, 1]) {
     const point = i => [center + side * i * 36, GY - 165 + Math.sin(i * Math.PI / 11) * 56 + i * 3];
@@ -468,7 +464,6 @@ function drawBellhaven() {
   }
   glow(() => halo(center, GY - 124, 55, '255,160,60', 0.35 + 0.12 * Math.sin(G.t * 2)));
 }
-const HOUSES = [[200, 0], [1440, 2], [2220, 1], [3020, 0], [4290, 2], [4620, 1]], LAMPS = [330, 1240, 2430, 3250, 4010, 4790]; // Hearthvale
 function drawTown() {
   const mx = X(960);
   const mast = X(584);
@@ -487,17 +482,6 @@ function drawTown() {
       ctx.lineWidth=.7;ctx.strokeStyle='#783c4a';ctx.stroke();
     }
   }
-  for (const [x, v] of HOUSES) {
-    if (!visible(x, 145)) continue;
-    ctx.fillStyle = '#fffdf0';
-    for (let i = 0; i < 4; i++) {
-      const q = (G.t * 0.24 + v * 0.3 + i / 4) % 1;
-      ctx.globalAlpha = 0.62 * (1 - q);
-      ctx.beginPath(); ctx.arc(X(x) + 27 + q * q * 25 + 3 * Math.sin(8 * q), GY - 126 - q * 53, 2.5 + 8 * q, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    blit(houseArt(v), X(x), GY + 1);
-  }
   if (visible(960,210)) {
     blit(millArt(),mx,GY);
     ctx.save();ctx.translate(mx-58,GY-47);ctx.rotate(-G.t*.32);ctx.imageSmoothingEnabled=true;
@@ -507,10 +491,8 @@ function drawTown() {
       rect(mx-55+q*22+hash(i+7)*14,GY-10-Math.sin(q*Math.PI)*hash(i+11)*13,1.5,2,'#c4ffff');
     }
   }
-  for (const x of LAMPS) if (visible(x,90)) { glow(() => halo(X(x), GY - 70, 30, '255,220,140', 0.4)); blit(lampArt(), X(x), GY + 1); }
   blit(fenceArt(), X(512), GY + 1);
   if (flag('ending') && Math.floor(G.irisT)%2===0) blit(bellroot.frame('hale',anim(4,8)),X(498),GY);
-  blit(signArt('MEADOW'), X(G.map.w - 240), GY + 1);
 }
 function tallyPost(x, y, marks) {
   blit(storyArt('post'),x,y);
@@ -659,48 +641,48 @@ function drawFolk(n, x, y, near) {
   if (near) hint(x, y - (sc?.mark ? 92 : 70));
 }
 function drawNpc(n) {
-  const x = X(n.x), p = G.p, near = p && Math.abs(p.x - n.x) < (FOLK[n.id]?.sign ? 42 : 60) && p.y === (n.y || GROUND);
-  if (FOLK[n.id]) return drawFolk(n, x, Y(n.y || GROUND), near);
+  const x = X(n.x), p = G.p, y = Y(n.y || GROUND), near = p && Math.abs(p.x - n.x) < (FOLK[n.id]?.sign ? 42 : 60) && p.y === (n.y || GROUND);
+  if (FOLK[n.id]) return drawFolk(n, x, y, near);
   if (n.id === 'market') {
     // A velvet display between two lanterns marks the entrance to the atelier.
     for (const side of [-1,1]) {
-      blit(lampArt(), x + side*38, GY + 1);
-      glow(() => halo(x + side*38, GY-70, 27, '255,160,82', 0.45));
+      blit(lampArt(), x + side*38, y + 1);
+      glow(() => halo(x + side*38, y-70, 27, '255,160,82', 0.45));
     }
     for (let i=-3; i<=3; i++) {
-      panel(x+i*12-6, GY-72, 13, 16, i%2 ? '#753d7e' : '#483063', INK, '#a676bf');
-      rect(x+i*12-1, GY-58, 2, 4, '#ffd47b');
+      panel(x+i*12-6, y-72, 13, 16, i%2 ? '#753d7e' : '#483063', INK, '#a676bf');
+      rect(x+i*12-1, y-58, 2, 4, '#ffd47b');
     }
     if(flag('ending')) for(const side of [-1,1]) {
-      const lx=x+side*26, ly=GY-41+Math.sin(G.t*2+side)*2;
-      pline(lx,GY-56,lx,ly-7,'#edb253');
+      const lx=x+side*26, ly=y-41+Math.sin(G.t*2+side)*2;
+      pline(lx,y-56,lx,ly-7,'#edb253');
       panel(lx-5,ly-7,11,15,side<0?'#79e5ff':'#ffac41',INK,'#ffe286');
       rect(lx-1,ly-4,3,8,'#fff6ca');
       glow(()=>halo(lx,ly,16,side<0?'68,199,255':'255,145,21',.6));
     }
-    panel(x-30, GY-23, 60, 24, '#472862', INK, '#fcce7c');
+    panel(x-30, y-23, 60, 24, '#472862', INK, '#fcce7c');
     for (let j = -2; j <= 2; j++) {
       const cx = x+j*11;
-      pline(cx-5, GY-20, cx, GY-14, '#f6b05e', 1);
-      pline(cx+5, GY-20, cx, GY-14, '#f6b05e', 1);
-      rect(cx-0.5, GY-13, 1.5, 4, '#ffd477');
+      pline(cx-5, y-20, cx, y-14, '#f6b05e', 1);
+      pline(cx+5, y-20, cx, y-14, '#f6b05e', 1);
+      rect(cx-0.5, y-13, 1.5, 4, '#ffd477');
     }
-    const cy = GY-45+Math.sin(G.t*3)*3;
+    const cy = y-45+Math.sin(G.t*3)*3;
     glow(() => halo(x,cy,30,'244,129,255',0.75));
     ctx.save(); ctx.translate(x,cy); ctx.scale(1.7,1.7); blit(iconArt('veil'),0,0); ctx.restore();
-    panel(x-44,GY-89,88,15,'#382351',INK,'#de9048');
-    ptxt('Night Market',x,GY-78,'#ffe6a5',0.5);
-    if (near) hint(x, GY-95);
+    panel(x-44,y-89,88,15,'#382351',INK,'#de9048');
+    ptxt('Night Market',x,y-78,'#ffe6a5',0.5);
+    if (near) hint(x, y-95);
   } else if (n.id === 'shop') {
-    blit(stallArt(0), x, GY + 1); blit(folk('shop', anim(4, 8)), x, GY - 17, p && p.x < n.x); blit(stallArt(1), x, GY + 1);
-    nameplate('Merchant', x, GY, '#ffe6a5', '#e3a864');
-    if (near) hint(x, GY - 122);
+    blit(stallArt(0), x, y + 1); blit(folk('shop', anim(4, 8)), x, y - 17, p && p.x < n.x); blit(stallArt(1), x, y + 1);
+    nameplate('Merchant', x, y, '#ffe6a5', '#e3a864');
+    if (near) hint(x, y - 122);
   } else {
-    blit(folk('elder', anim(4, 8)), x, GY, p && p.x < n.x);
+    blit(folk('elder', anim(4, 8)), x, y, p && p.x < n.x);
     const quest = p && questScene('elder')?.mark, mark = !p ? '' : quest === '?' ? '?' : quest || canAdvance(p) ? '!' : '';
-    nameplate('Elder Mira', x, GY, '#ffe6a5', '#e3a864');
-    if (mark) { const by = GY - 62 + Math.round(Math.sin(G.t * 5) * 2); glow(() => halo(x, by - 7, 16, '255,220,100', 0.5)); ptxt(mark, x, by, '#ffd23f', 0.5, INK, 2, true); }
-    if (near) hint(x, GY - (mark ? 84 : 62));
+    nameplate('Elder Mira', x, y, '#ffe6a5', '#e3a864');
+    if (mark) { const by = y - 62 + Math.round(Math.sin(G.t * 5) * 2); glow(() => halo(x, by - 7, 16, '255,220,100', 0.5)); ptxt(mark, x, by, '#ffd23f', 0.5, INK, 2, true); }
+    if (near) hint(x, y - (mark ? 84 : 62));
   }
 }
 function drawMineDoor(q,x,y,locked) {
@@ -2700,6 +2682,7 @@ function draw() {
   drawBack(id, th);
   ctx.save(); if (CAMY) ctx.translate(0, -CAMY); // the world layer of a tall map moves as one piece: Y() and GY stay world heights
   if (sh) ctx.translate(Math.round((hash(G.t * 60) - 0.5) * sh), Math.round((hash(G.t * 60 + 5) - 0.5) * sh));
+  if (towns.PLAN[G.mapId]) drawStreets();
   if (id === 'town') drawTown();
   if (id === 'bell') drawBellhaven();
   if (G.map.sea) wreckArt.banks();

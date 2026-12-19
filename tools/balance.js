@@ -2,7 +2,7 @@
 // Run from Node. Use the game's actual 60 Hz input loop with deterministic rolls and no persistent saves.
 const fs = require('node:fs');
 const path = require('node:path');
-const source = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'elements', 'story', 'quests', 'combat', 'tools/seals'].map(file =>
+const source = ['data', 'gear', 'game', 'services', 'paths', 'encounters', 'builds', 'elements', 'story', 'quests', 'combat', 'tools/seals'].map(file =>
   fs.readFileSync(path.join(__dirname, '..', file + '.js'), 'utf8')).join('\n');
 const makeGame = new Function('Math', 'localStorage', source + `
 return { G, MAPS, MON, CLASSES, PATHS, SLOTS, QUESTS, ADV_LVL, MAX_LVL, GROUND, keys, pressed, clearInput, newPlayer, loadMap,
