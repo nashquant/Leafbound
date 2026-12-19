@@ -4,6 +4,15 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Tier-S boss art, batch 2: Ironback and Frostclaw (`main`)**
+
+- Repainted `MONART.ironback` as a furnace-hearted war boar: shaggy iron-shod legs, a long tusked snout with a brass nose ring, and three riveted dorsal plates. Each lost plate bares cracked, burning rock; `tele` paws sparks while fire leaks between the plates.
+- Repainted `MONART.frostclaw` as a dire wolf with a faceted prism mane, plume tail, shaggy ruff and snarling muzzle. `tele` gathers frost breath; `charge` is a full leap with bent hocks.
+- Added the shared `prism` helper (faceted crystal). Sizes, hitboxes, stats and rules are unchanged.
+- Two or more visual passes, with arena and Hunt Board captures in headless Chrome. Every frame, pose and elite size clears the sprite border.
+- Checks: `git diff --check`, game, dungeon, server, accounts, menus and story passed. Full benchmark: 61 maps, 5,490 frames, draw median 1.0 ms / p95 1.8 ms / max 12.4 ms, frame p95 16.7 ms, no slow draws. One 33.3 ms frame in `hall`, which shows neither boss.
+- Not checked: manual play, Safari, mobile.
+
 **Tier-S boss art, batch 1: Bramble Matriarch and Gloom Broodmother (`main`)**
 
 - Repainted `MONART.matriarch` as a root-gowned dryad queen: braided roots planted on the ground, a lit heartwood hollow, leafy hair, thorned S-curve whips tipped with roses, a carved mask with slit amber eyes and a briar-rose crown. `tele` raises the whips and lights the mask; `open` wilts the roses, cracks the heart and slumps only the body.
