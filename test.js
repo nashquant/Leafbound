@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'quests.js', 'combat.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'combatart.js', 'draw.js', 'opening.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'elements.js', 'story.js', 'quests.js', 'combat.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'combatart.js', 'elementart.js', 'draw.js', 'opening.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { plates, setStage, showPose, setOpened: v => { opened = v; }, nightness, DAY, SIGHT, RITES, heroName, viewX, setW: v => { W = v; }, collect, performHuntRitual, huntReadyForRitual, huntRitualOpen, dungeonUnsealed, unsealDungeon, buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { plates, setStage, showPose, setOpened: v => { opened = v; }, nightness, DAY, SIGHT, RITES, heroName, viewX, setW: v => { W = v; }, performHuntRitual, huntReadyForRitual, huntRitualOpen, dungeonUnsealed, unsealDungeon, attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyPiece, wearPiece, wearNothing, ownsPiece, piecePrice, RELICS, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, ELEMENT_IDS, ELEM, ART, ART_LVL, matchup, beatenBy, gearElement, attackElement, guardElement, hitElement, elementFactor, elementGuard, skillElement, strikeElement, withElement, infuseCost, infuseGear, collect, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, storyStep, REGIONS, atlasLayout, atlasNote, paintAtlas, routeTo, regionOf, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questOpen, questOn, questDone, questStep, questScene, questAnswer, questClear, questAct, questPay, killMon, questTick, questFinish, questNotes, goalOf, guide, wayTo, nextSpot, tracked, growKeepsakes, PEOPLE, QUEST_IDS, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, PORTAL_TTL, PORTAL_COMBAT_CD, setCtx: c => { ctx = c; } };`)();
@@ -407,6 +407,7 @@ for (const [id,m] of Object.entries(g.MAPS)) if (m.spawns.some(([t]) => g.MON[t]
 for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
   g.clearInput();
   p = G.p = g.newPlayer('knight'); p.lvl = 25; p.eq.weapon.t = 4; p.skills.cleave = 8;
+  p.eq.weapon.el = p.eq.armor.el = boss === 'golem' ? 'poison' : 'earth'; // prepared: the element that beats this boss
   g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; g.loadMap(map, g.MAPS[map].arena + 130);
   const b = G.mons.find(x => x.type === boss);
   let breaks = 0, jumps = 0;
@@ -827,7 +828,7 @@ function exercise(path, trait, key, dx = 65) {
   const tags = f => [...fs.readFileSync(`${__dirname}/${f}`, 'utf8').matchAll(/<script src="(?:\.\.\/)?([\w/.]+)">/g)].map(m => m[1]);
   const trial = tags('tools/trial.html'), balance = fs.readFileSync(`${__dirname}/tools/balance.js`, 'utf8');
   for (const f of tags('index.html')) if (!['ui.js', 'preload.js', 'account.js'].includes(f)) assert(trial.includes(f), 'tools/trial.html loads ' + f);
-  for (const f of ['data', 'game', 'paths', 'encounters', 'builds', 'story', 'combat']) assert(balance.includes(`'${f}'`), 'tools/balance.js loads ' + f);
+  for (const f of ['data', 'game', 'paths', 'encounters', 'builds', 'elements', 'story', 'combat']) assert(balance.includes(`'${f}'`), 'tools/balance.js loads ' + f);
 }
 
 // Option A Biome Alpha Hunts: field goals, temporary return portals, no invulnerable boss shields, Card/Essence/1-3 star rewards.
@@ -2199,16 +2200,11 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   assert(!g.questOpen(p, id) && !g.questAccept(id), `${id} pays once`);
 }
 
-// 3-Element Reuse Pilot: Poison (Venom DoT + Venom Burst), Earth (+35% vs shell + Stone Tremor), Holy (Solar Brand + heal), 7 elemental monsters, 9 gear pieces & Aspect persistence.
+// Elements of the weapon: Poison (Venom DoT + Venom Burst), Earth (+35% vs shell + Stone Tremor), Holy (Solar Brand + heal), the regional monsters and the elemental gear.
 {
   release(); const p = G.p = g.newPlayer('knight'); p.lvl = 30; p.sp = 29; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
-  g.loadMap('town', 500);
-  // 1. Aspect switching & save persistence.
-  assert(g.setElement('poison') && p.elem === 'poison', 'can switch Elemental Aspect in town');
-  G.slot = 0; g.save();
-  assert.strictEqual(g.loadSave().elem, 'poison', 'Elemental Aspect persists across save/load');
-  g.loadMap('meadow', 400); G.mons.length = 0;
-  assert(!g.setElement('earth'), 'cannot switch Elemental Aspect outside town');
+  const arm = el => { p.eq.weapon.el = el; };
+  arm('poison'); g.loadMap('meadow', 400); G.mons.length = 0;
 
   // 2. Poison stacking (up to 3), DoT ticks, and Venom Burst on death.
   const skC = g.CLASSES.knight.skills.find(sk => sk.key === 'C');
@@ -2229,7 +2225,7 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   assert(m2.poisonStacks >= 1 && G.fx.some(o => o.k === 'poisonBurst'), 'Venom Burst spreads Poison on poisoned death');
 
   // 3. Earth: +35% damage vs shelled foes & Stone Tremor splash on heavy hits.
-  g.loadMap('town', 500); assert(g.setElement('earth'));
+  arm('earth');
   g.loadMap('meadow', 400); G.mons.length = 0; p.face = 1;
   const shellA = g.spawnMon('mirebeetle', 460, 460, GROUND); shellA.hp = 5000; shellA.face = -1;
   const shellB = g.spawnMon('shaleboar', 460, 460, GROUND); shellB.hp = 5000; shellB.face = -1;
@@ -2246,7 +2242,7 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   } finally { Math.random = origRnd; }
 
   // 4. Holy: Solar Brand marks foe, next hit detonates for +22% damage & heals 2% max HP on 2s cooldown.
-  g.loadMap('town', 500); assert(g.setElement('holy'));
+  arm('holy');
   g.loadMap('meadow', 400); G.mons.length = 0; p.face = 1; p.crit = 0; p.cdT.holy = 0;
   const hFoe = g.spawnMon('solmoth', 460, 460, GROUND); hFoe.hp = 5000; hFoe.stun = 99;
   Math.random = () => 0.5;
@@ -2294,6 +2290,88 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   }
 }
 
+// The element dimension: the chart, dealing, taking, the forge, the arts on N, motes and old saves.
+{
+  const { ELEMENTS, ELEMENT_IDS, ELEM } = g, near = (a, b) => Math.abs(a - b) < 0.02;
+  const hero = (cls, path, lvl = 40) => { release(); const p = G.p = g.newPlayer(cls); p.lvl = lvl; p.sp = lvl - 1; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; p.crit = 0; if (path) g.advance(path); g.loadMap('meadow', 400); G.mons.length = G.haz.length = G.shots.length = G.drops.length = 0; G.t += 5; p.face = 1; return p; };
+  const foe = (x, el = null, type = 'puff') => { const m = g.spawnMon(type, x, x, GROUND); m.d = { ...m.d, el, shell: 0 }; m.hp = m.d.hp = 1e6; m.stun = 99; m.face = -1; return m; };
+  const deal = (m, mult = 1, el = null) => { const was = m.hp; m.holyMark = 0; g.hitMon(m, mult, el); return was - m.hp; };
+
+  // The chart: every element beats one, falls to one, and Normal never meets any.
+  for (const el of ELEMENT_IDS) {
+    assert.strictEqual(g.matchup(el, ELEMENTS[el].beats), 1); assert.strictEqual(g.matchup(g.beatenBy(el), el), 1);
+    assert.strictEqual(g.matchup(el, el), -1); assert.strictEqual(g.matchup(el, null), 0); assert.strictEqual(g.matchup(null, el), 0);
+    assert(g.ITEMS[ELEMENTS[el].mote]?.mote, `${el}: has a mote`);
+    assert(Object.values(g.MON).some(d => d.el === el && !d.boss && !d.prop), `${el}: a field monster leaves its mote`);
+  }
+  for (const [id, d] of Object.entries(g.MON)) assert(d.el === undefined || d.el === null || ELEMENTS[d.el], `${id}: a real element`);
+
+  // Dealing: the right element, a plain weapon and the wrong one, in the field and against a boss.
+  const p = hero('knight'), w = p.eq.weapon, ice = foe(440, 'water'), plain = foe(440);
+  const dealt = (m, el) => { if (el) w.el = el; else delete w.el; G.t += 5; return deal(m); };
+  const base = dealt(plain); assert(near(dealt(ice) / base, ELEM.field[1]));
+  assert(near(dealt(ice, 'fire') / base, ELEM.field[2]) && near(dealt(ice, 'wind') / base, ELEM.field[0]) && near(dealt(ice, 'holy') / base, ELEM.field[1]));
+  assert(near(dealt(plain, 'fire') / base, 1), 'a Normal monster takes every element the same');
+  ice.d.boss = true;
+  assert(near(dealt(ice, 'fire') / base, ELEM.boss[2]) && near(dealt(ice) / base, ELEM.boss[1]) && near(dealt(ice, 'water') / base, ELEM.boss[0]), 'a boss punishes the wrong element and a plain weapon');
+  ice.d.boss = false;
+  // A move with its own element keeps the better of the two.
+  w.el = 'fire'; assert.deepStrictEqual(g.hitElement(p, 'wind', ice), { el: 'fire', own: true }); assert.deepStrictEqual(g.hitElement(p, 'holy', plain), { el: 'holy', own: true });
+  delete w.el; assert.deepStrictEqual(g.hitElement(p, 'wind', ice), { el: 'wind', own: true }); assert.deepStrictEqual(g.hitElement(p, null, ice), { el: null, own: false });
+
+  // Taking: the element of the armor, the resist affix and the surcharge of a boss.
+  const took = (el, armor, boss = false) => { if (armor) p.eq.armor.el = armor; else delete p.eq.armor.el; p.hp = p.maxHp = 1e5; p.hurtT = p.guardT = 0; p.x = 400; G.foeEl = el; try { g.hurtPlayer(1000, 1, boss); } finally { G.foeEl = null; } return 1e5 - p.hp; };
+  const blow = took(null, null);
+  assert(near(took('water', null) / blow, 1) && near(took('water', 'water') / blow, ELEM.guard[0]) && near(took('water', 'fire') / blow, ELEM.guard[0]) && near(took('water', 'wind') / blow, ELEM.guard[2]));
+  assert(near(took('water', null, true) / blow, ELEM.bossHit) && near(took(null, 'wind', true) / blow, 1), 'a Normal blow ignores the armor');
+  p.eq.charm = { s: 'charm', t: 0, r: 2, aff: [['resist', 20]] }; assert(near(took('water', null) / blow, 0.8) && near(took(null, null) / blow, 1), 'Elemental Resist cuts elemental blows only');
+  p.eq.charm.aff[0][1] = 90; assert(near(took('water', null) / blow, 1 - ELEM.resistCap / 100));
+  p.eq.charm = null;
+
+  // Marks: fire burns on, frost slows, wind lends speed, storm jumps, shadow finishes.
+  G.mons.length = 0; let m = foe(440), far = foe(540); m.stun = far.stun = 99;
+  g.hitMon(m, 1, 'fire'); const burnt = m.hp; step(0.6); assert(m.burnT > 0 && m.hp < burnt, 'a burn eats on');
+  g.hitMon(m, 1, 'water'); assert(m.chillT > 0); g.hitMon(m, 1, 'wind'); assert(p.tailT > 0);
+  const calm = far.hp; g.hitMon(m, 1, 'spark'); assert(far.hp < calm && !G.arcing, 'Storm jumps once'); const jumped = far.hp; g.hitMon(m, 1, 'holy'); assert.strictEqual(far.hp, jumped);
+  const full = deal(m, 1, 'shadow'); m.hp = m.d.hp * 0.4; assert(near(deal(m, 1, 'shadow') / full, ELEM.gloom)); m.burnT = 0;
+
+  // The forge: it costs motes, keeps the piece, refuses what cannot be paid, and cleansing is free.
+  w.el = 'nope'; assert.strictEqual(g.gearElement(w), null); delete w.el;
+  const look = JSON.stringify(w); p.scrap = 500; p.coins = 1e5;
+  assert(!g.infuseGear('weapon', 'fire') && JSON.stringify(w) === look, 'no motes, no change');
+  p.inv.embermote = 5; assert(!g.infuseGear('weapon', 'fire'), 'the forge works in a town'); g.loadMap('town', 680); assert(G.p === p); const cost = g.infuseCost(w, 'fire');
+  assert(g.infuseGear('weapon', 'fire') && g.attackElement(p) === 'fire' && p.inv.embermote === 1 && p.scrap === 500 - cost.scrap && p.coins === 1e5 - cost.coins);
+  assert.strictEqual(JSON.stringify({ ...w, el: undefined }), look, 'only the element changed');
+  assert(!g.infuseGear('weapon', 'fire') && !g.infuseGear('hat', 'fire') && !g.infuseGear('constructor', 'fire') && !g.infuseGear('weapon', 'toString') && p.inv.embermote === 1);
+  G.slot = 0; g.save(); assert.strictEqual(g.gearElement(g.loadSave().eq.weapon), 'fire', 'the element is saved');
+  assert(g.infuseGear('weapon', null) && g.attackElement(p) === null && p.inv.embermote === 1);
+  p.eq.weapon = g.makeGear('holy_blade', { r: 2, ilvl: 25 }); assert.strictEqual(g.attackElement(p), 'holy');
+  assert(g.infuseGear('weapon', null) && g.attackElement(p) === null, 'a piece made with an element can lose it'); g.save(); assert.strictEqual(g.gearElement(g.loadSave().eq.weapon), null);
+  const raw = JSON.parse(store[g.SAVE_KEY]), weapon = raw.eq.weapon;
+  raw.elem = 'earth'; delete weapon.el; weapon.id = undefined; store[g.SAVE_KEY] = JSON.stringify(raw); assert.strictEqual(g.gearElement(g.loadSave().eq.weapon), 'earth', 'an old Aspect moves into the weapon');
+  weapon.el = '__proto__'; raw.elem = 'x'; store[g.SAVE_KEY] = JSON.stringify(raw); assert.strictEqual(g.gearElement(g.loadSave().eq.weapon), null);
+  // A better piece never swaps away an element the hero chose.
+  p.eq.weapon = { s: 'weapon', t: 0, r: 0, el: 'fire' }; p.bag.length = 0; g.collect({ k: 'gear', it: { s: 'weapon', t: 3, r: 1 } }); assert(g.attackElement(p) === 'fire' && p.bag.length === 1);
+  delete p.eq.weapon.el; g.collect({ k: 'gear', it: { s: 'weapon', t: 3, r: 1 } }); assert.strictEqual(p.eq.weapon.t, 3);
+
+  g.loadMap('meadow', 400);
+  // Motes: a boss always leaves them, a Normal monster never.
+  G.drops.length = 0; m = foe(440, 'poison'); m.d.boss = true; g.killMon(m); assert.strictEqual(G.drops.filter(d => d.id === 'venommote').length, 4);
+  G.drops.length = 0; g.killMon(foe(440)); assert(!G.drops.some(d => g.ITEMS[d.id]?.mote));
+
+  // The art on N: level 20, every class and path has one, and it strikes with its element.
+  for (const [cls, path, el] of [['knight', null, 'earth'], ['knight', 'paladin', 'holy'], ['knight', 'lord', 'earth'], ['ranger', null, 'poison'], ['ranger', 'assassin', 'poison'], ['ranger', 'marksman', 'shadow'], ['mage', null, null], ['mage', 'archmage', null], ['mage', 'warlock', 'fire']]) {
+    const q = hero(cls, path), sk = g.CLASSES[cls].skills.find(s => s.key === 'N'), name = path || cls;
+    assert(sk.lvl === g.ART_LVL && q.skills[sk.id] >= 1, `${name}: the art is known`); assert.strictEqual(g.skillElement(q, sk), el);
+    if (!el) { q.eq.weapon.el = 'spark'; assert.strictEqual(g.skillElement(q, sk), 'spark', 'a mage chooses the element with the staff'); }
+    const t = foe(q.x + 60), hp = t.hp; pressed.KeyN = true; step(1.5); g.draw();
+    assert(t.hp < hp && q.cdT[sk.id] > 0 && G.el === null, `${name}: N hits`);
+    if (el === 'fire') assert(t.burnT > 0); if (el === 'poison') assert(t.poisonStacks > 0); if (el === 'holy') assert(t.holyMark > 0);
+  }
+  const young = hero('knight', null, 19); assert(!young.skills[g.CLASSES.knight.skills.find(s => s.key === 'N').id]); pressed.KeyN = true; step(0.2); assert(!G.fx.some(o => o.k === 'fissure'));
+  for (const el of [...ELEMENT_IDS, 'none']) { const q = hero('mage'); q.eq.weapon.el = el; const t = foe(460, g.beatenBy(el) ? el : null); Object.assign(t, { burnT: 2, chillT: 2 }); step(0.1); g.draw(); }
+}
+
 // Boss Variety Overhaul & 4 Option A Biome Alpha Hunts mechanical verification.
 {
   release(); const p = G.p = g.newPlayer('knight'); p.lvl = 50; p.sp = 49; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
@@ -2303,6 +2381,7 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   ram.seal.orbT = 0.01; ram.seal.elecT = 0.01; step(0.1);
   const orb = G.haz.find(h => h.k === 'orb');
   assert(orb && G.haz.some(h => h.art === 'elecPlats'), 'Thunder Ram fires deflectable orb and electrifies ledges');
+  assert.strictEqual(orb.el, g.MON.ram.el, 'a hazard carries the element of the monster that let it loose');
   p.x = orb.x - 40; p.y = GROUND; p.face = 1;
   const ramHp0 = ram.hp;
   g.heavy(true, () => {});

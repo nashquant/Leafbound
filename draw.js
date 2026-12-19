@@ -1333,6 +1333,7 @@ function drawMon(m) {
   if (d.champ) champMark(m,x,y);
   drawCreature(m,x,y);
   if (d.prop || m.lurk) return;
+  foeElement(m,x,y);
   monCombat(m,x,y,top);
   if (m.markUntil > G.t) {
     const mx = x, my = y - wpx(d.h) * 0.56, pulse = 1 + 0.12 * Math.sin(G.t * 11);
@@ -1380,7 +1381,9 @@ function drawMon(m) {
   if ((m.hp < d.hp || d.elite || d.champ) && !d.boss) {
     const bw = d.elite || d.champ ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
     panel(bx - 1, top - 10, bw + 2, 5, '#4a2030'); rect(bx, top - 9, w, 3, '#ff5d6c'); rect(bx, top - 9, w, 1, '#ffb3ba');
-    ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : d.champ ? CHAMPS[d.champ].color : '#ffffff', 0.5);
+    const tag = d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, sign = isElement(d.el) ? 5 : 0;
+    ptxt(tag, x + sign, top - 13, d.elite ? '#ffd23f' : d.champ ? CHAMPS[d.champ].color : '#ffffff', 0.5);
+    if (sign) signBadge(d.el, x - tw(tag) / 2 - 2, top - 16.5, 4.6);
   }
 }
 const weaponTint = p => p.compWcol || gearMeta(p.eq.weapon)?.pal?.[0] || '';
@@ -1509,6 +1512,7 @@ function drawHero(p) {
   if (p.surgeT > 0) surgeAura(p);
   if (p === G.p) heroCombat(p);
   drawPose(p);
+  weaponElement(p);
   if (p === G.p) heroGuard(p);
   if ((p.look?.wings || p.look?.tail) && !p.rope && !liveLook(p)) drawLookLight(p);
   if (p.guardT > 0) {
@@ -1822,6 +1826,7 @@ function drawShot(s) {
     ctx.restore();
   }
   else if (s.k === 'comet') drawComet(x,y,dir,s);
+  else if (s.k === 'lance') drawLance(x,y,dir,s);
   else if (s.k === 'arrow' && s.volley) {
     drawArrowTrail(x,y,dir,false);
     blit(arrowArt(0), x, y, dir < 0);
@@ -2580,7 +2585,6 @@ function drawHud() {
   ctx.strokeStyle = '#ffe391'; ctx.lineWidth = 1.45; ctx.stroke(); ctx.clip();
   blit(heroOf(p, p.hurtT > .5 ? 'hurt' : 'idle', 0), 19, y + 47); ctx.restore();
   ptxt(`Lv ${p.lvl}`, 38, y + 14, '#ffe9a8', 0, null);
-  if (p.elem && ELEMENTS[p.elem]) flashPoint(44 + tw(`Lv ${p.lvl}`), y + 10, 4, ELEMENTS[p.elem].color);
   blit(coinArt(0), 43, y + 27); ptxt(short(p.coins), 51, y + 26, '#ffd23f', 0, null);
   bar(88, y + 4, 101, p.hp / p.maxHp, '#d93a4c', `${Math.ceil(p.hp)}/${p.maxHp}`);
   bar(88, y + 16, 101, p.mp / p.maxMp, '#2f7fe0', `${Math.floor(p.mp)}/${p.maxMp}`);
@@ -2592,7 +2596,8 @@ function drawHud() {
   }
   const order = Object.keys(KEYS), skills = c.skills.filter(s => s.key).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)); // keyboard order
   const step = SLOT + 2, sy = y + 3, left = LW - 4 - step * (skills.length + 5) + 2, at = i => left + i * step;
-  slot(at(0), sy, ' ', (cx, cy) => blit(gearArt('weapon', p.eq.weapon.t, null, weaponIcon(p)), cx, cy + 1));
+  const sign = (x, el) => { if (el) signBadge(el, x + SLOT - 5, sy + SLOT - 5, 4.6); }; // the element this slot strikes with
+  slot(at(0), sy, ' ', (cx, cy) => blit(gearArt('weapon', p.eq.weapon.t, null, weaponIcon(p)), cx, cy + 1)); sign(at(0), strikeElement(p));
   skills.forEach((sk, i) => {
     const x = at(i + 1), key = keyName(sk), locked = !p.skills[sk.id], wait = locked ? 0 : p.cdT[sk.id], can = !locked && wait <= 0 && p.mp >= skillCost(p, sk);
     const link = sk.key === 'D' && p.linkT > 0, charged = (p.path === 'lord' && key === 'C' && p.momentum >= 1) || (p.path === 'paladin' && key === 'V' && p.radiant);
@@ -2600,7 +2605,7 @@ function drawHud() {
     if (locked) ptxt(sk.lvl, x + SLOT / 2, sy + 19, '#d5d3ea', .5);
     if (can && link) slotMeter(x, sy, p.linkT / EVADE.window, '#ffea7d');
     if (p.path === 'lord' && key === 'C') slotMeter(x, sy, p.momentum, '#ff8a4d');
-    if (wait > 0) slotWait(x, sy, wait, skillCooldown(p, sk));
+    if (wait > 0) slotWait(x, sy, wait, skillCooldown(p, sk)); else if (!locked) sign(x, strikeElement(p, sk));
   });
   const n = skills.length + 1, flash = p.dashFlash > 0 ? clamp(p.dashFlash / 0.5, 0, 1) : 0;
   if (flash) glow(() => halo(at(n) + SLOT / 2, sy + SLOT / 2, 24, '114,255,244', .68 * flash));
@@ -2630,6 +2635,7 @@ function drawHud() {
     drawTwinBars(bosses, tcx);
     drawPoise(boss, tcx - 133, 30, 266);
     if (boss?.seal) drawBossCue(bossCue(boss), tcx);
+    bosses.forEach((b, i) => elementPill(b.d.el, tcx + (i ? 72 : -72), 59, true));
     const openTwin = bosses.find(b => b.seal?.phase === 'open');
     if (openTwin && (X(openTwin.x) < 42 || X(openTwin.x) > LW - 42 || Math.abs(openTwin.x - p.x) > 210)) {
       const goLeft = openTwin.x < p.x, txt = goLeft ? `← ${openTwin.d.name.toUpperCase()} OPEN!` : `${openTwin.d.name.toUpperCase()} OPEN! →`;
@@ -2658,6 +2664,7 @@ function drawHud() {
       }
     });
     if (boss?.seal) drawBossCue(bossCue(boss), barX);
+    if (boss) elementPill(boss.d.el, barX, bossCue(boss) ? 59 : 33);
   }
   drawSignBanner(boss);
   const logY = y - (G.log.some(o => tw(o.s) > 440) ? 32 : 5); // a long line clears the flow bar and the active blooms

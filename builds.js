@@ -54,17 +54,6 @@ function setForm(i) {
   if (!G.map.hub || !Number.isInteger(i) || !formsFor(p)[i] || p.form === i) return false;
   p.form = i; sfx('pick'); save(); return true;
 }
-// Elemental Aspects infuse skills and 3rd-chain finishers for any class; switch freely in town.
-const ELEMENTS = {
-  poison: { name: 'Poison', color: '#7ef248', note: 'Skills & finishers stack Venom (3x DoT, toxic burst on death).' },
-  earth: { name: 'Earth', color: '#d99246', note: '+35% vs armor/wards; heavy & crit hits trigger Stone Tremor.' },
-  holy: { name: 'Holy', color: '#ffe87a', note: 'Skills & finishers apply Solar Brand (+22% next hit & heal 2% HP).' },
-};
-function setElement(id) {
-  const p = G.p;
-  if (!G.map.hub || (id !== null && !Object.hasOwn(ELEMENTS, id)) || p.elem === id) return false;
-  p.elem = id; sfx('pick'); save(); return true;
-}
 const FORM_STATS = [
   { label: 'Balanced', delay: 1, damage: 1, reach: 1, life: 0.62, icon: 'focus' },
   { label: 'Swift', delay: 0.6, damage: 0.7, reach: 0.8, life: 0.4, icon: 'fleet' },
@@ -235,6 +224,10 @@ const FORKS = {
   D: [
     [['swift','Rapid','-20% cooldown'], ['force','Force','+20% damage']],
     [['reset','Footwork','Return the air dash on cast'], ['storm','Storm','Blast around you after 0.5s']],
+  ],
+  N: [
+    [['swift','Rapid','-20% cooldown'], ['force','Force','+20% damage']],
+    [['flow','Frugal','Half MP cost'], ['storm','Storm','Blast around you after 0.5s']],
   ],
 };
 const FORK_RANKS = [3,6];

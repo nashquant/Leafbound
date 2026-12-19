@@ -77,9 +77,11 @@ module.exports = async function () {
     for(let j=0;j<5;j++)click('.root button');
     click('.fork button'); click('.branch .fork:nth-child(4) button');
     check(p.forks.C.join(',')==='swift,arc','Skill choices');
-    for(let j=0;j<5;j++)click('.branch:last-child .root button');
-    click('.branch:last-child .fork button'); click('.branch:last-child .fork:nth-child(4) button');
+    for(let j=0;j<5;j++)click('.branch:nth-child(4) .root button');
+    click('.branch:nth-child(4) .fork button'); click('.branch:nth-child(4) .fork:nth-child(4) button');
     check(p.forks.D.join(',')==='swift,reset','Dash skill choices');
+    for(let j=0;j<5;j++)click('.branch:nth-child(5) .root button');
+    click('.branch:nth-child(5) .fork button'); check(p.forks.N.length===1,'Element skill choices');
     press('KeyK'); click('[onclick="attributeMenu()"]'); checkMenu('attributes');
     click('.row button:nth-child(2)'); check(p.attrs.might === 5,'Train');
     click('[onclick="resetMenu(true)"]'); click('[onclick*="refundAttrs"]'); check(!p.attrs.might,'Reset stats');
@@ -92,7 +94,12 @@ module.exports = async function () {
     p.bag.push({ s: 'hat', t: 0, r: 0 }); press('KeyI'); click('[onclick="forge()"]'); check(G.ui === 'forge' && G.paused, 'Forge');
     checkMenu('forge'); click('button.salvage'); checkMenu('salvage');
     check(p.bag.length === 1 && !p.scrap && document.activeElement.textContent === 'Cancel (Esc)', 'Review before destruction');
-    click('.go'); checkMenu('forge'); click('button.salvage'); click('[onclick*="salvage"]'); check(p.scrap === 1 && G.ui === 'forge', 'Salvage'); press('KeyI'); check(G.ui === 'bag', 'I returns to the bag'); press('Escape');
+    click('.go'); checkMenu('forge'); click('button.salvage'); click('[onclick*="salvage"]'); check(p.scrap === 1 && G.ui === 'forge', 'Salvage');
+    click('[onclick*="forge(\'infuse\')"]'); checkMenu('forge'); p.scrap = 99; p.coins += 5000; p.inv.embermote = 8; forge('infuse');
+    click('[onclick*="\'weapon\',\'fire\'"]'); check(gearElement(p.eq.weapon) === 'fire' && p.inv.embermote === 4, 'Infuse the weapon');
+    click('[onclick*="\'armor\',\'fire\'"]'); check(guardElement(p) === 'fire' && !p.inv.embermote, 'Infuse the armor'); checkMenu('forge');
+    click('[onclick*="\'weapon\',null"]'); check(!gearElement(p.eq.weapon), 'Clean the weapon'); p.scrap = 1;
+    press('KeyI'); check(G.ui === 'bag', 'I returns to the bag'); press('Escape');
     p.x = 80; press('KeyE'); await frame(); check(G.mapId === 'moon','West exit');
     press('KeyT'); await frame(); check(G.mapId === 'bell' && G.returnTrip?.id === 'moon','T recall');
     press('KeyM'); checkMenu('world'); press('KeyM');

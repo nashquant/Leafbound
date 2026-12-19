@@ -21,7 +21,7 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 | ← ← or → → | Tap an arrow twice to dash that way. No wait on the ground, once per jump in the air. |
 | E | Enter a portal, talk, read a sign or open a chest |
 | Space | Tap to attack or hold for a chain of three strikes. The third hits harder and pushes. |
-| X, C, V, B | Class skills. C from the start, V from level 8, X at level 15 and B on advancement at level 30. |
+| X, C, V, B, N | Class skills. C from the start, V from level 8, X at level 15, N at level 20 and B on advancement at level 30. |
 | Z | Class ability: the Knight braces, the Mage gathers. The Ranger's ability is a second press of ↑ in the air. |
 | ↓ + Space in the air | Plunge: a fast fall that strikes everything where you land. |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
@@ -129,19 +129,65 @@ Storm adds a delayed blast instead.
 
 Each level after the first grants one skill point and one attribute point. Previous heroes receive all earned attribute points.
 
-- **K → Skill tree** has two choices at rank 3 and another pair at rank 6 for each of X, C, V and B.
+- **K → Skill tree** has two choices at rank 3 and another pair at rank 6 for each of X, C, V, B and N.
   Pay one skill point per choice. For example, give Volley a shorter cooldown and a follow-up lightning strike.
 - **K → Passive tree** shares points with skill ranks and choices. Invest two ranks to unlock the next node.
   Momentum rewards movement, Precision rewards critical hits and shield breaks, and Recovery sustains a long fight.
 - **K → Attributes** offers Might, Vitality, Agility, Insight and Luck. Each accepts up to 25 points.
 - Change an unlocked choice freely in town. Reset either point pool separately for free in either town.
-  Resetting skills also refunds passives and choices. It keeps free ranks in X, C and B, the path and the trait.
+  Resetting skills also refunds passives and choices. It keeps free ranks in X, C, B and N, the path and the trait.
 - **I → Weapon forms** switches the basic attack between balanced, quick single-target and heavy multi-target forms.
   Change forms freely in town. The weapon keeps its tier and rarity.
 - **I → Monster cards** tracks 18 species. Defeat eight of one species or a boss twice to unlock its card.
   A recoloured cousin counts toward the card of the monster it resembles. Five cards come from beyond Bellhaven.
   Two of them reward back attacks. Each occupied equipment slot accepts one compatible card. Upgrade gear without losing the card.
   Swapping or removing cards costs nothing. The collection starts when the new version first runs.
+
+## Elements
+
+There are eight elements. Anything else is Normal, and Normal is never weak and never strong.
+
+```
+Fire → Frost → Wind → Poison → Earth → Storm → Fire      Holy ⇄ Shadow
+```
+
+An arrow means "beats". An element also resists itself.
+
+- **Your weapon** has an element or is Normal. Against a monster with an element, the right one deals 50% more and the wrong one 40% less.
+  A boss is stricter: the right element deals 60% more, any other or a Normal weapon 10% less, and the wrong one 50% less.
+- **Your armor** works the same way. The right element or the same one takes 40% less from an elemental blow, the wrong one 40% more.
+  Elemental blows of a boss hit 5% harder. The Elemental Resist affix on armor, hats and charms cuts up to 40% of them.
+- **Look before you go.** The Hunt board, the door of a dungeon, the nameplate of a monster and the bar of a boss show the element and what beats it.
+- **I → Elements** opens the forge tab that infuses the weapon and the armor you wear, in either town. The look and the stats stay.
+  A change costs four motes, some scrap and some coins. Going back to Normal is free.
+- **Motes** drop from monsters of that element. Giants and champions leave two and bosses four. The tab names who leaves which.
+- Some named weapons and armors come with an element, and a monster with an element may leave a piece that carries it.
+  Loot never replaces on its own a piece whose element is different from the new one.
+
+A power, or the third strike of a chain, also leaves the mark of its element:
+
+| Element | Mark |
+| --- | --- |
+| Fire | Burns for 3 seconds. |
+| Frost | Slows the foe. A chilled boss hits 10% softer. |
+| Wind | You move and attack faster for 3 seconds. |
+| Poison | Stacks Venom up to three times. It bursts on death. |
+| Earth | Deals 35% more to shells and wards. A heavy hit shakes the foes nearby. |
+| Storm | Jumps to a second foe, or hits a lone one 10% harder. |
+| Holy | Brands the foe: the next hit deals 22% more and heals you. |
+| Shadow | Deals 20% more to foes below half health. |
+
+**N is the elemental art**, unlocked at level 20. A path changes it.
+
+| Class | Art | Paths |
+| --- | --- | --- |
+| Knight | Stone Edge (Earth) breaks the ground ahead and stuns | Paladin: Judgment (Holy), pillars on three foes. Lord: Faultline (Earth). |
+| Ranger | Venom Arrow (Poison) leaves a cloud | Marksman: Dusk Arrow (Shadow) pierces the line. Assassin: Nightshade (Poison), a cloud around you. |
+| Mage | Prism Lance takes the element of the weapon | Archmage: Prism Lance. Warlock: Soulfire (Fire), a burning cloud. |
+
+Other powers have an element too: X is Holy for the Knight, Wind for the Ranger and Frost for the Mage.
+A power with its own element also carries the one of the weapon, and the better of the two counts. So a prepared weapon lifts every power.
+The sign on each slot of the HUD shows the element it strikes with.
 
 ## Paths and traits
 
@@ -557,6 +603,8 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 | `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
 | `combat.js` | Combat depth: sweet spot, flow, plunge, blooms, champions, poise and boss signatures. Rules only. |
 | `combatart.js` | Draws everything in `combat.js`. |
+| `elements.js` | The element dimension: the chart, dealing and taking, infusion, motes and the arts on N. Rules only. |
+| `elementart.js` | Draws everything in `elements.js`. |
 | `story.js` | Beyond Bellhaven: story flags, residents and their lines, the dusk bell and the boss rites. |
 | `quests.js` | The quests: people, steps, clues, pay, the named Giants and the way to the next goal. |
 | `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
