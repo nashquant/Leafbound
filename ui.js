@@ -838,7 +838,11 @@ function world(view) {
     kelpwood: 'Ride a leaf to the crowns. Follow the broken cart to the high gate on the last bank.',
     wreckline: 'Red boards sink. Drop through the amber hatch or keep to the high road for Wick.',
     blackwake: 'Leave the red rings before the tentacles rise. Jump the swell and hit the exposed eye.',
-    holds: 'Climb the middle mast for the vaults. The east exit leads to the bow of the Wreckline.'
+    holds: 'Climb the middle mast for the vaults. The east exit leads to the bow of the Wreckline.',
+    light1: 'Cross the storm causeway to reach the Flooded Magazine.',
+    light2: 'Clear both waves in the flooded magazine to unseal the door.',
+    light3: 'Clear the foes and light all seven beacons in order before the timer fades.',
+    light4: 'Stay on the floor for high beams, take a ledge for low beams, and leave the light columns.'
   }[G.mapId];
   const tabs = ['world', ...Object.keys(REGIONS).filter(listed)].map(r => btn((r === home ? '▲ ' : '') + (r === 'world' ? 'World' : REGIONS[r].name), `world('${r}')`, true, r === view ? 'active' : '')).join('');
   // Opening a region grows out of its spot on the world sheet, and the world shrinks back around the region the player leaves.

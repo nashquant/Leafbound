@@ -85,10 +85,12 @@ function tickBossEngine(m, dt) {
     spawnBossAdds(m, m.phase >= 3 ? 2 : 1);
   }
   // Anti-platform-camping: lingering or hopping on elevated ledges triggers telegraphed Ledge Strikes
-  // (paused when the boss itself requires or already sweeps every ledge: Diver's air bell, Dragon's fire wall).
+  // (paused when the boss itself requires or already sweeps every ledge: Diver's air bell, Dragon's fire wall, Harbor's low beam, Kraken's swell).
   const inBell = m.type === 'diver' && (m.seal?.phase === 'flood' || m.seal?.phase === 'drown') && m.seal?.air && Math.abs(p.x - m.seal.air[0]) <= DIVER.air && Math.abs(p.y - m.seal.air[1]) <= 60;
   const wallSweep = m.type === 'dragon' && (m.seal?.phase === 'inhale' || m.seal?.phase === 'breath');
-  const onHighTier = !inBell && !wallSweep && p.y < GROUND - 20 && (p.ground || floorAt(p.x, p.y) < GROUND - 20);
+  const seaSafe = (m.type === 'harbor' && !m.seal?.high && (m.seal?.phase === 'sweep' || m.seal?.phase === 'flash'))
+    || (m.type === 'kraken' && m.seal?.phase === 'swell');
+  const onHighTier = !inBell && !wallSweep && !seaSafe && p.y < GROUND - 20 && (p.ground || floorAt(p.x, p.y) < GROUND - 20);
   if (onHighTier) {
     const limit = [2.0, 1.5, 1.1][m.phase - 1];
     if ((m.campT = (m.campT || 0) + dt) >= limit) {
