@@ -92,27 +92,63 @@ const wreckArt = (({stamp, at, ramp, path, line, oval, box, wrap, lantern}) => {
   }
   // The pale whale makes a complete pass through the channel, breathes and dives.
   function whale(cam,t) {
-    const u=wrap(t/28+.51+cam*.00009,1), x=LW+172-u*(LW+350), surf=Math.sin(Math.PI*u);
-    const y=254-77*surf+4*Math.sin(t*.92);
+    const u=wrap(t/28+.564+cam*.00009,1), x=LW+172-u*(LW+350), surf=Math.sin(Math.PI*u);
+    if (x < -170 || x > LW+104) return;
+    const y=254-81*surf+3*Math.sin(t*.92), stroke=t*1.91;
+    const edge='#293653', white='#fffef5';
     at(x,y,()=>{
-      at(79,6,()=>{
-        path('M-20 11 Q24 16 57 -27 Q52 -49 42 -57 Q68 -51 68 -37 Q85 -48 101 -41 Q77 -29 69 -21 Q42 29 -17 30Z','#90b7ca','#283653',2);
-        path('M2 20 Q45 16 67 -30 Q52 15 9 27Z','#d6e5d7');
-      },1,.21*Math.sin(t*1.9));
-      path('M-103 9 Q-110 -31 -97 -38 C-73 -45 -49 -26 -23 -27 Q16 -30 40 -18 L50 -25 54 -14 Q79 1 108 7 L90 35 -59 46 Q-95 41 -103 9Z',
-        ramp(-39,31,'#fff9d6','#b3d4d6','#477495'),'#2a405e',2);
-      path('M-97 -33 Q-90 -29 -94 -5 L-85 -7 -81 -35 Q-62 -31 -42 -29 Q-87 -44 -97 -33Z','#ffffff');
-      path('M-103 5 Q-73 21 -47 2 Q-68 27 -97 16Z','#42587a');
-      disc(-48,-1,4,'#243453','#ffdf84',1); disc(-49,-2,1.2,'#fff',null);
-      for(let j=0;j<6;j++) line(-79+j*5,15,-62+j*6,31,'#6e9ba9',1);
-      for(let j=0;j<3;j++) path(`M${-37+6*j} -23 l-8 12 6 -3 -5 9`,null,'#986f79',1.3);
-      at(-9,6,()=>path('M0 0 Q29 5 41 33 Q9 33 -8 8Z','#648ead','#375479',1.2),1,.34*Math.sin(t*2));
-      const spout=clamp(1-Math.abs(u-.55)*9,0,1);
-      if(spout>0) for(let j=0;j<21;j++) {
-        const a=wrap(t*1.3+j*.076,1), dx=(j%2?1:-1)*(12+hash(j)*32);
-        oval(-36+dx*a*a,-28-spout*(145*a-94*a*a),1.8,3,'#eefaffc7');
+      // The tail rises after the back. Its flukes flex independently of the stock.
+      const swing=.25*Math.sin(stroke-.65);
+      const tx=72+70*Math.cos(swing)+21*Math.sin(swing), ty=5+70*Math.sin(swing)-21*Math.cos(swing);
+      at(tx,ty,()=>{
+        path('M-5 0 Q-7 -21 -33 -33 Q-10 -36 3 -20 Q19 -32 42 -26 Q15 -19 7 2',
+          ramp(-33,1,white,'#bedfe5','#89abc0'),edge,2);
+        path('M-23 -32 Q-6 -27 1 -10 L0 -21Z M9 -21 Q18 -27 33 -26 Q16 -22 5 -10Z',white);
+        line(-3,-14,2,-2,'#7197ae');
+      },1,swing+.13*Math.sin(stroke-1.3));
+      path(`M-104 8 C-109 -25 -103 -45 -87 -45 Q-68 -46 -42 -32 Q-36 -29 -31 -31 Q8 -34 39 -18 Q47 -20 50 -26 L55 -13 C94 6 121 5 ${tx-5} ${ty-2} L${tx+7} ${ty+1} Q127 38 24 40 L-54 47 Q-98 45 -104 8Z`,
+        ramp(-44,36,'#fff5d9',white,'#e3f3f3','#afcdda','#5987aa'),edge,2);
+      path('M-101 -14 Q-103 -45 -83 -42 Q-75 -42 -59 -36 Q-87 -39 -96 -12Z',white);
+      path('M-100 -8 Q-97 -22 -87 -26 L-89 -12 -95 -4Z M-26 -29 Q11 -32 32 -19 L-3 -25Z',white);
+      path('M-105 5 Q-75 15 -50 2 Q-37 12 -16 8 L-6 6 -17 15 Q15 16 36 6 L28 14 Q53 7 60 1 L55 8 Q75 7 91 3 Q76 35 3 39 L-51 44 Q-94 38 -101 17Z','#83a9c3');
+      path(`M68 18 Q122 14 ${tx} ${ty} Q130 18 66 29Z`,'#7c9db7');
+      path('M-102 12 Q-83 21 -52 8 Q-62 22 -76 26 Q-94 26 -102 12Z','#f8f7e4');
+      path('M-103 5 Q-78 13 -54 2 Q-72 20 -102 11Z','#324469');
+      for(let j=0;j<6;j++) path(`M${-91+j*6} ${15-j*.67} q5 8 16 10`,null,'#62829f',.9);
+      path('M-58 -4 Q-49 -12 -37 -7 Q-44 -7 -51 1Z','#7996af');
+      disc(-48,-1,5.3,'#273550','#f1cf8e',1.2);
+      disc(-48,-2,3,'#16192f',null);disc(-50,-3,1.8,white,null);
+      path('M-56 -5 Q-51 -11 -41 -6',null,edge,1.4);
+      for(let j=0;j<3;j++) {
+        const sx=-31+j*6;
+        path(`M${sx} -25 l-8 12 5 -2 -5 9`,null,'#fff',2.5);
+        path(`M${sx} -25 l-8 12 5 -2 -5 9`,null,'#a67482',1.35);
       }
+      for(let j=0;j<17;j++) {
+        const dx=hash(j*3+73)*46;
+        disc(4+dx,-16+hash(j+38)*12+.15*dx,.6+hash(35+j)*1.16,'#89a3be9c',null);
+      }
+      at(-15,5,()=>{
+        path('M-4 5 Q-5 -4 5 -8 Q20 -6 48 30 Q21 40 -4 5Z',
+          ramp(-8,34,'#f5faf7','#a3c5d3','#55799b'),edge,1.5);
+        path('M0 3 Q5 -15 35 18 Q14 3 0 3Z',white);
+      },1,.32*Math.sin(stroke+.67));
+      // The plume rises in one breath and breaks into windblown droplets.
+      const spout=clamp(1-Math.abs(u-.594)*10,0,1);
+      if(spout>0) at(-38,-31,()=>{
+        ctx.scale(.55+.45*spout,spout);
+        path('M-1 1 Q-5 -44 -25 -54 Q-8 -53 0 -35 Q8 -66 33 -65 Q7 -59 2 1Z','#d9faff95');
+        for(let j=0;j<34;j++) {
+          const a=wrap(t*.84+j*.079,1), dx=(j%2?1:-1)*(18+hash(j)*30);
+          const h=(183*a-131*a*a)*(.79+.31*hash(29+j));
+          oval(dx*a*a+7*a,-h,1.7-a*.7,3-a*1.7,j%3?'#f5fffcec':'#bbeafaac');
+        }
+      });
     },.81,.25*(.5-u));
+    if(y<213) for(let j=0;j<22;j++) {
+      const a=wrap(t*.7+j*.14,1), dx=hash(j+13)*226-96;
+      oval(x+dx+32*a,207+3*Math.sin(dx*.05+t)-Math.sin(Math.PI*a)*5,1.5+6*a,1.2,'#cdfcf6aa');
+    }
   }
   function ocean(cam,sea) {
     const t=G.t, night=sea==='kraken', reef=sea==='reef';
@@ -328,7 +364,7 @@ const wreckArt = (({stamp, at, ramp, path, line, oval, box, wrap, lantern}) => {
         path(`M${u-6} 6 l6 4 6 -4`,null,hatch?'#fffbb1':'#ffd8bb',2.1);
       if(hatch) {
         light(w/2,7,68,'255,159,46',.5);
-        ptxt('↓  HATCH',w/2,-11,'#ffe076',.5);
+        ptxt('▼ HATCH ▼',w/2,-11,'#ffe076',.5);
       }
     });
   }

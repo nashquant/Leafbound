@@ -275,6 +275,15 @@ The Hunt board in town says where the door is and keeps your best time and rank.
   - Dive: its shadow follows you and turns red when it stops. Leave it. A clean escape leaves its claws stuck.
   - Under half health the breath has two walls, the dive comes twice, and cinders burn the floor: climb a ledge, then leave it, because the dive follows at once.
 
+**The Sunk Light** is the fourth dungeon. At level 55, win Wick's chart on the Wreckline to open both doors.
+One stands on the wreck's bow. The other stands on the upper deck in eastern Driftmoor.
+
+1. Cross **Breaker Causeway** on sinking boards or take the high route. You can pass the guards.
+2. Fight through both waves in the **Flooded Magazine**. Stay on the platforms to avoid wading.
+3. Climb **The Escapement**. Touch all seven beacons in order, with 24 seconds between them. Clear the guards to open the door.
+4. At **The Great Lens**, jump the Harbor Warden's low beam. Stay grounded for the high beam.
+   Leave the columns of light, then strike while the lens overheats.
+
 **Deep runs.** After your first clear of a dungeon, its door also offers a deep run.
 
 - Foes have 70% more health and hit 35% harder than in a standard run.
@@ -283,36 +292,36 @@ The Hunt board in town says where the door is and keeps your best time and rank.
 
 ## Equipment, sets and the forge
 
-90 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
+114 named pieces of equipment across 4 slots (`weapon`, `armor`, `hat`, `charm`) and 5 rarities (**Common**, **Fine**, **Rare**, **Epic**, **Mythic**) are defined in `gear.js`, each with its own pixel-art icon, palette and source rules:
 
 - **Snapshot item level (`ilvl`).** When a piece drops or is forged, its item level locks to the level of the encounter or hero. The same named weapon dropped at level 50 rolls much stronger primary stats and secondary affixes than a copy dropped at level 20.
 - **Secondary affixes & unique passives.** Fine and higher gear rolls 1 to 3 secondary stats (ATK, DEF, HP, MP, Crit, Speed, Damage, Back Attack, Skill Damage, Coins, HP/MP on kill). Exclusive pieces also carry unique passives (e.g. *Stoneward*, *Resonant*, *Sparkstrike*, *Shatteredge*, *Finisher*, *Lifedrinker*).
 - **Rarity shines & visuals.** Rare, Epic and Mythic gear carry animated shimmers and glints in the menus, rising loot pillars on the ground, custom armor outfits & weapon tints on the hero, and subtle in-world rarity auras (sapphire glints, violet motes, radiant solar-gold arcs).
 - **Exclusive sources:**
-  - **Field Drop (16 pieces):** biome-matched drops from regular monsters and Giants.
-  - **Boss Only (20 pieces):** signature drops tied to each boss (never from field mobs, chests or shops). The bosses of a dungeon leave theirs in a deep run only.
-  - **Dungeon Only (30 pieces):** 24 named set pieces across 6 dungeon sets plus 6 dungeon relics.
+  - **Field Drop (20 pieces):** biome-matched drops from regular monsters and Giants.
+  - **Boss Only (27 pieces):** signature drops tied to each boss (never from field mobs, chests or shops). The bosses of a dungeon leave theirs in a deep run only.
+  - **Dungeon Only (31 pieces):** 24 named set pieces across 6 dungeon sets plus 7 dungeon relics.
   - **Chest Only (12 pieces):** hidden treasures exclusive to valley, dash-parkour and secret chests.
-  - **Craft Only (12 pieces):** Forge-exclusive Masterworks (including the **Bellsmith** set and Mythic endgame pieces) that never drop anywhere.
+  - **Craft Only (24 pieces):** Forge-exclusive Masterworks (including the **Bellsmith** set and Mythic endgame pieces) that never drop anywhere.
 
 A set piece shows the name of its set in the bag. The bag lists the sets you wear and what they give.
 
 | Set | Source | 2 pieces | 4 pieces |
 | --- | --- | --- | --- |
-| Veinwarden | The Drowned Vein | +15% max HP | **Aftershock**: your third strike shakes every foe around you. |
-| Tidecaller | The Drowned Vein | +8% move speed | **Riptide**: every 2 seconds, a dash strikes the foes it passes. |
+| Veinwarden | The Drowned Vein, The Sunk Light | +15% max HP | **Aftershock**: your third strike shakes every foe around you. |
+| Tidecaller | The Drowned Vein, The Sunk Light | +8% move speed | **Riptide**: every 2 seconds, a dash strikes the foes it passes. |
 | Kilnheart | The Bellfoundry | +8% damage | **Backdraft**: a critical hit bursts in flame around the foe. |
 | Coldcast | The Bellfoundry | +6% critical chance | **Cold Snap**: a back attack freezes the foe for a moment. |
 | Hearthguard | The First Hearth | +10% damage | **Last Ember**: a knockout blow leaves you at 30% HP, once every 90s. |
 | Galefall | The First Hearth | +8% critical chance | **Downdraft**: landing from a jump strikes foes around you, once a second. |
 | Bellsmith | **Craft Only** | +10% skill damage | **Resonance**: casting a skill restores 8% max MP and rings a golden pulse. |
 
-**I → Forge** opens the forge in town, and **I → Codex** tracks all 90 unique pieces by source with discovery hints:
+**I → Forge** opens the forge in town, and **I → Codex** tracks all 114 unique pieces by source with discovery hints:
 
 - **Salvage & Bulk Dismantle** breaks spare gear into scrap, rarity essences (**Temper Dust**, **Arcane Essence**, **Aether Core**, **Radiant Prism**), regional monster materials, and rare Crystals on Epic+ Boss/Dungeon gear. Bulk dismantle safely skips sets, Boss-only, Craft-only and Mythic pieces.
 - **Attune** upgrades a lower-level piece's snapshot item level (and affixes) up to your current hero level.
 - **Refine** raises a piece by one rarity up to Epic (Mythic must be earned from drops or Masterwork crafting).
-- **Craft Exclusives** forges the 12 Craft-Only Masterworks from salvaged essences, monster materials, Crystals and Horns, scaled to your level.
+- **Craft Exclusives** forges the Craft-Only Masterworks from salvaged essences, monster materials, Crystals and Horns, scaled to your level.
 - **Plain & Sets** builds plain Common gear or missing pieces of dungeon sets you have found.
 
 ## Beyond Bellhaven
@@ -363,7 +372,26 @@ Read the gauge at the entrance or watch the countdown below the map name.
 - Take the stone bridge across the middle channel to avoid the fish. Wading slows you down most at high tide.
 - Step out of the orange marks before a Glowfin leaps. Attack it as it falls back into the water.
 - A Kelpling hides among the fronds until you approach its branch or land a hit. A Giant guards the eastern crown.
-- Inspect the broken cart above the last bank. The far gate returns you to Driftmoor.
+- Inspect the broken cart above the last bank. The upper gate leads to the Wreckline. The lower gate returns to Driftmoor.
+
+**The Wreckline** spans three channels. Look for the scarred white whale surfacing among the wrecks.
+
+- Red boards sink just over a second after you land. Cross quickly or follow the spars overhead.
+- Over the middle channel, ride the amber hatch down into **The Holds**. The drop costs no health.
+  Look for two chests high among the ropes and a third near the bilge. The eastern exit skips the last channel.
+- Above the third channel, take the high gate to **Blackwake Strait**. The Kraken guards the eastern exit.
+  Stand between the red rings, jump the swell and attack when its eye opens.
+- At the bow, jump Wick's dash and leave the lantern marks. Win her chart to unlock **The Sunk Light**.
+  The Kraken is optional. The chart stays with your hero.
+
+### Practice and art studies
+
+Open [coast practice](tools/coast.html) for a level 60 Marksman and seven starting points.
+Select **Kraken**, **Wick** or **Warden** and walk right past the flag to begin a fight.
+Practice keeps its saves in memory. Reload to restart the selected scene.
+
+[Underworld](tools/underworld.html) is a separate animated art study. Use the buttons or arrow keys to switch scenes.
+It has no campaign entrance or combat yet.
 
 ## Accounts
 
@@ -415,17 +443,17 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 
 - 3 classes (Knight, Ranger, Mage), each with 4 active and 2 passive skills, 8 levels per skill, and one class ability.
 - Six paths and 13 traits. Each path has its own appearance.
-- 54 maps including 17 dungeon rooms, 35 regular monster types, 14 bosses, level cap 60. Ten maps scroll vertically. Fourteen keep their monsters at the hero's level. The Tidewell is hidden beneath the Sunken Gallery.
+- 61 maps including 21 dungeon rooms, 40 regular monster types, 17 bosses, level cap 60. Twelve maps scroll vertically. Seventeen scale monsters with the hero's level. The Tidewell is hidden beneath the Sunken Gallery.
 - Monsters approach, retreat, dive or rush. Dodge the marked destination and counter during recovery, or interrupt the wind-up with a heavy hit.
 - Some monsters have shells, some explode when defeated and some heal their pack.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
-- 90 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Monsters, chests, quests and the forge give them, the shop sells the common version, and a codex keeps count.
+- 114 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Monsters, chests, quests and the forge give them, the shop sells the common version, and a codex keeps count.
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
 - A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
-- Three dungeons of five to seven rooms with waves, alone or with two companions, with a clock, three tries and their own gear star. The first has a second boss on the way, the second ends in a fight against a pair of bosses, the third against a dragon. Each has a deep run after the first clear.
+- Four dungeons of four to seven rooms. Enter alone or with two companions. Each has a clock, three tries and a deep run after the first clear.
 - Six gear sets from the dungeons and one that only the forge makes, each with a two-piece bonus and a four-piece effect. The forge salvages, refines and makes gear.
 - Optional accounts: a small server keeps each player's heroes, so they follow the player to another browser.
 - 3 hero slots and 3 difficulty levels. The difficulty scales monster HP, attack and EXP, and can change from the title screen (bag menu, "Change hero").
@@ -435,7 +463,7 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 | File | Role |
 | --- | --- |
 | `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
-| `gear.js` | Equipment catalog (90 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
+| `gear.js` | Equipment catalog (114 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
 | `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |
@@ -451,6 +479,7 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 | `monsters.js` | Monster movement, attack cues, hit reactions and defeat animations. |
 | `coast.js` | Odo’s ferry, the floating harbor, shipwrecks, coastal parallax and arrival titles. |
 | `kelpwood.js` | Drowned forest, moving leaves, tide display and Glowfin warnings. |
+| `wrecks.js` | Wrecks, white whale, sinking rafts, flooded holds, lighthouse and coastal boss effects. |
 | `draw.js` | Composes the cached sprites each frame: backdrop, world, effects, particles, HUD. |
 | `preload.js` | Prepares neighboring maps, character animations and effects in a Web Worker. |
 | `account.js` | Sign-up, sign-in and the sync of hero slots with the account server. Does nothing when the game is opened as a file. |
