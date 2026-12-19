@@ -3,7 +3,7 @@
 
 function makeScene(kit, actors, { THEMES, ITEMS, GROUND, GEAR_CATALOG = {} }) {
 const { LW, LH, wpx, INK, hash, hash2, ease, dith, rgbHex, mix, lt, dk, u32, sc, at, scan, E, R, P, Q, BL, ARC,
-  U, SUB, AND, DZ, fill, D, L, C, spk, PT, hfield, rows, sprite, spr, tw, btxt } = kit;
+  U, SUB, AND, DZ, fill, D, L, C, spk, PT, hfield, rows, recolor, sprite, spr, tw, btxt } = kit;
 const { EYE, WOOD, GOLD, off } = actors;
 const GY = wpx(GROUND), TAU = 6.2832;
 const TH = id => THEMES[id];
@@ -1850,12 +1850,505 @@ const ICONART = { // HUD and menu icons
 };
 const iconArt = id => spr('ic' + id, () => sprite(22, 22, 11, 11, ICONART[id]));
 
+// ---------- world atlas ----------
+// The sheets of the world map (ui.js). A region is painted once, as a land of its own with everything that stands on it.
+// Its sheet shows that painting whole, and the world sheet shows it again as a small island, so a region looks the same from far and from near.
+// Painted like the sprites: curved silhouettes, a dark base with hand-placed planes of light from the north-west, outlines in the colour of the material.
+const atlasArt = (() => {
+  const ink = '#22163a', bark = '#5b3b34', barkLit = '#8a5a44', stone = '#8d86b8', stoneLit = '#c2bde6', stoneDark = '#625c93', glass = '#ffe58a', snow = '#fffef4';
+  const flat = (s, c) => fill(s, c, off);
+  const cel = (s, c, inside, ol = ink, o = {}) => fill(s, c, { ol, sh: 0, ...o, in: inside });
+  const glint = (x, y, r, c = snow) => flat(P([x, y - r, x + r * .23, y - r * .2, x + r * .8, y, x + r * .23, y + r * .2, x, y + r, x - r * .23, y + r * .2, x - r * .8, y, x - r * .23, y - r * .2]), c);
+  const shift = (p, dx, dy) => p.map((v, i) => v + (i & 1 ? dy : dx));
+  const grown = (p, d) => { // the same outline, d pixels further from its middle
+    let cx = 0, cy = 0; const n = p.length / 2;
+    for (let i = 0; i < p.length; i += 2) { cx += p[i] / n; cy += p[i + 1] / n; }
+    return p.map((v, i) => { const x = p[i & ~1] - cx, y = p[i | 1] - cy, l = Math.hypot(x, y) || 1; return v + (i & 1 ? y : x) / l * d; });
+  };
+  const blob = p => { // a smooth closed curve through the points, as BL, but scanned by its edges: a land is too large to test pixel by pixel
+    const n = p.length / 2, o = [], g = (i, k) => p[((i % n) + n) % n * 2 + k];
+    for (let i = 0; i < n; i++) for (let s = 0; s < 6; s++) { const t = s / 6, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(k => .5 * (2 * g(i, k) + (g(i + 1, k) - g(i - 1, k)) * t + (2 * g(i - 1, k) - 5 * g(i, k) + 4 * g(i + 1, k) - g(i + 2, k)) * t2 + (3 * g(i, k) - g(i - 1, k) - 3 * g(i + 1, k) + g(i + 2, k)) * t3))); }
+    return Q(o[0][0], o[0][1], ...o.slice(1));
+  };
+  const ragged = (p, seed, amp = 4.6) => { // capes and coves: two more points on every stretch of a coast, pushed out or in
+    const o = [], n = p.length;
+    for (let i = 0; i < n; i += 2) {
+      const x = p[i], y = p[i + 1], X = p[(i + 2) % n], Y = p[(i + 3) % n], l = Math.hypot(X - x, Y - y) || 1;
+      o.push(x, y); for (const t of [.34, .68]) { const d = (hash(seed + i * 7 + t * 10) - .5) * 2 * amp; o.push(x + (X - x) * t + (Y - y) / l * d, y + (Y - y) * t - (X - x) / l * d); }
+    }
+    return o;
+  };
+  let Z = 1, mini = false;
+  const few = l => mini ? l.filter((_, i) => i % 2 === 0) : l;
+  const stage = []; // what stands on a land, painted from the north down so that the near things cover the far ones
+  const set = (fn, l, ...more) => { for (const a of few(l)) stage.push([a[1], () => fn(...a, ...more)]); };
+  const built = () => { stage.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f()); stage.length = 0; }; // on the small island of the world sheet things stand Z times larger, and there are fewer of them
+  const shade = (x, y, w) => flat(DZ(E(x + w * .22, y + w * .05, w, w * .32), .3), '#1c1838'); // what a thing casts on the ground, to the south-east
+
+  // ----- things that grow -----
+  const tree = (x, y, r, c) => { // a crown of five lobes: shadow, body, lit caps, a highlight, and leaf creases on the dark side
+    r *= Z; shade(x, y, r * .95);
+    cel(Q(x - r * .2, y, [x - r * .1, y - r * .5, x - r * .2, y - r * .9], [x + r * .2, y - r * .9], [x + r * .1, y - r * .5, x + r * .22, y]), bark, () => flat(R(x - r * .2, y - r, r * .15, r), barkLit), '#2a1830');
+    const lobes = [[0, -1.56, .7, .58], [-.62, -1.2, .6, .5], [.6, -1.24, .58, .5], [-.3, -.92, .62, .44], [.36, -.9, .6, .42]];
+    cel(U(...lobes.map(([u, v, a, b]) => E(x + u * r, y + v * r, a * r, b * r))), dk(c, .42), () => {
+      flat(U(...lobes.map(([u, v, a, b]) => E(x + u * r - r * .09, y + v * r - r * .1, a * r * .84, b * r * .8))), dk(c, .12));
+      flat(U(E(x - r * .1, y - r * 1.66, r * .5, r * .34), E(x - r * .66, y - r * 1.3, r * .38, r * .27), E(x + r * .5, y - r * 1.36, r * .3, r * .2)), c);
+      flat(U(E(x - r * .22, y - r * 1.77, r * .26, r * .13), E(x - r * .74, y - r * 1.38, r * .18, r * .1)), lt(c, .42));
+      for (const [u, v] of [[.2, -1.1], [-.34, -.76], [.56, -.98]]) C(x + u * r - r * .2, y + v * r, x + u * r, y + v * r + r * .13, x + u * r + r * .2, y + v * r, dk(c, .55), 1);
+    }, mix(c, ink, .8));
+  };
+  const pine = (x, y, h, c, white) => { // three drooping boughs, each lit on its west side, with snow on the pass
+    h *= Z; shade(x, y, h * .3); flat(R(x - h * .05, y - h * .18, h * .1, h * .2), '#4a3340');
+    for (let i = 0; i < 3; i++) {
+      const yy = y - h * (.12 + i * .26), w = h * (.36 - i * .08), hh = h * .42;
+      cel(Q(x, yy - hh, [x + w * .5, yy - hh * .4, x + w, yy], [x + w * .5, yy - hh * .14, x, yy + hh * .02], [x - w * .5, yy - hh * .14, x - w, yy], [x - w * .5, yy - hh * .4, x, yy - hh]), dk(c, .38), () => {
+        flat(Q(x, yy - hh, [x - w * .08, yy - hh * .5, x - w * .16, yy - hh * .04], [x - w * .6, yy - hh * .12, x - w, yy], [x - w * .5, yy - hh * .4, x, yy - hh]), c);
+        if (white) flat(Q(x, yy - hh, [x + w * .3, yy - hh * .62, x + w * .52, yy - hh * .34], [x, yy - hh * .5, x - w * .52, yy - hh * .34], [x - w * .3, yy - hh * .62, x, yy - hh]), '#f3f8ff'); else D(x - w * .42, yy - hh * .3, lt(c, .42));
+      }, mix(c, ink, .8));
+    }
+  };
+  const bush = (x, y, r, c) => { r *= Z; cel(U(E(x - r * .6, y - r * .5, r * .7, r * .55), E(x + r * .5, y - r * .55, r * .75, r * .6), E(x, y - r * .9, r * .7, r * .6)), dk(c, .36), () => { flat(U(E(x - r * .15, y - r * .98, r * .6, r * .42), E(x - r * .66, y - r * .6, r * .4, r * .3)), c); D(x - r * .5, y - r * 1.2, lt(c, .5)); }, mix(c, ink, .8)); };
+  const grove = (x, y, w, h, c, r = 4.4, seed = 0) => { // a wood from above: crowns packed in rows, each with its own shadow and light, trunks under the front row
+    r *= Z; const lobes = [];
+    for (let j = 0; j * r * 1.25 <= h * 2; j++) for (let i = 0; i * r * 1.7 <= w * 2; i++) {
+      const u = (i * r * 1.7 + (j & 1) * r * .85) / w - 1, v = j * r * 1.25 / h - 1;
+      if (u * u + v * v > .9 + (hash(i * 9 + j * 5 + seed) - .5) * .6) continue;
+      lobes.push([x + u * w + (hash(i + j * 11 + seed) - .5) * r * .8, y + v * h + (hash(i * 3 + j + seed) - .5) * r * .5, r * (.84 + hash(i * 5 + j * 7 + seed) * .4)]);
+    }
+    shade(x, y + h * .9, w * .86);
+    for (const [lx, ly, lr] of lobes) if (ly > y + h * .2) flat(R(lx - lr * .14, ly + lr * .3, lr * .3, lr * .9), '#3a2430');
+    cel(U(...lobes.map(([lx, ly, lr]) => E(lx, ly, lr, lr * .84))), dk(c, .46), () => {
+      for (const [lx, ly, lr] of lobes) { flat(E(lx, ly, lr, lr * .84), dk(c, .46)); flat(E(lx - lr * .1, ly - lr * .14, lr * .84, lr * .68), dk(c, .14)); flat(E(lx - lr * .24, ly - lr * .32, lr * .5, lr * .34), c); D(lx - lr * .5, ly - lr * .56, lt(c, .44), Math.max(1, lr * .24), 1); }
+    }, mix(c, ink, .8));
+  };
+  const hay = (x, y, s) => { s *= Z; shade(x, y, s); cel(Q(x - s, y, [x - s * 1.1, y - s * 1.2, x, y - s * 1.7], [x + s * 1.1, y - s * 1.2, x + s, y]), '#d9a83f', () => { flat(Q(x - s, y, [x - s * 1.1, y - s * 1.2, x, y - s * 1.7], [x - s * .2, y - s, x - s * .3, y]), '#f6d470'); for (const v of [.5, 1]) C(x - s, y - s * v, x, y - s * (v + .2), x + s, y - s * v, '#a87a2c', 1); }, '#5a3a1c'); };
+  const fence = (x, y, w) => { for (let i = 0; i <= w; i += 5 * Z) { L(x + i, y, x + i, y - 3.4 * Z, bark, 1.1); D(x + i, y - 3.8 * Z, barkLit); } L(x, y - 2.5 * Z, x + w, y - 2.5 * Z, barkLit, 1); L(x, y - 1.2 * Z, x + w, y - 1.2 * Z, bark, 1); };
+  const menhir = (x, y, h, c = '#8f8ab4') => { // a standing stone with a rune that still glows
+    h *= Z; shade(x, y, h * .4);
+    cel(Q(x - h * .3, y, [x - h * .36, y - h * .7, x - h * .1, y - h], [x + h * .26, y - h * 1.04, x + h * .3, y - h * .6], [x + h * .34, y - h * .2, x + h * .3, y]), dk(c, .36), () => { flat(Q(x - h * .3, y, [x - h * .36, y - h * .7, x - h * .1, y - h], [x, y - h * .6, x - h * .06, y]), c); flat(Q(x - h * .26, y - h * .5, [x - h * .26, y - h * .86, x - h * .1, y - h * .94], [x - h * .1, y - h * .6, x - h * .16, y - h * .4]), lt(c, .34)); D(x - h * .04, y - h * .52, '#8ff5e6', 1.2, 1.6); }, mix(c, ink, .82));
+  };
+  const ledge = (x, y, w, c) => { C(x - w, y + 2, x, y - 3, x + w, y + 1, dk(c, .34), 2.4); C(x - w, y, x, y - 5, x + w, y - 1, lt(c, .3), 1.2); for (const u of [-.6, -.1, .5]) L(x + w * u, y + 1 - (1 - u * u) * 3, x + w * u + 1, y + 5 - (1 - u * u) * 3, dk(c, .4)); }; // the lip of a terrace
+  const bridge = (x, y, s) => { // a stone bridge: an arch over the stream, a parapet lit along its top
+    s *= Z;
+    cel(Q(x - s * 2, y + s * .5, [x - s * 2, y - s * .5], [x - s, y - s * 1.1, x, y - s * 1.2], [x + s, y - s * 1.1, x + s * 2, y - s * .5], [x + s * 2, y + s * .5], [x + s * 1.1, y + s * .5], [x + s * .9, y - s * .3, x, y - s * .36], [x - s * .9, y - s * .3, x - s * 1.1, y + s * .5]), stone, () => {
+      flat(Q(x - s * 2, y - s * .5, [x - s, y - s * 1.1, x, y - s * 1.2], [x + s, y - s * 1.1, x + s * 2, y - s * .5], [x + s * 2, y - s * .2], [x + s, y - s * .8, x, y - s * .9], [x - s, y - s * .8, x - s * 2, y - s * .2]), stoneLit);
+      for (const u of [-1.4, -.7, 0, .7, 1.4]) L(x + s * u, y - s * (.8 - Math.abs(u) * .3), x + s * u, y - s * (.4 - Math.abs(u) * .26), stoneDark);
+    }, '#2a2148');
+  };
+  const pier = (x, y, w) => { for (let i = 3; i < w; i += 7) L(x + i, y + 1, x + i, y + 7 * Z, bark, 1.2); cel(R(x, y - 1.5, w, 3), '#b98a64', () => { flat(R(x, y - 1.5, w, 1.1), '#e0b98a'); for (let i = 4; i < w; i += 4) L(x + i, y - 1.5, x + i, y + 1.5, '#7a4a34'); }, '#2a1830'); };
+  const lily = (x, y) => { flat(E(x, y, 2.4 * Z, 1.3 * Z), '#2f8a72'); flat(E(x - .4, y - .3, 1.7 * Z, .8 * Z), '#62c9a0'); if (hash(x + y) > .4) D(x, y - 1, '#ffb0c9', 1.4, 1.4); };
+  const gull = (x, y) => { C(x - 3, y, x - 1.5, y - 2.2, x, y, '#f3f6ff', 1); C(x, y, x + 1.5, y - 2.2, x + 3, y, '#f3f6ff', 1); };
+  const column = (x, y, h) => { h *= Z; shade(x, y, 2 * Z); cel(R(x - 1.6 * Z, y - h, 3.2 * Z, h), stone, () => { flat(R(x - 1.6 * Z, y - h, 1.2 * Z, h), stoneLit); flat(R(x + .6 * Z, y - h, Z, h), stoneDark); }); cel(P([x - 2.4 * Z, y - h, x - 1 * Z, y - h - 1.6 * Z, x + 1.4 * Z, y - h - .6 * Z, x + 2.4 * Z, y - h]), stone, () => 0); }; // a broken column
+  const reeds = (x, y, c) => { for (const [u, h] of [[-2, 5], [0, 7], [2, 4.6]]) { C(x + u * Z, y, x + u * Z - Z, y - h * Z * .6, x + u * Z + .6 * Z, y - h * Z, c, 1.1); flat(E(x + u * Z + .6 * Z, y - h * Z, .8 * Z, 1.5 * Z), '#7a4a34'); } };
+  const flowers = (x, y, w, h, seed, a = '#ffe36b', b = '#fff8d0') => { for (let i = 0; i < w * h / (mini ? 60 : 14); i++) { const fx = x + hash(i + seed) * w, fy = y + hash(i * 3 + seed) * h; D(fx, fy + 1, '#3f8f4f', 1, 1.2); D(fx, fy, i % 3 ? a : b, 1.3 * Z, 1.3 * Z); } };
+  const field = (x, y, w, h, c) => cel(P([x, y, x + w, y - h * .16, x + w + h * .3, y + h, x + h * .3, y + h * 1.16]), dk(c, .22), () => { for (let i = 0; i < 6; i++) { const u = i / 6; flat(P([x + w * u, y - h * .16 * u, x + w * (u + .09), y - h * .16 * (u + .09), x + w * (u + .09) + h * .3, y + h * 1.16 - h * .16 * (u + .09), x + w * u + h * .3, y + h * 1.16 - h * .16 * u]), c); } }, mix(c, ink, .75));
+
+  // ----- stone and ice -----
+  const rock = (x, y, r, c) => {
+    r *= Z; shade(x, y, r);
+    cel(Q(x - r, y, [x - r * 1.05, y - r * .7, x - r * .4, y - r * 1.1], [x + r * .3, y - r * 1.25, x + r * .8, y - r * .7], [x + r * 1.1, y - r * .3, x + r, y]), dk(c, .36), () => {
+      flat(Q(x - r, y, [x - r * 1.05, y - r * .7, x - r * .4, y - r * 1.1], [x + r * .1, y - r * 1.1, x + r * .2, y - r * .6], [x - r * .1, y - r * .3, x - r * .3, y]), c);
+      flat(Q(x - r * .8, y - r * .5, [x - r * .7, y - r * .9, x - r * .3, y - r * 1.02], [x - r * .2, y - r * .7, x - r * .5, y - r * .45]), lt(c, .32)); L(x + r * .2, y - r * .6, x + r * .45, y - r * .1, dk(c, .55));
+    }, mix(c, ink, .82));
+  };
+  const mount = (x, y, w, h, c, cap = '#ffffff') => { // a mountain with a shoulder on each side: a lit west face, gullies in shade, snow that runs down them, strata near the foot
+    const z = mini ? 1.3 : 1, X = u => x + u * w * z, Y = v => y - v * h * z; // a peak is large already: on the small island it grows little
+    cel(Q(X(-.5), y, [X(-.42), Y(.2), X(-.33), Y(.3)], [X(-.3), Y(.48), X(-.22), Y(.5)], [X(-.12), Y(.78), X(-.02), Y(1)], [X(.05), Y(.86), X(.1), Y(.8)], [X(.14), Y(.62), X(.2), Y(.66)], [X(.3), Y(.4), X(.36), Y(.3)], [X(.45), Y(.14), X(.5), y]), dk(c, .4), () => {
+      flat(P([X(-.02), Y(1), X(-.22), Y(.5), X(-.33), Y(.3), X(-.5), y, X(-.08), y, X(-.02), Y(.45), X(.02), Y(.7)]), c);
+      flat(P([X(-.02), Y(1), X(-.2), Y(.52), X(-.3), Y(.32), X(-.4), Y(.12), X(-.24), Y(.3), X(-.12), Y(.56)]), lt(c, .26));
+      flat(P([X(.02), Y(.7), X(-.02), Y(.45), X(-.08), y, X(.12), y, X(.08), Y(.4)]), dk(c, .18));
+      flat(P([X(.2), Y(.66), X(.14), Y(.4), X(.24), y, X(.36), y, X(.28), Y(.36)]), dk(c, .2));
+      flat(P([X(-.02), Y(1.02), X(-.17), Y(.64), X(-.1), Y(.58), X(-.07), Y(.7), X(-.02), Y(.54), X(.03), Y(.72), X(.07), Y(.64), X(.1), Y(.8)]), cap);
+      flat(P([X(-.02), Y(1), X(.1), Y(.8), X(.07), Y(.64), X(.03), Y(.74)]), dk(cap, .22));
+      flat(P([X(.2), Y(.67), X(.14), Y(.56), X(.18), Y(.48), X(.22), Y(.56), X(.27), Y(.5)]), dk(cap, .1));
+      for (const [u, v] of [[-.3, .1], [-.16, .22], [.3, .14], [.02, .2], [-.38, .04]]) L(X(u), Y(v), X(u + .06), Y(v - .08), dk(c, .55));
+    }, mix(c, ink, .84));
+  };
+  const crystal = (x, y, h, c) => { // a cluster: one tall shard between two leaning ones, each in three facets
+    h *= Z;
+    for (const [u, k, a] of [[-.34, .62, -.34], [.36, .54, .4], [0, 1, 0]]) at(x + u * h, y, a, () => cel(P([0, -h * k, h * k * .3, -h * k * .52, h * k * .2, 0, -h * k * .2, 0, -h * k * .3, -h * k * .52]), dk(c, .38), () => {
+      flat(P([0, -h * k, -h * k * .3, -h * k * .52, -h * k * .2, 0, -h * k * .02, 0]), c); flat(P([0, -h * k, -h * k * .3, -h * k * .52, -h * k * .08, -h * k * .44]), lt(c, .55)); L(0, -h * k, -h * k * .02, 0, snow);
+    }, mix(c, ink, .7)));
+    if (!mini) glint(x - h * .3, y - h * .9, 1.8);
+  };
+  const spire = (x, y, w, h) => { // a blade of glass ice
+    w *= Z; h *= Z;
+    cel(Q(x - w / 2, y, [x - w * .34, y - h * .5, x - w * .06, y - h], [x + w * .2, y - h * .6, x + w * .22, y - h * .36], [x + w * .44, y - h * .2, x + w / 2, y]), '#5fa8cf', () => {
+      flat(P([x - w * .06, y - h, x - w / 2, y, x - w * .1, y, x - w * .02, y - h * .4]), '#a8e2f5'); flat(P([x - w * .06, y - h, x - w * .36, y - h * .3, x - w * .2, y - h * .34]), '#e9fbff');
+      flat(P([x - w * .02, y - h * .4, x - w * .1, y, x + w * .14, y, x + w * .1, y - h * .3]), '#7cc6e6'); L(x - w * .05, y - h * .96, x - w * .08, y - h * .1, snow);
+    }, '#27456e');
+  };
+
+  // ----- things people built -----
+  const cottage = (x, y, s, roof, wall = '#f3e2c6') => { // a stone foot, timbered walls, a lit window, a tiled roof that sags, a chimney at work
+    s *= Z; shade(x, y, s * 1.3);
+    cel(R(x - s, y - s * 1.2, s * 2, s * 1.2), wall, () => {
+      flat(R(x + s * .25, y - s * 1.2, s * .75, s * 1.2), dk(wall, .24)); flat(R(x - s, y - s * .22, s * 2, s * .22), stone);
+      for (const u of [-.96, .84]) flat(R(x + u * s, y - s * 1.2, s * .12, s), '#7a4a34'); L(x - s, y - s * .72, x + s, y - s * .72, '#7a4a34');
+      cel(U(E(x - s * .12, y - s * .58, s * .24, s * .2), R(x - s * .36, y - s * .58, s * .48, s * .58)), '#6b3d32', () => D(x - s * .3, y - s * .5, '#a0654a', s * .12, s * .5), '#2a1830');
+      flat(R(x + s * .4, y - s, s * .4, s * .38), '#2a2148'); flat(R(x + s * .45, y - s * .95, s * .3, s * .28), glass); L(x + s * .6, y - s * .96, x + s * .6, y - s * .66, '#7a4a34');
+    }, '#2a1830');
+    cel(R(x + s * .45, y - s * 2.5, s * .34, s * .9), stone, () => flat(R(x + s * .64, y - s * 2.5, s * .15, s * .9), stoneDark), '#2a1830');
+    cel(Q(x - s * 1.4, y - s * 1.06, [x - s * .8, y - s * 1.5, x - s * .18, y - s * 2.36], [x + s * .18, y - s * 2.36], [x + s * .8, y - s * 1.5, x + s * 1.4, y - s * 1.06], [x, y - s * 1.26, x - s * 1.4, y - s * 1.06]), roof, () => {
+      flat(Q(x - s * 1.4, y - s * 1.06, [x - s * .8, y - s * 1.5, x - s * .18, y - s * 2.36], [x + s * .02, y - s * 2.36], [x - s * .3, y - s * 1.6, x - s * .44, y - s * 1.14]), lt(roof, .3));
+      for (const v of [1.45, 1.75, 2.05]) C(x - s * (1.9 - v * .64), y - s * v, x, y - s * (v + .08), x + s * (1.9 - v * .64), y - s * v, dk(roof, .34), 1);
+      flat(R(x - s * .22, y - s * 2.42, s * .44, s * .14), dk(roof, .42));
+    }, mix(roof, ink, .8));
+    if (!mini) for (const [u, v, r] of [[.7, -2.8, .22], [.95, -3.2, .3], [1.3, -3.56, .24]]) flat(DZ(E(x + s * u, y + s * v, s * r, s * r * .8), .5), '#f3f6ff');
+  };
+  const windmill = (x, y, s) => { // a tapered tower, a red cap, four sails with their slats
+    s *= Z; shade(x, y, s);
+    cel(Q(x - s * .62, y, [x - s * .5, y - s, x - s * .38, y - s * 1.9], [x + s * .38, y - s * 1.9], [x + s * .5, y - s, x + s * .62, y]), '#efdfc6', () => {
+      flat(Q(x + s * .1, y, [x + s * .12, y - s, x + s * .08, y - s * 1.9], [x + s * .38, y - s * 1.9], [x + s * .5, y - s, x + s * .62, y]), '#c4ab94');
+      flat(U(E(x, y - s * .5, s * .2, s * .2), R(x - s * .2, y - s * .5, s * .4, s * .5)), '#6b3d32'); flat(R(x - s * .12, y - s * 1.3, s * .24, s * .26), '#2a2148'); for (const v of [.7, 1.5]) L(x - s * .56, y - s * v, x + s * .56, y - s * v, '#b9a088');
+    }, '#2a1830');
+    cel(Q(x - s * .5, y - s * 1.84, [x - s * .3, y - s * 2.5, x, y - s * 2.62], [x + s * .3, y - s * 2.5, x + s * .5, y - s * 1.84]), '#c9503f', () => flat(Q(x - s * .5, y - s * 1.84, [x - s * .3, y - s * 2.5, x, y - s * 2.62], [x - s * .1, y - s * 2.2, x - s * .16, y - s * 1.84]), '#f07a5c'), '#4a1f36');
+    for (let i = 0; i < 4; i++) at(x, y - s * 2.02, .42 + i * 1.5708, () => { L(0, 0, 0, -s * 1.9, bark, 1.2); cel(P([s * .08, -s * .5, s * .62, -s * .56, s * .56, -s * 1.86, s * .08, -s * 1.86]), '#fff2d6', () => { for (let j = 0; j < 4; j++) L(s * .08, -s * (.8 + j * .32), s * .6, -s * (.83 + j * .32), '#c9b08c'); L(s * .34, -s * .54, s * .32, -s * 1.86, '#c9b08c'); }, bark); });
+    flat(E(x, y - s * 2.02, s * .16), bark); D(x - s * .08, y - s * 2.1, '#f2c94c');
+  };
+  const pagoda = (x, y, s) => { // Bellhaven's tower: a battered stone foot, three swept roofs with gold tips, the bell in its lantern, a finial
+    s *= Z; shade(x, y, s * 1.2);
+    cel(Q(x - s * .9, y, [x - s * .8, y - s * 1.2, x - s * .62, y - s * 2.2], [x + s * .62, y - s * 2.2], [x + s * .8, y - s * 1.2, x + s * .9, y]), '#938cc0', () => {
+      flat(Q(x + s * .12, y, [x + s * .14, y - s, x + s * .1, y - s * 2.2], [x + s * .62, y - s * 2.2], [x + s * .8, y - s * 1.2, x + s * .9, y]), stoneDark);
+      flat(U(E(x, y - s * .7, s * .3, s * .3), R(x - s * .3, y - s * .7, s * .6, s * .7)), '#2a2148'); flat(U(E(x, y - s * .7, s * .18, s * .2), R(x - s * .18, y - s * .7, s * .36, s * .7)), '#4a2f5a');
+      for (const v of [.5, 1.1, 1.7]) L(x - s * .84, y - s * v, x + s * .84, y - s * v, v === 1.1 ? stoneLit : '#7a73ac'); for (const [u, v] of [[-.5, .8], [.4, 1.4], [-.3, 1.95]]) D(x + s * u, y - s * v, stoneLit, s * .2, 1);
+    });
+    flat(R(x - s * .5, y - s * 3.5, s, s * 1.4), '#2a2148'); flat(R(x - s * .5, y - s * 3.5, s * .16, s * 1.4), '#4a3f7a'); flat(R(x + s * .34, y - s * 3.5, s * .16, s * 1.4), '#1c1740');
+    cel(U(E(x, y - s * 2.86, s * .34, s * .36), R(x - s * .34, y - s * 2.86, s * .68, s * .3)), '#f2c94c', () => { flat(E(x - s * .1, y - s * 2.96, s * .16, s * .2), '#fff6c4'); flat(R(x - s * .34, y - s * 2.62, s * .68, s * .08), '#b9862e'); }, '#5a3a1c'); D(x - s * .06, y - s * 2.5, '#b9862e', s * .14, s * .2);
+    for (const [w, h, v] of [[1.5, .8, 2.1], [1.24, .8, 3.36], [.84, 1, 4.3]]) {
+      const yy = y - s * v, W = s * w, H = s * h;
+      cel(Q(x - W, yy, [x - W * .86, yy - H * .08, x - W * .5, yy - H * .3], [x - W * .2, yy - H * .5, x, yy - H], [x + W * .2, yy - H * .5, x + W * .5, yy - H * .3], [x + W * .86, yy - H * .08, x + W, yy], [x + W * 1.1, yy - H * .2, x + W * 1.12, yy - H * .4], [x + W * .9, yy + H * .16, x, yy + H * .2], [x - W * .9, yy + H * .16, x - W * 1.12, yy - H * .4], [x - W * 1.1, yy - H * .2, x - W, yy]), '#3b3f86', () => {
+        flat(Q(x - W, yy, [x - W * .5, yy - H * .3, x, yy - H], [x - W * .06, yy - H * .4, x - W * .3, yy + H * .2]), '#6f78d2'); flat(Q(x - W * .9, yy - H * .02, [x - W * .5, yy - H * .26, x - W * .1, yy - H * .8], [x - W * .4, yy - H * .3, x - W * .7, yy + H * .04]), '#9aa4f0');
+        C(x - W, yy + H * .08, x, yy + H * .3, x + W, yy + H * .08, '#262a63', 1.2); for (const u of [-.5, .5]) L(x + W * u * .3, yy - H * .7, x + W * u, yy, '#262a63');
+      }, '#1c1740');
+      for (const side of [-1, 1]) flat(E(x + side * W * 1.1, yy - H * .42, s * .13), '#f2c94c');
+    }
+    L(x, y - s * 5.3, x, y - s * 6, '#f2c94c', 1.2); glint(x, y - s * 6.2, s * .44, '#fff6c4');
+  };
+  const tower = (x, y, s, roof = '#3b3f86') => { // a round watchtower with battlements under a cone
+    s *= Z; shade(x, y, s);
+    cel(Q(x - s * .7, y, [x - s * .64, y - s * 1.4, x - s * .6, y - s * 2.4], [x - s * .8, y - s * 2.5], [x - s * .8, y - s * 2.9], [x + s * .8, y - s * 2.9], [x + s * .8, y - s * 2.5], [x + s * .6, y - s * 2.4], [x + s * .64, y - s * 1.4, x + s * .7, y]), stone, () => {
+      flat(R(x + s * .1, y - s * 2.9, s * .8, s * 2.9), stoneDark); flat(R(x - s * .8, y - s * 2.9, s * 1.6, s * .14), stoneLit); for (const u of [-.5, 0, .5]) flat(R(x + s * u - s * .1, y - s * 2.9, s * .2, s * .2), '#2a2148');
+      flat(U(E(x, y - s * .56, s * .22, s * .24), R(x - s * .22, y - s * .56, s * .44, s * .56)), '#2a2148'); flat(R(x - s * .12, y - s * 1.8, s * .24, s * .4), glass); for (const [u, v] of [[-.4, 1.2], [.3, .9], [-.3, 2.1]]) D(x + s * u, y - s * v, stoneLit, s * .24, 1);
+    });
+    cel(Q(x - s, y - s * 2.86, [x - s * .4, y - s * 3.3, x, y - s * 4.2], [x + s * .4, y - s * 3.3, x + s, y - s * 2.86], [x, y - s * 2.66, x - s, y - s * 2.86]), roof, () => flat(Q(x - s, y - s * 2.86, [x - s * .4, y - s * 3.3, x, y - s * 4.2], [x - s * .1, y - s * 3.3, x - s * .3, y - s * 2.76]), lt(roof, .32)), '#1c1740');
+    L(x, y - s * 4.1, x, y - s * 4.7, bark, 1); flat(P([x, y - s * 4.7, x + s * .7, y - s * 4.5, x, y - s * 4.24]), '#e0483f');
+  };
+  const cave = (x, y, s, glow = '#3fd9e6') => { // a mouth in a rock, stalactites over a light inside
+    s *= Z; shade(x, y, s * 1.3);
+    cel(Q(x - s * 1.3, y, [x - s * 1.4, y - s * .9, x - s * .7, y - s * 1.5], [x - s * .1, y - s * 2, x + s * .6, y - s * 1.5], [x + s * 1.3, y - s * 1.1, x + s * 1.3, y]), '#6a668e', () => {
+      flat(Q(x - s * 1.3, y, [x - s * 1.4, y - s * .9, x - s * .7, y - s * 1.5], [x - s * .2, y - s * 1.9, x + s * .1, y - s * 1.5], [x - s * .5, y - s * 1, x - s * .5, y]), '#8f8ab4'); flat(Q(x - s * 1.1, y - s * .6, [x - s, y - s * 1.1, x - s * .5, y - s * 1.36], [x - s * .5, y - s, x - s * .8, y - s * .5]), '#b9b4d9');
+      flat(U(E(x, y - s * .62, s * .62, s * .66), R(x - s * .62, y - s * .62, s * 1.24, s * .62)), '#17112e'); flat(E(x, y - s * .1, s * .5, s * .26), dk(glow, .3)); flat(E(x - s * .06, y - s * .08, s * .3, s * .14), glow);
+      for (const u of [-.36, 0, .34]) flat(P([x + s * u - s * .1, y - s * 1.24, x + s * u + s * .1, y - s * 1.24, x + s * u, y - s * .8]), '#6a668e');
+    }, '#241b44');
+  };
+  const arch = (x, y, s) => { // a broken arcade: two piers, an arch, a fallen drum
+    s *= Z; shade(x, y, s * 1.4);
+    for (const u of [-1, .7]) cel(R(x + u * s, y - s * 1.7, s * .44, s * 1.7), stone, () => { flat(R(x + u * s + s * .24, y - s * 1.7, s * .2, s * 1.7), stoneDark); for (const v of [.5, 1.1]) L(x + u * s, y - s * v, x + u * s + s * .44, y - s * v, stoneDark); });
+    cel(Q(x - s * 1.12, y - s * 1.6, [x - s * .9, y - s * 2.6, x - s * .06, y - s * 2.66], [x + s * .8, y - s * 2.6, x + s * 1.26, y - s * 1.6], [x + s * .8, y - s * 1.7], [x + s * .5, y - s * 2.2, x - s * .06, y - s * 2.24], [x - s * .6, y - s * 2.2, x - s * .7, y - s * 1.7]), stone, () => flat(Q(x - s * 1.12, y - s * 1.6, [x - s * .9, y - s * 2.6, x - s * .06, y - s * 2.66], [x - s * .1, y - s * 2.44], [x - s * .8, y - s * 2.3, x - s * .9, y - s * 1.7]), stoneLit));
+    cel(E(x + s * 1.9, y - s * .24, s * .36, s * .26), stone, () => flat(E(x + s * 1.84, y - s * .3, s * .2, s * .12), stoneLit));
+  };
+  const lighthouse = (x, y, s) => { // a tapered tower in red and white bands, a gallery, the lamp room, and its beam
+    s *= Z; shade(x, y, s);
+    cel(Q(x - s * .7, y, [x - s * .56, y - s * 1.6, x - s * .42, y - s * 3.2], [x + s * .42, y - s * 3.2], [x + s * .56, y - s * 1.6, x + s * .7, y]), '#f3ece2', () => {
+      for (const v of [.2, 1.5, 2.6]) flat(R(x - s, y - s * v - s * .6, s * 2, s * .6), '#d2524a'); flat(DZ(Q(x + s * .12, y, [x + s * .12, y - s * 1.6, x + s * .1, y - s * 3.2], [x + s * .42, y - s * 3.2], [x + s * .56, y - s * 1.6, x + s * .7, y]), .25), '#22163a'); flat(R(x - s * .1, y - s * 1.3, s * .2, s * .3), '#2a2148');
+    });
+    cel(R(x - s * .66, y - s * 3.4, s * 1.32, s * .24), '#2b2a52', () => flat(R(x - s * .66, y - s * 3.4, s * 1.32, s * .08), '#6a6d96'));
+    cel(R(x - s * .4, y - s * 4.1, s * .8, s * .74), '#2b2a52', () => { flat(R(x - s * .26, y - s * 4, s * .52, s * .54), glass); flat(R(x - s * .26, y - s * 4, s * .2, s * .54), snow); });
+    cel(Q(x - s * .56, y - s * 4.06, [x - s * .2, y - s * 4.4, x, y - s * 4.9], [x + s * .2, y - s * 4.4, x + s * .56, y - s * 4.06]), '#3a6fb0', () => flat(Q(x - s * .56, y - s * 4.06, [x - s * .2, y - s * 4.4, x, y - s * 4.9], [x - s * .06, y - s * 4.4, x - s * .16, y - s * 4.06]), '#7fb4ea'), '#1c2a55');
+    for (const [u, v] of [[1.9, -.5], [2.2, 0], [1.9, .5]]) L(x + s * .56, y - s * 3.72 + v * s * .2, x + s * .56 + u * s, y - s * 3.72 + v * s, '#fff0a8', 1);
+  };
+  const stilt = (x, y, s, roof) => { // a house over the water on four legs, a ladder, a net hung out to dry
+    s *= Z;
+    for (const u of [-.8, -.26, .3, .8]) L(x + u * s, y - s * .8, x + u * s * 1.06, y + s * .5, bark, 1.2); L(x - s, y - s * .1, x + s, y + s * .2, bark, 1); L(x - s, y + s * .2, x + s, y - s * .1, bark, 1);
+    cel(R(x - s * 1.2, y - s * .96, s * 2.4, s * .22), '#b98a64', () => flat(R(x - s * 1.2, y - s * .82, s * 2.4, s * .08), '#7a4a34'), '#2a1830');
+    cel(R(x - s * .8, y - s * 1.9, s * 1.6, s * .96), '#e9dcc6', () => { flat(R(x + s * .2, y - s * 1.9, s * .6, s * .96), '#b9a892'); flat(R(x - s * .5, y - s * 1.54, s * .34, s * .6), '#6b3d32'); flat(R(x + s * .26, y - s * 1.6, s * .3, s * .28), glass); for (let i = 0; i < 3; i++) L(x - s * .8, y - s * (1.2 + i * .24), x + s * .8, y - s * (1.2 + i * .24), '#c9b89e'); }, '#2a1830');
+    cel(Q(x - s * 1.1, y - s * 1.84, [x - s * .5, y - s * 2.3, x - s * .1, y - s * 2.8], [x + s * .1, y - s * 2.8], [x + s * .5, y - s * 2.3, x + s * 1.1, y - s * 1.84]), roof, () => { flat(Q(x - s * 1.1, y - s * 1.84, [x - s * .5, y - s * 2.3, x - s * .1, y - s * 2.8], [x - s * .2, y - s * 2.2, x - s * .4, y - s * 1.84]), lt(roof, .32)); for (const v of [2.1, 2.4]) L(x - s * (2.9 - v), y - s * v, x + s * (2.9 - v), y - s * v, dk(roof, .34)); }, mix(roof, ink, .8));
+    C(x + s * .9, y - s * .9, x + s * 1.5, y - s * .3, x + s * 1.9, y - s * .9, '#d9d2c4', 1); for (const u of [1.1, 1.4, 1.7]) L(x + s * u, y - s * (.9 - Math.abs(u - 1.4)), x + s * u, y - s * .4, '#d9d2c4', 1);
+  };
+  const wreck = (x, y, s, lean = -.16) => at(x, y, lean, () => { // a hull broken amidships: ribs in the breach, a mast with what is left of its sail
+    s *= Z; flat(DZ(E(0, s * .3, s * 2.6, s * .4), .34), '#bfeaf5');
+    cel(Q(-s * 2.4, -s * .9, [-s * 2, s * .5, -s * .4, s * .36], [s * 1.2, s * .3, s * 2.6, -s * 1.3], [s * 1.9, -s * .9, s * 1.2, -s * .8], [s * .9, -s * .2], [s * .5, -s * .9], [s * .1, -s * .3], [-s * .3, -s * .86], [-s * 1.4, -s * .8, -s * 2.4, -s * .9]), '#4f322f', () => {
+      flat(Q(-s * 2.4, -s * .9, [-s * 1.9, -s * .2, -s * .4, -s * .26], [s * 1.2, -s * .3, s * 2.6, -s * 1.3], [s * 1.9, -s * .9, s * 1.2, -s * .8], [s * .9, -s * .2], [s * .5, -s * .9], [s * .1, -s * .3], [-s * .3, -s * .86], [-s * 1.4, -s * .8, -s * 2.4, -s * .9]), '#8a5a44');
+      C(-s * 2.2, -s * .66, 0, -s * .5, s * 2.3, -s * 1.1, '#b98a64', 1.2); for (const u of [-1.6, -1, -.4, .3, 1, 1.6]) L(u * s, -s * .6, u * s + s * .1, s * .3, '#3a2430'); for (const u of [.2, .6]) C(u * s, -s * .3, u * s + s * .1, -s * .9, u * s + s * .4, -s * 1.1, '#d9c7a8', 1);
+    }, '#241430');
+    L(-s * .8, -s * .8, -s * .5, -s * 3.4, bark, 1.4); L(-s * 1.3, -s * 2.7, s * .1, -s * 2.9, bark, 1.1);
+    cel(Q(-s * 1.2, -s * 2.66, [-s * .4, -s * 2.5, s * .06, -s * 2.84], [s * .2, -s * 2, -s * .1, -s * 1.5], [-s * .3, -s * 1.9, -s * .5, -s * 1.4], [-s * .7, -s * 1.9, -s * 1, -s * 1.6], [-s * 1, -s * 2.1, -s * 1.2, -s * 2.66]), '#bdb5a8', () => { flat(Q(-s * 1.2, -s * 2.66, [-s * .5, -s * 2.5, -s * .2, -s * 2.7], [-s * .3, -s * 2.1, -s * .6, -s * 1.8], [-s * .9, -s * 2, -s * 1.2, -s * 2.66]), '#efe9dc'); L(-s * .2, -s * 2.3, -s * .1, -s * 1.7, '#8a8296'); }, '#3a2f4a');
+  });
+  const raft = (x, y, s) => { s *= Z; flat(DZ(E(x, y + s * .3, s * 1.5, s * .3), .34), '#bfeaf5'); cel(P([x - s * 1.3, y - s * .3, x + s * 1.1, y - s * .5, x + s * 1.4, y + s * .1, x - s, y + s * .3]), '#b98a64', () => { flat(P([x - s * 1.3, y - s * .3, x + s * 1.1, y - s * .5, x + s * 1.16, y - s * .36, x - s * 1.24, y - s * .16]), '#e0b98a'); for (const u of [-.6, 0, .6]) L(x + s * u, y - s * .4, x + s * (u + .14), y + s * .2, '#7a4a34'); }, '#2a1830'); L(x, y - s * .4, x, y - s * 1.7, bark, 1.1); flat(P([x, y - s * 1.7, x + s * .8, y - s * 1.4, x, y - s * 1.1]), '#e0483f'); };
+  const buoy = (x, y, s) => { s *= Z; flat(DZ(E(x, y + s * .2, s * .9, s * .22), .34), '#bfeaf5'); cel(Q(x - s * .6, y, [x - s * .5, y - s * .9, x - s * .16, y - s * 1.2], [x + s * .16, y - s * 1.2], [x + s * .5, y - s * .9, x + s * .6, y]), '#e0483f', () => { flat(R(x - s * .6, y - s * .64, s * 1.2, s * .28), '#f3ece2'); flat(Q(x - s * .6, y, [x - s * .5, y - s * .9, x - s * .16, y - s * 1.2], [x - s * .1, y - s * .5, x - s * .3, y]), '#ff8a6b'); }, '#4a1f36'); L(x, y - s * 1.2, x, y - s * 1.8, bark, 1); flat(E(x, y - s * 1.9, s * .2), glass); };
+  const kelp = (x, y, h, c) => { h *= Z; for (const [u, k] of [[-.2, 1], [.16, .76], [.44, .5]]) { const bx = x + u * h; cel(Q(bx - h * .06, y, [bx - h * .3, y - h * k * .4, bx - h * .04, y - h * k * .66], [bx + h * .2, y - h * k * .86, bx + h * .02, y - h * k], [bx + h * .3, y - h * k * .8, bx + h * .12, y - h * k * .56], [bx - h * .1, y - h * k * .36, bx + h * .08, y]), dk(c, .34), () => C(bx - h * .04, y, bx - h * .2, y - h * k * .4, bx + h * .02, y - h * k * .7, c, 1.2), mix(c, ink, .8)); } };
+  const tentacle = (x, y, s) => { // one arm of the thing in the strait, curling as it tapers
+    s *= Z; flat(DZ(E(x, y, s * 1.1, s * .3), .4), '#bfeaf5');
+    cel(Q(x - s * .5, y, [x - s * .7, y - s * 1.4, x - s * .1, y - s * 2.2], [x + s * .6, y - s * 2.9, x + s * 1.2, y - s * 2.3], [x + s * 1.5, y - s * 1.9, x + s * 1.1, y - s * 1.7], [x + s * .9, y - s * 1.66, x + s * .96, y - s * 1.9], [x + s * .6, y - s * 2.3, x + s * .26, y - s * 1.9], [x + s * .1, y - s * 1.2, x + s * .46, y]), '#5a2a7a', () => {
+      flat(Q(x - s * .5, y, [x - s * .7, y - s * 1.4, x - s * .1, y - s * 2.2], [x + s * .6, y - s * 2.9, x + s * 1.2, y - s * 2.3], [x + s * .5, y - s * 2.6, x + s * .04, y - s * 2], [x - s * .4, y - s * 1.3, x - s * .14, y]), '#8a4ab8'); C(x - s * .4, y - s * .4, x - s * .5, y - s * 1.4, x, y - s * 2.1, '#c48af0', 1.1);
+      for (const [u, v] of [[.24, -.5], [.16, -1.1], [.3, -1.7]]) { flat(E(x + s * u, y + s * v, s * .16), '#f3b6d8'); D(x + s * u - .5, y + s * v - .5, snow, .8, .8); }
+    }, '#24123d');
+  };
+  const frame = (x, y, s) => { // the head frame of a mine shaft, and a cart of ore
+    s *= Z; shade(x, y, s * 1.2);
+    for (const u of [-1, 1]) L(x + u * s * .8, y, x + u * s * .3, y - s * 2.2, bark, 1.5); L(x - s * .5, y - s * 1.2, x + s * .5, y - s * 1.2, barkLit, 1.3); L(x - s * .9, y - s * 2.2, x + s * .9, y - s * 2.2, bark, 1.6); L(x - s * .6, y - s * .6, x + s * .6, y - s * 1.8, barkLit, 1);
+    flat(E(x, y - s * 2.2, s * .26), '#2a1830'); flat(E(x, y - s * 2.2, s * .12), stoneLit); L(x, y - s * 2.2, x, y - s * .5, '#c9cbe6', 1);
+    cel(P([x + s * .9, y - s * .7, x + s * 2, y - s * .7, x + s * 1.8, y - s * .1, x + s * 1.1, y - s * .1]), '#6a6d96', () => flat(R(x + s * .9, y - s * .7, s * 1.1, s * .16), '#a9acd0')); for (const [u, c] of [[1.2, '#62e6f2'], [1.5, '#8fb6ff'], [1.74, '#62e6f2']]) flat(P([x + s * u - s * .16, y - s * .7, x + s * u, y - s * 1.06, x + s * u + s * .16, y - s * .7]), c); for (const u of [1.2, 1.74]) flat(E(x + s * u, y - s * .02, s * .14), '#2a1830');
+  };
+  const steps = (x, y, n, s) => { s *= Z; for (let i = 0; i < n; i++) { const xx = x + i * s * 1.1, yy = y - i * s * .62; cel(P([xx, yy, xx + s * 1.5, yy - s * .16, xx + s * 1.5, yy + s * .5, xx, yy + s * .66]), stoneDark, () => flat(P([xx, yy, xx + s * 1.5, yy - s * .16, xx + s * 1.5, yy + s * .06, xx, yy + s * .22]), stoneLit), '#2a2148'); } };
+  const cloud = (x, y, s) => { // a thunderhead in three tiers, and the bolt under it
+    s *= Z;
+    cel(U(E(x, y, s * 2.2, s * .9), E(x - s * 1.6, y + s * .3, s * 1.2, s * .7), E(x + s * 1.7, y + s * .3, s * 1.3, s * .66), E(x + s * .3, y - s * .7, s * 1.3, s * .8), E(x - s * .9, y - s * .4, s, s * .7)), '#3d3868', () => {
+      flat(U(E(x - s * .1, y - s * .3, s * 1.9, s * .64), E(x + s * .3, y - s * .9, s * 1.06, s * .54), E(x - s * 1, y - s * .56, s * .8, s * .46)), '#625c93'); flat(U(E(x - s * .3, y - s * .7, s * 1.1, s * .3), E(x + s * .2, y - s * 1.2, s * .6, s * .2)), '#9c96cc'); flat(E(x - s * .5, y - s * .86, s * .5, s * .1), '#d9d4f5');
+      for (const u of [-1.2, -.2, .9]) C(x + s * u - s * .5, y + s * .5, x + s * u, y + s * .76, x + s * u + s * .5, y + s * .5, '#262148', 1);
+    }, '#1d163f');
+    flat(P([x - s * .1, y + s * .8, x + s * .5, y + s * .8, x - s * .06, y + s * 2.1, x + s * .4, y + s * 2.1, x - s * .6, y + s * 3.9, x - s * .2, y + s * 2.5, x - s * .64, y + s * 2.5]), '#fff6a8'); L(x, y + s * .9, x - s * .3, y + s * 2.4, snow);
+  };
+  const greatTree = (x, y, s) => { // the tree of the grove: roots like fingers, a crown in tiers, and the bells that grow on it
+    s *= Z; shade(x, y, s * 2);
+    cel(Q(x - s * 1.2, y, [x - s * .5, y - s * .3, x - s * .46, y - s * 1.2], [x - s * .5, y - s * 2, x - s * .9, y - s * 2.6], [x + s * .9, y - s * 2.6], [x + s * .5, y - s * 2, x + s * .46, y - s * 1.2], [x + s * .5, y - s * .3, x + s * 1.3, y], [x + s * .5, y - s * .12, x + s * .2, y + s * .1], [x, y - s * .16, x - s * .3, y + s * .1], [x - s * .6, y - s * .12, x - s * 1.2, y]), '#4a2f36', () => {
+      flat(Q(x - s * 1.2, y, [x - s * .5, y - s * .3, x - s * .46, y - s * 1.2], [x - s * .5, y - s * 2, x - s * .9, y - s * 2.6], [x - s * .2, y - s * 2.6], [x - s * .06, y - s * 1.4, x - s * .2, y - s * .2]), '#7a4f44'); C(x - s * .3, y - s * .4, x - s * .36, y - s * 1.3, x - s * .5, y - s * 2.2, '#a87a5c', 1.2); flat(E(x + s * .1, y - s * 1.1, s * .14, s * .22), '#2a1830');
+    }, '#22122a');
+    const tiers = [[0, -3.3, 2.6, 1.3], [-1.9, -2.5, 1.5, 1], [1.9, -2.6, 1.5, 1], [0, -4.5, 1.7, 1.1], [-1.1, -3.9, 1.2, .8], [1.2, -4, 1.2, .8]];
+    cel(U(...tiers.map(([u, v, a, b]) => E(x + s * u, y + s * v, s * a, s * b))), '#17594f', () => {
+      flat(U(...tiers.map(([u, v, a, b]) => E(x + s * u - s * .14, y + s * v - s * .16, s * a * .86, s * b * .8))), '#23806a');
+      flat(U(E(x - s * .3, y - s * 4.8, s * 1.2, s * .6), E(x - s * 2.1, y - s * 2.8, s * .9, s * .5), E(x - s * 1.2, y - s * 4.16, s * .7, s * .36), E(x + s * 1.5, y - s * 2.9, s * .7, s * .34), E(x - s * .2, y - s * 3.6, s * 1.2, s * .4)), '#3fb58a');
+      flat(U(E(x - s * .6, y - s * 5, s * .6, s * .22), E(x - s * 2.3, y - s * 2.96, s * .4, s * .16), E(x - s * .6, y - s * 3.76, s * .5, s * .14)), '#8fe6b4');
+      for (const [u, v] of [[-.9, -2.9], [.6, -3.1], [1.6, -2.3], [-1.7, -2], [.3, -2.3]]) C(x + s * u - s * .4, y + s * v, x + s * u, y + s * v + s * .24, x + s * u + s * .4, y + s * v, '#0f3f3c', 1);
+    }, '#0d2a30');
+    for (const [u, v] of few([[-2.2, -1.5], [-1, -2], [.2, -1.9], [1.4, -1.7], [2.3, -1.9], [-.5, -2.9], [1, -3.2]])) { L(x + s * u, y + s * v - s * .5, x + s * u, y + s * v - s * .1, '#0d2a30', 1); cel(Q(x + s * u - s * .24, y + s * v + s * .3, [x + s * u - s * .26, y + s * v - s * .2, x + s * u, y + s * v - s * .2], [x + s * u + s * .26, y + s * v - s * .2, x + s * u + s * .24, y + s * v + s * .3]), '#f2a23c', () => flat(E(x + s * u - s * .08, y + s * v, s * .09, s * .16), '#fff0b0'), '#5a2f1c'); }
+  };
+  const belfry = (x, y, s) => { // a bell tower drowned to its waist, leaning, its roof half gone, rings spreading from it
+    s *= Z; for (const [w, a] of [[2.4, .3], [1.6, .5]]) flat(DZ(SUB(E(x, y, s * w, s * w * .3), E(x, y, s * w - 1.2, s * w * .3 - .8)), a), '#d9f7f4');
+    at(x, y, .1, () => {
+      cel(Q(-s * .8, 0, [-s * .76, -s * 1.6, -s * .66, -s * 2.8], [s * .66, -s * 2.8], [s * .76, -s * 1.6, s * .8, 0]), stone, () => {
+        flat(R(s * .1, -s * 2.8, s * .7, s * 2.8), stoneDark); for (const v of [.6, 1.3, 2]) L(-s * .78, -s * v, s * .78, -s * v, '#7a73ac'); for (const [u, v] of [[-.5, .9], [.2, 1.6], [-.4, 2.3]]) D(s * u, -s * v, stoneLit, s * .26, 1);
+        flat(U(E(0, -s * 1.9, s * .34, s * .4), R(-s * .34, -s * 1.9, s * .68, s * .6)), '#1c1740'); cel(U(E(0, -s * 1.76, s * .2, s * .22), R(-s * .2, -s * 1.76, s * .4, s * .2)), '#f2c94c', () => D(-s * .12, -s * 1.86, '#fff6c4'), '#5a3a1c');
+        C(-s * .8, -s * .1, -s * .3, -s * .5, s * .2, -s * .16, '#3fa58c', 1.2); // weed at the water line
+      });
+      cel(Q(-s * .96, -s * 2.74, [-s * .5, -s * 3.2, -s * .1, -s * 4.1], [s * .1, -s * 3.6], [s * .3, -s * 3.4], [s * .5, -s * 3], [s * .96, -s * 2.74]), '#3b3f86', () => { flat(Q(-s * .96, -s * 2.74, [-s * .5, -s * 3.2, -s * .1, -s * 4.1], [-s * .1, -s * 3.3, -s * .3, -s * 2.74]), '#6f78d2'); for (const v of [3, 3.4]) L(-s * (4.2 - v) * .7, -s * v, s * (4 - v) * .5, -s * v, '#262a63'); }, '#1c1740');
+    });
+  };
+  const horns = (x, y, s) => { // the gate of the hall: two great horns leaning together, a banner between
+    s *= Z; shade(x, y, s * 1.6);
+    for (const side of [-1, 1]) cel(Q(x + side * s * 1.5, y, [x + side * s * 2, y - s * 1.6, x + side * s * 1.2, y - s * 2.8], [x + side * s * .7, y - s * 3.5, x + side * s * .1, y - s * 3.7], [x + side * s * .6, y - s * 3, x + side * s * .8, y - s * 2.3], [x + side * s * 1.1, y - s * 1.2, x + side * s * .8, y]), '#d9cfb4', () => { flat(Q(x + side * s * 1.5, y, [x + side * s * 2, y - s * 1.6, x + side * s * 1.2, y - s * 2.8], [x + side * s * 1.3, y - s * 1.6, x + side * s * 1.2, y]), side < 0 ? '#fffaea' : '#a89c86'); for (const v of [.6, 1.3, 2]) C(x + side * s * 1.56, y - s * v, x + side * s * 1.3, y - s * (v + .16), x + side * s * 1, y - s * v, '#8a7f6c', 1); }, '#3a2f4a');
+    cel(P([x - s * .5, y - s * 2.6, x + s * .5, y - s * 2.6, x + s * .5, y - s * 1.2, x, y - s * .8, x - s * .5, y - s * 1.2]), '#5fa8cf', () => { flat(P([x - s * .5, y - s * 2.6, x, y - s * 2.6, x, y - s * .8, x - s * .5, y - s * 1.2]), '#8fd0e6'); glint(x, y - s * 1.8, s * .36); }, '#27456e');
+  };
+  const pool = (x, y, w, h, deep, lit) => cel(blob([x - w, y, x - w * .6, y - h * .9, x + w * .1, y - h, x + w * .9, y - h * .6, x + w, y + h * .2, x + w * .4, y + h, x - w * .5, y + h * .9]), deep, () => { flat(blob([x - w * .86, y - h * .1, x - w * .5, y - h * .8, x + w * .1, y - h * .84, x + w * .7, y - h * .5, x + w * .5, y + h * .1, x - w * .3, y + h * .3]), lit); C(x - w * .5, y - h * .4, x, y - h * .7, x + w * .5, y - h * .36, lt(lit, .5), 1); }, mix(deep, ink, .6));
+  const river = (pts, w, c = '#3f9bd2') => { // a stream through the points: a dark bank, the water, a line of light on it
+    for (const [k, col] of [[w + 2, '#2a6a8f'], [w, c], [w * .3, lt(c, .5)]]) for (let i = 2; i < pts.length; i += 2) { const [x0, y0, cx, cy, x1, y1] = [pts[i - 2], pts[i - 1], pts[i - 2] + (pts[i] - pts[i - 2]) * .5 + (i % 4 ? 5 : -5), pts[i - 1] + (pts[i + 1] - pts[i - 1]) * .5, pts[i], pts[i + 1]]; C(x0, y0, cx, cy, x1, y1, col, k * (mini ? 1.5 : 1)); }
+  };
+  // The ground of a land: shallows, a cliff with a lit band and cracks, surf at its foot, then a beach and the top in three planes of light.
+  function land(p, top, soil, inside, beach = '#ecd9a4', seed = 1) {
+    p = ragged(p, seed);
+    flat(DZ(blob(grown(p, 16)), .16), '#5fbfd9'); flat(DZ(blob(shift(grown(p, 8), 0, 4)), .34), '#7fd8e6');
+    cel(blob(shift(p, 0, 7)), dk(soil, .34), () => {
+      flat(blob(shift(p, 0, 3.6)), soil); flat(blob(shift(p, -3, 1.4)), lt(soil, .24));
+      for (let i = 0; i < p.length; i += mini ? 4 : 2) { L(p[i] * .985 + 3, p[i + 1] + 2, p[i] * .985 + 4, p[i + 1] + 9, dk(soil, .55)); if (!mini && i % 4 === 0) L(p[i] * .985 - 5, p[i + 1] + 3, p[i] * .985 - 4, p[i + 1] + 6, lt(soil, .4)); }
+    });
+    for (let i = 0; i < p.length; i += mini ? 4 : 2) { const j = (i + 2) % p.length, x = (p[i] + p[j]) / 2, y = (p[i + 1] + p[j + 1]) / 2 + 8.6; flat(E(x, y, 4.4, 1.2), '#d9f7f4'); flat(E(x + 7, y + 2, 2.2, .8), '#a5e6ec'); } // surf at the foot of the cliff
+    fill(blob(p), dk(beach, .16), { ol: mix(soil, ink, .76), sh: 0, in: () => {
+      flat(blob(shift(grown(p, -1.6), -1, -1.4)), beach);
+      flat(blob(grown(p, -5)), dk(top, .2)); flat(blob(shift(grown(p, -7), -2.4, -2.6)), top); flat(blob(shift(grown(p, -22), -12, -9)), lt(top, .12));
+      inside();
+    } });
+  }
+  const turf = (c, seed, n = 150) => { // tufts, not noise: three blades each, a light speck beside every third
+    for (let i = 0; i < (mini ? n / 6 : n); i++) { const x = 8 + hash(i + seed) * 464, y = 8 + hash(i * 7 + seed + 3) * 194, d = dk(c, .3); L(x, y, x - 1.2, y - 2, d); L(x + 1, y, x + 1, y - 2.8, d); L(x + 2, y, x + 3.2, y - 2, d); if (i % 3 === 0) D(x + 5, y - 1, lt(c, .4), 1.4, 1); }
+  };
+  const patch = (x, y, w, h, c) => { // a stretch of other ground: a ragged edge that fades into its neighbour, and a few marks of its own
+    const p = []; for (let i = 0; i < 10; i++) { const a = i * .6283, k = .82 + hash(x + y * 3 + i * 5) * .34; p.push(x + Math.cos(a) * w * k, y + Math.sin(a) * h * k); }
+    flat(DZ(blob(grown(p, 3)), .45), c); flat(blob(p), c);
+    if (!mini) for (let i = 0; i < w * h / 80; i++) { const a = hash(i + x) * 6.283, k = Math.sqrt(hash(i * 3 + y)) * .74; D(x + Math.cos(a) * w * k, y + Math.sin(a) * h * k, i & 1 ? dk(c, .16) : lt(c, .22), 2, 1); }
+  };
+  const hill = (x, y, w, h, c) => { patch(x, y, w, h, dk(c, .1)); patch(x - w * .08, y - h * .2, w * .84, h * .7, c); patch(x - w * .2, y - h * .42, w * .5, h * .34, lt(c, .2)); };
+  const paving = (x, y, w, h, c) => { patch(x, y, w, h, c); for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) if (i * i / 12 + j * j / 6 < 1 && (i + j) & 1) D(x + i * w / 4.4 - w / 11, y + j * h / 3.4 - h / 9, lt(c, .22), w / 5.4, h / 4.4); }; // a square laid in two stones
+  const range = (x, y, w, n, size, c, cap, seed = 0) => { if (!mini) for (let i = 0; i < n; i++) mount(x + (i + hash(i + seed) * .5) * w / n, y + hash(i * 5 + seed) * 5, size * (1.5 + hash(i * 3 + seed) * .7), size * (.8 + hash(i * 7 + seed) * .5), c, cap); }; // far peaks, smaller and darker than the near ones
+
+  // ----- the five lands, in the coordinates of their sheet (480 x 210) -----
+  const LANDS = {
+    valley() { // Hearth Valley: farms and a river, the old wood, the cave country in the east
+      const grass = '#6dbb63', wood = '#2f8a5d', dusk = '#3a8f86';
+      land([16, 100, 26, 56, 66, 28, 128, 20, 196, 10, 262, 12, 330, 6, 404, 8, 456, 22, 472, 66, 468, 120, 474, 160, 452, 192, 396, 198, 320, 194, 246, 200, 170, 194, 100, 198, 40, 192, 14, 150], grass, '#a5784f', () => {
+        turf(grass, 3);
+        hill(80, 60, 52, 22, '#84cf6e'); hill(214, 66, 56, 24, '#8ad672'); hill(140, 168, 60, 20, '#84cf6e'); hill(244, 170, 44, 16, '#7cc86a');
+        patch(304, 92, 76, 48, '#4fa160'); patch(312, 172, 64, 28, '#3f8f6c'); patch(416, 72, 58, 58, '#8f8fb4'); patch(408, 180, 56, 20, '#a09a8a'); patch(426, 40, 38, 24, '#a79ee0');
+        river([166, 10, 176, 40, 170, 68, 165, 93, 172, 130, 196, 160, 186, 200], 5); pool(170, 26, 15, 8, '#2a6a9f', '#4fa0d8');
+        flowers(184, 52, 60, 24, 2); flowers(184, 118, 50, 16, 7, '#ff9ab0', '#fff8d0'); flowers(30, 60, 30, 14, 9, '#b79bff', '#fff8d0');
+        field(26, 126, 34, 15, '#e0c060'); field(40, 150, 30, 13, '#9ad06a'); field(204, 136, 26, 12, '#e0c060');
+        if (!mini) { fence(24, 146, 40); fence(200, 152, 34); }
+      }, undefined, 11);
+      range(372, 38, 96, 3, 19, '#6f6a9c', '#dcd9f2', 4); set(mount, [[452, 88, 46, 34]], '#8580b0', '#f3f1ff');
+      set(grove, [[318, 74, 50, 22], [330, 122, 34, 12], [258, 116, 22, 10]], wood, 4.6, 3); set(grove, [[322, 180, 50, 16]], dusk, 4.2, 8);
+      set(tree, [[258, 82, 6.6], [352, 100, 6.4], [244, 130, 6], [366, 138, 5.6], [276, 60, 5.6]], wood); set(tree, [[268, 186, 6], [364, 196, 5.4], [274, 200, 5]], dusk);
+      if (!mini) for (const [x, y] of [[300, 172], [336, 186], [350, 170], [312, 192]]) { D(x, y, glass, 1.6, 1.8); D(x, y - 1.6, '#fff6c4'); } // lanterns in the hollow
+      set(tower, [[270, 40, 3.6]]); set(cave, [[402, 98, 9]]); set(crystal, [[458, 62, 12]], '#62e6f2'); set(crystal, [[396, 46, 9], [444, 126, 7]], '#8fb6ff'); set(crystal, [[450, 34, 7], [366, 198, 6]], '#b79bff');
+      set(rock, [[352, 60, 4], [384, 64, 4.6], [438, 100, 4], [366, 132, 3.6], [424, 150, 4], [222, 204, 2.6], [210, 198, 2.4]], '#8f8ab4');
+      set(frame, [[428, 186, 5.4]]); set(bridge, [[165, 96, 5]]);
+      set(windmill, [[86, 178, 6], [166, 186, 4.6]]); set(hay, [[70, 150, 3.4], [84, 156, 2.8], [238, 152, 3]]);
+      set(cottage, [[78, 82, 7], [62, 108, 5]], '#d2524a'); set(cottage, [[150, 78, 6], [146, 136, 5.4]], '#e0703f');
+      set(bush, [[40, 80, 3.4], [112, 40, 3.4], [226, 30, 3.4], [108, 140, 3.4], [448, 170, 3.4], [56, 50, 3], [200, 172, 3.4], [136, 60, 3]], '#3f9d58');
+    },
+    west() { // The West Road: a moonlit pool, the bell town, autumn woods, an ember thicket, tide flats in the south
+      const sand = '#e0a550', maple = ['#e8742c', '#d94a32', '#f0a030', '#c93f3a'], moon = '#8f9fe0';
+      land([10, 110, 22, 60, 60, 26, 130, 16, 210, 22, 290, 14, 370, 18, 440, 30, 470, 70, 466, 130, 472, 172, 440, 194, 360, 198, 280, 192, 200, 198, 120, 194, 50, 198, 12, 166], sand, '#9a5f45', () => {
+        turf(sand, 5);
+        hill(86, 62, 74, 40, '#9aaade'); patch(352, 64, 86, 44, '#d98f4a'); patch(352, 180, 72, 24, '#7a3f44'); hill(180, 140, 50, 18, '#eab868');
+        paving(240, 122, 56, 26, '#d9c7b0');
+        patch(150, 190, 120, 12, '#d9c79c'); for (let i = 0; i < (mini ? 4 : 9); i++) { const x = 46 + i * 26, y = 188 + (i & 1) * 4; C(x, y, x + 6, y - 2.4, x + 12, y, '#8fd3e0', 1.2); if (i % 3 === 0) pool(x + 16, y - 8, 6, 2.6, '#3f86b8', '#8fd3e0'); }
+        if (!mini) for (const [x, y, a] of [[322, 176, .5], [370, 186, -.4], [392, 174, .3], [340, 190, -.2]]) { C(x, y, x + 6, y + a * 6, x + 13, y - 1, '#ff8a2c', 1.1); D(x + 6, y + a * 3, '#ffd866'); } // the ground still glows
+        pool(62, 80, 18, 9, '#2b3f8f', '#4f76d0'); flat(SUB(E(60, 79, 6.4, 4), E(62.6, 78, 5.8, 3.8)), '#f3f6ff'); lily(76, 84); lily(48, 76);
+        flowers(108, 84, 40, 14, 5, '#c9d6ff', '#ffffff');
+      }, undefined, 21);
+      set(reeds, [[42, 86], [84, 90]], '#3fa58c'); set(menhir, [[30, 62, 9], [132, 96, 8]], '#9aa3d6');
+      set(grove, [[388, 44, 44, 16], [318, 34, 24, 10]], '#e8742c', 4.6, 2); set(grove, [[414, 96, 34, 14]], '#d94a32', 4.6, 6); set(grove, [[300, 92, 22, 10]], '#f0a030', 4.4, 9);
+      for (const [x, y, r] of [[306, 60, 6.4], [436, 68, 6], [372, 104, 6.4], [338, 112, 5.4], [290, 40, 5.6]]) set(tree, [[x, y, r]], maple[Math.floor(hash(x) * 4)]);
+      set(tree, [[36, 58, 5.6], [126, 44, 6], [60, 42, 5], [142, 78, 5.4], [26, 104, 5]], moon);
+      for (const [x, y] of few([[306, 178], [392, 174], [324, 194], [382, 196], [410, 188], [300, 192]])) stage.push([y, () => { bush(x, y, 4.4, '#b8323a'); cel(Q(x - 1.6 * Z, y - 4 * Z, [x - 2.4 * Z, y - 7 * Z, x - .4 * Z, y - 10 * Z], [x + .6 * Z, y - 8 * Z, x + .2 * Z, y - 7 * Z], [x + 2.2 * Z, y - 6 * Z, x + 1.6 * Z, y - 4 * Z]), '#ff8a2c', () => flat(E(x, y - 5.2 * Z, .9 * Z, 1.5 * Z), '#fff0a8'), '#7a1f2a'); }]); // the ember thicket
+      for (const [x, y] of few([[280, 172], [422, 166], [336, 168]])) stage.push([y, () => { L(x, y, x + 1, y - 10 * Z, '#3a2430', 1.4); L(x + .6, y - 6 * Z, x + 4 * Z, y - 9 * Z, '#3a2430', 1); L(x + .4, y - 4 * Z, x - 3 * Z, y - 7 * Z, '#3a2430', 1); }]); // charred trunks
+      set(arch, [[60, 190, 4.6], [150, 198, 3.6]]); set(column, [[84, 196, 7], [40, 196, 5], [128, 184, 6]]);
+      set(pagoda, [[262, 118, 4.6]]); set(cottage, [[190, 102, 5.6], [262, 152, 5]], '#3f8f9a'); set(cottage, [[194, 144, 5], [294, 130, 4.6]], '#4aa3a8');
+      set(pier, [[196, 202, 20], [262, 200, 16]]);
+      set(bush, [[172, 40, 3.4], [240, 40, 3.4], [440, 150, 3.4], [20, 140, 3.4], [150, 150, 3.4], [452, 120, 3]], '#c98a3a');
+    },
+    heights() { // Storm Heights: the ridge, the thunder peak under its cloud, the stair of the gale, the star crags
+      const slate = '#8d83cf', fir = '#3f6f8a';
+      land([12, 100, 24, 50, 70, 18, 150, 8, 240, 14, 320, 6, 400, 12, 458, 30, 474, 80, 468, 140, 440, 182, 370, 198, 280, 192, 190, 200, 110, 194, 40, 186, 10, 150], slate, '#5d4d7c', () => {
+        turf(slate, 7);
+        hill(150, 112, 70, 38, '#a199dc'); hill(292, 70, 92, 40, '#b0a8e6'); patch(424, 112, 44, 50, '#7a72c0'); hill(226, 176, 70, 18, '#a79ee0'); patch(80, 48, 50, 22, '#e9e6ff'); patch(384, 38, 60, 18, '#e9e6ff');
+        pool(64, 144, 20, 9, '#4f6fb8', '#a8d0f0'); if (!mini) { L(52, 142, 62, 139, snow); L(66, 147, 76, 144, snow); } // a tarn under ice
+        for (const [x, y, w] of [[130, 132, 34], [300, 126, 44], [400, 160, 30], [200, 96, 26], [330, 172, 28]]) ledge(x, y, w, slate);
+      }, '#b9b2d6', 31);
+      range(34, 40, 420, 7, 22, '#5f5a98', '#d6d2f0', 2);
+      set(mount, [[96, 72, 70, 50], [196, 62, 50, 36]], '#7b74b4', '#f3f1ff'); set(mount, [[398, 68, 60, 44]], '#6f6aa8', '#e9e6ff'); set(mount, [[290, 78, 120, 66]], '#8a84c2');
+      stage.push([79, () => cloud(292, 12, 7)]);
+      stage.push([196, () => steps(176, 196, mini ? 4 : 7, 6)]); if (!mini) for (let i = 0; i < 3; i++) stage.push([150, () => C(214 + i * 9, 150 - i * 3, 224 + i * 9, 144 - i * 3, 232 + i * 9, 151 - i * 3, '#e9fbff', 1.1)]);
+      set(crystal, [[448, 82, 14], [410, 150, 12], [452, 140, 10], [388, 118, 9], [436, 172, 8]], '#ffe58a'); if (!mini) for (const [x, y, r] of [[436, 46, 3.4], [462, 100, 2.4], [380, 90, 2]]) stage.push([y, () => glint(x, y, r)]);
+      set(pine, [[40, 96, 13], [56, 132, 12], [108, 150, 13], [186, 132, 12], [250, 140, 13], [330, 150, 12], [350, 110, 12], [120, 104, 11], [30, 150, 11], [300, 176, 11], [400, 180, 11], [98, 158, 10], [176, 140, 10], [262, 148, 10], [340, 158, 10], [48, 104, 10], [130, 112, 10]], fir, true);
+      set(menhir, [[148, 180, 9], [160, 172, 7], [136, 172, 8]], '#8f8ab4');
+      set(rock, [[70, 172, 4.6], [340, 190, 4.6], [236, 108, 4.6], [276, 180, 4], [368, 132, 4], [20, 120, 3.6]], '#7b74b4');
+      if (!mini) for (let i = 0; i < 4; i++) stage.push([100, () => C(120 + i * 10, 76 + i * 6, 130 + i * 10, 70 + i * 6, 138 + i * 10, 78 + i * 6, '#8ff5e6', 1.1)]); // wisps on the ridge
+    },
+    beyond() { // Beyond Bellhaven: the glass pass in the north, the grove and its great tree, the belfry drowned in its lagoon
+      const teal = '#4fb8ac', ice = '#cfeef6', mossy = '#3aa58c';
+      land([8, 36, 40, 12, 120, 6, 220, 14, 300, 6, 390, 12, 462, 8, 474, 44, 440, 72, 350, 78, 270, 68, 180, 80, 90, 70, 30, 64], ice, '#6f8fae', () => { turf(ice, 2, 70); patch(128, 42, 56, 18, '#bfe9c9'); hill(380, 46, 80, 20, '#e9fbff'); for (const [x, y, w] of [[250, 56, 30], [70, 60, 24]]) ledge(x, y, w, ice); }, '#e9f4f8', 41);
+      land([14, 150, 40, 100, 100, 86, 160, 96, 178, 140, 170, 182, 120, 198, 50, 194], teal, '#3f6a7a', () => { turf(teal, 6, 90); hill(56, 128, 36, 18, '#62c9b4'); patch(126, 172, 40, 18, '#3f9f96'); flowers(26, 146, 60, 34, 4, '#ffd36b', '#c9ffe0'); }, undefined, 51);
+      land([200, 150, 232, 118, 300, 104, 380, 96, 452, 90, 474, 132, 466, 180, 400, 198, 300, 200, 222, 190], '#7fa8b4', '#4a5f7a', () => {
+        turf('#7fa8b4', 9, 90); paving(318, 160, 84, 34, '#93b4c0'); pool(318, 162, 60, 22, '#1f4f7f', '#3f86b8'); hill(424, 128, 38, 26, '#93a8c9');
+        for (const [x, y] of few([[280, 170], [350, 176], [300, 150], [364, 156], [332, 178]])) lily(x, y);
+      }, '#b9cfd6', 61);
+      range(30, 32, 420, 8, 15, '#6fa8c4', '#e9fbff', 5);
+      set(mount, [[60, 46, 40, 30], [176, 52, 36, 26], [256, 46, 40, 30], [336, 54, 36, 26], [420, 32, 30, 20]], '#8fd0e6');
+      set(spire, [[94, 58, 7, 18], [240, 62, 8, 20], [330, 32, 7, 16], [412, 66, 8, 20], [150, 30, 6, 14], [462, 62, 6, 14], [300, 70, 6, 15], [28, 44, 6, 14]]);
+      set(pine, [[30, 56, 11], [160, 72, 10], [300, 60, 11], [448, 72, 10], [200, 70, 9], [376, 72, 9]], '#3f8f9a', true);
+      set(horns, [[448, 54, 4.6]]);
+      set(grove, [[124, 116, 34, 12], [150, 172, 20, 14]], mossy, 4.4, 4); set(greatTree, [[70, 178, 7]]); set(tree, [[30, 136, 5.4], [154, 138, 5.6], [100, 106, 5], [36, 180, 4.6], [116, 190, 4.6]], mossy); set(reeds, [[170, 150], [22, 160]], '#3fa58c');
+      set(belfry, [[318, 166, 6.6]]); set(pier, [[172, 151, 34]]); // planks over the strait, under the road from the grove set(arch, [[250, 150, 4], [388, 192, 4.4], [440, 152, 3.6]]); set(column, [[272, 136, 7], [364, 132, 8], [286, 194, 6], [410, 170, 6], [230, 172, 5]]);
+      set(rock, [[262, 192, 4], [360, 118, 3.6], [452, 180, 3.4]], '#8d86b8'); set(bush, [[232, 180, 3.4], [396, 118, 3.4], [448, 112, 3]], mossy);
+      if (!mini) for (const [x, y, w] of [[110, 84, 40], [260, 92, 50], [190, 124, 16]]) flat(DZ(E(x, y, w, 3), .3), '#e9fbff'); // mist on the water
+    },
+    tide() { // The Tidereach: a stilt town on a sand bar, and nothing else but wrecks, kelp and open water
+      const sandbar = '#e8d49a';
+      for (const [x, y, w, h] of [[110, 152, 50, 18], [124, 56, 44, 16], [270, 44, 60, 18], [390, 104, 60, 22], [400, 180, 50, 16], [430, 44, 40, 16]]) { const p = []; for (let i = 0; i < 9; i++) { const a = i * .698, k = .8 + hash(x + i * 3) * .4; p.push(x + Math.cos(a) * w * k, y + Math.sin(a) * h * k); } flat(DZ(blob(grown(p, 5)), .2), '#4fb6c9'); flat(DZ(blob(p), .3), '#4fb6c9'); flat(DZ(blob(shift(grown(p, -6), -3, -2)), .3), '#8fe0e0'); } // shoals under the places
+      flat(DZ(E(430, 42, 30, 13), .5), '#0a1030'); // the black water of the strait
+      land([188, 124, 204, 98, 240, 90, 276, 100, 286, 124, 268, 142, 232, 148, 202, 142], sandbar, '#8a6f5e', () => { turf(sandbar, 4, 60); patch(236, 114, 30, 14, '#f6e8b8'); }, undefined, 71);
+      set(bush, [[208, 110, 3.6], [270, 128, 3.6]], '#3fa07a');
+      set(stilt, [[240, 124, 7]], '#3a6fb0'); set(stilt, [[206, 136, 4.6], [272, 112, 4]], '#4a8fc9'); if (!mini) set(pier, [[252, 130, 30], [214, 152, 18]]);
+      stage.push([90, () => { cel(blob([282, 90, 290, 80, 304, 82, 308, 92, 298, 98, 286, 97]), '#6a6d96', () => flat(blob([284, 90, 290, 82, 300, 84, 298, 90, 288, 93]), '#9a9dc4')); lighthouse(296, 90, 3.6); }]);
+      set(raft, [[84, 150, 5.4], [126, 164, 5.4], [140, 142, 5.4], [70, 170, 5.4]]);
+      set(buoy, [[100, 74, 3.4], [116, 46, 3.4], [140, 60, 3.4], [150, 34, 3.4], [92, 40, 3.4]]); if (!mini) C(100, 72, 120, 40, 150, 32, '#d9d2c4', 1);
+      set(kelp, [[250, 58, 20], [290, 50, 24], [232, 36, 16], [306, 30, 18], [270, 26, 14], [318, 56, 14]], '#2f9a7c');
+      set(wreck, [[352, 124, 7], [372, 80, 4.6, -.3]]); set(wreck, [[420, 112, 6, .12]]); set(wreck, [[404, 196, 8, .5]]);
+      set(tentacle, [[450, 50, 4.6], [416, 30, 4.6], [456, 30, 4.6]]);
+      set(rock, [[40, 110, 3.6], [330, 170, 3.6], [170, 190, 3.6], [460, 150, 3.6], [330, 20, 3.6], [30, 30, 3]], '#6a6d96');
+      if (!mini) for (const [x, y] of [[180, 70], [196, 62], [320, 150], [60, 96], [72, 90]]) stage.push([y, () => gull(x, y)]);
+    },
+  };
+  // The night sea under a sheet: depth bands, shoals, wave glints.
+  function water() {
+    rows(y => mix(mix('#0b1838', '#103560', Math.min(1, y / 110)), '#1a5a80', Math.max(0, (y - 110) / 100) * .8));
+    for (let i = 0; i < 26; i++) flat(DZ(E(hash(i) * 480, hash(i + 40) * 210, 30 + hash(i + 3) * 50, 6 + hash(i + 9) * 9), .1), i & 1 ? '#081230' : '#2a78a0');
+  }
+  const waves = () => { for (let i = 0; i < 150; i++) { const x = hash(i + 7) * 480, y = hash(i + 31) * 210, w = 2.4 + hash(i) * 3.4; C(x - w, y, x, y - 1.6, x + w, y, i % 4 ? '#24648f' : '#4f9fc4', 1); if (i % 9 === 0) D(x - 1, y - 1.6, '#bfeaf5', 1.6, 1); } };
+  const boat = (x, y) => { cel(Q(x - 6, y - 2, [x - 4, y + 2.4, x + 4, y + 2.4], [x + 6.6, y - 2.6]), barkLit, () => flat(R(x - 6, y - 2.4, 13, 1.2), '#c98f62'), '#2a1830'); L(x, y - 2.4, x, y - 12, bark, 1.1); cel(Q(x + .8, y - 11.4, [x + 7.4, y - 8, x + .8, y - 3.6]), '#f4efe6', () => flat(Q(x + .8, y - 11.4, [x + 4, y - 8, x + .8, y - 6]), '#ffffff'), '#3a2f4a'); flat(E(x, y + 2.6, 8, .9), '#bfeaf5'); };
+  const ISLE = { tide: .23 }; // how small a land is drawn on the world sheet: the coast is far away
+  return {
+    // A region's sheet: the sea, and its land with everything on it.
+    sheet(id) { return spr('atlas/sheet/' + id, () => sprite(480, 210, 0, 0, () => { Z = 1; mini = false; water(); waves(); LANDS[id](); built(); })); },
+    // The same land as an island of the world sheet: lit, in shade (the hero has not entered it), or under fog (no chart shows it).
+    isle(id, look = 'lit') {
+      const k = ISLE[id] || .34;
+      return spr('atlas/isle/' + id + look, () => sprite(Math.ceil(480 * k) + 12, Math.ceil(210 * k) + 22, Math.ceil(240 * k) + 6, Math.ceil(105 * k) + 16, () => { // room above for a peak and its cloud
+        at(-240 * k, -105 * k, 0, () => { sc(k, k); Z = 2; mini = true; LANDS[id](); built(); Z = 1; mini = false; });
+        if (look === 'lit') return;
+        const fog = look === 'fog', night = u32('#1a2748'), nr = night & 255, ng = night >> 8 & 255, nb = night >> 16 & 255, f = fog ? .82 : .5;
+        recolor(v => { const g = ((v & 255) * 3 + (v >> 8 & 255) * 5 + (v >> 16 & 255) * 2) / 10, m = c => Math.round((c * .45 + g * .55) * (1 - f) + (fog ? g * .1 : 0)); return ((v & 0xff000000) | (Math.min(255, m(v >> 16 & 255) + nb * f) << 16) | (Math.min(255, m(v >> 8 & 255) + ng * f) << 8) | Math.min(255, m(v & 255) + nr * f)) >>> 0; });
+        if (fog) for (let i = 0; i < 13; i++) { const x = (hash(i + 2) * 2 - 1) * 44, y = (hash(i + 11) * 2 - 1) * 18; cel(U(E(x, y, 13, 4.6), E(x - 7, y + 1.6, 8, 3.6), E(x + 8, y + 1.4, 9, 3.4), E(x + 2, y - 3, 7, 3.4)), '#5d6c98', () => { flat(U(E(x - 1, y - 1.4, 11, 3.2), E(x + 2, y - 3.6, 5.4, 2)), '#8695be'); flat(E(x - 3, y - 3, 5, 1.2), '#b9c6e6'); }, '#2a3358'); }
+      }));
+    },
+    // The world's night sea: the water, the lines of a chart, its compass rose, two boats under way.
+    sea() {
+      return spr('atlas/sea', () => sprite(480, 210, 0, 0, () => {
+        water();
+        const cx = 34, cy = 176;
+        for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; L(cx, cy, cx + Math.cos(a) * 560, cy + Math.sin(a) * 560, i & 1 ? '#143a66' : '#1a4878'); } // rhumb lines
+        waves();
+        cel(E(cx, cy, 17), '#0d1d42', () => { flat(SUB(E(cx, cy, 16.4), E(cx, cy, 14.2)), '#c99a4a'); flat(ARC(cx, cy, 14.2, 16.4, -2.2, .2), '#ffe9a8'); flat(SUB(E(cx, cy, 13.2), E(cx, cy, 12.6)), '#6f5a3a'); for (let i = 0; i < 16; i++) at(cx, cy, i * Math.PI / 8, () => flat(R(-.4, -14, .8, i & 1 ? 1.4 : 2.4), '#ffe9a8')); }, '#070d24');
+        for (let i = 0; i < 4; i++) at(cx, cy, Math.PI / 4 + i * Math.PI / 2, () => { flat(P([0, -9, 2, 0, 0, 0]), '#8a6a3a'); flat(P([0, -9, -2, 0, 0, 0]), '#d9b46a'); });
+        for (let i = 0; i < 4; i++) at(cx, cy, i * Math.PI / 2, () => { flat(P([0, -14.6, 3, 0, 0, 0]), i ? '#b98a3f' : '#c9463f'); flat(P([0, -14.6, -3, 0, 0, 0]), i ? '#fff0bf' : '#ff8a6b'); });
+        flat(E(cx, cy, 2.2), ink); flat(E(cx, cy, 1.3), '#62fff4'); D(cx - 1, cy - 1, '#ffffff'); btxt('N', cx - 2, cy - 19, '#ffe9a8');
+        boat(300, 100); boat(466, 104);
+        flat(DZ(R(0, 0, 480, 5), .4), '#07102a'); flat(DZ(R(0, 205, 480, 5), .34), '#07102a');
+      }));
+    },
+    // The ring a place stands in. kind: road, town, here, dim, arena. An arena carries the gold crest of a boss.
+    medal(kind, r) {
+      return spr('atlas/medal/' + kind + r, () => sprite(2 * r + 14, 2 * r + 16, r + 7, r + 9, () => {
+        const [mid, light, dark] = { road: ['#7fc3c9', '#e2fff8', '#3a6f86'], town: ['#6fe0ae', '#e9fff4', '#2f8a72'], here: ['#ffc951', '#fff6c4', '#b8742a'], dim: ['#6a6d96', '#a9acd0', '#3d3f63'], arena: ['#f08a69', '#ffd9c0', '#8f3d4a'] }[kind];
+        const warm = kind === 'here';
+        flat(DZ(E(1.4, 2.4, r + 2.2, r + 1.8), .34), '#0b0f24'); // its shadow on the ground
+        if (kind === 'arena') cel(P([-6.4, -r + 1, -6.8, -r - 5.4, -3.2, -r - 2.6, 0, -r - 7.4, 3.2, -r - 2.6, 6.8, -r - 5.4, 6.4, -r + 1]), '#f2c94c', () => { flat(P([-6.4, -r + 1, -6.8, -r - 5.4, -3.2, -r - 2.6, 0, -r - 7.4, 0, -r + 1]), '#ffe9a8'); flat(E(0, -r - 2, 1.2), '#e0483f'); }, '#5a2f2a');
+        cel(E(0, 0, r + 1.8), dark, () => {
+          flat(ARC(0, 0, r - 1.4, r + 2.4, -2.9, 1.3), mid); flat(ARC(0, 0, r - .2, r + 1.2, -1.9, .1), light);
+          if (r > 8) for (let i = 0; i < 12; i++) at(0, 0, i * Math.PI / 6, () => flat(R(-.5, -r - 1.4, 1, 1.2), i % 3 ? dark : light)); // a milled edge
+          flat(E(0, 0, r - .9), '#141430');
+          flat(E(0, 0, r - 1.6), warm ? '#5a3324' : '#1b1d42'); flat(E(0, r * .3, r * .86, r * .66), warm ? '#8a4f30' : '#262a5a'); flat(E(0, r * .62, r * .66, r * .34), warm ? '#b8703c' : '#34407a');
+          flat(ARC(0, 0, r - 3.2, r - 1.6, -2.2, -.2), warm ? '#3a1f1c' : '#10102a');
+          for (const [x, y] of [[-r * .46, -r * .42], [r * .34, -r * .56], [r * .5, -r * .12]]) D(x, y, warm ? '#ffd9a0' : '#8f96d6');
+        }, '#16122e');
+        glint(-(r + .6) * .66, -(r + .6) * .66, 2.2);
+        if (kind === 'town') for (const a of [.785, 2.356, 3.927, 5.498]) flat(E(Math.cos(a) * (r + .5), Math.sin(a) * (r + .5), 1.2), a < 4 ? '#3fa07a' : '#f6fff9');
+      }));
+    },
+    // A signpost for a gate into another region, its board in that region's colour. face: 1 points right, -1 left.
+    post(tone, face) {
+      return spr('atlas/post/' + tone + face, () => sprite(20, 20, 10, 17, () => {
+        sc(face, 1);
+        flat(DZ(E(1, 0, 5, 1.3), .4), '#0b0f24');
+        cel(Q(-1.5, 0, [-1.2, -7, -1.4, -13.4], [1.4, -13.4], [1.2, -7, 1.6, 0]), '#8a5a30', () => { flat(R(.2, -13.4, 1.4, 13.4), '#5b3b24'); L(-.6, -3, -.4, -6, '#b98a64'); }, '#2a1830');
+        cel(P([-6.4, -15, 3.4, -15.4, 7.6, -11.6, 3.4, -7.8, -6.4, -7.4, -5.4, -11.2]), tone, () => { flat(P([-6.4, -15, 3.4, -15.4, 4.8, -14, -6, -13.6]), lt(tone, .44)); flat(P([-6, -9, 4.8, -9.2, 3.4, -7.8, -6.4, -7.4]), dk(tone, .36)); L(-4, -11.4, 2.6, -11.6, dk(tone, .3)); D(-5, -13, snow); D(2.4, -10, dk(tone, .5)); }, mix(tone, ink, .78));
+        for (const x of [-3.4, 2.6]) { C(x, 0, x - 1, -2.6, x - 2, -3.6, '#3f9d58', 1); C(x + 1, 0, x + 1.4, -2, x + 2.4, -2.6, '#62c96a', 1); }
+      }));
+    },
+    // The small marks: the bed, paving and stones of a road, an arrow of a one-way road, a padlock, a dungeon door, the pin over the hero, the gem of the story.
+    mark(kind, tone = '') {
+      return spr('atlas/mark/' + kind + tone, () => sprite(14, 16, 7, 8, () => {
+        const [c, hi, lo] = { '': ['#b9b0e6', '#f3efff', '#6d6798'], lit: ['#ffd866', '#fff6c4', '#b8742a'], shut: ['#ff9989', '#ffd9cf', '#a04a52'] }[tone];
+        if (kind === 'bed') flat(E(0, .4, 3.2, 2.9), { '': '#4a3038', lit: '#6b3d1c', shut: '#5a2034' }[tone]);
+        else if (kind === 'pave') { flat(E(0, 0, 2.2, 1.9), { '': '#d9c090', lit: '#ffe9a0', shut: '#e0a092' }[tone]); flat(E(-.3, -.5, 1.7, 1.1), { '': '#f0dcae', lit: '#fff6cf', shut: '#f3c0b0' }[tone]); }
+        else if (kind === 'stone') { flat(E(.3, .6, 1.7, 1.5), '#0d0f2a'); flat(E(0, 0, 1.5, 1.35), lo); flat(E(-.2, -.25, 1.15, .95), c); D(-.8, -.8, hi, .8, .8); }
+        else if (kind === 'arrow') cel(P([-3.4, -3.8, 3.6, 0, -3.4, 3.8, -1.4, 0]), c, () => flat(P([-3.4, -3.8, 3.6, 0, -1.4, 0]), hi), ink);
+        else if (kind === 'lock') { cel(SUB(E(0, -2, 3, 3.4), E(0, -2, 1.5, 2)), '#c9cbe6', () => flat(R(-3, -5.4, 2.2, 4), '#ffffff'), ink); cel(R(-3.8, -1.4, 7.6, 6.4, 1.4), '#f2c94c', () => { flat(R(-3.8, -1.4, 7.6, 2), '#ffe9a8'); flat(R(-3.8, 3.4, 7.6, 1.6), '#b9862e'); flat(U(E(0, 1.2, 1.1), R(-.5, 1.2, 1, 2.2)), ink); }, ink); }
+        else if (kind === 'door') cel(U(E(0, -1.4, 4, 4.4), R(-4, -1.4, 8, 6.4)), stone, () => { flat(ARC(0, -1.4, 2.6, 4.2, -1.9, 0), stoneLit); flat(U(E(0, -.8, 2.5, 3), R(-2.5, -.8, 5, 5.8)), '#150f2a'); flat(R(-2.5, 1, 5, 4), '#3b2452'); D(1, 1.6, '#f2c94c', 1.1, 1.1); flat(R(-.3, -3.4, .7, 8.4), '#150f2a'); }, ink);
+        else if (kind === 'pin') cel(Q(0, 6.4, [-5.4, 0, -4.4, -3.4], [-3.4, -7, 0, -7], [3.4, -7, 4.4, -3.4], [5.4, 0, 0, 6.4]), '#f2a23c', () => { flat(Q(0, 5, [-4.4, 0, -3.6, -3.4], [-2.8, -6, 0, -6], [1, -3, -1, 2]), '#ffd866'); flat(E(0, -2.8, 2, 2), snow); flat(E(0, -2.8, 1.1, 1.1), '#f2a23c'); D(-2.6, -5, '#fff6c4'); }, '#5a2f2a');
+        else { cel(P([0, -7, 5, -1, 0, 7, -5, -1]), '#f2a23c', () => { flat(P([0, -7, -5, -1, 0, -1]), '#fff6c4'); flat(P([0, -7, 5, -1, 0, -1]), '#ffd866'); flat(P([-5, -1, 0, 7, 0, -1]), '#ffc23f'); L(-5, -1, 5, -1, snow); }, '#5a2f2a'); glint(-2, -3.4, 1.8); }
+      }));
+    },
+  };
+})();
+
 return { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
-  gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
+  gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt, atlasArt };
 }
 
 const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND, GEAR_CATALOG });
 const { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
   poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
-  gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;
+  gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt, atlasArt } = scene;

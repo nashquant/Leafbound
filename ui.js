@@ -691,14 +691,128 @@ function hunts() {
     'hunts', 'Close', btn('Map (M)', 'world()'));
 }
 
-// Navigation uses the playable portals as its source of truth.
-// A node of the world map stands for a place: a region is entered through its first room.
-const atlasPlace = id => MAPS[id] ? id : Object.keys(MAPS).find(k => MAPS[k].zone === id);
-function world() {
-  const p = G.p, trip = G.returnTrip;
+// ---------- world atlas ----------
+// Two levels, like a road atlas: the world shows the regions, and a region shows its places.
+// Roads are not written here. They are read from the portals of MAPS, so the map cannot show a road that the game does not have.
+// at: the middle of the region's island on the world sheet (the island itself is painted by atlasArt.isle), and half its width and height. tone: its colour on signposts.
+// places: [x, y, emblem, 1 for a side road]. exits: where the gate to a place of another region stands.
+// bends: the corners of a road that cannot run straight, under the two place names in alphabetical order. Every sheet is 480 x 210.
+const REGIONS = {
+  valley: { name: 'Hearth Valley', at: [386, 150, 82, 36], tone: '#63b36f',
+    places: { town: [114, 104, 'house'], meadow: [200, 104, 'puff'], wood: [286, 104, 'owl'], cave: [372, 104, 'spore'], depths: [425, 44, 'golem'],
+      watch: [243, 40, 'moth', 1], downs: [128, 160, 'thorn', 1], race: [216, 192, 'beetle', 1], hollow: [304, 160, 'venompuff', 1], shafts: [392, 192, 'terracrag', 1] },
+    exits: { amber: [40, 104], ridge: [440, 104], steps: [48, 186] } },
+  west: { name: 'The West Road', at: [196, 150, 82, 36], tone: '#e0a04c',
+    places: { moon: [100, 62, 'shade'], amber: [350, 62, 'fox'], bell: [232, 118, 'tower'],
+      gallery: [136, 190, 'crag', 1], flats: [246, 190, 'mirebeetle', 1], thicket: [350, 190, 'cinder', 1], tidewell: [46, 180, 'foam', 1] },
+    exits: { town: [426, 62], ridge: [40, 122], grove: [225, 70], landing: [152, 22] } },
+  heights: { name: 'Storm Heights', at: [392, 44, 82, 36], tone: '#9a8fe0',
+    places: { ridge: [150, 100, 'wisp'], peak: [290, 100, 'ram'], crags: [420, 100, 'sleet'], steps: [220, 172, 'boar', 1] },
+    exits: { cave: [45, 100], moon: [60, 40], gallery: [62, 160], rise: [160, 28], downs: [352, 172] } },
+  beyond: { name: 'Beyond Bellhaven', at: [204, 44, 82, 36], tone: '#59c9c0',
+    places: { rise: [119, 40, 'snowpuff'], foxdoor: [197, 56, 'gate'], packrun: [277, 40, 'rime'], glass: [368, 56, 'floe'], hall: [448, 40, 'hoarfang'],
+      perch: [125, 108, 'peal'], grove: [125, 160, 'pip'], landing: [225, 160, 'gate'], stair: [320, 128, 'chime'], nave: [320, 192, 'brine'],
+      sounding: [410, 160, 'wick'], chamber: [428, 104, 'vesper'] },
+    exits: { ridge: [40, 40], bell: [40, 160], moon: [225, 196], driftmoor: [110, 196] } },
+  tide: { name: COAST_NAME, at: [58, 100, 54, 24], tone: '#6aa8e8', sea: 1, // its roads are sea lanes
+    places: { driftmoor: [235, 118, 'dock'], slackwater: [105, 150, 'foam'], buoyline: [120, 52, 'dunecrab'], kelpwood: [270, 36, 'kelpling'],
+      wreckline: [385, 100, 'rustguard'], blackwake: [428, 40, 'kraken'], holds: [400, 178, 'mimic'] },
+    exits: { grove: [235, 186] } },
+};
+const seen = id => G.p.seen.includes(id);
+// A dungeon room stands under the place that holds its door.
+const doorMap = id => MAPS[id].room ? Object.keys(MAPS).find(k => MAPS[k].portals.some(q => q.dungeon === MAPS[id].room)) : id;
+const regionOf = id => Object.keys(REGIONS).find(r => REGIONS[r].places[doorMap(id)]);
+// The gates of a place that the hero can know of. A hidden place gives its gate away only to a hero who has been there.
+const gates = id => [...MAPS[id].portals, ...(MAPS[id].sinks || [])].filter(q => !q.dungeon && !q.door && shown(q) && (!MAPS[q.to].hidden || seen(q.to)));
+const charted = id => !MAPS[id].hidden || seen(id); // a hidden place has no mark until the hero has been there
+// A place of the story has a name once the hero has entered it, or has stood in a place with a gate to it. Until then it is a "?".
+const known = id => seen(id) || (!MAPS[id].zone && !MAPS[id].hidden) || Object.keys(MAPS).some(k => seen(k) && gates(k).some(q => q.to === id));
+const found = r => Object.keys(REGIONS[r].places).some(seen), listed = r => Object.keys(REGIONS[r].places).some(charted);
+const regionLow = r => Math.min(...Object.keys(REGIONS[r].places).map(k => parseInt(levelBand(MAPS[k]).slice(3))).filter(Boolean)); // the level of its easiest field
+function levelBand(m) { // where a hero of this level belongs, or '' for a place with no monsters
+  const l = m.spawns.map(([type]) => MON[type]).filter(d => !d.prop).map(d => d.lvl), a = Math.min(...l), b = Math.max(...l);
+  return m.wild ? 'Lv ' + m.wild + '+' : l.length ? 'Lv ' + a + (b > a ? '-' + b : '') : '';
+}
+// Every road the hero can know of, once. both: it has a gate at each end. lock: why a gate on it will not open. level: the level that opens it.
+function atlasRoads() {
+  const roads = {};
+  for (const a of Object.keys(MAPS)) if (!MAPS[a].room && charted(a)) for (const q of gates(a)) {
+    if (!known(a) && known(q.to)) continue; // a gate the hero has never seen is no road into a place they know
+    const b = q.to, r = roads[a < b ? a + ' ' + b : b + ' ' + a] ||= { a, b, both: false, lock: null, level: 0 };
+    if (r.a !== a) r.both = true;
+    r.lock ||= portalLock(q);
+    if (G.p.lvl < q.level) r.level = q.level;
+  }
+  return Object.values(roads);
+}
+// The shortest way on foot, gate by gate: { path, lock }. Open gates come first. When they do not reach, the way through closed gates, with the reason the first one gives.
+function routeTo(to, from = doorMap(G.mapId)) {
+  for (const open of [true, false]) {
+    const prev = { [from]: null }, queue = [from];
+    for (const id of queue) {
+      if (id === to) {
+        const path = []; let lock = null;
+        for (let k = id; k; k = prev[k]?.[0]) { path.unshift(k); if (prev[k]) lock = portalLock(prev[k][1]) || lock; }
+        return { path, lock };
+      }
+      for (const q of gates(id)) if (!(q.to in prev) && !(open && portalLock(q))) { prev[q.to] = [id, q]; queue.push(q.to); }
+    }
+  }
+  return null;
+}
+// Where everything of one sheet stands. Painting and the layout test both read this, so what the test measures is what the player sees.
+// A node is { id, kind: place | exit | unknown | region, x, y, cx, cy, r, w, box: [x0, y0, x1, y1] }. A road is { a, b, pts, both, lock, level }.
+function atlasLayout(view) {
+  const nodes = [], roads = [], at = {};
+  const add = n => { nodes.push(at[n.id] = n); return n; };
+  if (view === 'world') {
+    for (const r in REGIONS) {
+      const [x, y, hw, hh] = REGIONS[r].at, name = listed(r) ? REGIONS[r].name : '?', w = tw(name) + 14; // an island no chart shows has no name
+      add({ id: r, kind: 'region', x, y, cx: x, cy: y, r: hh, w, name, box: [x - hw, y - hh, x + hw, y + hh + 18] });
+    }
+    const links = {};
+    for (const o of atlasRoads()) {
+      const a = regionOf(o.a), b = regionOf(o.b);
+      if (a === b) continue;
+      const l = links[a < b ? a + ' ' + b : b + ' ' + a] ||= { a, b, both: true, lock: o.lock, level: o.level, pts: [[at[a].cx, at[a].cy], [at[b].cx, at[b].cy]] };
+      if (!o.lock) l.lock = null, l.level = 0; // one open road is enough to cross
+    }
+    return { nodes, roads: Object.values(links) };
+  }
+  const R = REGIONS[view];
+  for (const id in R.places) if (charted(id)) {
+    const [x, y, , side] = R.places[id], r = side ? 10 : 15;
+    if (!known(id)) { add({ id, kind: 'unknown', x, y: y - 8, cx: x, cy: y - 8, r: 6, w: 20, box: [x - 9, y - 17, x + 9, y + 1] }); continue; }
+    const w = tw(MAPS[id].name) + 12, half = Math.max(w / 2, r + 2);
+    add({ id, kind: 'place', x, y, cx: x, cy: y - r + 4 - (side ? 2 : 0), r, w, side, box: [x - half, y - 2 * r + 2 - (side ? 2 : 0), x + half, y + (side ? 16 : 17)] });
+  }
+  for (const o of atlasRoads()) {
+    const inA = !!R.places[o.a], inB = !!R.places[o.b];
+    if (!inA && !inB) continue;
+    for (const id of inA && inB ? [] : [inA ? o.b : o.a]) if (!at[id] && R.exits[id] && charted(id)) { // a gate to another region: a signpost with the name of the place behind it
+      const [x, y] = R.exits[id], name = known(id) ? MAPS[id].name : '?', w = tw(name) + 28, face = x < R.places[inA ? o.a : o.b][0] ? -1 : 1; // the post stands at the end nearest the place it serves, and points away from it
+      add({ id, kind: 'exit', x, y, cx: x - face * (w / 2 - 8), cy: y, r: 6, w, face, name, box: [x - w / 2, y - 9, x + w / 2, y + 8] });
+    }
+    if (!at[o.a] || !at[o.b]) continue;
+    const bend = R.bends?.[o.a < o.b ? o.a + ' ' + o.b : o.b + ' ' + o.a] || [], way = [[at[o.a].cx, at[o.a].cy], ...(o.a < o.b ? bend : [...bend].reverse()), [at[o.b].cx, at[o.b].cy]];
+    roads.push({ ...o, pts: way });
+  }
+  return { nodes, roads };
+}
+function emblem(kind, r) { // the picture of a place and its scale, for a ring of radius r
+  const own = { house: () => [houseArt(0), .22], dock: () => [houseArt(1), .21], tower: () => [bellTowerArt(), .14], gate: () => [portalArt(0), .38] }[kind];
+  if (own) { const [s, k] = own(); return [s, k * r / 15]; }
+  const d = MON[kind];
+  return [mon(kind), (d.boss ? 46 : d.cast ? 30 : 40) / (d.cast || d.size || 1) / Math.max(d.w, d.h) * r / 15]; // a boss stands a little out of its ring
+}
+function world(view) {
+  const p = G.p, here = doorMap(G.mapId), home = regionOf(here), trip = G.returnTrip, hunt = G.hunt, was = G.ui === 'world' ? world.view : null;
+  if (view !== 'world' && !(REGIONS[view] && listed(view))) view = home; // M opens the region the hero stands in
+  world.view = view;
+  const quest = tracked(p) ? goalOf(p) : null, spot = !hunt && quest?.map && doorMap(quest.map), goal = spot && charted(spot) ? spot : null; // the tracked goal of the journal, at the door of its dungeon if it is in one
   const hint = !G.map.hub ? 'Press T to visit ' + MAPS[p.home].name + ' and T again to return.'
-    : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.' : 'Click a place you have entered to travel there. Small marks are side roads.';
-  const hunt = G.hunt;
+    : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.' : view === 'world' ? 'Click a region to open its map.' : 'Click a place you have entered to travel there.';
   const board = btn('Travel list', 'places()', true, G.map.hub ? 'go' : '') + (G.map.hub ? btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
     : hunt && !hunt.spec.rooms && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '');
   const coastTip = {
@@ -710,133 +824,128 @@ function world() {
     blackwake: 'Leave the red rings before the tentacles rise. Jump the swell and hit the exposed eye.',
     holds: 'Climb the middle mast for the vaults. The east exit leads to the bow of the Wreckline.'
   }[G.mapId];
-  show(`<h2>World map</h2><p>${coastTip ? COAST_NAME + ' · ' : ''}${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
-    <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
-    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : tracked(p) ? `◆ ${goalOf(p).title}: ${goalOf(p).goal}` : coastTip || 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
+  const tabs = ['world', ...Object.keys(REGIONS).filter(listed)].map(r => btn((r === home ? '▲ ' : '') + (r === 'world' ? 'World' : REGIONS[r].name), `world('${r}')`, true, r === view ? 'active' : '')).join('');
+  // Opening a region grows out of its spot on the world sheet, and the world shrinks back around the region the player leaves.
+  const zoom = !was || was === view ? '' : view === 'world' ? ['out', ...REGIONS[was].at] : ['in', ...(was === 'world' ? REGIONS[view].at : [240, 105])];
+  show(`<h2>World map</h2><div class="btns mid atlasTabs">${tabs}</div>
+    <div class="atlasBox"><canvas id="atlas" width="960" height="420" aria-label="${view === 'world' ? 'World map' : 'Map of ' + REGIONS[view].name}"${zoom ? ` class="zoom ${zoom[0]}" style="transform-origin:${zoom[1] / 4.8}% ${zoom[2] / 2.1}%"` : ''}></canvas></div>
+    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : quest ? `◆ ${quest.title}: ${quest.goal}` : coastTip || 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
     <p id="atlasTip">${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
-  const atlas = document.getElementById('atlas'), main = ctx;
-  let points = {};
-  ctx = atlas.getContext('2d');
-  try { ctx.scale(2, 2); points = paintAtlas(); } finally { ctx = main; }
+  const atlas = document.getElementById('atlas'), main = ctx, sheet = atlasLayout(view);
+  const repaint = to => { ctx = atlas.getContext('2d'); try { ctx.setTransform(2, 0, 0, 2, 0, 0); paintAtlas(view, sheet, to, goal); } finally { ctx = main; } };
+  repaint(goal);
   const at = e => {
     const r = atlas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 210;
-    // A node with art has its picture above the point and its label below. A small mark is the point itself.
-    const mid = id => points[id][1] - (points[id][2] ? 10 : 0), distance = id => Math.hypot(points[id][0] - x, mid(id) - y);
-    // Let the closest marker win when two click targets overlap.
-    return Object.keys(points).filter(id => Math.abs(points[id][0] - x) < points[id][4] / 2 && Math.abs(mid(id) - y) < (points[id][2] ? 26 : 9))
-      .sort((a, b) => distance(a) - distance(b))[0];
+    // Let the closest marker win when two click targets touch.
+    return sheet.nodes.filter(n => x >= n.box[0] - 2 && x <= n.box[2] + 2 && y >= n.box[1] - 2 && y <= n.box[3] + 2).sort((a, b) => Math.hypot(a.cx - x, a.cy - y) - Math.hypot(b.cx - x, b.cy - y))[0];
   };
-  // The small marks have no label: pointing at any place names it.
+  // Pointing at a place names it, and shows the road to it from where the hero stands.
   const tip = document.getElementById('atlasTip'), rest = tip.textContent;
-  atlas.onmousemove = e => { const id = at(e); tip.textContent = id ? placeNote(id) : rest; };
-  atlas.onmouseleave = () => { tip.textContent = rest; };
-  if (!G.map.hub) return;
-  atlas.classList.add('go'); // in a town the map is a travel list too
-  atlas.onclick = e => { const hit = at(e); if (hit && travel(atlasPlace(hit))) closeUI(); };
+  let last = null;
+  const point = n => { if (n === last) return; last = n; tip.textContent = n ? atlasNote(n) : rest; atlas.classList.toggle('go', !!n && (n.kind !== 'place' || (G.map.hub && seen(n.id) && n.id !== here))); repaint(n && n.kind !== 'region' ? n.id : goal); };
+  atlas.onmousemove = e => point(at(e));
+  atlas.onmouseleave = () => point(null);
+  atlas.onclick = e => { // a region or a signpost opens another sheet; in a town, a place the hero has entered is a journey
+    const n = at(e);
+    if (!n) return;
+    if (n.kind === 'region') { if (listed(n.id)) world(n.id); else point(n); }
+    else if (n.kind === 'exit') world(regionOf(n.id));
+    else if (n.kind === 'place' && travel(n.id)) closeUI();
+    else point(n);
+  };
+}
+// One line about the thing the player points at.
+function atlasNote(n) {
+  const id = n.id, here = doorMap(G.mapId), names = l => l.map(k => known(k) ? MAPS[k].name : '?').join(' → ');
+  if (n.kind === 'region') {
+    const all = Object.keys(REGIONS[id].places).filter(charted);
+    if (!all.length) return 'Waters no chart of yours shows yet.';
+    return REGIONS[id].name + ' · Lv ' + regionLow(id) + '+ · ' + all.filter(seen).length + ' of ' + all.length + ' places entered' + (id === regionOf(here) ? ' · you are here' : '');
+  }
+  if (n.kind === 'unknown') return 'A place you have not found yet.';
+  const m = MAPS[id], band = levelBand(m), base = m.name + (n.kind === 'exit' ? ' · ' + REGIONS[regionOf(id)].name : '') + (band ? ' · ' + band : m.hub ? ' · Town' : '');
+  if (id === here) return base + ' · you are here · gates: ' + (gates(id).map(q => MAPS[q.to].name).filter((v, i, l) => l.indexOf(v) === i).join(', ') || 'none');
+  const door = m.portals.find(q => q.dungeon), way = routeTo(id);
+  return base + (seen(id) ? '' : ' · not entered yet') + (door ? ' · door of ' + DUNGEONS[door.dungeon].name : '')
+    + (way ? ' · route: ' + names(way.path.slice(1)) + (way.lock ? ' · ' + way.lock : '') : ' · no road you know leads there');
 }
 // Where the gate of a place stands: the first map with a road there.
 const gateOf = id => Object.values(MAPS).find(m => m.portals.some(q => q.to === id) || m.sinks?.some(q => q.to === id)).name;
-const placeNote = id => {
-  const place = atlasPlace(id), seen = G.p.seen.includes(place);
-  if (ZONES[id] && !seen) return 'A place you have not found yet.';
-  const gate = Object.values(MAPS).flatMap(m => m.portals).find(q => q.to === place)?.level;
-  return (ZONES[id]?.[0] || MAPS[place].name) + (seen ? '' : ' · not entered yet · the gate is in ' + gateOf(place) + (G.p.lvl < gate ? ' and opens at level ' + gate : ''));
-};
 // Every place the hero has entered, rooms of a region too: towns first, then the order of the map table. The band tells where a hero of this level belongs.
 // A field not entered yet is listed after them with the map that holds its gate. The story's own places stay out until the hero finds them.
 function places() {
-  const band = m => { const l = m.spawns.map(([type]) => MON[type]).filter(d => !d.prop).map(d => d.lvl), a = Math.min(...l), b = Math.max(...l); return m.wild ? ' · Lv ' + m.wild + '+' : l.length ? ' · Lv ' + a + (b > a ? '-' + b : '') : ''; };
-  const open = id => G.p.seen.includes(id);
+  const open = seen;
   const list = Object.keys(MAPS).filter(id => id !== G.mapId && !MAPS[id].room && (open(id) || !(MAPS[id].zone || MAPS[id].hidden))).sort((a, b) => open(b) - open(a) || !!MAPS[b].hub - !!MAPS[a].hub);
-  const note = id => !open(id) ? 'via ' + gateOf(id) : MAPS[id].hub ? 'Town' : band(MAPS[id]).slice(3) || 'Explore';
+  const note = id => !open(id) ? 'via ' + gateOf(id) : MAPS[id].hub ? 'Town' : levelBand(MAPS[id]) || 'Explore';
   show(`<h2>Travel</h2><p>${G.map.hub ? 'Travel to any place you have entered.' : 'Travel leaves from a town.'} A place you have not entered shows where its gate is.</p>
     <div class="btns places">${list.map(id => btn('<span>' + MAPS[id].name + '</span><small>' + note(id) + '</small>', `if (travel('${id}')) closeUI()`, G.map.hub && open(id), MAPS[id].hub && open(id) ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));
 }
-function paintAtlas() {
-  const points = {
-    bell: [88, 130, bellTowerArt(), 0.14], moon: [128, 74, mon('shade'), 0.76],
-    amber: [140, 179, mon('fox'), 0.83], town: [222, 179, houseArt(0), 0.22],
-    meadow: [310, 179, mon('puff'), 0.95], wood: [416, 179, mon('owl'), 0.78],
-    cave: [424, 121, mon('spore'), 0.8], depths: [428, 57, mon('golem'), 0.36],
-    ridge: [283, 122, mon('wisp'), 0.84], peak: [285, 52, mon('ram'), 0.38], watch: [356, 89, mon('moth'), 0.8],
-  };
-  // Beyond Bellhaven: the rooms of one place share a node, and a place appears once the hero has been there.
-  const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || (MAPS[id].room ? 'cave' : id); // a dungeon room stands under the place that holds its door
-  for (const z in far) points[z] = flag(seenFlag(z)) ? [...far[z], mon(ZONES[z][1]), 0.62] : [...far[z], null]; // unknown until then: a mark with no name
-  // Side roads hang off the main map as small marks. Their names are in the hint line and in the travel list.
-  const side = { downs: [264, 152], hollow: [363, 152], shafts: [460, 152], steps: [247, 107], crags: [368, 22], thicket: [178, 150], flats: [152, 116], race: [317, 145], gallery: [206, 117] };
-  if (G.p.seen.includes('driftmoor')) points.driftmoor = [52, 47, houseArt(1), 0.21];
-  if (G.p.seen.includes('slackwater')) side.slackwater = [78, 25];
-  if (G.p.seen.includes('buoyline')) side.buoyline = [24, 20];
-  if (G.p.seen.includes('kelpwood')) side.kelpwood = [14, 46];
-  if (G.p.seen.includes('wreckline')) side.wreckline = [16, 72];
-  if (G.p.seen.includes('blackwake')) side.blackwake = [45, 94];
-  if (G.p.seen.includes('holds')) side.holds = [17, 103];
-  if (G.p.seen.includes('tidewell')) side.tidewell = [206, 133]; // a hidden place has no mark until the hero has been there
-  for (const id in side) points[id] = [...side[id], null];
-  const sky = ctx.createLinearGradient(0, 0, 0, 210);
-  sky.addColorStop(0, '#131831'); sky.addColorStop(1, '#315979'); rect(0, 0, 480, 210, sky);
-  for (let i = 0; i < 150; i++) rect(hash(i) * 480, hash(i + 83) * 210, 1, 1, i % 6 ? '#6e70a1' : '#aeaeda');
-  halo(92, 139, 104, '24,185,153', .28);
-  halo(375, 62, 129, '154,81,208', .31);
-  for (let i=0; i<2; i++) {
-    ctx.beginPath(); ctx.moveTo(0,210);
-    for (let x=0; x<=480; x+=12)
-      ctx.lineTo(x, 176 + i*23 - 26*hash(x+i) + 17*Math.sin(x/32));
-    ctx.lineTo(480,210); ctx.fillStyle = i ? '#162642' : '#29376090'; ctx.fill();
-  }
-  const drawn = new Set();
-  for (const [id, m] of Object.entries(MAPS)) for (const q of m.portals) {
-    const a = node(id), b = node(q.to), road = a < b ? a + b : b + a; // a road with no way back is still one road
-    if ((q.ferry && !shown(q)) || a === b || !points[a] || !points[b] || drawn.has(road)) continue;
-    drawn.add(road);
-    const [x,y] = points[a], [tx,ty] = points[b];
-    const gate = q.level || MAPS[q.to].portals.find(r => node(r.to) === a)?.level, locked = G.p.lvl < gate;
-    const n = Math.ceil(Math.hypot(x-tx, y-ty) / 5);
-    for (let i = 1; i < n; i++) rect(x + (tx-x)*i/n, y + (ty-y)*i/n, 2, 2, gate && locked ? '#ff9989' : '#bfb6e9');
-    if (gate && locked && !side[a] && !side[b]) { // a side road is short: its level is in the hint line
-      const cx = (x+tx)/2, cy = (y+ty)/2;
-      panel(cx - 15, cy - 7, 30, 12, '#703e50');
-      ptxt('Lv ' + gate, cx, cy + 2, '#ffda8b', 0.5, null);
+// A name on a plate of enamel, like the HUD: the dark base, an ink edge, and a thin rim in the colour that says what the place is.
+function atlasPlate(name, x, y, color, rim, base = '#1d1e3c', sub = '', subColor = '#bfe9ff') {
+  const w = Math.max(tw(name), tw(sub)) + 12;
+  enamel(x - w / 2, y, w, sub ? 23 : 13, 4, base, rim);
+  ptxt(name, x, y + 9, color, 0.5, null);
+  if (sub) { rect(x - w / 2 + 4, y + 11.5, w - 8, .5, rim); ptxt(sub, x, y + 20, subColor, 0.5, null); }
+}
+// to: the place whose road is lit, the story's next place or the one the player points at. goal: where the story's next step happens.
+// The pictures come from atlasArt (scene.js). This function only sets them on the sheet.
+function paintAtlas(view, sheet = atlasLayout(view), to = null, goal = null) {
+  const here = doorMap(G.mapId), home = regionOf(here), way = to && to !== here ? routeTo(to) : null, lit = new Set(), node = {};
+  for (const n of sheet.nodes) node[n.id] = n;
+  for (let i = 1; i < (way?.path.length || 0); i++) { const [a, b] = [way.path[i - 1], way.path[i]].map(k => view === 'world' ? regionOf(k) : k); lit.add(a + ' ' + b).add(b + ' ' + a); }
+  const set = (s, x, y, a = 0) => { if (!a) return blit(s, Math.round(x), Math.round(y)); ctx.save(); ctx.translate(x, y); ctx.rotate(a); blit(s, 0, 0); ctx.restore(); };
+  blit(view === 'world' ? atlasArt.sea() : atlasArt.sheet(view), 0, 0);
+  // On land a road is a paved ribbon with stones down its middle, at sea a line of stones only: pale, gold on the way the hero should take, red behind a closed gate.
+  const tone = o => lit.has(o.a + ' ' + o.b) ? 'lit' : o.lock ? 'shut' : '';
+  for (const [kind, gap] of view === 'world' || REGIONS[view].sea ? [['stone', 5]] : [['bed', 2], ['pave', 2], ['stone', 7]]) for (const o of [...sheet.roads].sort((a, b) => (tone(a) === 'lit') - (tone(b) === 'lit'))) { // every bed first, so that no road cuts another; the lit one last
+    const mark = atlasArt.mark(kind, tone(o));
+    for (let i = 1; i < o.pts.length; i++) {
+      const [x, y] = o.pts[i - 1], [tx, ty] = o.pts[i], n = Math.max(2, Math.round(Math.hypot(tx - x, ty - y) / gap));
+      for (let j = 1; j < n; j++) set(mark, x + (tx - x) * j / n, y + (ty - y) * j / n);
     }
   }
-  for (const [id, [x,y,art,k]] of Object.entries(points)) {
-    const here = id === node(G.mapId), hub = MAPS[id]?.hub, name = ZONES[id]?.[0] || MAPS[id].name;
-    const color = here ? '#ffdf66' : !G.p.seen.includes(atlasPlace(id)) ? '#8d90b5' : hub ? '#83efbe' : '#ffffff'; // grey: not entered yet
-    const seen = G.p.seen.includes(atlasPlace(id));
-    if (!art) { // a side road, or a place the story has not shown yet
-      if (here) glow(() => halo(x, y, 17, '255,180,51', .7));
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2);
-      ctx.fillStyle = here ? '#ffc951' : seen ? '#8acdc9' : '#202242'; ctx.fill();
-      ctx.strokeStyle = here ? '#fff1ac' : seen ? '#e2fff8' : '#8d90b5'; ctx.lineWidth = 1.15; ctx.stroke();
-      if (ZONES[id]) ptxt('?', x, y + 4, '#8d90b5', 0.5, null);
-      else {
-        const line=seen||here?'#152c48':'#9cacc4';
-        if (MAPS[id].top) {
-          pline(x-3,y+2,x,y-2,line); pline(x,y-2,x+3,y+2,line);
-        } else if (MAPS[id].pits || MAPS[id].flood) {
-          for (const dy of [-1,1]) rect(x-2.5,y+dy,5,1,line);
-        } else flashPoint(x,y,3.3,line);
-        if (here) ptxt('▲', x, y - 8, color, 0.5);
-      }
-      points[id][4] = 20;
-      continue;
+  if (view === 'world') for (const r in REGIONS) set(atlasArt.isle(r, found(r) ? 'lit' : listed(r) ? 'shade' : 'fog'), node[r].x, node[r].y);
+  else atlasPlate(REGIONS[view].name, 12 + tw(REGIONS[view].name) / 2, 5, lt(REGIONS[view].tone, .5), REGIONS[view].tone);
+  for (const o of sheet.roads) { // after the islands, so that a lock in a narrow strait stays in sight
+    const on = lit.has(o.a + ' ' + o.b);
+    const [px, py] = o.pts.at(-2), [tx, ty] = o.pts.at(-1), a = Math.atan2(ty - py, tx - px), mx = (px + tx) / 2, my = (py + ty) / 2;
+    if (!o.both) for (const k of [-4.5, 4.5]) set(atlasArt.mark('arrow', tone(o)), mx + Math.cos(a) * k, my + Math.sin(a) * k, a); // a gate at one end only: arrows say which way the road runs
+    if (o.lock && !on) {
+      set(atlasArt.mark('lock'), mx - (o.level ? 14 : 0), my + 1);
+      if (o.level) atlasPlate('Lv ' + o.level, mx + 7, my - 6, '#ffda8b', '#f08a69', '#3b1f38');
     }
-    ctx.save(); ctx.translate(x,y);
-    if (here) glow(() => halo(0,-12,31,'255,180,51',.65));
-    ctx.beginPath(); ctx.arc(0,-11,15,0,Math.PI*2);
-    ctx.fillStyle = here?'#a26140':'#202242'; ctx.fill();
-    ctx.strokeStyle = here?'#ffdd8d':seen?'#8acdc9':'#565881'; ctx.lineWidth=1.15; ctx.stroke();
-    if (!seen) ctx.globalAlpha=.61;
-    ctx.scale(k,k); blit(art, 0, 0); ctx.restore();
-    const w = points[id][4] = tw(name) + 10; // the label's width is the width of the click target
-    panel(x - w/2, y + 2, w, 14, here ? '#ffc951' : '#232440', here ? '#fff1ac' : '#171934');
-    ptxt(name, x, y + 12, here ? '#33233f' : color, 0.5, null);
-    if (here) ptxt('▲', x, y + 25, color, 0.5);
   }
-  const goal = !G.hunt && G.p && guide(G.p)?.map, spot = goal && points[node(goal)];
-  if (spot) { glow(() => halo(spot[0], spot[1] - (spot[2] ? 28 : 8), 14, '255,210,63', .7)); ptxt('◆', spot[0], spot[1] - (spot[2] ? 25 : 8), '#ffd23f', 0.5); }
-  return points;
+  const door = goal && view === home && !REGIONS[view].places[goal] ? routeTo(goal)?.path.find(k => !REGIONS[view].places[k]) : null; // a goal on another sheet: the gem hangs on the signpost that leads to it
+  for (const n of sheet.nodes) {
+    const { id, x, y, cx, cy, r, w } = n, at = n.kind === 'region' ? id === home : id === here, mark = !!goal && goal !== here && (n.kind === 'region' ? regionOf(goal) === id : id === goal || id === door);
+    let gem = null; // where the story's gem hangs
+    if (n.kind === 'region') {
+      const top = y + r - 8, known = listed(id); // the plate hangs on the island's south shore
+      if (at) glow(() => halo(x, top + 10, 50, '255,190,70', .4));
+      atlasPlate(n.name, x, top, at ? '#3a2440' : known ? (found(id) ? '#ffffff' : '#aab0d6') : '#8d90b5', at ? '#fff1ac' : mark ? '#ffd866' : known ? REGIONS[id].tone : '#565881', at ? '#ffc951' : '#1d1e3c',
+        !known ? '' : at ? 'You are here' : found(id) ? 'Lv ' + regionLow(id) + '+' : 'Not entered yet', at ? '#6b3a1c' : found(id) ? '#bfe9ff' : '#9aa3cc');
+      if (at) set(atlasArt.mark('pin'), x, y - r - 2);
+      gem = [x - w / 2 - 5, top + 7];
+    } else if (n.kind === 'unknown') { // a place the story has not shown yet
+      set(atlasArt.medal('dim', 6), cx, cy); ptxt('?', cx, cy + 4, '#a9acd0', 0.5, null);
+    } else if (n.kind === 'exit') { // a signpost in the colour of the region behind the gate, pointing away from the place it serves
+      const tone = REGIONS[regionOf(id)].tone, on = sheet.roads.some(o => (o.a === id || o.b === id) && lit.has(o.a + ' ' + o.b)), face = n.face;
+      enamel(x + face * 8 - (w - 16) / 2, y - 6, w - 16, 13, 4, '#1d1e3c', on ? '#ffd866' : tone);
+      ptxt(n.name, x + face * 8, y + 3, lt(tone, .55), 0.5, null);
+      set(atlasArt.post(tone, face), cx, y + 8);
+      gem = [cx, y - 12];
+    } else {
+      const m = MAPS[id], dim = !seen(id), kind = at ? 'here' : dim ? 'dim' : m.hub ? 'town' : m.arena ? 'arena' : 'road', [art, k] = emblem(REGIONS[view].places[id][2], r);
+      if (at) glow(() => halo(cx, cy, r * 2.3, '255,180,51', .6));
+      set(atlasArt.medal(kind, r), cx, cy);
+      ctx.save(); ctx.translate(x, y - (n.side ? 2 : 0)); if (dim) ctx.globalAlpha = .55; ctx.scale(k, k); blit(art, 0, 0); ctx.restore();
+      if (m.portals.some(q => q.dungeon)) set(atlasArt.mark('door'), cx + r - 1, cy - r + 4); // a dungeon door stands here
+      atlasPlate(m.name, x, y + (n.side ? 3 : 4), at ? '#3a2440' : dim ? '#9a9dc4' : m.hub ? '#9ff5cf' : '#ffffff', at ? '#fff1ac' : mark ? '#ffd866' : dim ? '#4a4d78' : m.hub ? '#3fa07a' : '#7f83b0', at ? '#ffc951' : '#1d1e3c'); // grey: not entered yet
+      if (at) set(atlasArt.mark('pin'), cx, cy - r - 9);
+      gem = [cx + r + 1, cy - r + 1];
+    }
+    if (mark) { glow(() => halo(gem[0], gem[1], 11, '255,216,102', .55)); set(atlasArt.mark('gem'), gem[0], gem[1]); }
+  }
 }
 function shop() {
   const p = G.p, t = shopTier(p), v = matValue(p);

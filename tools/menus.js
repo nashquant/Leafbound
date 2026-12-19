@@ -108,9 +108,13 @@ module.exports = async function () {
     check(G.mapId === 'town' && !G.returnTrip, 'Travel to Hearthvale');
     press('KeyM'); click('[onclick="places()"]'); click('[onclick*="travel("]'); await frame(); check(G.mapId === 'bell','Travel to Bellhaven');
     const atlasClick = (x, y) => { const a = document.getElementById('atlas'), r = a.getBoundingClientRect(); a.dispatchEvent(new MouseEvent('click', { clientX: r.left + x / 480 * r.width, clientY: r.top + y / 210 * r.height })); };
-    press('KeyM'); atlasClick(416, 170); await frame(); check(G.mapId === 'bell' && G.ui === 'world', 'A place never entered stays closed');
-    atlasClick(222, 170); await frame(); check(G.mapId === 'town' && !G.ui, 'Click the map to travel');
-    press('KeyM'); atlasClick(88, 138); await frame(); check(G.mapId === 'bell', 'Click a label to travel back');
+    const atlasMark = (id, dy = 0) => { const n = atlasLayout(world.view).nodes.find(n => n.id === id); atlasClick(n.x, n.cy + dy); }; // dy reaches down to the name plate
+    press('KeyM'); check(world.view === 'west', 'M opens the region the hero stands in');
+    atlasMark(Object.keys(REGIONS.west.places).find(id => !p.seen.includes(id) && !MAPS[id].hidden)); await frame(); check(G.mapId === 'bell' && G.ui === 'world', 'A place never entered stays closed');
+    atlasMark('town'); await frame(); check(world.view === 'valley' && G.ui === 'world', 'A signpost opens the region behind its gate'); checkMenu('world');
+    atlasMark('town'); await frame(); check(G.mapId === 'town' && !G.ui, 'Click the map to travel');
+    press('KeyM'); click('[onclick="world(\'world\')"]'); checkMenu('world'); atlasMark('west'); await frame(); check(world.view === 'west', 'Click an island to open its map');
+    atlasMark('bell', 16); await frame(); check(G.mapId === 'bell', 'Click a label to travel back');
     p.seen = Object.keys(MAPS); press('KeyM'); click('[onclick="places()"]'); checkMenu('places'); press('KeyM'); checkMenu('world'); press('KeyM'); // the longest list still fits
     press('KeyM'); checkMenu('world'); click('[onclick="hunts()"]'); checkMenu('hunts');
     click('[onclick*="startHunt(1)"]');
