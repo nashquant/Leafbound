@@ -14,8 +14,9 @@ function paintWorker() {
       actors = makeActors(kit, data);
       scene = makeScene(kit, actors, data);
     }
-    const { map, player } = data;
+    const { map, player, wings } = data;
     const frames = (n, paint) => { for (let i = 0; i < n; i++) paint(i); };
+    if (wings) frames(actors.LIVE_F, i => { actors.liveWings(wings, i); sendFrames(); });
     if (map) {
       const { theme: id, plats, ropes, spawns, chests } = maps[map], th = scene.TH(id);
       if (maps[map].room === 'roost' || maps[map].portals.some(q => q.dungeon === 'roost')) {
@@ -93,7 +94,7 @@ function paintWorker() {
             if (type === 'kelpling') frames(4, i => actors.mon(type,i,'root',elite));
             if (d.shell) actors.mon(type,0,'exposed',elite);
             if (!d.cast) actors.mon(type,0,'blink',elite);
-            if (d.shot || d.mend || d.breach || d.call || d.slam || rushes[type]) actors.mon(type,0,'brace',elite);
+            if (d.shot || d.mend || d.breach || d.call || d.slam || d.castSkill || rushes[type]) actors.mon(type,0,'brace',elite);
           }
           if (d.shot) frames(2, i => scene.shotArt(d.shot.k,i));
         }
@@ -156,7 +157,7 @@ function paintWorker() {
 }
 
 // Keep only the current outfit's animation frames. A late worker response may belong to the previous outfit.
-let currentOutfit;
+let currentOutfit, painter; // painter: the background worker, started by boot()
 function selectOutfit(p) {
   const key = actors.outfit(p.cls, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), weaponTint(p));
   if (key === currentOutfit) return;
@@ -182,6 +183,10 @@ function startPainter() {
   worker.postMessage({ maps: MAPS, map: 'town', THEMES, GROUND, MON, ELITE, ITEMS, RUSH, GEAR_CATALOG });
   return {
     starting: () => !failed && starting,
+    wings(look) { // true while the worker can paint these living wings
+      if (!failed && !requested.has('live' + look)) { requested.add('live' + look); worker.postMessage({ wings: look }); }
+      return !failed;
+    },
     prepare(id, p) { // id: the map the hero is on
       const map = MAPS[id];
       if (failed) return;

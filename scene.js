@@ -1257,59 +1257,320 @@ const ITEMART = {
 const GEARART = {
   weapon() { at(0, -6, 0.78, () => { fill(R(-1, 2, 2, 5), '#7a4a2a', { sh: 0 }); fill(R(-4, 1, 8, 2), GOLD, { sh: 0 }); fill(P([-2, 1, 2, 1, 2, -8, 0, -11, -2, -8]), '#e8eef5', { in: () => L(-1, -7, -1, 0, '#ffffff') }); }); },
   armor() { fill(R(-7, -11, 4, 6, 1), '#8a95a1'); fill(R(3, -11, 4, 6, 1), '#8a95a1'); fill(R(-4, -12, 8, 11, 2), '#b9c6d6', { sh: 2, in: () => fill(R(-1, -12, 2, 11), GOLD, off) }); },
-  hat() { fill(AND(E(0, -4, 6, 7), R(-7, -12, 14, 8)), '#d9a066', { sh: 1, in: () => fill(R(-7, -6, 14, 2), '#a63d3d', off) }); fill(R(-8, -4, 16, 3, 1), '#c08a55'); },
-  charm() { fill(SUB(E(0, -5, 5), E(0, -5, 3)), GOLD, { sh: 1 }); fill(P([0, -13, 3, -10, 0, -7, -3, -10]), '#7fe3ff', { hi: 1 }); },
 };
-// Rich silhouettes for named catalog equipment. Every painter takes pal = [primary, accent, trim].
-const GEAR_STYLES = {
-  // Weapons
-  leafblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(R(-4,2,8,2),c,{sh:0}); fill(Q(0,2,[4,-3,3,-9],[0,-13],[-3,-9,-4,-3],[0,2]),a,{sh:1,in:()=>{ L(0,-10,0,1,c,1); L(-2,-7,-1,-2,'#ffffff',0.8); }}); }); },
-  thornblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(P([-5,2,5,2,3,4,-3,4]),c,{sh:0}); fill(P([-2,2,-3,-3,-1,-5,-3,-8,0,-13,3,-8,1,-5,3,-3,2,2]),a,{sh:1,in:()=>L(-1,-9,-1,1,c,0.9)}); }); },
-  crystalblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.2,3,2.4,5),b,{sh:0}); fill(P([-5,1,0,4,5,1,0,0]),c,{sh:0}); fill(P([-3,1,-3.5,-7,0,-13,3.5,-7,3,1]),a,{sh:1.5,hi:1,in:()=>{ fill(P([0,-13,0,1,-3.5,-7]),c,off); L(-1,-10,-1,0,'#ffffff',1); }}); }); },
-  frostblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(P([-5,0,-2,3,0,1,2,3,5,0,0,4]),b,{sh:0}); fill(P([-2,2,-3,-8,0,-13,3,-8,2,2]),a,{sh:1,in:()=>{ fill(P([0,-13,0,2,-2.5,-8]),'#ffffff',off); D(0,-6,c,2,2); }}); }); },
-  stormblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(P([-6,0,-2,3,2,3,6,0,3,4,-3,4]),a,{sh:0}); fill(P([-2,2,-3,-5,0,-6,-2,-10,1,-13,3,-8,1,-6,3,-2,2,2]),a,{sh:1,in:()=>L(-1,-11,1,0,c,1.1)}); }); },
-  flameblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.2,3,2.4,5),b,{sh:0}); fill(Q(-5,2,[0,0,5,2],[3,4,-3,4]),b,{sh:0}); fill(Q(-2.5,2,[-4,-3,-1,-7],[-3,-10,0,-13],[3,-9,1,-6],[4,-2,2.5,2]),a,{sh:1,in:()=>L(0,-10,0,1,c,1.4)}); fill(E(0,2,1.6),c,off); }); },
-  waveblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1,3,2,5),b,{sh:0}); fill(E(0,2,3.2,1.5),c,{sh:0}); fill(Q(-1.5,2,[-4,-4,-2,-10],[1,-13,3,-9],[4,-3,2,2]),a,{sh:1,in:()=>C(-1,-10,-2,-4,0,1,c,1.1)}); }); },
-  runeblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.3,3,2.6,5),b,{sh:0}); fill(R(-5,1,10,2.5,1),a,{sh:0}); fill(P([-2.8,1,-2.8,-9,0,-13,2.8,-9,2.8,1]),a,{sh:1.5,in:()=>{ fill(R(-0.8,-9,1.6,9),b,off); for (const y of [-7,-4,-1]) D(-0.5,y,c,1,1.5); }}); }); },
-  sunblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.1,3,2.2,5),b,{sh:0}); fill(E(0,2,4.2,2.2),a,{sh:0}); fill(P([-2.5,1,-2.5,-9,0,-13,2.5,-9,2.5,1]),a,{sh:1,in:()=>{ fill(P([-2.5,-9,0,-13,0,1,-2.5,1]),c,off); }}); fill(E(0,2,1.5),'#ffffff',off); }); },
-  mythicblade([a, b, c]) { at(0,-6,0.75,()=>{ fill(R(-1.3,3,2.6,5),b,{sh:0}); fill(P([-7,-1,-2,3,2,3,7,-1,4,4,-4,4]),a,{sh:1}); fill(P([-3,1,-3.5,-9,0,-14,3.5,-9,3,1]),a,{sh:1.5,hi:1,in:()=>{ fill(P([0,-14,0,1,-3,-9]),c,off); L(0,-11,0,0,'#ffffff',1); }}); fill(E(0,2,2),c,{ol:b,sh:0}); }); },
-  // Armors
-  tunic([a, b, c]) { fill(P([-6,-13,6,-13,7,-2,0,0,-7,-2]),a,{sh:2,in:()=>{ L(-5,-12,4,-5,b,2.2); fill(R(-7,-5,14,2),b,off); fill(R(-1.5,-5.5,3,3),c,off); }}); },
-  scale([a, b, c]) { fill(R(-8,-12,4,5,1),b); fill(R(4,-12,4,5,1),b); fill(R(-5,-13,10,12,2),a,{sh:2,in:()=>{ for (let y=-10;y<=-3;y+=3) for (let x=-3;x<=3;x+=3) fill(E(x,y,1.6,1.2),b,off); fill(R(-5,-3,10,2),c,off); }}); },
-  robe([a, b, c]) { fill(P([-5,-13,5,-13,8,-1,0,0,-8,-1]),a,{sh:2,in:()=>{ fill(P([-2,-13,2,-13,3,-1,-3,-1]),b,off); L(-7,-2,7,-2,c,1.6); fill(E(0,-9,1.8),c,off); }}); },
-  coat([a, b, c]) { fill(P([-6,-13,6,-13,7,-1,1,-1,0,-5,-1,-1,-7,-1]),a,{sh:2,in:()=>{ fill(P([-5,-13,-1,-8,-5,-6]),c,off); fill(P([5,-13,1,-8,5,-6]),c,off); fill(R(-6,-6,12,1.6),b,off); }}); },
-  plate([a, b, c]) { fill(E(-6,-10,3.2,3),a); fill(E(6,-10,3.2,3),a); fill(P([-5,-13,5,-13,6,-5,0,0,-6,-5]),a,{sh:2,in:()=>{ fill(P([-5,-11,0,-8,5,-11,5,-7,0,-5,-5,-7]),b,off); L(0,-12,0,-1,c,1.4); }}); },
-  crystalplate([a, b, c]) { fill(P([-8,-8,-9,-14,-4,-12,-4,-7]),c); fill(P([8,-8,9,-14,4,-12,4,-7]),c); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),a,{sh:2,in:()=>{ fill(P([-4,-11,4,-11,4,-6,0,-3,-4,-6]),b,off); fill(P([0,-11,2.5,-7,0,-3,-2.5,-7]),c,off); }}); },
-  emberplate([a, b, c]) { fill(P([-8,-9,-8,-14,-4,-11,-4,-7]),b); fill(P([8,-9,8,-14,4,-11,4,-7]),b); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),b,{sh:2,in:()=>{ fill(P([-4,-12,0,-8,4,-12,0,-4]),a,off); fill(E(0,-8,2.2),c,off); }}); },
-  frostplate([a, b, c]) { fill(P([-8,-9,-9,-14,-4,-12,-4,-8]),a); fill(P([8,-9,9,-14,4,-12,4,-8]),a); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),a,{sh:2,in:()=>{ fill(P([-5,-10,0,-6,5,-10,5,-5,0,-2,-5,-5]),b,off); L(-3,-12,0,-8,c,1.2); L(3,-12,0,-8,c,1.2); }}); },
-  brassplate([a, b, c]) { fill(E(-6,-10,3.3,3),a); fill(E(6,-10,3.3,3),a); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),a,{sh:2,in:()=>{ fill(R(-5,-5,10,2),b,off); fill(E(0,-9,2.6),b,off); fill(E(0,-9,1.6),c,off); }}); },
-  astralplate([a, b, c]) { fill(P([-9,-10,-7,-15,-3,-11,-4,-6]),c); fill(P([9,-10,7,-15,3,-11,4,-6]),c); fill(P([-5,-13,5,-13,6,-4,0,0,-6,-4]),a,{sh:2,in:()=>{ fill(P([-4,-11,4,-11,4,-5,0,-2,-4,-5]),b,off); star(3.2,c); }}); },
-  // Hats
-  feathercap([a, b, c]) { fill(Q(-7,-4,[-6,-12,1,-12],[7,-10,7,-4],[-7,-4]),a,{sh:1.5,in:()=>fill(R(-7,-6,14,2),b,off)}); fill(Q(2,-9,[7,-15,10,-13],[6,-8,2,-9]),c,{sh:0}); fill(R(-8,-4,16,2.5,1),b); },
-  hood([a, b, c]) { fill(Q(-7,-1,[-8,-11,0,-14],[8,-11,7,-1],[4,-3,0,-2],[-4,-3,-7,-1]),a,{sh:2,in:()=>{ fill(E(0,-6,4.5,4.5),b,off); C(-6,-3,0,-12,6,-3,c,1.2); }}); },
-  helm([a, b, c]) { fill(Q(-6,-2,[-6,-13,0,-13],[6,-13,6,-2],[3,-1,-3,-1]),a,{sh:2,in:()=>{ fill(R(-4,-7,8,2.2,1),b,off); L(0,-13,0,-2,c,1.3); }}); fill(P([-2,-13,0,-16,2,-13]),c,{sh:0}); },
-  horncrown([a, b, c]) { fill(P([-7,-7,-10,-15,-5,-10]),c,{sh:1}); fill(P([7,-7,10,-15,5,-10]),c,{sh:1}); fill(Q(-6,-2,[-6,-11,0,-12],[6,-11,6,-2]),b,{sh:2,in:()=>{ fill(R(-6,-5,12,2),a,off); fill(E(0,-7,2),c,off); }}); },
-  diadem([a, b, c]) { fill(SUB(E(0,-5,7.5,5.5),E(0,-3,6,4.5)),a,{sh:1}); fill(P([-2,-10,0,-14,2,-10,0,-7]),c,{hi:1}); fill(E(-4,-8,1.3),b,off); fill(E(4,-8,1.3),b,off); },
-  crown([a, b, c]) { fill(P([-7,-2,-8,-11,-4,-7,0,-14,4,-7,8,-11,7,-2]),a,{sh:1.5,in:()=>{ fill(R(-7,-5,14,2.5),b,off); fill(E(0,-7,1.8),c,off); fill(E(-4.5,-5,1.2),c,off); fill(E(4.5,-5,1.2),c,off); }}); },
-  goggles([a, b, c]) { fill(R(-8,-9,16,4,1),b,{sh:1}); fill(E(-3.8,-7,3.3),a,{sh:1,in:()=>fill(E(-3.8,-7,2.1),c,off)}); fill(E(3.8,-7,3.3),a,{sh:1,in:()=>fill(E(3.8,-7,2.1),c,off)}); D(-4.8,-8,'#ffffff'); D(2.8,-8,'#ffffff'); },
-  // Charms
-  pendant([a, b, c]) { C(-5,-14,0,-9,5,-14,c,1.2); fill(Q(0,-10,[5,-6,4,-2],[0,0],[-4,-2,-5,-6],[0,-10]),a,{sh:1.5,hi:1,in:()=>{ fill(E(-1,-6,1.8,2.2),c,off); }}); },
-  lantern([a, b, c]) { fill(R(-3,-14,6,2,1),b); fill(R(-4,-12,8,9,2),b,{sh:1.5,in:()=>{ fill(R(-2.8,-10.5,5.6,6,1),a,off); fill(E(0,-7.5,1.8),c,off); }}); fill(R(-4,-3,8,2,1),b); },
-  crystal([a, b, c]) { fill(P([0,-14,5,-7,0,0,-5,-7]),a,{sh:1.5,hi:1,in:()=>{ fill(P([0,-14,0,0,-5,-7]),c,off); D(-1,-9,'#ffffff',1.5,2); }}); D(5,-12,c); D(-6,-4,c); },
-  brooch([a, b, c]) { fill(P([-8,-8,-3,-11,-1,-6,-6,-4]),a,{sh:1}); fill(P([8,-8,3,-11,1,-6,6,-4]),a,{sh:1}); fill(E(0,-7,3.8),b,{sh:1,in:()=>fill(E(0,-7,2.1),c,off)}); },
-  bell([a, b, c]) { fill(E(0,-13,1.8),c); fill(Q(-6,-3,[-4,-7,-4,-12],[0,-13,4,-12],[4,-7,6,-3],[-6,-3]),a,{sh:1.5,in:()=>{ fill(R(-6,-5,12,1.6),c,off); L(-2,-11,-2,-6,'#ffffff',1); }}); fill(E(0,-2,1.8),b); },
-  ring([a, b, c]) { fill(SUB(E(0,-5,5.5),E(0,-5,3.2)),b,{sh:1}); fill(P([0,-13,3.5,-9.5,0,-6,-3.5,-9.5]),a,{hi:1,in:()=>D(-1,-10,c,1.5,1.5)}); },
-  sigil([a, b, c]) { fill(E(0,-7,6.2),b,{sh:1.5,ol:a,in:()=>{ fill(P([0,-12,4,-7,0,-2,-4,-7]),a,off); fill(E(0,-7,1.8),c,off); }}); },
-  compass([a, b, c]) { fill(E(0,-7,6.5),a,{sh:1.5,in:()=>{ fill(E(0,-7,4.5),b,off); fill(P([0,-11,1.4,-7,0,-3,-1.4,-7]),c,off); fill(P([-4,-7,0,-8.4,4,-7,0,-5.6]),a,off); }}); fill(E(0,-14,1.5),a); },
-  locket([a, b, c]) { C(-4,-14,0,-10,4,-14,c,1.1); fill(E(0,-6,5.2,6),a,{sh:1.5,in:()=>{ fill(E(0,-6,3.4,4.2),b,off); fill(P([0,-9,2,-6,0,-3,-2,-6]),c,off); }}); },
-};
-const itemArt = id => spr('it' + id, () => sprite(18, 18, 9, 16, () => ITEMART[id](ITEMS[id].color)));
-function gearArt(slot, tier = 0, id = null) {
-  const meta = id && GEAR_CATALOG[id];
-  if (meta && GEAR_STYLES[meta.style]) {
-    return spr('gc/' + id, () => sprite(22, 22, 11, 18, () => GEAR_STYLES[meta.style](meta.pal)));
+// Paint in a 44 px tile, centred on (0,0). Leave the outside pixels clear for loot on the ground.
+const enamel = '#241735', gilt = '#ffbd47', ivory = '#fff8d4', snow = '#ffffff';
+const paintPart = (shape, color) => fill(shape, color, off);
+const rim = (shape, color, inside, ol = enamel) => fill(shape, color, { ol, sh: 0, in: inside });
+const pair = fn => { for (const side of [-1, 1]) at(0, 0, 0, () => { sc(side, 1); fn(side); }); };
+const gleam = (x,y,r=3) => at(x,y,0,()=>paintPart(P([0,-r,1,-1,r,0,1,1,0,r,-1,1,-r,0,-1,-1]),snow));
+function jewel(x,y,r,a,b) {
+  at(x,y,0,()=>{
+    rim(P([-r,-r*.32,-r*.55,-r,r*.52,-r,r,-r*.32,r*.8,r*.4,0,r*1.22,-r*.8,r*.4]),dk(a,.6),()=>{
+      paintPart(P([-r,-r,-r,0,0,r,r,-r]),a);
+      paintPart(P([-r,-r,r,-r,r,-r*.36,-r,-r*.36]),lt(a,.55));
+      paintPart(P([0,r,-r*.5,-r*.32,r*.5,-r*.32]),b);
+      L(-r*.62,-r*.48,-r*.28,-r*.72,snow,1.6);
+    });
+  });
+}
+function plume(x,y,k,angle,a,b) {
+  at(x,y,angle,()=>{
+    sc(k);
+    rim(Q(0,0,[-1,-9,5,-14],[6,-10],[7,-18,21,-21],[20,-13,14,-9],[18,-10],[13,-3,7,-3],[9,-5]),b,()=>{
+      paintPart(Q(-1,0,[6,-14,22,-22],[12,-23,-3,-14]),a);
+      C(0,0,10,-8,20,-20,lt(a,.45),1.6);
+      L(8,-10,9,-15,snow,1.2);
+    });
+    L(-2,3,10,-10,ivory,1);
+  });
+}
+function blaze(x,y,k,a='#ff542c',c='#fff593') {
+  at(x,y,0,()=>{
+    sc(k);
+    rim(Q(0,0,[-13,-3,-8,-16],[-7,-12,-5,-12],[-7,-17,2,-26],[0,-17,5,-15],[8,-11,6,-8],[9,-10,10,-14],[12,-1,0,0]),a,()=>{
+      paintPart(Q(0,0,[-8,-3,-4,-10],[-3,-6,-2,-6],[-3,-9,1,-17],[1,-11,6,-8],[8,-3,0,0]),'#ffb32e');
+      paintPart(Q(0,1,[-4,-3,0,-10],[7,-3,0,1]),c);
+    },'#8d2436');
+  });
+}
+function wing(x,y,k,a,b) {
+  at(x,y,0,()=>{
+    sc(k);
+    rim(Q(0,0,[2,-7,16,-13],[16,-7,11,-5],[15,-6],[12,-1,8,0],[11,0],[6,5,0,3]),dk(a,.42),()=>{
+      paintPart(Q(-1,2,[4,-9,18,-14],[14,-6,4,0]),a);
+      C(3,-4,12,-8,16,-13,ivory,2); C(3,0,7,0,13,-5,b,2);
+    });
+  });
+}
+function headgear(style,[a,b,c],hot,ice) {
+  if (style==='feathercap'||style==='straw') {
+    const straw = style==='straw';
+    rim(Q(-14,4,[-11,-8,-3,-10],[3,-12,13,3],[13,6,-14,7]),dk(a,.42),()=>{
+      paintPart(Q(-15,2,[-8,-14,0,-11],[6,-6,9,4]),a);
+      C(-11,-4,-7,-10,-2,-9,lt(a,.65),2);
+      if (straw) for(let i=-10;i<=8;i+=4) L(i,-1,i+3,-7,'#b46435',1);
+    });
+    rim(Q(-14,1,[-4,-2,12,1],[14,5],[-14,7]),b,()=>C(-13,2,-4,-1,12,2,c,1));
+    rim(Q(-17,7,[0,-1,17,6],[14,14,-6,12],[-11,12,-17,7]),dk(b,.29),()=>{
+      paintPart(Q(-17,8,[-1,1,17,6],[10,9,-17,9]),a);
+      C(-15,7,-1,3,14,5,lt(a,.65),1.6);
+    });
+    if (!straw) plume(3,1,.77,-.07,c,lt(a,.08));
+    jewel(6,3,3,gilt,ivory);
+  } else if(style==='hood') {
+    rim(Q(-16,13,[-13,6,-13,-3],[-9,-15,3,-16],[12,-11,14,3],[14,9,17,14],[7,11,0,16],[-6,11,-16,13]),dk(a,.4),()=>{
+      paintPart(Q(-17,10,[-13,-16,4,-17],[13,-10,13,6],[1,-6,-17,10]),a);
+      C(-12,-2,-10,-12,2,-14,lt(a,.55),2);
+      paintPart(Q(-11,10,[-9,-1,0,-6],[11,-1,11,10],[0,15,-11,10]),b);
+      C(-12,10,-10,-2,0,-6,c,2); C(0,-6,10,-2,12,10,c,2);
+      if(ice) pair(()=>paintPart(P([4,9,12,4,10,10,15,8,12,16]),snow));
+    });
+    jewel(0,-6,3,c,ivory);
+  } else if (style==='goggles') {
+    rim(Q(-17,-8,[0,-4,17,-8],[17,2],[0,0,-17,3]),b);
+    pair(()=>{
+      rim(E(8,1,8.5),a,()=>C(1,2,5,-11,15,-2,ivory,2));
+      rim(E(8,1,5.5),dk(c,.55),()=>{
+        paintPart(E(7,-1,5),c); L(3,2,10,-5,snow,2); L(7,4,12,0,lt(c,.4),1);
+      });
+    });
+    L(-2,-1,2,-1,gilt,3); gleam(-10,-3);
+  } else if(style==='crown'||style==='diadem'||style==='crest') {
+    if (hot) blaze(0,5,.88);
+    if (style!=='crown') pair(()=>wing(2,0,.95,c,a));
+    rim(Q(-15,-8,[-7,-1],[-4,-6],[0,-13],[5,-4],[8,-1],[15,-8],[12,9],[0,15,-12,9]),b,()=>{
+      paintPart(Q(-16,-11,[1,-17,16,-11],[12,4],[0,10,-13,4]),a);
+      pair(()=>{ L(0,-12,7,2,lt(a,.62),2); L(14,-7,10,5,c,2); D(8,3,ivory,2,2); });
+      C(-14,7,0,13,14,7,a,2);
+    });
+    jewel(0,2,5,c,hot?'#ff6335':a); gleam(-3,-2);
+  } else {
+    const horns=style==='horncrown';
+    if (hot) blaze(0,1,.76);
+    else if(!horns) plume(-2,-5,.61,.1,c,b);
+    rim(Q(-13,7,[-14,-12,0,-12],[14,-12,13,7],[9,13,0,15],[-9,13,-13,7]),dk(a,.48),()=>{
+      paintPart(Q(-13,1,[-11,-15,1,-13],[8,-7,9,3]),a);
+      C(-11,-2,-8,-10,1,-11,lt(a,.66),2.4);
+      pair(()=>{
+        paintPart(P([0,3,12,-1,9,6,1,8]),enamel);
+        L(3,5,8,3,c,1.6); L(5,8,10,7,a,1.6);
+        L(9,9,4,13,c,1.6);
+      });
+      paintPart(P([-3,-11,3,-11,2,8,0,14,-2,8]),a);
+      L(0,-10,0,10,c,1.5);
+    });
+    if(horns) pair(()=>rim(Q(9,-3,[14,-5,17,-14],[21,1,11,5]),hot?gilt:c,()=>{
+      C(11,3,17,-2,17,-12,dk(a,.4),3); L(10,-2,15,-7,ivory,2);
+    }));
+    jewel(0,-3,3,hot?'#ff5734':c,ivory);
   }
-  return slot === 'armor' ? actors.armorIcon(tier) : spr('ge' + slot, () => sprite(20, 20, 10, 17, GEARART[slot]));
+}
+function charmArt(style,[a,b,c],hot,ice,id) {
+  if (style==='ring') {
+    at(0,2,.38,()=>{
+      rim(SUB(E(0,1,13,14),E(0,1,7,9)),'#a54b2b',()=>{
+        paintPart(SUB(E(0,0,12,14),E(0,0,9,11)),gilt);
+        C(-12,-5,-15,6,-5,13,ivory,2); C(11,2,11,8,5,12,'#ffda59',2);
+        L(-11,4,-7,7,snow,2);
+      });
+      pair(()=>{rim(Q(4,-6,[9,-13,15,-10],[13,-4,7,-3]),gilt,()=>L(6,-6,14,-10,ivory,2));});
+      if (id==='gale_charm') {
+        plume(-4,-8,.56,-2.13,c,a);
+        plume(2,-9,.45,.23,c,a);
+      }
+      jewel(0,-11,6,a,c); gleam(-4,-14,4);
+    });
+  } else if (style==='brooch'||style==='feather') {
+    if(style==='feather') plume(-9,10,1.25,.05,a,b);
+    else pair(()=>wing(1,1,1,a,c));
+    jewel(0,4,7,gilt,ivory); jewel(0,4,4,style==='feather'?b:a,c);
+  } else if(style==='bell'||style==='lantern') {
+    const bell=style==='bell';
+    rim(SUB(E(0,-12,5),E(0,-12,2)),gilt);
+    rim(E(0,12,4),c);
+    rim(Q(-12,10,[-7,3,-8,-6],[0,-16,8,-6],[8,3,12,10],[1,15,-12,10]),bell?dk(a,.48):b,()=>{
+      if(bell){
+        paintPart(Q(-10,9,[-10,-14,3,-11],[2,4,7,9]),a); C(-6,4,-7,-5,-2,-8,ivory,2);
+        C(-12,7,0,10,12,7,c,2);
+      } else {
+        paintPart(E(0,1,6,8),a);
+        if(hot) blaze(0,8,.58,'#ff6426',ivory); else jewel(0,0,4,c,snow);
+        pair(()=>L(6,-6,8,9,gilt,1.5));
+      }
+      C(-12,10,0,14,12,10,a,2);
+    });
+    rim(Q(-11,-7,[0,-17,11,-7],[0,-4,-11,-7]),a,()=>L(-8,-8,1,-11,c,2));
+  } else if(style==='crystal') {
+    pair(()=>wing(1,5,.88,dk(a,.28),c));
+    jewel(0,-2,11,a,c); gleam(-6,-9,5);
+    if(hot) blaze(0,6,.6);
+  } else if(style==='clover'){
+    at(0,0,.78,()=>{ for(let n=0;n<4;n++)at(0,0,n*1.57,()=>{
+      rim(Q(0,0,[-15,-10,-5,-15],[0,-16,0,-12],[7,-19,9,-10],[9,-6,0,0]),a,()=>{
+        paintPart(P([0,1,0,-17,10,-10]),b); L(-5,-12,-7,-9,c,2);
+      });
+    }); });
+    jewel(0,0,4,gilt,ivory);
+  } else if(style==='acorn'){
+    plume(0,-5,.65,.28,'#95df5a','#46a745');
+    rim(Q(-10,-5,[11,-5],[11,10,0,16],[-10,11,-10,-5]),'#b45431',()=>{
+      paintPart(E(-4,0,10,12),a); C(-7,1,-6,8,-3,8,c,2);
+    });
+    rim(Q(-13,-2,[-12,-11,0,-11],[12,-11,13,-2],[0,2,-13,-2]),b,()=>{
+      for(let i=-12;i<14;i+=5)L(i,-2,i+5,-9,a,2);
+    });
+  } else {
+    const chain=style==='locket'||style==='pendant', y=chain?3:0;
+    if(chain) pair(()=>{C(0,-6,8,-9,13,-16,enamel,5);C(0,-6,8,-9,13,-16,gilt,2);for(let i=1;i<4;i++)D(i*3,-7-i*2,ivory,2,2);});
+    at(0,y,0,()=>{
+      const metal = chain?gilt:a;
+      if(style==='sigil') pair(()=>wing(2,-3,.94,c,a));
+      rim(E(0,0,12,chain?13:12),dk(metal,.5),()=>{
+        paintPart(E(-1,-1,12),metal); C(-10,2,-11,-9,0,-11,ivory,2);
+        paintPart(E(0,0,9),b); C(-8,1,-6,12,7,5,a,2);
+      });
+      if(style==='locket'){
+        pair(()=>C(0,6,2,0,7,-3,a,2.5));
+        jewel(0,-2,4,c,ivory);
+        gleam(0,5,2);
+      } else if(style==='compass'||ice){
+        for(let i=0;i<4;i++)at(0,0,.46+1.57*i,()=>{
+          paintPart(P([0,-10,3,0,-3,0]),i%2?a:c);
+          paintPart(P([0,-10,0,0,-3,0]),snow);
+        });
+      } else if(style==='sigil') paintPart(P([1,-8,-6,1,0,1,-3,9,6,-2,1,-2,5,-8]),c);
+      else jewel(0,0,6,a,c);
+      gleam(-6,-7,4);
+    });
+  }
+}
+function coatArt(style,[a,b,c],hot) {
+  const robe=style==='robe'||style==='coat', cloth=robe||style==='tunic', scale=style==='scale';
+  if(!cloth) pair(()=>{
+    if(hot) at(10,-2,.25,()=>blaze(0,0,.67));
+    else if(style==='astralplate'||style==='frostplate') wing(4,-4,.85,c,a);
+  });
+  rim(Q(-10,-12,[0,-17,10,-12],[7,1,robe?14:10,12],[0,18,-(robe?14:10),12],[-7,2,-10,-12]),b,()=>{
+    pair(()=>{
+      paintPart(Q(1,-5,[11,-12],[7,3,14,14],[6,15],[2,7,1,-5]),a);
+      C(1,0,3,10,9,15,c,1.6);
+    });
+    if(!robe) for(const y of [12,7,2]){
+      paintPart(Q(-10,y-5,[0,y+1,10,y-5],[10,y-2],[0,y+5,-10,y-2]),dk(a,.28));
+      C(-9,y-2,0,y+5,9,y-2,c,1.4);
+    }
+  });
+  pair(side=>{
+    const point=style==='crystalplate'||style==='emberplate';
+    rim(Q(6,-10,[11,-14,point?17:14,point?-15:-10],[16,-9,18,-2],[13,-4,9,1]),b,()=>{
+      paintPart(Q(6,-10,[17,-17],[15,-9,18,-5],[12,-7,6,-1]),a);
+      C(8,-9,12,-9,16,point?-14:-8,side<0?snow:c,2);
+      L(11,-2,15,-4,c,1.5);
+    });
+  });
+  rim(Q(-10,-9,[0,-13,10,-9],[10,0,8,3],[0,8],[-8,3],[-10,0,-10,-9]),dk(a,.42),()=>{
+    paintPart(Q(-11,-11,[11,-11],[11,0,0,4],[-11,1,-11,-11]),a);
+    paintPart(Q(-9,-7,[-2,-10,0,-7],[0,4],[-10,2,-9,-7]),lt(a,.36));
+    if(scale) for(let y=-5;y<=3;y+=4) for(let x=-9;x<=8;x+=6) C(x,y,x+3,y+5,x+6,y,b,1.6);
+    if(cloth) {
+      paintPart(P([-9,-9,9,2,9,6,-9,-5]),b);
+      L(-9,-9,8,2,c,1.3);
+    } else C(-11,-2,0,10,11,-2,c,1.8);
+    D(-7,-4,snow,3,1);
+  });
+  rim(Q(-9,-12,[-5,-17,7,-14],[11,-12],[0,-4]),b,()=>C(-8,-12,0,-3,8,-12,c,2));
+  if(hot) blaze(0,6,.59);
+  else if(cloth||scale) {
+    rim(Q(-9,5,[0,7,9,5],[9,8],[0,11,-9,8]),b);
+    jewel(0,7,3,gilt,c);
+  } else jewel(0,-2,style==='brassplate'?5:3,b,c);
+}
+function weaponArt(style,[a,b,c],hot) {
+  if(style==='ranger'){
+    at(0,0,.53,()=>{
+      L(-8,-15,-8,16,snow,1.5);
+      for(const s of [-1,1]) at(0,0,0,()=>{
+        sc(1,s);
+        rim(Q(3,1,[6,-11,-9,-14],[-7,-18],[1,-16,6,-10],[6,-14],[13,-5,7,2]),b,()=>{
+          C(6,1,11,-12,-10,-16,a,4); C(7,0,12,-11,-9,-17,c,1.5);
+          L(3,-9,8,-5,gilt,2);
+        });
+      });
+      L(-13,0,15,0,ivory,1.8);
+      rim(P([18,0,11,-4,12,0,11,4]),c);
+      jewel(5,0,4,gilt,c);
+    });
+    return;
+  }
+  if(style==='tome') {
+    at(0,0,.26,()=>{
+      rim(R(-12,-14,24,28,3),gilt,()=>{
+        paintPart(R(-10,-12,20,21),b); L(-7,-12,-7,13,a,2);
+        L(-5,11,11,11,ivory,3);
+      });
+      jewel(2,-2,7,a,c); gleam(0,-6,4);
+    });
+    return;
+  }
+  if(style==='fists') {
+    at(0,0,.53,()=>{
+      for(let i=-1;i<=1;i++)rim(Q(i*8-4,0,[i*8,-13+Math.abs(i)*2,i*8+4,-16],[i*8+2,-6,i*8+2,0]),c,()=>L(i*8,-3,i*8+3,-13,snow,2));
+      rim(Q(-12,-3,[0,-8,12,-3],[7,12],[0,17,-7,12]),a,()=>L(-10,2,8,10,b,5));
+      jewel(0,4,5,b,c);
+    });
+    return;
+  }
+  at(0,0,.75,()=>{
+    const pole=style==='lance'||style==='mage', h=pole?-4:7;
+    rim(R(-2,h-1,4,21-h,1),b,()=>{ for(let y=h;y<19;y+=4)L(-2,y+2,2,y,gilt,1.3); });
+    rim(E(0,19,2.6),gilt);
+    if(style==='mage'){
+      pair(()=>wing(0,-5,.61,a,c)); jewel(0,-12,7,a,c); gleam(-4,-16);return;
+    }
+    const edge=style==='thornblade'||style==='stormblade'||style==='frostblade', broad=style==='crystalblade'||style==='mythicblade';
+    if(hot) {at(-5,5,-.28,()=>blaze(0,0,.77));at(4,4,.4,()=>blaze(0,0,.72));}
+    const blade = edge ? P([-4,7,-7,-3,-4,-2,-6,-13,-3,-11,0,-22,6,-7,3,-8,6,4,3,7])
+      : style==='waveblade'||style==='leafblade' ? Q(-3,7,[-9,-4,4,-21],[9,-7,3,7])
+      : P([-4,h,-(broad?8:5),-12,0,-22,broad?8:5,-12,4,h]);
+    rim(blade,a,()=>{
+      paintPart(P([0,-23,11,-12,9,8,0,8]),dk(a,.48));
+      paintPart(P([0,-22,-2,-10,-1,h,-5,h,-8,-10]),lt(a,.6));
+      L(-1,-16,-1,h,c,1.6);
+      if (style==='stormblade') paintPart(P([2,-17,-4,-5,0,-5,-2,4,5,-9,1,-9]),c);
+      else if (style==='leafblade') { C(-2,4,4,-7,4,-20,c,1.7); L(1,-5,-4,-9,ivory); L(2,-9,6,-13,ivory); }
+      else if(style==='runeblade') for(let i=-10;i<6;i+=5)jewel(0,i,1.5,b,c);
+      else if (hot) blaze(0,5,.6);
+      else paintPart(P([-8,-4,7,-14,7,-11,-8,-1]),snow);
+    });
+    pair(()=>rim(Q(0,h,[7,h-3,11,h-7],[10,h+2,1,h+4]),gilt,()=>{
+      C(0,h+3,8,h,11,h-7,b,3);L(3,h,10,h-6,c,1.5);
+    }));
+    jewel(0,h,3.6,a,c);
+  });
+  gleam(6,-12);
+}
+const plainArmor=['tunic','coat','scale','plate','astralplate','frostplate'];
+const mailColors=[['#fff1c7','#713849','#ffcb56'],['#be6237','#542440','#ffe181'],['#aec2dd','#243959','#fcffff'],['#638ee9','#273666','#8be5ff'],['#ffac44','#923849','#fffa97'],['#7e70cd','#282254','#47faff']];
+const plainHats=['straw','feathercap','helm','horncrown','crown','crest'];
+const plainCharms=['acorn','clover','pendant','ring','feather','sigil'];
+const metals=[['#ffbe54','#883d29','#fff8b8'],['#65c355','#19544d','#eaff92'],['#8edbff','#374682','#fbfeff'],['#56dffb','#334bb2','#eeffff'],['#ffb83b','#8d3036','#fff7a5'],['#9d83ff','#363179','#65ffff']];
+const itemArt = id => spr('it' + id, () => sprite(18, 18, 9, 16, () => ITEMART[id](ITEMS[id].color)));
+function gearArt(slot, tier = 0, id = null, weapon = 'knight', large = false) {
+  const meta = id && GEAR_CATALOG[id];
+  const style = meta?.style || {hat:plainHats[tier], charm:plainCharms[tier], armor:plainArmor[tier], weapon}[slot];
+  const pal = meta?.pal || (slot === 'armor' ? mailColors : metals)[tier];
+  const hot = meta ? /^(kiln_|ash_|dragon_|scald_|wick_|roost_|emberpelt_|craft_hearth)/.test(id) : slot==='hat' && tier===4;
+  const ice = meta && /^(cold_|frost|hoarfang)/.test(id);
+  // Rerasterize the selected item at double resolution for the forge.
+  const k = large ? 2 : 1, key = meta ? 'gc/' + id : 'ge/' + style + tier;
+  return spr(key + '/' + k, () => sprite(22*k,22*k,11*k,18*k,()=>at(0,-7*k,0,()=>{
+    sc(.5*k);
+    if (slot === 'hat') headgear(style,pal,hot,ice);
+    if (slot === 'charm') charmArt(style,pal,hot,ice,id);
+    if (slot === 'armor') coatArt(style,pal,hot);
+    if (slot === 'weapon') weaponArt(style,pal,hot);
+  })));
 }
 function coinArt(f) { // spinning coin, 4 frames
   return spr('co' + f, () => sprite(12, 12, 6, 11, () => {
@@ -1409,7 +1670,31 @@ function boomArt(f) { // explosion, 6 frames
   }));
 }
 function puffArt(k) { return spr('pf' + k, () => sprite(16, 16, 8, 8, () => fill(E(0, 0, 2 + k * 1.5), '#ffffff', { ol: false, sh: 1, shc: '#b9b3c9' }))); } // dust puff, 4 sizes
-const ICONART = { // HUD slot icons
+const ICONART = { // HUD and menu icons
+  scrap() {
+    at(-2,-1,-.55,()=>{
+      rim(Q(-5,6,[-5,-6],[2,-8],[5,-6],[5,6]),'#66789c',()=>{
+        paintPart(Q(-5,-7,[2,-9],[2,6],[-5,6]),'#bfdbef');
+        L(-4,-5,-4,5,snow); L(-3,-1,1,-4,'#7992b8');
+      });
+    });
+    rim(SUB(E(3,3,5),E(3,3,2)),gilt,()=>C(-1,3,0,-2,5,-1,ivory,1.6));
+  },
+  crystal() { sc(.5); jewel(0,0,14,'#1ac5ff','#91ffff'); gleam(-8,-9,5); },
+  horn() {
+    rim(Q(-7,5,[5,0,6,-8],[11,6,-3,8]),'#e69b64',()=>{
+      paintPart(Q(-7,5,[5,0,6,-8],[6,2,-6,7]),ivory);
+      L(1,0,3,5,'#ac5251',1);
+    });
+    rim(Q(-8,4,[-5,1],[-1,7],[-4,9]),gilt);
+  },
+  anvil() {
+    at(-2,0,0,()=>blaze(0,0,.33));
+    rim(Q(-9,-2,[9,-2],[6,2,3,2],[1,4,6,6],[6,8],[-7,8],[-7,6],[-2,4,-5,2],[-8,2,-9,-2]),'#596b99',()=>{
+      L(-9,-1,9,-1,'#c0eaff',2);L(-6,6,5,6,'#c0eaff');L(-3,2,1,2,gilt);
+    });
+    gleam(6,-5,2.5);
+  },
   brace() {
     fill(Q(0,-9,[5,-6,8,-6],[8,4,0,9],[-8,4,-8,-6],[-5,-6,0,-9]),'#ffbd45',{sh:1,in:()=>{
       fill(Q(0,-7,[4,-4,6,-5],[6,3,0,7],[-6,3,-6,-5],[-4,-4,0,-7]),'#218fad',off);

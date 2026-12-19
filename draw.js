@@ -713,7 +713,7 @@ function drawDrop(d) {
         flashPoint(sx, sy, (r >= 4 ? 4.5 : 3.2) * Math.sin(k * Math.PI), r >= 4 ? '#fff6bd' : r === 3 ? '#f0c8ff' : '#d6f0ff');
       }
     }
-    blit(gearArt(d.it.s, d.it.t, gearCatalogId(d.it)), x, y);
+    blit(gearArt(d.it.s, d.it.t, gearCatalogId(d.it), weaponIcon(G.p)), x, y);
     if (d.it.stars) ptxt('★'.repeat(d.it.stars), x, y - 21, '#fff195', 0.5);
     if (still && r >= 4) ptxt('MYTHIC', x, y - (d.it.stars ? 31 : 22), '#ffe17a', 0.5, INK);
     else if (d.it.set) ptxt('◆', x, y - (d.it.stars ? 30 : 21), SETS[d.it.set].color, .5); // a piece of a set
@@ -1117,7 +1117,7 @@ function drawMon(m) {
     ctx.restore();
   }
   if (m.ice > 0) drawIceShell(x,y,wpx(d.w),wpx(d.h),Math.min(1,m.ice*5));
-  if (m.plan?.warn > 0 || m.cast > 0) drawWarning(m,x,y,top);
+  if (m.plan?.warn > 0 || m.cast > 0 || m.mendT > 0) drawWarning(m,x,y,top);
   if (m.mendT > 0) gatherSalve(x,y-wpx(d.h)/2,1-m.mendT/d.mend.time);
   if (m.stun > 0 && m.ice <= 0) drawDizzy(x,top+1);
   if ((m.hp < d.hp || d.elite) && !d.boss) {
@@ -1128,9 +1128,19 @@ function drawMon(m) {
 }
 const weaponTint = p => p.compWcol || gearMeta(p.eq.weapon)?.pal?.[0] || '';
 const heroOf = (p, st, f, upper = false) => hero(p.cls, st, f, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), upper, weaponTint(p), p.skin || '');
+// Living wings (heroes.js) play behind the hero in every pose, and give light.
+const liveLook = p => RELICS[p.look?.wings]?.live && marketPiece(p.look.wings, 'wings').look;
+// One frame can take 35 ms to paint, so the first one stands still until the worker sends the others.
+const liveSprite = (look, f) => actors.liveWings(look, painter?.wings(look) && !SPR.has(`live/${look}/${f}`) ? 0 : f);
+function drawLiveWings(p) {
+  const s = liveSprite(liveLook(p), anim(14, actors.LIVE_F)), y = p.dash > 0 && p.path === 'lord' ? -21 : 0;
+  ctx.save(); if (p.look.wings === 'triton') ctx.globalAlpha *= 0.86; blit(s, 0, y, p.face < 0); ctx.restore();
+  glow(() => { ctx.globalAlpha *= 0.2 + 0.1 * Math.sin(G.t * 9); blit(s, 0, y, p.face < 0); });
+}
 function drawPose(p) {
   const show = s => blit(s, 0, 0, p.face < 0);
-  if (p.rope) return show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1));
+  if (p.rope) { show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1)); if (liveLook(p)) drawLiveWings(p); return; }
+  if (liveLook(p)) drawLiveWings(p);
   if (p.evadeT > 0) return show(heroOf(p, 'evade', Math.min(3, Math.floor((1 - p.evadeT/EVADE.time)*4))));
   if (p.leapT > 0) {
     const k = clamp(1 - p.leapT / PARTY.leap, 0, 1);
@@ -1161,8 +1171,10 @@ function drawPose(p) {
   show(heroOf(p, blink ? 'blink' : 'idle', blink ? 0 : anim(6, IDLE_F)));
 }
 function drawLookLight(p) {
-  const fox = p.look === 'ember', moon = p.look === 'eclipse';
-  const color = fox ? '255,117,32' : moon ? '205,105,255' : '75,252,231';
+  const wing = MARKET.find(o => o.id === p.look.wings), it = wing || MARKET.find(o => o.id === p.look.tail);
+  if (!it) return;
+  const grand = wing && RELICS[it.id] ? 1.3 : 1, [sx, sy] = wing || it.spark[0] < 0 ? it.spark.map(v => v * grand) : [-27, -14], tail = sx < 0;
+  const color = hexRGB(it.color).join();
   const mounted = p.dash > 0 && p.path === 'lord';
   ctx.save();
   if (mounted) ctx.translate(-3*p.face, -21 + Math.round(Math.sin(G.t * 28)));
@@ -1171,8 +1183,8 @@ function drawLookLight(p) {
     for (const side of [-1,1]) {
       const t = (G.t * 0.83 + side * 0.22 + 1) % 1;
       const k = Math.sin(Math.PI*t) ** 4;
-      const x = fox ? -29 + side*5 : side * (moon ? 37 : 33);
-      const y = fox ? -27 + side*9 : moon ? -44 : -39;
+      const x = tail ? sx + side*5 : side * sx;
+      const y = tail ? sy + side*9 : sy;
       halo(x,y,11 + k * 5,color,0.12 + k * 0.32);
       rect(x-4*k,y-0.5,8*k,1,'#ffeaca'); rect(x-0.5,y-5*k,1,10*k,'#fff9e3');
       rect(x-side*7,y - 4 - t*11,1+k,1+k,'rgba(' + color + ',' + k + ')');
@@ -1230,7 +1242,7 @@ function drawHero(p) {
     const stretch = clamp(-p.vy / 650, 0, 1) * 0.065;
     ctx.scale(1 - stretch * 0.55, 1 + stretch);
   }
-  if (mastery(p) && !p.look) {
+  if (mastery(p) && !p.look?.wings) {
     glow(() => halo(0, -22, 44, '255,202,83', 0.23));
     for (let i = 0; i < 5; i++) {
       const t = (G.t * 0.58 + i / 5) % 1;
@@ -1243,7 +1255,7 @@ function drawHero(p) {
   setMantle(p);
   if (p.surgeT > 0) surgeAura(p);
   drawPose(p);
-  if (p.look && !p.rope) drawLookLight(p);
+  if ((p.look?.wings || p.look?.tail) && !p.rope && !liveLook(p)) drawLookLight(p);
   if (p.guardT > 0) {
     ctx.beginPath(); ctx.ellipse(0, -26, 28, 33, 0, 0, Math.PI * 2);
     ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffe492'; ctx.stroke();
@@ -1558,8 +1570,17 @@ function drawShot(s) {
     drawArrowTrail(x,y,dir,false);
     blit(arrowArt(0), x, y, dir < 0);
   }
-  else if (s.k === 'arrow') { for (let k = 1; k < 5; k++) rect(x - dir * (10 + k * 5) - 2, y, 4, 1, `rgba(${s.mult > 1 ? '170,255,170' : '255,255,255'},${0.6 - k * 0.12})`); blit(arrowArt(0), x, y, dir < 0); }
-  else { glow(() => halo(x, y, 16, '190,150,255', 0.6)); for (let k = 1; k < 5; k++) rect(x - dir * k * 6 - 1, y - 1 + Math.round(Math.sin(G.t * 30 + k) * 2), 3 - (k >> 1), 3 - (k >> 1), k < 3 ? '#d9c2ff' : '#8a63c9'); blit(orbArt(anim(14, 2)), x, y); }
+  else if (s.k === 'arrow') {
+    if (s.finisher) glow(() => halo(x, y, 22, '110,255,196', 0.65));
+    for (let k = 1; k < (s.finisher ? 8 : 5); k++) rect(x - dir * (10 + k * 5) - 2, y - (s.finisher ? 1 : 0), s.finisher ? 6 : 4, s.finisher ? 2.5 : 1, `rgba(${s.finisher ? '140,255,212' : s.mult > 1 ? '170,255,170' : '255,255,255'},${0.75 - k * 0.09})`);
+    blit(arrowArt(0), x, y, dir < 0);
+    if (s.finisher) flashPoint(x + dir * 6, y, 7, '#fff7a8');
+  }
+  else {
+    glow(() => halo(x, y, s.finisher ? 28 : 16, s.finisher ? (s.style === 'warlock' ? '210,120,255' : '115,215,255') : '190,150,255', s.finisher ? 0.85 : 0.6));
+    for (let k = 1; k < (s.finisher ? 7 : 5); k++) rect(x - dir * k * 6 - 1, y - 1 + Math.round(Math.sin(G.t * 30 + k) * 2), (s.finisher ? 4 : 3) - (k >> 1), (s.finisher ? 4 : 3) - (k >> 1), s.finisher ? '#fff6b8' : k < 3 ? '#d9c2ff' : '#8a63c9');
+    blit(orbArt(anim(14, 2)), x, y);
+  }
 }
 function catchMark(x, y, r, k) { // unmistakable green safe-zone ("stand here"): inward chevrons + sanctuary beam + filling disc
   const t = G.t, pulse = 0.5 + 0.5 * Math.sin(t * 8);
@@ -2299,7 +2320,7 @@ function drawHud() {
       blit(itemArt(pot),cx+3,cy+3);
       ptxt('×'+p.inv[pot],cx,cy+13,'#ffffff',.5);
     } else if (key === 'Space') {
-      blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx, cy + (weaponIcon(p) === 'knight' ? 5 : -2));
+      blit(gearArt('weapon', p.eq.weapon.t, null, weaponIcon(p)), cx, cy + 4);
       ptxt('SPACE',cx,cy+12,'#cccff6',.5,null);
     }
     if (left > 0 && !dash) {

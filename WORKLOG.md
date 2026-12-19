@@ -4,7 +4,7 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
-**World map rebuilt as an atlas in two levels (branch `atlas`, worktree `~/projects/maple-story-atlas`; not committed, not merged).**
+**World map rebuilt as an atlas in two levels (branch `atlas`, merged into `main`).**
 - Cause (player report): the old map drew roads that do not exist, drew one-way roads as plain roads, and crossed its lines. In Moonfall it suggested many ways out; the map has three gates.
 - Roads now come from `MAPS` portals and sinks only (`atlasRoads`, `ui.js`). `REGIONS` holds layout alone: the sheet of each place, its spot, its emblem, and the signposts to other regions. No connection is listed by hand.
 - Two levels: a world sheet with five islands, and one sheet per region (Hearth Valley, The West Road, Storm Heights, Beyond Bellhaven, The Tidereach). `M` opens the region the hero stands in; a click on an island, a tab or a signpost changes sheet, with a zoom from the island's spot.
@@ -17,7 +17,55 @@ Newest first, one entry per day.
 - Tests (`test.js`, atlas block): every open map in exactly one region; the Moonfall report; story goal and route; locks; dungeon doors; and geometry for all six sheets (marks on the sheet, no two marks touching, no mark on the sheet title, no road crossing another, no road under a foreign mark, every road drawn once). `tools/menus.js` clicks through signpost, island, place and label.
 - Level-design skill rule 5 now describes `REGIONS`.
 - Checked: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `--story` and the full bench (5,490 frames, draw p95 0.9 ms, no slow draws, one 33.3 ms frame at the first frame of `perch`), `audit_maps.mjs` (only its known arena retry warnings); headless captures of all six sheets at 1280x754 for four hero states, no overflow.
-- Not checked: manual play, Safari, mobile, the zoom animation by eye, `server/test.js` and `tools/accounts.js` (no change there). Playable portals are unchanged: the map now reports them, it does not add roads.
+- Merged with `main` (`0e66530`: gear studio, tactical combat Lote A, Night Market) and rechecked together; `server/test.js` and `tools/accounts.js` pass too.
+- Not checked: manual play, Safari, mobile, the zoom animation by eye. Playable portals are unchanged: the map now reports them, it does not add roads.
+
+**Tactical combat overhaul — Lote A (`main`).**
+- Tap-only `Space` basic attacks with a `0.14s` tap buffer; holding `Space` no longer auto-fires repeated swings, while skill cast recovery stays snappy (`CLASSES[p.cls].cd * 0.75`).
+- Real Attack Speed (`p.aspd`, clamped `[0.75, 2.2]`) driven by Agility (`+2.5%/pt`), intrinsic weapon speed (`WEAPON_SPEED` / `weaponAspd` in `gear.js`), and the new `aspdPct` affix (`+3%..+12%`), surfaced in `attributeMenu()` and `gearRow()`.
+- Stronger 3rd-hit finisher (`FINISH = { mult: 2.15, reach: 1.4, rest: 1.35, push: 2.1 }`) with bespoke 6-frame `third` animations (`heroes.js`, frame-0 coil kept inside winged `look8` buffer bounds) and signature `thirdBurst` VFX (`effects.js`, `draw.js`) for all 6 paths (`paladin`, `lord`, `marksman`, `assassin`, `archmage`, `warlock`), visually verified via `render_anim.mjs`.
+- Selective `interrupt: true` skills only (`slam`, `sunwheel`, `crosswind`, `comet`, `frostseal`, `meteor`), badged inline in `skills()`; 3rd-hit basic finishers always interrupt.
+- Readable color-coded `44x6px` enamel Cast Bars (`monsters.js`, `draw.js`) with ASCII bitmap labels, `MON_CAST_TIME = 1.15s`, longer rush windups (`1.05 / 0.78 / 0.95s`), `knothop` rush, and telegraphed `castSkill` casts on `puff`/`snowpuff`/`cinder`/`foam`/`venompuff` (`POP`, interruptible) and `crag`/`terracrag`/`glasscrag` (`TREMOR`, dodgeable). Added distinct `brace` poses for `knothop` (`dungeons/art.js`) and `cinder` (`sprites.js`), preloaded `castSkill` `brace` poses (`preload.js`), guarded `chargeShot` behind `m.d.shot` (`monsters.js:86`), and preserved `2.0s` interrupt stun inside `SKILLFX.slam` (`game.js:261`).
+- Boosted `INTERRUPT` (`2.0s` stun, `+25%` dmg via `m.brokenT`, `+15%` max MP refund) and added universal `Perfect Dodge!` (`p.perfectT = 3.0` guaranteed crit + `+35%` `Counter!` dmg, `+10%` max MP, golden `perfectDodge` FX without `G.freeze`).
+- Fixed `ui.js` Night Market live-wings loop (`document.getElementById('ui')`) and merged `origin/main` (`583535f`, `gear-studio`).
+- Updated `tools/balance.js`, `.agents/skills/leafbound-balance/scripts/audit_balance.mjs`, `.agents/skills/leafbound-animation/scripts/render_anim.mjs`, and `test.js` (including 4 new Lote A regression tests) to match.
+- Pre-merge checks (Lote A + Night Market/Wardrobe + Forge): `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, `node tools/bench.js` (5,490 frames, `townReadyMs: 1021.6`, draw median `0.5 ms` / p95 `0.8 ms` / max `14.3 ms`, `over25ms: []`, `slowDraws: []`), `audit_balance.mjs` (0 `!` flags, 0 gear anomalies), `audit_bosses.mjs` (0 advisories), and `node tools/balance.js --duels` (`ignore: 0/30`, `react: 30/30`, `hard: 0/30`, `normal: 30/26/13`).
+- Not checked: manual play, Safari, mobile.
+
+**Night Market: 27 outfits sold in pieces, three kinds of wings, and clear sources for Horns and Crystals.**
+- Bug: the market said that Crystal Golem gives Crystals and Thunder Ram gives Horns. Neither has been a hunt boss since `c514524`. Each hunt in `HUNTS` now has a `token` field; the reward, the hunt board and the market text all read it. What each hunt pays did not change.
+- The hunt board shows the Crystal or Horn of each hunt and how to reach the boss arena. Its map button says `M`, not `N`.
+- `MARKET` has 27 outfits in 9 collections (looks 6 to 8 and 20 to 43). Each is sold in pieces: Head, Wings, Tail and Colors. Pieces of different outfits mix, and each comes off alone. `My look` has one slot per piece and a button that takes everything off.
+- Wings have their own tabs: 14 plain, 7 relic and 3 living. Only relic and living wings (`RELICS`) change stats. They cost 60,000 to 150,000 coins and 14 to 30 tokens, and ask for Deep runs.
+- Living wings (Phoenix, Thunderborn, Triton) are animated. `liveWings` in `heroes.js` paints 16 frames in a layer of their own, so they move in every pose and in the market. A Thunderborn frame takes 35 ms to paint, so `preload.js` paints them in the worker on demand and the first frame stands still until the rest arrive.
+- Art: the first wings shared one template in different colors, and the user rejected that. Each set now has its own silhouette. The far wing is painted in shadow.
+- Save data: `wardrobe` now holds `id:piece` and `look` is an object. A save that names whole outfits keeps every piece, wings included, without the new requirement.
+
+**Forge: comparison with worn gear, hidden sets and new recipes.**
+- Bug: Venomweave, Terraplate and Sunwarden had 12 recipes that the Forge never showed. Each set now has a tab, and the number on a tab says how many pieces can be forged now.
+- Each recipe shows the change against the worn piece, what the hero loses, and where the missing materials come from.
+- 10 new recipes: 4 Epic masterworks that need no Horn, and 6 Mythics. Each slot has one Mythic for Crystals and one for Horns. Astral Crown now asks only for Crystals, Eternity Pendulum only for Horns, and Glacierguard a Crystal in place of its Horn.
+- Checked: merged with `gear-studio` (`583535f`), see below.
+- Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.
+
+**Equipment art, the forge and set progress.**
+- Repainted equipment across all 114 catalog entries and six plain tiers. Shapes vary by family and materials. The forge renders the selected icon at double resolution. The bag, codex, shop, attack slot and ground loot use the same painters.
+- The forge shows an icon wallet, equipped slots, 24 bag spaces, explicit actions, stat previews and material shortfalls. Single and bulk salvage preview the exact yield and require confirmation. Escape cancels. The last dungeon piece carries a blueprint warning.
+- Monster cards show their effect separately from item passives and sets. Set progress counts distinct slots owned and equipped. The set book shows all ten sets, each slot and both bonuses. Wired the existing Venomweave, Terraplate and Sunwarden recipes into the menu. No changes to prices, combat formulas or save format.
+- The bag separates spare gear, sets and materials. The shop separates buying and selling. The codex keeps its filters in view. Updated the equipment guide.
+- Tests now synchronize with the first title draw. The fixed delay sometimes expired before the sprite worker was ready. Added art bounds and menu checks, including field restrictions and duplicate slots.
+- Verified the game, dungeon, server, account, menu and story checks. Chrome rendered 5,490 frames with a 16.7 ms median interval. Two map entries exceeded 25 ms. Checked layout and interactions at 960×576, 1245×736, 1280×754 and 1920×1080, including both Kilnheart bonuses and a full bag.
+- Local only, outside version control. `tools/out/ForgePractice.html` opens the forge with a disposable hero and 17 spare pieces. Reload to restart. Tested menus and story on a combined copy of this branch and the uncommitted main checkout, preserving its attack speed hints. Manual play, Safari and mobile remain unverified.
+
+**The white whale and three Underworld studies (`wreckline-art`)**
+
+- Picked up the integrated coast (`d9ed777`) and the updated creature art by fast-forwarding this checkout to `fb413d9`.
+- Redrew the white whale among the wrecks. The tail flexes with the body, the plume breaks into spray and foam trails the back. Replaced the hatch label's missing glyph with two supported arrows.
+- Built `tools/underworld.html` as an independent animated study. Skeletons guard the Bone Gate as ghosts leave its eyes. Banshees send waves through the choir pool. The horned guardian raises two weights, marks the ledges and strikes them in turn. Story, combat and access remain open. No change to the level cap, balance or saved heroes.
+- Documented the paths to the Holds, the optional Kraken, Wick's chart and the four rooms of the Sunk Light. Updated the map and gear totals from the live data.
+- Checked the three coastal routes and four dungeon rooms with each class. All seven practice starts accepted movement without writing a browser save. Tested Underworld controls, motion, pause, resume, reduced motion and narrow layouts in Chrome.
+- The map audit reported no errors. Its seven retry warnings concern hunt and dungeon arenas. Verified two room restarts and a free return to Driftmoor on the third knockout in the Great Lens, solo and with companions. Boss and bitmap cue audits reported no issues.
+- Passed gameplay, dungeon sprites, server, accounts, story, menus, duels and the 61-map timing pass. An initial 666.7 ms frame in Sunken Gallery did not repeat. The isolated run recorded 5,490 frames, p95 16.7 ms and three frames over 25 ms, all in town or at Peal's Perch. None of the seven new maps exceeded 25 ms in either run.
 
 ## 2026-12-18
 
