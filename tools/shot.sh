@@ -37,7 +37,7 @@ inject = r'''<script>
       for (let i = 0; i < 900 && !G.haz.some(h => h.art === 'gloom' && h.t < .5); i++) { p.hurtT = 1; advanceFrame(1 / 60); }
       if (phase === 'dark') { p.hurtT = 0; for (let i = 0; i < 90; i++) advanceFrame(1 / 60); }
     },
-    fight() { G.p.combatT = 8; }, splash() { G.p = null; title(); G.t = 1.1; },
+    fight() { G.p.combatT = 8; }, altar() { loadMap('town', 680); startHunt(0); G.p.x = G.hunt.spec.altarX - 30; G.p.y = GROUND; for (let i = 0; i < 60; i++) { G.p.hurtT = 1; advanceFrame(1 / 60); } }, altarready() { F.altar(); G.hunt.n = G.hunt.spec.goal; G.hunt.relics = G.hunt.spec.relics; }, splash() { G.p = null; title(); G.t = 1.1; },
     guest() { ACCOUNT.online=true; G.p=null; title(); },
     login() { accountForm('login'); },
     register() { accountForm('register'); },

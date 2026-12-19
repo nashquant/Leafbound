@@ -652,7 +652,7 @@ const MAPS = {
       [7050,210,660], [7755,125,510], [7920,345,570], [8260,260,560]],
     ropes: [[2830,260,345], [3270,175,260], [3910,260,345], [5520,125,345], [5980,260,345], [8370,260,345]],
     chests: [{ id: 'kelpWest', x: 970, y: 125, t: 5 }, { id: 'kelpEast', x: 8140, y: 125, t: 5 }],
-    npcs: [{ id: 'gauge', x: 410 }, { id: 'cart', x: 8610, y: 260 }],
+    npcs: [{ id: 'gauge', x: 410 }, { id: 'cart', x: 8490, y: 260 }],
     portals: [{ x: 70, to: 'buoyline', tx: 4510, ty: -760 }, { x: 8940, to: 'driftmoor', tx: 4110 },
       { x: 8750, y: 260, to: 'wreckline', tx: 165 }],
     spawns: [['kelpling', 1, 7210, 7550, null, 210, true],

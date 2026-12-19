@@ -92,7 +92,7 @@ const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt
 // A hero's name uses only what the bitmap font can draw. It also reaches the menus as HTML, so nothing else may pass.
 const heroName = s => String(s ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
 function newPlayer(cls) {
-  const p = { name: '', cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: {}, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { name: '', cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, unsealed: [], wardrobe: [], look: {}, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, warcry: 0, riptide: 0, resonance: 0, holy: 0, perfectDodge: 0 }, scrap: 0,
     brace: false, deflectT: 0, riposteT: 0, perfectT: 0, combatT: 0, streakN: 0, streakT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
@@ -580,6 +580,7 @@ function updPlayer(dt) {
     const portal = map.portals.find(q => shown(q) && Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
     const npc = (map.npcs || []).find(n => shown(n) && Math.abs(n.x - p.x) < (FOLK[n.id]?.sign ? 42 : 60) && p.y === (n.y || GROUND));
     const chest = (map.chests || []).find(c => !p.chests.includes(c.id) && Math.abs(c.x - p.x) < 34 && c.y === p.y);
+    const huntAltar = G.hunt && !G.hunt.spec.rooms && G.hunt.stage < 0 && G.mapId === G.hunt.spec.field && Math.abs(p.x - G.hunt.spec.altarX) < 52 && Math.abs(p.y - GROUND) < 20;
     const lock = portal && portalLock(portal);
     if (lock) say(lock, '#ffd583');
     else if (portal?.ferry) {
@@ -588,6 +589,11 @@ function updPlayer(dt) {
     }
     else if (portal) { sfx('portal'); if (portal.dungeon) runDoor(portal.dungeon); else if (portal.door && runOf() && MAPS[portal.to].room) nextRoom(portal); else loadMap(portal.to, portal.tx, portal.ty); }
     else if (G.returnTrip && Math.abs(p.x - map.start) < 42 && p.y === GROUND) townPortal();
+    else if (huntAltar) {
+      if (huntRitualOpen(G.hunt)) enterArena();
+      else if (huntReadyForRitual(G.hunt)) performHuntRitual();
+      else say('Finish the hunt kills and gather all relics first.', '#ffcf8a');
+    }
     else if (chest) openChest(chest);
     else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : npc.id === 'elder' ? talk : npc.id === 'anvil' ? forge : () => talkTo(npc))(); // menus live in ui.js
   }
@@ -603,6 +609,16 @@ const dust = (x, y, n) => burst(x, y - 2, n, { k: 2, c: '255,250,235', dir: -1.5
 function collect(d) {
   const p = G.p; // d.prize: like a chest, the gear of a Hunt or run boss may overflow the bag, as far as a save keeps it
   if (d.k === 'bloom') return takeBloom(d);
+  if (d.k === 'relic') {
+    if (G.hunt && !G.hunt.spec.rooms) {
+      G.hunt.relics = Math.min(G.hunt.spec.relics, (G.hunt.relics || 0) + 1);
+      say(`${d.name} (${G.hunt.relics}/${G.hunt.spec.relics})`, '#e6b8ff');
+      sfx('quest');
+      if (huntReadyForRitual(G.hunt)) say(huntGoal(G.hunt), '#e6b8ff');
+    }
+    d.got = 0.2;
+    return;
+  }
   if (d.k === 'coin') { p.coins += d.n; say(`+${d.n} coins`, '#ffd23f'); sfx('coin'); }
   else if (d.k === 'item') {
     p.inv[d.id]++;
@@ -840,8 +856,10 @@ function updMon(m, dt) {
     while (m.poisonTick <= 0 && m.poisonStacks > 0 && !m.dead) {
       m.poisonTick += 0.5;
       const shield = m.seal && m.seal.phase !== 'open';
+      const inter = m.intermission || m.seal?.lead?.intermission;
       let tick = Math.max(1, Math.round((m.poisonDps || 2) * m.poisonStacks * 0.5));
       if (shield) tick = Math.max(0, Math.min(tick, m.hp - m.seal.floor));
+      if (inter) tick = Math.max(0, Math.min(tick, m.hp - inter.floor));
       tick = held(m, tick);
       if (tick > 0) {
         m.hp -= tick;
@@ -880,7 +898,12 @@ function updMon(m, dt) {
   tickChamp(m, dt);
   if (!G.map.hub && (m.plan || m.cast > 0 || (m.aggro > 0 && dist < 160 && Math.abs(p.y - m.y) < 90)))
     p.combatT = Math.max(p.combatT, PORTAL_COMBAT_CD);
-  if (d.boss) { if (!signature(m, dt)) { tickBossEngine(m, dt); m.behavior(m, dt); } if (m.seal) return; }
+  if (d.boss) {
+    tickBossEngine(m, dt);
+    if (m.intermission || m.seal?.lead?.intermission) { m.moving = false; m.bs = 'tele'; return; }
+    if (!signature(m, dt)) m.behavior(m, dt);
+    if (m.seal) return;
+  }
   else if (d.breach && G.tide) { if (!breach(m, dt)) return; }
   else if (!((d.call || d.slam) && deckAttack(m, dt)) && !(d.shot && monShot(m, dt)) && !(d.castSkill && mobCastSkill(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
     const sightX = d.shot ? Math.max(d.shot.range, 380) : m.type === 'puff' || m.type === 'venompuff' ? 220 : 380;
@@ -944,6 +967,14 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (m.brokenT > 0) mult *= 1 + INTERRUPT.bonus;
   if (!G.by && !m.d.prop && !G.map.hub) p.combatT = PORTAL_COMBAT_CD;
   m.lurk = false;
+  const inter = m.intermission || m.seal?.lead?.intermission;
+  if (inter) {
+    mult *= 0.1;
+    if (m.hp <= inter.floor) {
+      if (G.t >= (G.barrierT || 0)) { G.barrierT = G.t + 0.9; floatText(m.x, m.y - m.d.h - 24, 'Barrier!', '#e6b8ff', '#582c8a'); }
+      return;
+    }
+  }
   const shield = m.seal && m.seal.phase !== 'open' && !m.seal.alwaysDamageable && !(m.staggerT > 0);
   if (G.heavy && m.seal?.casting && !m.seal.broken && !G.by) cleanAnswer(p, m);
   if (G.heavy && m.seal?.casting) m.seal.broken = true; // a heavy hit breaks the spell of a boss that can be interrupted, through any ward
@@ -993,6 +1024,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (p.surgeT > 0) mult *= 1 + GATHER.bonus;
   let dmg = Math.max(1, Math.round(p.atk * mult * rnd(0.85, 1.15) * (crit ? 1.5 + a.power * 0.1 : 1)));
   if (shield) dmg = Math.min(dmg, m.hp - m.seal.floor);
+  if (inter) dmg = Math.max(0, Math.min(dmg, m.hp - inter.floor));
   dmg = held(m, dmg);
   m.hitDir = dir || Math.sign(m.x - p.x) || p.face;
   m.heavyHit = crit || back;
@@ -1111,6 +1143,10 @@ function killMon(m) {
   if (leech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * leech / 100);
   if (d.boss || d.elite) { say(d.spare ? `${d.name} yields!` : `${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
   huntKill(m);
+  if (m.bossAdd && m.owner && !m.owner.dead && m.owner.intermission) {
+    fx('orbDeflect', m.x, m.y - 24, 0.32, { face: Math.sign(m.owner.x - m.x) || 1 });
+    sfx('pick');
+  }
   if (d.boss) {
     for (const o of G.mons) if (o.bossAdd && o.owner === m) o.dead = true;
   }
@@ -1539,7 +1575,7 @@ function save() {
       name: p.name, cls: p.cls, diff: p.diff, lvl: p.lvl, xp: p.xp, coins: p.coins, sp: p.sp,
       adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form, elem: p.elem,
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
-      defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, codex: p.codex,
+      defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, unsealed: p.unsealed, codex: p.codex,
       quests: p.quests, track: p.track, oldDoor: p.oldDoor, party: p.party, fam: p.fam,
       wardrobe: p.wardrobe, look: p.look, home: p.home, bellVisited: p.bellVisited, seen: p.seen,
       inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, story: p.story, muted: G.muted, noMusic: G.noMusic,
@@ -1557,6 +1593,10 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     p.lvl = int(s.lvl, 1, MAX_LVL); p.xp = int(s.xp, 0, xpNeed(p.lvl) - 1); p.coins = int(s.coins, 0, 1e9);
     p.crystals = int(s.crystals, 0, 9999); p.horns = int(s.horns, 0, 9999); p.scrap = int(s.scrap, 0, 1e6);
     for (const id of Object.keys(DUNGEONS).flatMap(id => [id, deepKey(id)])) { const r = s.runs?.[id]; if (r?.clears > 0) p.runs[id] = { clears: int(r.clears, 1, 1e6), best: int(r.best, 1, 1e6), rank: ['S', 'A', 'B'].includes(r.rank) ? r.rank : 'B' }; }
+    p.unsealed = [...new Set([
+      ...(Array.isArray(s.unsealed) ? s.unsealed : []).filter(id => Object.hasOwn(DUNGEONS, id)),
+      ...Object.keys(DUNGEONS).filter(id => !!p.runs[id]),
+    ])];
     loadWardrobe(p, s);
     for (const id in ITEMS) p.inv[id] = int(s.inv && s.inv[id], 0, 9999);
     for (const slot of SLOTS) { const it = item(s.eq && s.eq[slot]); p.eq[slot] = it && it.s === slot && itemLevel(it) <= p.lvl ? it : p.eq[slot]; }

@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'quests.js', 'combat.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'combatart.js', 'draw.js', 'opening.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { plates, setStage, showPose, setOpened: v => { opened = v; }, nightness, DAY, SIGHT, RITES, heroName, viewX, setW: v => { W = v; }, buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { plates, setStage, showPose, setOpened: v => { opened = v; }, nightness, DAY, SIGHT, RITES, heroName, viewX, setW: v => { W = v; }, collect, performHuntRitual, huntReadyForRitual, huntRitualOpen, dungeonUnsealed, unsealDungeon, buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, storyStep, REGIONS, atlasLayout, atlasNote, paintAtlas, routeTo, regionOf, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questOpen, questOn, questDone, questStep, questScene, questAnswer, questClear, questAct, questPay, killMon, questTick, questFinish, questNotes, goalOf, guide, wayTo, nextSpot, tracked, growKeepsakes, PEOPLE, QUEST_IDS, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, PORTAL_TTL, PORTAL_COMBAT_CD, setCtx: c => { ctx = c; } };`)();
@@ -412,6 +412,22 @@ for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
   let breaks = 0, jumps = 0;
   for (let i = 0; i < 3600 && !b.dead && G.mapId === map; i++) {
     const q = b.seal, open = q.phase === 'open';
+    if (b.intermission) {
+      const add = G.mons.find(o => o.bossAdd && !o.dead && o.owner === b);
+      if (add) {
+        const am = add.x - p.x;
+        keys.ArrowRight = am > 55 || (am > 0 && p.face < 0);
+        keys.ArrowLeft = am < -55 || (am < 0 && p.face > 0);
+        const needJump = add.y < p.y - 68 && Math.abs(am) < 150 && p.ground;
+        if (needJump && !keys.ArrowUp) { pressed.ArrowUp = true; jumps++; }
+        keys.ArrowUp = needJump;
+        keys.KeyC = Math.abs(am) < 110 && p.cdT.cleave <= 0 && p.mp >= 6;
+        if (!keys.KeyC && Math.abs(am) < 110 && p.atkT <= 0) pressed.Space = true;
+      }
+      step(1/60);
+      if (!(i % 15)) g.draw();
+      continue;
+    }
     const move = boss === 'ram' && !open ? q.x - p.x : b.x - p.x;
     const range = boss === 'ram' && !open ? 12 : 65;
     keys.ArrowRight = move > range || (open && move > 0 && p.face < 0);
@@ -442,7 +458,7 @@ for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
   assert.deepStrictEqual(quake(GROUND, true, g.EVADE.time), [1, 'quake'], 'a dash along the floor does not escape it');
   assert.deepStrictEqual(quake(ledge[1], true), [1, 'quake'], 'a ledge shakes too');
   assert.deepStrictEqual(quake(GROUND - 60, false), [0, 'open'], 'a hero in the air is clear, and the shield opens');
-  b.hp = Math.floor(b.d.hp * 0.4); b.seal.left = 0; frame(1 / 60); assert(b.seal.phase === 'quake' && b.seal.enraged && b.seal.double, 'under half health the Golem quakes twice');
+  b.phase = 2; b.hp = Math.floor(b.d.hp * 0.4); b.seal.left = 0; frame(1 / 60); assert(b.seal.phase === 'quake' && b.seal.enraged && b.seal.double, 'under half health the Golem quakes twice');
   const hpBeforePylon = b.hp;
   g.hitMon(pylons()[0], 1e6);
   assert(b.hp < hpBeforePylon && b.seal.phase === 'open' && G.fx.some(o => o.k === 'pylonShatter'), 'shattering a Resonance Pylon deals shatter damage and opens the Golem');
@@ -824,11 +840,16 @@ for (const [i,spec] of g.HUNTS.entries()) {
   assert.strictEqual(targets.length,spec.goal);
   for (const m of targets) g.hitMon(m,1000);
   const hunt = G.hunt;
+  assert(!g.enterArena(), 'hunt arena stays locked before gathering relics and activating the altar');
+  for (const d of G.drops) if (d.k === 'relic') g.collect(d);
+  assert(hunt.relics === spec.relics && g.huntReadyForRitual(hunt) && !g.enterArena(), 'hunt arena stays locked until the ritual altar is performed');
   assert(h.combatT > 0, 'hitting hunt targets enters combat');
   tap('KeyT'); assert(!G.map.hub, 'in-combat T is blocked');
   h.combatT = 0;
   tap('KeyT'); assert(G.map.hub && !G.hunt && !g.enterArena());
   tap('KeyT'); assert.strictEqual(G.hunt, hunt);
+  h.x = spec.altarX; h.y = GROUND; h.ground = true; tap('KeyE');
+  assert(hunt.ritualDone && G.fx.some(o => o.k === 'ritualOpen'), 'performing the Hunt Ritual Altar opens the boss rift');
   h.defeats[spec.card] = 0;
   const prevCards = h.defeats[spec.card] || 0, prevMat = h.inv[spec.mat] || 0;
   for (const type of spec.bosses) {
@@ -1248,6 +1269,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   g.loadMap('blackwake',155); assert(g.portalLock(G.map.portals[1]));
   assert(fight('blackwake','kraken').has('strike'));
   assert(!g.portalLock(G.map.portals[1]) && !G.respawns.some(r=>r.type==='kraken'));
+  p.unsealed = Object.keys(g.DUNGEONS);
   g.startRun('light',true); const h=G.hunt;
   assert(h.allies.length===2 && h.spec.rooms.length===4 && !g.portalLock(G.map.portals[0]));
   const through = () => { g.settle(p,G.map.portals[0].x,GROUND); tap('KeyE'); };
@@ -1275,6 +1297,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   g.loadMap('light2',130); G.mons=[]; p.hp=p.maxHp=1e6;
   const salt=g.spawnMon('saltwisp',415,415,300); salt.shotT=0; step(2.3);
   assert(G.haz.some(h=>h.k==='salt' && h.y===GROUND)); g.draw();
+  p.unsealed = ['light'];
   g.startRun('light',true);
   const ally=G.hunt.allies[0];
   G.haz.push({k:'shot',art:'spark',x:p.x,y:p.y-26,vx:0,vy:0,g:0,life:1,atk:1});
@@ -1525,7 +1548,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
     const p = runner('cave', 2080, 260), door = g.MAPS.cave.portals.find(q => q.dungeon), spec = g.DUNGEONS[door.dungeon], quest = door.after;
     const use = () => { pressed.KeyE = true; frame(1 / 60); }, at = x => { p.x = x; p.y = GROUND; p.ground = true; p.vx = p.vy = 0; };
     // The open door asks how the hero goes in (ui.js: a menu, checked in tools/menus.js). Here the answer is given straight away.
-    const enter = (lvl, party) => { p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; g.loadMap('cave', 2080, 260); G.mons.length = 0; if (g.portalLock(door, p)) use(); else g.startRun(door.dungeon, party); return G.hunt; };
+    const enter = (lvl, party) => { p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; g.loadMap('cave', 2080, 260); G.mons.length = 0; if (g.portalLock(door, p)) use(); else { p.unsealed = ['vein']; g.startRun(door.dungeon, party); } return G.hunt; };
     const toBoss = h => { h.room = spec.rooms.length - 1; g.loadMap(spec.rooms.at(-1), g.MAPS[spec.rooms.at(-1)].arena + 130, GROUND, null, h); return G.mons.find(m => m.d.boss); };
     const fell = m => { m.seal.phase = 'open'; m.hp = 1; g.hitMon(m, 1e6); };
     assert(g.QUESTS[quest] && spec.rooms.length === 7 && spec.par === 600 && g.portalLock(door, p) && !enter(34) && G.mapId === 'cave', 'the door is sealed before its quest');
@@ -1680,7 +1703,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
 
 // The Bell Diver, halfway down The Drowned Vein: an anchor to jump twice, and a flood with one dry place.
 {
-  const p = runner('cave', 2080, 260), D = g.DIVER; p.lvl = 15; g.calcStats(p); g.startRun('vein'); const h = G.hunt;
+  const p = runner('cave', 2080, 260), D = g.DIVER; p.lvl = 15; p.unsealed = ['vein']; g.calcStats(p); g.startRun('vein'); const h = G.hunt;
   const until = (m, phase, act) => { for (let i = 0; i < 1500 && m.seal.phase !== phase; i++) { act?.(); frame(1 / 60); } assert(m.seal.phase === phase, `the Bell Diver reaches ${phase}`); };
   const A = g.MAPS.vein4.arena, put = (x, y = GROUND) => { p.x = A + x; p.y = y; p.vx = p.vy = 0; p.ground = true; };
   const meet = () => { h.room = 4; h.lives = 3; g.loadMap('vein4', g.MAPS.vein4.arena + 130, GROUND, null, h); release(); p.hp = p.maxHp = 1e6; p.hurtT = 0; return G.mons.find(m => m.type === 'diver'); };
@@ -1695,7 +1718,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   m = meet(); m.hp = m.d.hp * 0.4; m.seal.n = 1; until(m, 'flood'); const dry = m.seal.air, enter = ([x, y]) => put(x - A, y); enter(dry); until(m, 'drown'); until(m, 'flood'); assert(m.seal.air !== dry, 'hurt, he empties the first bell'); enter(m.seal.air); until(m, 'drown'); until(m, 'open');
   m.hp = 1; g.hitMon(m, 1e6); assert(m.dead && !h.done && g.roomFoes() === guards && !g.portalLock(G.map.portals[0], p) && G.drops.some(d => d.k === 'gear' && h.spec.sets.includes(d.it.set)), 'his fall opens the door, and the run goes on');
   // The gear of a Hunt or run boss is never left behind, not even with a full bag.
-  g.loadMap('town', 680); p.lvl = 30; g.calcStats(p); assert(g.startHunt(1)); p.bag = Array.from({ length: g.BAG_MAX }, () => ({ s: 'hat', t: 0, r: 0 })); G.hunt.n = G.hunt.spec.goal; g.enterArena();
+  g.loadMap('town', 680); p.lvl = 30; g.calcStats(p); assert(g.startHunt(1)); p.bag = Array.from({ length: g.BAG_MAX }, () => ({ s: 'hat', t: 0, r: 0 })); G.hunt.n = G.hunt.spec.goal; G.hunt.relics = G.hunt.spec.relics; g.performHuntRitual(); g.enterArena();
   g.settle(p, G.map.arena + 130, GROUND); const ram = G.mons.find(q => q.d.boss); ram.seal.phase = 'open'; ram.hp = 1; g.hitMon(ram, 1e6); assert(p.bag.length === g.BAG_MAX + 1 && p.bag.at(-1).stars === 1 || p.eq[G.drops.find(d => d.k === 'gear').it.s]?.stars === 1, 'a full bag still takes the gear of a Hunt boss');
   g.loadMap('town', 680);
 }
@@ -1706,6 +1729,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   p.lvl = 50; assert(/cleared The Bellfoundry/.test(g.portalLock(door, p)), 'the third dungeon waits for the second');
   p.runs.foundry = { clears: 1, best: 500, rank: 'A' }; p.lvl = 49; assert(/level 50/.test(g.portalLock(door, p))); p.lvl = 50; assert(!g.portalLock(door, p));
   for (const s of g.SLOTS) p.eq[s] = { s, t: 5, r: 1 };
+  p.unsealed = ['roost'];
   g.calcStats(p); p.hp = p.maxHp; g.startRun('roost'); const h = G.hunt;
   const room = i => { h.room = i; g.loadMap(spec.rooms[i], 130, GROUND, null, h); release(); }, put = (x, y = GROUND) => { p.x = x; p.y = y; p.vx = p.vy = 0; p.ground = true; };
   room(1); const m = G.map, exit = m.portals[0], light = i => { put(...m.beacons[i]); step(0.05); };
@@ -1797,6 +1821,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   p.lvl = 30; g.calcStats(p); p.hp = p.maxHp;
   assert(/cleared The Drowned Vein/.test(g.portalLock(door, p)), 'the second dungeon waits for the first');
   p.runs.vein = { clears: 1, best: 500, rank: 'A' }; assert(!g.portalLock(door, p)); p.lvl = 29; assert(/level 30/.test(g.portalLock(door, p)), 'and for level 30'); p.lvl = 30;
+  p.unsealed = ['foundry'];
   g.startRun('foundry'); const h = G.hunt; h.room = spec.rooms.length - 1; g.loadMap(spec.rooms.at(-1), g.MAPS[spec.rooms.at(-1)].arena + 130, GROUND, null, h);
   const [scald, quench] = ['scald', 'quench'].map(t => G.mons.find(m => m.type === t)), q = scald.seal, T = g.TWINS;
   assert(scald && quench && quench.x - scald.x === 700 && [scald, quench].every(t => t.seal.phase === 'ward' && t.d.lvl === 30 && t.d.boss), 'the twins stand at the two ends, each under the ward of the other');
@@ -2126,6 +2151,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   assert(g.toggleCompanion('sable') && g.toggleCompanion('corvus'), 'player can select any two named companions');
   assert.deepStrictEqual(g.partyIds(p), ['sable', 'corvus']);
   const baseSpd = p.spd;
+  p.unsealed = ['vein'];
   g.startRun('vein', true);
   assert(G.hunt.allies.length === 2 && G.hunt.allies[0].name === 'Sable' && G.hunt.allies[1].name === 'Corvus', 'party run spawns chosen named companions');
   assert(p.spd > baseSpd * 1.05, 'Sable party passive boosts hero speed during run');
@@ -2339,8 +2365,10 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   golem.hp = Math.floor(golem.d.hp * 0.65); step(0.1);
   assert.strictEqual(golem.phase, 2, 'boss transitions to Phase 2 below 70% HP');
   assert(G.mons.some(m => m.bossAdd && m.owner === golem), 'Phase 2 transition spawns arena reinforcements');
-  golem.hp = Math.floor(golem.d.hp * 0.30); step(0.1);
+  for (const a of G.mons) if (a.bossAdd && a.owner === golem) g.hitMon(a, 1e5); step(0.1);
+  golem.stun = 0; golem.staggerT = 0; golem.hp = Math.floor(golem.d.hp * 0.30); step(0.1);
   assert.strictEqual(golem.phase, 3, 'boss transitions to Phase 3 below 35% HP');
+  golem.intermission = null; golem.stun = 0;
   // Anti-platform-camping: standing on an elevated arena platform triggers a telegraphed Ledge Strike.
   const ledge = g.MAPS.depths.plats.find(q => q[0] >= g.MAPS.depths.arena);
   p.x = ledge[0] + ledge[2] / 2; p.y = ledge[1]; p.ground = true; p.vx = p.vy = 0; p.hurtT = 99;
@@ -2368,7 +2396,7 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   kraken.hp = Math.floor(kraken.d.hp * 0.65); step(0.1);
   assert.strictEqual(kraken.phase, 2, 'Kraken transitions to Phase 2 below 70% HP');
   assert(G.mons.some(m => m.bossAdd && m.owner === kraken), 'Kraken Phase 2 transition spawns boss adds');
-  kraken.seal.phase = 'open'; kraken.hp = 1; g.hitMon(kraken, 1e6); step(0.05);
+  kraken.intermission = null; kraken.seal.phase = 'open'; kraken.hp = 1; g.hitMon(kraken, 1e6); step(0.05);
   assert(kraken.dead && !G.mons.some(m => m.bossAdd && m.owner === kraken), 'killing Kraken cleans up its remaining adds');
 
   // Boss mobility & anti-platform-camping regression checks:
@@ -2471,6 +2499,19 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
     g.draw();
     k.chain = 1; k.chainT = 1; k.atkT = 0; tap('Space');
     assert(puff.cast === 0 && puff.stun >= g.INTERRUPT.stun - 0.05, 'third strike interrupts Bumblepuff POP cast');
+  }
+  // 11. Harbor Warden low-beam ledges do not punish the hero with a Ledge Strike, and returning from Wreckline lands clear of Kelpwood's cart.
+  {
+    const s = G.p = g.newPlayer('knight'); s.lvl = 55; g.calcStats(s);
+    s.story.coastPass = s.story.seaChart = true; s.unsealed = ['light']; g.startRun('light', false, false); G.hunt.room = 3;
+    g.loadMap('light4', 3850, 345, null, G.hunt); G.haz.length = 0; s.hurtT = 99;
+    const gHarbor = G.mons.find(m => m.type === 'harbor');
+    gHarbor.hp = Math.floor(gHarbor.d.hp * 0.3); gHarbor.phase = 3; gHarbor.campT = 0;
+    Object.assign(gHarbor.seal, { phase: 'sweep', high: false, left: 1.55, duration: 1.55 });
+    step(1.2);
+    assert(!G.haz.some(h => h.art === 'ledgeZap'), 'Harbor Warden low beam does not trigger Ledge Strike while using a ledge');
+    g.loadMap('wreckline', 68); portal('kelpwood');
+    assert(G.mapId === 'kelpwood' && G.map.npcs.every(n => Math.abs(n.x - s.x) >= 60), 'Wreckline return lands clear of Kelpwood NPCs');
   }
 }
 
@@ -2584,6 +2625,7 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
     const [p, m] = arenaOf(type); let frames = 0, signs = 0, was = null; p.x = G.map.arena + 60;
     while (!m.dead && G.mons.includes(m) && frames++ < 60 * 60) {
       m.addT = 99; p.hurtT = 1; p.hp = p.maxHp; if (m.seal) m.seal.alwaysDamageable = true;
+      if (m.intermission) for (const a of G.mons) if (a.bossAdd && !a.dead && a.owner === m) g.hitMon(a, 1e4);
       if (m.sign && m.sign !== was) { signs++; was = m.sign; }
       if (!m.sign && frames > 1200 && frames % 20 === 0) { // late, so the rite is well past its first moves
         g.hitMon(m, 1e4); g.hitMon(m, 1e4); }
@@ -2722,7 +2764,7 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   assert(G.drops.some(d => d.k === 'item' && d.id === 'ember_heart'), 'Giant Ember Fox drops Ember Heart rare reagent');
 
   // 16. Tank companion (bryn) pulls nearby foes with Warcry during allySkill.
-  const mn = G.p = g.newPlayer('ranger'); mn.lvl = 30; mn.party = ['bryn', 'lyra']; g.calcStats(mn);
+  const mn = G.p = g.newPlayer('ranger'); mn.lvl = 30; mn.party = ['bryn', 'lyra']; mn.unsealed = ['vein']; g.calcStats(mn);
   g.startRun('vein', true);
   const bryn = G.hunt.allies.find(a => a.compId === 'bryn');
   const pullFoe = g.spawnMon('crag', bryn.x + 180, bryn.x + 180, bryn.y); pullFoe.aggro = 0;
@@ -2792,4 +2834,88 @@ g.setW(960);
   for (const id of ['town', 'meadow', 'wood', 'shafts', 'gallery']) { g.loadMap(id, 300); for (const k of [0, .48, .7]) { G.dawn = g.DAY * k - G.t; g.draw(); } G.blindT = 2; G.sight = g.SIGHT.blind; g.draw(); }
   G.dawn = 0; g.loadMap('town', 300);
 }
+
+// ---------- Lote C: Hunt Ritual Altars, Dungeon Permanent Seals & Boss Phase Intermissions ----------
+{
+  const heroAt = (map, x, lvl = 30) => { release(); g.clearInput(); const p = G.p = g.newPlayer('knight'); p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp; g.loadMap(map, x, GROUND); return p; };
+
+  // 1. Hunt Ritual Altar E2E: kills alone stay locked, relics + E at Altar opens the boss rift, second E enters the arena.
+  const hp = heroAt('town', 680, 20);
+  assert(g.startHunt(0) && G.mapId === 'wood');
+  const spec0 = g.HUNTS[0];
+  for (const m of G.mons.slice(0, spec0.goal)) g.hitMon(m, 1e4);
+  assert(G.hunt.n === spec0.goal && !g.enterArena(), 'kills alone do not open boss arena');
+  for (const d of G.drops) if (d.k === 'relic') g.collect(d);
+  assert(G.hunt.relics === spec0.relics && g.huntReadyForRitual(G.hunt) && !g.enterArena(), 'relics prepare the ritual without skipping the altar');
+  g.settle(hp, spec0.altarX, GROUND);
+  tap('KeyE');
+  assert(G.hunt.ritualDone && g.huntRitualOpen(G.hunt) && G.fx.some(o => o.k === 'ritualOpen'), 'activating the Ritual Altar triggers ritualOpen VFX');
+  g.draw();
+  tap('KeyE');
+  assert(G.mapId === spec0.arena && G.hunt.stage === 0, 'pressing E at the open Altar rift enters the boss arena');
+
+  // 2. Dungeon Permanent Sealing Ritual: sealed refusal, offering consumption, persistence, and legacy auto-unseal.
+  const dp = heroAt('town', 680, 30);
+  assert(!g.dungeonUnsealed(dp, 'vein') && !g.startRun('vein'), 'sealed dungeon refuses startRun');
+  assert(!g.unsealDungeon('vein'), 'unsealDungeon refuses when regional offering is missing');
+  dp.inv.prism_core = 1; dp.inv.dust = 3;
+  assert(g.unsealDungeon('vein') && g.dungeonUnsealed(dp, 'vein'), 'offering regional reagents permanently unseals the dungeon');
+  assert.strictEqual(dp.inv.prism_core, 0); assert.strictEqual(dp.inv.dust, 0);
+  assert(G.fx.some(o => o.k === 'ritualOpen'), 'unsealDungeon emits ritualOpen VFX');
+  g.save();
+  const reloaded = g.loadSave();
+  assert(g.dungeonUnsealed(reloaded, 'vein'), 'unsealed state persists across save/load');
+  assert(g.startRun('vein') && G.mapId === 'vein1', 'unsealed dungeon allows startRun');
+  dp.runs.foundry = { clears: 1, best: 400, rank: 'A' }; g.save();
+  assert(g.dungeonUnsealed(g.loadSave(), 'foundry'), 'legacy clears auto-unseal the dungeon');
+
+  // 3. Boss Phase II (70%) & Phase III (35%) True Intermissions: barrier, adds, 90% DR floor, shatter reward.
+  const bp = heroAt('depths', g.MAPS.depths.arena + 130, 35);
+  const golem = G.mons.find(m => m.type === 'golem');
+  frame(1 / 60);
+  golem.hp = Math.floor(golem.d.hp * 0.68);
+  frame(1 / 60);
+  assert(golem.intermission && golem.intermission.phase === 2, 'Golem enters Phase II intermission at <= 70% HP');
+  const p2Adds = G.mons.filter(o => o.bossAdd && !o.dead && o.owner === golem);
+  assert.strictEqual(p2Adds.length, 3, 'Phase II intermission spawns 3 adds');
+  const f65 = golem.intermission.floor;
+  g.hitMon(golem, 1e5);
+  assert.strictEqual(golem.hp, f65, 'intermission barrier clamps HP at Phase II floor');
+  g.hitMon(golem, 1e5);
+  assert(G.texts.some(t => t.s === 'Barrier!'), 'hitting a floored barrier shows Barrier! feedback');
+  g.draw();
+  g.hitMon(p2Adds[0], 1e5);
+  assert(G.fx.some(o => o.k === 'orbDeflect'), 'killing an intermission add fires a shatter bolt');
+  for (const a of p2Adds.slice(1)) g.hitMon(a, 1e5);
+  frame(1 / 60);
+  assert(!golem.intermission && golem.stun > 1.5 && golem.brokenT > 2.2 && golem.staggerT > 2.2 && bp.flow > 0, 'killing the last add shatters the barrier with stun, brokenT, stagger and Flow');
+  assert(G.fx.some(o => o.k === 'pylonShatter') && G.texts.some(t => t.s === 'Barrier Shattered!'), 'shatter triggers VFX and float text');
+
+  // Phase III (<= 35% HP) spawns 4 adds and clamps at 30% floor.
+  golem.signN = 1; golem.signHard = true; golem.hp = Math.floor(golem.d.hp * 0.34); golem.stun = 0; golem.staggerT = 0;
+  frame(1 / 60);
+  assert(golem.intermission && golem.intermission.phase === 3, 'Golem enters Phase III intermission at <= 35% HP');
+  const p3Adds = G.mons.filter(o => o.bossAdd && !o.dead && o.owner === golem);
+  assert.strictEqual(p3Adds.length, 4, 'Phase III intermission spawns 4 adds');
+  g.hitMon(golem, 1e5);
+  assert.strictEqual(golem.hp, Math.ceil(golem.d.hp * 0.30), 'Phase III barrier clamps HP at 30% floor');
+
+  // 4. Intermission 16s safety timeout clears barrier without softlocking or granting shatter stun.
+  for (let i = 0; i < 60 * 17 && golem.intermission; i++) { bp.hurtT = 1; bp.hp = bp.maxHp; frame(1 / 60); }
+  assert(!golem.intermission && golem.stun <= 0, '16s safety timeout clears intermission without shatter stun');
+
+  // 5. Intermission never cancels an active signature or mid-cast Twin spell.
+  heroAt('depths', g.MAPS.depths.arena + 130, 30);
+  const g2 = G.mons.find(m => m.type === 'golem');
+  frame(1 / 60);
+  g2.sign = { rite: 'sign', id: 'golem', t: 0, left: 2, duration: 2, hits: 0, cue: 'Test' };
+  g2.hp = Math.floor(g2.d.hp * 0.65); g2.phase = 1;
+  frame(1 / 60);
+  assert(!g2.intermission && g2.sign, 'active signature blocks intermission trigger');
+  g2.sign = null; g2.seal.casting = true;
+  frame(1 / 60);
+  assert(!g2.intermission && g2.seal.casting, 'active seal casting blocks intermission trigger');
+  release(); g.clearInput();
+}
+
 console.log('ok');
