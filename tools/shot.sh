@@ -3,7 +3,7 @@
 # usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look,flags(+)>
 #   flags: story flags set before the map loads, e.g. dusk+handbell+stair. seenall: every place is on the travel list. fn talk: speak to the nearest resident (the Elder, a shop and the market open their menus). fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
 #   fn: thirds (last strike of the basic combo by path)
-#   fn: cue:<action>:<frames> (deflect, block, leap, break, hurt, release, fall) | recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | rite:<boss>:<phase>:<frames>:<health> (a boss up to a phase of its fight, e.g. rite:dragon:breath:40:0.4, rite:diver:flood:60 or rite:peal:slip:40) | dragonposes (all five poses) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
+#   fn: cue:<action>:<frames> (deflect, block, leap, break, hurt, release, fall) | recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | rite:<boss>:<phase>:<frames>:<health> (a boss up to a phase of its fight, e.g. rite:dragon:breath:40:0.4, rite:diver:flood:60 or rite:peal:slip:40) | quest:<id>:<step>:<n>:<frames> (a quest at that step, with its marks and HUD) | dragonposes (all five poses) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
 T="$(cd "$(dirname "$0")" && pwd)"; O="$T/out"; mkdir -p "$O"
 python3 - "$T/.." "$O" <<'PY'
@@ -19,7 +19,7 @@ inject = r'''<script>
   if (fn === 'market') { p.coins = 18540; p.crystals = 3; p.horns = 2; }
   if (adv) advance(adv === 'a' ? undefined : adv);
   if (trait) chooseTrait(trait);
-  if (look && MARKET.some(it => it.id === look && it.lvl <= p.lvl)) { p.wardrobe.push(look); wearLook(look); }
+  for (const it of MARKET) if (it.id === look) for (const part of it.parts) { p.wardrobe.push(look + ':' + part); wearPiece(part, look); }
   if (ks.includes('KeyV')) learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
   for (const f of flags.split('+').filter(Boolean)) { if (f === 'seenall') p.seen = Object.keys(MAPS); else if (BRANCHES.includes(f)) p.story.branch = f; else p.story[f] = true; }
   G.log = []; loadMap(map, +x, y ? +y : GROUND); G.ui = 'game'; closeUI();
@@ -32,14 +32,16 @@ inject = r'''<script>
     login() { accountForm('login'); },
     register() { accountForm('register'); },
     signed() { ACCOUNT.online=true; ACCOUNT.user='Player'; G.p=null; title(); },
-    record() { p.q.i = QUESTS.length; p.runs.vein = { rank:'S', best:123, clears:12 }; hunts(); },
+    record() { p.oldDoor = true; p.runs.vein = { rank:'S', best:123, clears:12 }; hunts(); },
     dragonposes() { sheet(['','tele','fly','daze','sleep'].flatMap(pose=>[0,1,2,3].map(i=>mon('dragon',i,pose))),4,260,119,114,0.6); },
     rite(type, phase, frames = 10, health = 1) { // a boss up to a phase of its fight: rite:dragon:breath:40:0.4
       const id = Object.keys(MAPS).find(k => [...MAPS[k].spawns, ...(MAPS[k].waves || []).flat()].some(q => q[0] === type)), spec = DUNGEONS[MAPS[id].room], spot = (+x < (MAPS[id].arena || 0) ? MAPS[id].arena : 0) + Number(x), put = () => { p.hurtT = 1; p.x = spot; };
       p.hurtT = 0; if (spec) { startRun(MAPS[id].room); G.hunt.room = spec.rooms.indexOf(id); } loadMap(id, spot, y ? +y : GROUND, null, G.hunt); closeUI(); G.story = null; p.maxHp = p.hp = 1e5;
       const m = G.mons.find(q => q.type === type); m.hp = m.d.hp * health; for (let i = 0; i < 2400 && m.seal.phase !== phase; i++) { put(); advanceFrame(1 / 60); } p.hurtT = 0; for (let i = 0; i < +frames; i++) advanceFrame(1 / 60);
     },
-    deepdoor() { p.q.i = QUESTS.length; p.runs.vein = { rank:'S', best:523, clears:3 }; p.runs['vein+'] = { rank:'A', best:811, clears:1 }; runDoor('vein', true); },
+    deepdoor() { p.oldDoor = true; p.runs.vein = { rank:'S', best:523, clears:3 }; p.runs['vein+'] = { rank:'A', best:811, clears:1 }; runDoor('vein', true); },
+    quest(id, step = 0, n = 0, frames = 20) { p.lvl = Math.max(p.lvl, QUESTS[id].lvl); p.quests[id] = { step: +step, n: +n }; p.track = id; const f = questStep(p, id); if (f.secs && +n) G.questClock = { id, t: f.secs * 0.6, t0: f.secs }; questFoes(); for (let i = 0; i < +frames; i++) advanceFrame(1 / 60); },
+    journal() { journal(); },
     recall() { townPortal(); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     empty() { for (let i = 0; i < HEROES; i++) localStorage.removeItem(slotKey(i)); G.p = null; title(); },
     kill() { const m = near(); if (m) { m.x = p.x + 70; m.y = GROUND; hitMon(m, 9999); for (let i = 0; i < 9; i++) advanceFrame(1 / 60); } },
@@ -119,8 +121,8 @@ inject = r'''<script>
     },
     boss() { sheet([mon('golem', 0), mon('golem', 1, 'tele'), mon('ram', 0), mon('ram', 1, 'tele'), mon('ram', 0, 'charge')], 3, 104, 88, 86); },
     diver_poses() { sheet([mon('diver', 0, ''), mon('diver', 1, 'tele'), mon('diver', 0, 'open'), mon('diver', 1, 'open'), mon('diver', 2, 'open'), mon('diver', 3, 'open')], 3, 140, 128, 114, 1); },
-    deep_door() { p.q.i = QUESTS.length; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; runDoor('vein', true); },
-    deep_room() { p.q.i = QUESTS.length; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; startRun('vein', true, true); loadMap('vein1', 700, GROUND, null, G.hunt); for (let i = 0; i < 30; i++) advanceFrame(1 / 60); },
+    deep_door() { p.oldDoor = true; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; runDoor('vein', true); },
+    deep_room() { p.oldDoor = true; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; startRun('vein', true, true); loadMap('vein1', 700, GROUND, null, G.hunt); for (let i = 0; i < 30; i++) advanceFrame(1 / 60); },
     roost_fx() { p.x = 600; G.mons = []; fx('lastember', 460, GROUND - 28, 0.55); fx('downdraft', 620, GROUND, 0.36, { radius: SET_FX.gust }); fx('resonance', 790, GROUND - 28, 0.42, { radius: SET_FX.resRadius }); for (let i = 0; i < 8; i++) advanceFrame(1 / 60); },
     alphas() {
       const list = [
@@ -167,7 +169,7 @@ inject = r'''<script>
         });
       };
     },
-    hunts_new() { p.lvl = 55; p.q.i = QUESTS.length; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; p.runs.foundry = { clears: 1, best: 310, rank: 'A' }; hunts(); },
+    hunts_new() { p.lvl = 55; p.oldDoor = true; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; p.runs.foundry = { clears: 1, best: 310, rank: 'A' }; hunts(); },
     boss_golem() { setElement('earth'); loadMap('depths', MAPS.depths.arena + 240, GROUND); p.eq.armor = makeGear('craft_terra_armor', { r: 3, ilvl: 30 }); p.eq.weapon = makeGear('craft_terra_weapon', { r: 3, ilvl: 30 }); p.eq.hat = makeGear('craft_terra_hat', { r: 3, ilvl: 30 }); p.eq.charm = makeGear('craft_terra_charm', { r: 3, ilvl: 30 }); calcStats(p); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     boss_ram() { setElement('earth'); loadMap('peak', MAPS.peak.arena + 260, GROUND); const r = G.mons.find(m => m.type === 'ram'); if (r) { r.seal.orbT = 0.25; r.seal.elecT = 0.25; } for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     alpha_fight() { setElement('holy'); loadMap('depths', MAPS.depths.arena + 240, GROUND); G.mons = []; p.eq.weapon = makeGear('craft_sun_weapon', { r: 3, ilvl: 30 }); p.eq.armor = makeGear('craft_holy_mantle', { r: 3, ilvl: 30 }); p.eq.hat = makeGear('craft_sun_hat', { r: 3, ilvl: 30 }); p.eq.charm = makeGear('craft_sun_charm', { r: 3, ilvl: 30 }); calcStats(p); const m = spawnMon('matriarch', MAPS.depths.arena + 560, MAPS.depths.arena + 560, GROUND); m.seal.vineT = 0.25; for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
@@ -226,7 +228,7 @@ inject = r'''<script>
       };
     },
     twins_poses() { sheet(['', 'tele', 'open', 'down', 'rise'].flatMap(ps => [mon('scald', 1, ps), mon('quench', 1, ps)]), 5, 118, 124, 114, 1); },
-    twins_ward() { p.q.i = QUESTS.length; p.runs.vein = { clears: 1, best: 300, rank: 'A' }; startRun('foundry'); G.hunt.room = 4; loadMap('forge5', 600, GROUND, null, G.hunt); for (let i = 0; i < 150; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } },
+    twins_ward() { p.oldDoor = true; p.runs.vein = { clears: 1, best: 300, rank: 'A' }; startRun('foundry'); G.hunt.room = 4; loadMap('forge5', 600, GROUND, null, G.hunt); for (let i = 0; i < 150; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } },
     twins_open() { F.twins_ward(); const s = G.mons.find(m => m.type === 'scald'), q = G.mons.find(m => m.type === 'quench'); if (s && q) { for (let i = 0; i < 400 && !s.seal.casting && !q.seal.casting; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } const c = s.seal.casting ? s : q; p.x = c.x + (c === s ? 45 : -45); G.heavy = true; hitMon(c, 1); G.heavy = false; for (let i = 0; i < 10; i++) advanceFrame(1 / 60); } },
     twins_haz() { F.twins_ward(); const s = G.mons.find(m => m.type === 'scald'), q = G.mons.find(m => m.type === 'quench'); if (s && q) { p.x = 750; G.cam = 270; G.haz.push({ k: 'wave', art: 'firewalk', x: 540, y: GROUND, vx: 220, w: 46, h: 30, dmg: 20, t: 3, t0: 3 }); G.haz.push({ k: 'shot', twin: 'scald', x: 630, y: GROUND - 42, vx: 200, vy: 0, dmg: 10, life: 2 }); G.haz.push({ k: 'shot', twin: 'quench', x: 960, y: GROUND - 42, vx: -200, vy: 0, dmg: 10, life: 2 }); shard(q, 830); G.haz.at(-1).t = 0.25; shard(q, 930); G.haz.at(-1).t = -0.05; zone(1.3, 20, 'glaze', hero => hero.y > GROUND - 8, { foundry: true }); G.haz.at(-1).t = 0.32; } },
     twins_glaze() { F.twins_ward(); p.x = 580; p.y = 345; G.cam = 270; zone(1.3, 20, 'glaze', hero => hero.y > GROUND - 8, { foundry: true }); G.haz.at(-1).t = -0.04; },
@@ -280,10 +282,11 @@ inject = r'''<script>
     if (m && !inArena()) settle(p, G.map.arena + Number(x), p.y);
     if (m) { m.hp = Math.floor(m.d.hp * +hp); for (let i = 0; i < 1800 && m.seal.phase !== phase; i++) { p.hp = p.maxHp; advanceFrame(1 / 60); } for (let i = 0; i < +extra; i++) advanceFrame(1 / 60); }
   }
+  if (fn.startsWith('quest:')) F.quest(...fn.split(':').slice(1));
   if (fn.startsWith('rite:')) F.rite(...fn.split(':').slice(1));
   if (fn.startsWith('run:')) { // run:<room>:<frames>[:world|party|door] starts the dungeon whose room this map is, at that room. world opens the map menu there. party: with companions. door: the menu of the door.
     const [, room, extra, menu] = fn.split(':'), id = MAPS[map].room, spec = DUNGEONS[id];
-    p.q.i = QUESTS.length; startRun(id, menu === 'party'); G.hunt.room = +room; loadMap(spec.rooms[+room], +x, y ? +y : GROUND, null, G.hunt);
+    p.oldDoor = true; startRun(id, menu === 'party'); G.hunt.room = +room; loadMap(spec.rooms[+room], +x, y ? +y : GROUND, null, G.hunt);
     for (let i = 0; i < +extra; i++) advanceFrame(1 / 60);
     if (menu === 'door') runDoor(id);
     if (menu==='clear') {

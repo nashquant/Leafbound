@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 function usage() {
   console.error('Usage: node .agents/skills/leafbound-ui-menus/scripts/render_menus.mjs --out-dir <dir> <screen1> [screen2 ...]');
-  console.error('Screens: hunts world places bag forge shop skills paths talents skillTree market album armory');
+  console.error('Screens: hunts world places bag forge shop skills paths talents skillTree market album armory journal notes offer truth talk ask reward');
   process.exit(1);
 }
 
@@ -42,6 +42,13 @@ const OPENS = {
   market: 'market();',
   album: 'album();',
   armory: 'armory();',
+  journal: 'journal();',
+  notes: "journal('penn', 'notes');",
+  offer: "journal('clover');",
+  truth: "journal('mira1');",
+  talk: 'talk();',
+  ask: "p.quests.penn.step = 4; speak(questScene('penn', 'ridge'), 1);",
+  reward: "p.quests.flint = { step: 4, n: 0 }; p.lvl = 30; questAnswer('flint', 1);",
 };
 
 const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -61,7 +68,7 @@ for (const screen of screens) {
     const script = `
 addEventListener('load', () => {
   const p = G.p = newPlayer('ranger'); G.slot = 0; p.lvl = 60; p.sp = 59; p.home = 'bell';
-  p.q.i = QUESTS.length; p.seen = Object.keys(MAPS); p.coins = 50000; p.scrap = 400; p.crystals = 10; p.horns = 10;
+  p.quests.mira1 = { done: true }; p.quests.penn = { step: 3, n: 0 }; p.track = 'penn'; p.seen = Object.keys(MAPS); p.coins = 50000; p.scrap = 400; p.crystals = 10; p.horns = 10;
   for (const f of [...FLAGS, ...COAST_FLAGS]) p.story[f] = true;
   p.story.seaChart = true;
   p.runs.vein = { best: 125, rank: 'S', clears: 2 };

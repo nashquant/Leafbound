@@ -22,6 +22,9 @@ Use this skill whenever adding, reworking, or auditing a boss encounter, phase e
 4. **Preload & Telegraph Completeness**
    Wire every boss pose (`''`, `'tele'`, `'open'`, `'charge'`, `'plate2'`, `'plate1'`, `'fly'`, `'daze'`, `'sleep'`) in `preload.js`, and give crisp visual/motion cues in `bossMotion()` (`monsters.js`) and `drawRite()` (`draw.js`).
 
+5. **One Signature per Combat Boss (`combat.js`)**
+   Every boss in `BOSS_ADDS` has an entry in `SIGNATURES` (`name`, `rule`, `start`, `update`), a `NEUTRAL` check that says when it may begin, and a drawing in `SIGNART` (`combatart.js`). It tests place, memory or timing, not only an interrupt. `test.js` plays each one twice: the `ANSWER` script that follows the cue must win without a hit, and a hero who stands still must not win.
+
 ## Verification Workflow
 
 1. Run the boss readiness auditor:

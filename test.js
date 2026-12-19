@@ -6,12 +6,12 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'quests.js', 'combat.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'combatart.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
-    DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, storyStep, tw, REGIONS, atlasLayout, atlasNote, paintAtlas, routeTo, regionOf, FERRY_LVL, NORTH_LVL, flooded,
+  return { buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+    DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, storyStep, REGIONS, atlasLayout, atlasNote, paintAtlas, routeTo, regionOf, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
-    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, setCtx: c => { ctx = c; } };`)();
+    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questOpen, questOn, questDone, questStep, questScene, questAnswer, questClear, questAct, questPay, killMon, questTick, questFinish, questNotes, goalOf, guide, wayTo, nextSpot, tracked, growKeepsakes, PEOPLE, QUEST_IDS, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
 Math.random = () => 0.5; // deterministic rolls: no crit, coin drops, no rare drops
@@ -19,6 +19,8 @@ Math.random = () => 0.5; // deterministic rolls: no crit, coin drops, no rare dr
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : stub, apply: () => stub, set: () => true });
 g.setCtx(stub);
 G.paused = false;
+const tactics = { spot: g.SPOT.bonus, flow: g.FLOW.bonus.slice(), first: g.SIGN.first, deep: g.SIGN.deep }; // the place of the hero and the flow change every number, and a signature pauses a rite: the checks before 'Combat depth' measure one rule at a time
+g.SPOT.bonus = 0; g.FLOW.bonus.fill(0); g.SIGN.first = g.SIGN.deep = Infinity; const gates = g.SIGN.gate.splice(0, 2, 0, 0);
 const step = s => { for (let i = 0; i < s * 60; i++) g.advanceFrame(1 / 60); };
 const release = () => { for (const k in keys) keys[k] = false; };
 
@@ -259,7 +261,24 @@ for (const [id, m] of Object.entries(g.MAPS)) {
   }
   for (const c of m.chests || []) assert(surfaces(c.x).includes(c.y) && m.ropes.every(r => Math.abs(r[0] - c.x) > 40), `${id}: chest on a surface, clear of ropes`);
 }
-for (const q of g.QUESTS) assert(q.type === 'kill' ? g.MON[q.mon] : q.type === 'visit' ? g.MAPS[q.map] : q.item, `quest ${q.name}`);
+// quests: every step names a real resident, foe, spot or door, the HUD can print it, and the pay exists
+for (const [id, q] of Object.entries(g.QUESTS)) {
+  const onMap = (npc, map) => g.MAPS[map]?.npcs?.some(n => n.id === npc), print = s => assert([...s].every(c => c === ' ' || g.FONT[c]), `${id}: the canvas font can print "${s}"`);
+  assert(g.PEOPLE[q.giver] && (!q.after || g.QUESTS[q.after]) && q.lvl < g.MAX_LVL && q.steps.length >= 4 && q.why && q.truth, `quest ${id}`);
+  assert(g.GEAR_CATALOG[q.gear]?.src === 'quest' && q.r >= 3 && Object.keys(q.items).every(k => g.ITEMS[k]), `${id}: pays with a keepsake and real materials`);
+  for (const [who] of [...q.pitch, ...q.steps.flatMap(s => [...(s.lines || []), ...(s.tale || [])])]) assert(!who || g.VOICE[who], `${id}: ${who} has a voice`);
+  print(q.name); assert(q.steps.at(-1).ask && q.steps.slice(0, -1).every(s => !s.ask), `${id}: ends on its question`);
+  for (const s of q.steps) {
+    const map = s.map || s.foe.map, m = g.MAPS[map], stands = (x, y) => y === GROUND || m.plats.some(p => p[1] === y && x >= p[0] && x <= p[0] + p[2]);
+    assert(s.goal && s.hint && m, `${id}: ${s.goal}`); print(s.goal + ' 10/10');
+    if (s.talk) assert((g.PEOPLE[s.talk] || s.talk === 'count') && onMap(s.talk, map), `${id}: ${s.talk} lives on ${map}`);
+    else if (s.find) assert(s.spots.every(([x, y]) => stands(x, y)) && s.spots.length < 30, `${id}: every ${s.find} stands on a surface`);
+    else if (s.foe) { const [a, b, y] = s.foe.at; print(s.foe.name); assert(g.MON[s.foe.mon] && b > a && [a, b].every(x => g.MON[s.foe.mon].fly || stands(x, y)), `${id}: ${s.foe.name} stands on a surface`); for (const [t] of s.foe.with || []) assert(g.MON[t]); }
+    else if (s.clear) assert(g.DUNGEONS[s.clear] && m.portals.some(o => o.dungeon === s.clear), `${id}: ${s.clear} has a door on ${map}`);
+    else assert(s.n > 0 && (s.act === 'interrupt' || s.kill === null || [...m.spawns].some(o => o[0] === s.kill)), `${id}: ${s.goal} can be done on ${map}`);
+    if (s.ask) assert(s.ask[2][s.ask[1]] && s.ask[2].length === 3 && s.ask[3], `${id}: the question has an answer`);
+  }
+}
 
 // music: every map has a tune and an ambience, tunes are well formed, and the scheduler runs against a stand-in audio clock
 for (const [id, T] of Object.entries(g.TUNES)) {
@@ -336,15 +355,35 @@ assert.deepStrictEqual([p.coins, p.eq.weapon.t, p.bag.length], [0, 1, 1], 'bette
 assert.strictEqual(g.sellGear(0), true); assert.strictEqual(p.bag.length, 0); assert(p.coins > 0);
 p.bag.push({ s: 'armor', t: 5, r: 3 }); assert.strictEqual(g.equip(0), false, 'tier 5 gear needs level 26');
 
-// quests: accept, progress on kills, reward on completion; collect quests hand items in
-assert.strictEqual(g.questReady(p), false); g.questAccept();
-for (let i = 0; i < 5; i++) { const x = g.spawnMon('puff', 900, 900, GROUND); x.hp = 1; p.x = 880; p.y = GROUND; p.vy = 0; p.face = 1; p.atkT = 0; tap('Space'); step(0.2); release(); }
-assert(g.questReady(p), 'five kills finish First Steps');
-const tonics = p.inv.hp; assert.strictEqual(g.questComplete().name, 'First Steps');
-assert.deepStrictEqual([p.q.i, p.q.st, p.inv.hp], [1, 'new', tonics + 3]);
-g.questAccept(); p.inv.fuzz = 3; assert.strictEqual(g.questReady(p), false);
-p.inv.fuzz = 6; g.sellMats(); assert.strictEqual(p.inv.fuzz, 6, 'selling keeps quest items');
-const bagN = p.bag.length; g.questComplete(); assert.deepStrictEqual([p.inv.fuzz, p.bag.length, p.q.i], [2, bagN + 1, 2]);
+// quests: a blow must land the way the step asks, and only then does it count
+{
+  const oldMap = G.mapId, hold = { ...p }; p.quests = {}; p.track = null;
+  assert(g.questOpen(p, 'mira1') && !g.questOpen(p, 'mira2') && !g.questAccept('nope') && !g.questAccept('constructor'), 'only an open quest can start');
+  assert(g.questScene('elder', 'town').offer === 'mira1' && g.questAccept('mira1') && !g.questAccept('mira1') && g.tracked(p) === 'mira1');
+  g.questScene('clover', 'meadow').then(); assert(g.questStep(p, 'mira1').kill === 'puff' && g.questNotes(p, 'mira1').length === 0);
+  g.loadMap('meadow', 880); G.mons.length = 0;
+  const puff = () => { const m = g.spawnMon('puff', 900, 900, GROUND); m.face = -1; m.hp = 1; return m; };
+  g.hitMon(puff(), 99); assert.strictEqual(p.quests.mira1.n, 0, 'a plain blow does not count');
+  const tough = puff(); tough.hp = 1e4; tough.stun = 99; p.x = 870; p.y = GROUND; p.face = 1; p.ground = true; const strike = () => { if (p.atkT <= 0) pressed.Space = true; frame(1 / 60); };
+  for (let i = 0; i < 400 && p.motion !== 'follow'; i++) strike(); tough.hp = 1; // the next strike is the third
+  for (let i = 0; i < 90 && !tough.dead; i++) strike(); release();
+  assert(tough.dead && p.quests.mira1.n === 1, 'a real third strike counts');
+  p.quests.mira1 = { step: 3, n: 0 }; const beetle = f => { const m = g.spawnMon('beetle', 900, 900, GROUND); m.hp = 1; m.face = f; m.stun = 9; p.x = 870; p.face = 1; g.hitMon(m, 99); };
+  beetle(-1); assert.strictEqual(p.quests.mira1.n, 0, 'a blow to the front does not count'); beetle(1); assert.strictEqual(p.quests.mira1.n, 1, 'a blow from behind does');
+  // The other ways to land a blow, through the real fight: nothing here sets a flag by hand.
+  const at = (id, step, map = 'meadow') => { release(); p.quests = { [id]: { step, n: 0 } }; g.loadMap(map, 880); G.mons.length = 0; G.freeze = 0; p.x = 870; p.y = GROUND; p.face = 1; p.ground = true; p.hp = p.maxHp; p.hurtT = p.atkT = p.chainT = p.swing = 0; p.action = null; return p.quests[id]; };
+  let st = at('flint', 0); const fuse = g.spawnMon('cinder', 1200, 1200, GROUND), caught = g.spawnMon('puff', 1230, 1230, GROUND), far = g.spawnMon('puff', 1700, 1700, GROUND); for (const m of [fuse, caught, far]) { m.stun = 99; m.hp = 1; }
+  g.hitMon(fuse, 99); assert.strictEqual(st.n, 0, 'the Cinderpuff itself is not a blast kill'); step(1.5); assert(caught.dead && !far.dead && st.n === 1, 'a foe caught in its blast is');
+  st = at('sorrel', 0); const owl = () => { const m = g.spawnMon('owl', 905, 905, GROUND - 40); m.y = m.hov = GROUND - 40; m.hp = 1; m.stun = 99; return m; };
+  owl(); for (let i = 0; i < 30; i++) strike(); release(); assert.strictEqual(st.n, 0, 'a blow from the ground does not count');
+  st = at('sorrel', 0); owl(); keys.ArrowUp = pressed.ArrowUp = true; frame(1 / 60); for (let i = 0; i < 12; i++) strike(); release(); assert.strictEqual(st.n, 1, 'a blow in the air does');
+  st = at('mira2', 1); const bull = stun => { const m = g.spawnMon('bulwark', 910, 910, GROUND); m.face = -1; m.hp = 1; m.stun = stun; m.rushT = 99; g.hitMon(m, 99); return m; };
+  assert(bull(0).dead && st.n === 0, 'a closed shell does not count'); assert(bull(9).dead && st.n === 1, 'a stunned Bulwark does');
+  st = at('mira1', 5); const brute = g.spawnMon('beetle', 905, 905, GROUND); brute.hp = 1e6;
+  for (let i = 0; i < 900 && !st.n; i++) { p.x = 870; p.hurtT = 9; brute.x = 905; brute.stun = 0; if (!brute.plan) brute.plan = { x: 905, y: GROUND, fromX: 905, fromY: GROUND, warn: 0.6, windup: 0.6, progress: 0 }; strike(); }
+  release(); assert.strictEqual(st.n, 1, 'a third strike in the wind-up counts as an interrupt');
+  Object.assign(p, hold); g.calcStats(p); g.loadMap(oldMap, 680); G.mons.length = 0; G.drops.length = 0;
+}
 
 // knockout: back to town, 10% of coins lost
 p.coins = 100; p.hp = 1; g.hurtPlayer(50, 1);
@@ -441,15 +480,16 @@ for (let i = 0; i < 8 && !el.dead; i++) { if (p.atkT <= 0) tap('Space'); step(0.
 assert(el.dead && G.drops.some(d => d.k === 'gear' && d.it.r >= 1), 'elite drops gear'); assert.strictEqual(g.MON.puff.hp, 18, 'the base monster is untouched');
 
 // save round trip, tampered and corrupt saves
-p = G.p = g.newPlayer('mage'); p.lvl = 9; p.coins = 90; p.sp = 2; p.skills.spark = 3; p.bag.push({ s: 'hat', t: 2, r: 3 }); p.chests = ['wood2']; p.q = { i: 4, st: 'active', n: 7 };
+p = G.p = g.newPlayer('mage'); p.lvl = 9; p.coins = 90; p.sp = 2; p.skills.spark = 3; p.bag.push({ s: 'hat', t: 2, r: 3 }); p.chests = ['wood2']; p.quests = { mira1: { step: 3, n: 5 }, clover: { done: true } }; p.track = 'mira1';
 g.save();
 const s = g.loadSave();
-assert.deepStrictEqual([s.cls, s.lvl, s.coins, s.sp, s.skills.spark, s.bag, s.chests, s.q], ['mage', 9, 90, 2, 3, [{ s: 'hat', t: 2, r: 3 }], ['wood2'], { i: 4, st: 'active', n: 7 }]);
+assert.deepStrictEqual([s.cls, s.lvl, s.coins, s.sp, s.skills.spark, s.bag, s.chests, s.quests, s.track], ['mage', 9, 90, 2, 3, [{ s: 'hat', t: 2, r: 3 }], ['wood2'], { mira1: { step: 3, n: 5 }, clover: { done: true } }, 'mira1']);
 store[g.SAVE_KEY] = JSON.stringify({ cls: 'knight', lvl: 5, coins: -5, sp: 99, skills: { cleave: 99, slam: 8 }, eq: { weapon: { s: 'weapon', t: 77, r: 9 }, hat: { s: 'armor', t: 1, r: 1 } },
-  bag: [{ s: 'x' }, null, { s: 'charm', t: -3, r: 2.7 }], chests: ['nope', 'meadow1', 'meadow1'], inv: { hp: 'x' }, q: { i: 999, st: 'active' } });
+  bag: [{ s: 'x' }, null, { s: 'charm', t: -3, r: 2.7 }], chests: ['nope', 'meadow1', 'meadow1'], inv: { hp: 'x' }, quests: { mira1: { step: 999, n: -4 }, clover: { step: 0, n: 1e9 }, penn: 'x', nope: { done: true } }, track: 'constructor', q: { i: 9, st: 'active' } });
 const t = g.loadSave();
 assert.deepStrictEqual([t.coins, t.inv.hp, t.skills.cleave, t.skills.slam, t.sp], [0, 0, 8, 0, 0], 'skills clamp to level and points');
-assert.deepStrictEqual([t.eq.weapon.t, t.eq.hat, t.bag, t.chests, t.q], [0, null, [{ s: 'charm', t: 0, r: 2 }], ['meadow1'], { i: g.QUESTS.length, st: 'new', n: 0 }]);
+assert.deepStrictEqual([t.eq.weapon.t, t.eq.hat, t.bag, t.chests, t.track, t.oldDoor], [0, null, [{ s: 'charm', t: 0, r: 2 }], ['meadow1'], null, true], 'a finisher of the old quests keeps the mine open');
+assert.deepStrictEqual(t.quests, { mira1: { step: g.QUESTS.mira1.steps.length - 1, n: 0 }, clover: { step: 0, n: 30 }, penn: { step: 0, n: 0 } }, 'quest progress is clamped, and a find step always has one spot left');
 p = G.p = g.newPlayer('ranger'); p.lvl = g.ADV_LVL; g.advance(); p.sp = 3; p.skills.comet = 4; g.save();
 const a = g.loadSave(); assert.deepStrictEqual([a.adv, a.skills.comet, a.sp], [true, 4, 3], 'advancement survives a save');
 store[g.SAVE_KEY] = JSON.stringify({ cls: 'ranger', lvl: 9, adv: true, sp: 9, skills: { comet: 8 } });
@@ -771,7 +811,7 @@ function exercise(path, trait, key, dx = 65) {
   const tags = f => [...fs.readFileSync(`${__dirname}/${f}`, 'utf8').matchAll(/<script src="(?:\.\.\/)?([\w/.]+)">/g)].map(m => m[1]);
   const trial = tags('tools/trial.html'), balance = fs.readFileSync(`${__dirname}/tools/balance.js`, 'utf8');
   for (const f of tags('index.html')) if (!['ui.js', 'preload.js', 'account.js'].includes(f)) assert(trial.includes(f), 'tools/trial.html loads ' + f);
-  for (const f of ['data', 'game', 'paths', 'encounters', 'builds', 'story']) assert(balance.includes(`'${f}'`), 'tools/balance.js loads ' + f);
+  for (const f of ['data', 'game', 'paths', 'encounters', 'builds', 'story', 'combat']) assert(balance.includes(`'${f}'`), 'tools/balance.js loads ' + f);
 }
 
 // Option A Biome Alpha Hunts: field goals, temporary return portals, no invulnerable boss shields, Card/Essence/1-3 star rewards.
@@ -1420,6 +1460,12 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
       assert(!need || !some(need - 1, c.x, c.y), `${id}: chest ${c.id} asks for ${need > 1 ? 'the dash, the jump and the second dash' : 'the dash'}`);
     }
   }
+  // Quest spots: every one can be stood on by a hero who knows the dash, from the ways into its map.
+  for (const [id, q] of Object.entries(g.QUESTS)) for (const s of q.steps) if (s.find) {
+    runner();
+    const ways = Object.values(g.MAPS).filter(o => !o.room).flatMap(o => o.portals.filter(o => o.to === s.map).map(o => [o.tx, o.ty || GROUND])), can = ways.map(w => reach(s.map, ...w, 2));
+    for (const [x, y] of s.spots) assert(can.some(c => c(x, y)), `${id}: the ${s.find} at ${x}, ${y} can be reached`);
+  }
   // Deep water. Ways in and out stand on a bank, and no walker is asked to cross it.
   for (const [id, m] of Object.entries(g.MAPS)) if (m.pits) {
     const wet = x => m.pits.some(([a, b]) => x >= a && x <= b);
@@ -1473,14 +1519,14 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
     assert(!m.waves || (m.clear !== false && m.waves.every(w => w.length)), `${id}: only a sealed room has waves`);
   }
   {
-    const p = runner('cave', 2080, 260), door = g.MAPS.cave.portals.find(q => q.dungeon), spec = g.DUNGEONS[door.dungeon], quest = g.QUESTS.findIndex(q => q.name === door.after);
+    const p = runner('cave', 2080, 260), door = g.MAPS.cave.portals.find(q => q.dungeon), spec = g.DUNGEONS[door.dungeon], quest = door.after;
     const use = () => { pressed.KeyE = true; frame(1 / 60); }, at = x => { p.x = x; p.y = GROUND; p.ground = true; p.vx = p.vy = 0; };
     // The open door asks how the hero goes in (ui.js: a menu, checked in tools/menus.js). Here the answer is given straight away.
     const enter = (lvl, party) => { p.lvl = lvl; g.calcStats(p); p.hp = p.maxHp; g.loadMap('cave', 2080, 260); G.mons.length = 0; if (g.portalLock(door, p)) use(); else g.startRun(door.dungeon, party); return G.hunt; };
     const toBoss = h => { h.room = spec.rooms.length - 1; g.loadMap(spec.rooms.at(-1), g.MAPS[spec.rooms.at(-1)].arena + 130, GROUND, null, h); return G.mons.find(m => m.d.boss); };
     const fell = m => { m.seal.phase = 'open'; m.hp = 1; g.hitMon(m, 1e6); };
-    assert(quest >= 0 && spec.rooms.length === 7 && spec.par === 600 && g.portalLock(door, p) && !enter(34) && G.mapId === 'cave', 'the door is sealed before its quest');
-    p.q = { i: quest, st: 'active', n: 1 }; G.log = []; assert(g.questComplete() && G.log.some(o => o.s === 'A sealed door has opened in Glowcave.') && !g.portalLock(door, p), 'the quest opens it and says so');
+    assert(g.QUESTS[quest] && spec.rooms.length === 7 && spec.par === 600 && g.portalLock(door, p) && !enter(34) && G.mapId === 'cave', 'the door is sealed before its quest');
+    p.quests[quest] = { step: 4, n: 0 }; G.log = []; assert(!g.questAnswer(quest, 1) && g.questOn(p, quest) && g.questAnswer(quest, 0) && G.log.some(o => o.s === 'A sealed door has opened in Glowcave.') && !g.portalLock(door, p), 'the quest opens it and says so');
     let h = enter(34);
     assert(G.mapId === 'vein1' && h.spec === spec && h.lvl === 34 && h.stars === 1 && h.lives === 3 && !p.seen.includes('vein1'), "the door starts a run at the hero's level");
     assert(G.mons.length && G.mons.every(m => m.d.lvl === 34), 'the foes of a room take that level');
@@ -2073,13 +2119,6 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   step(0.9);
   assert(!G.shots.some(s => s.k === 'star'), 'Moon Shuriken returns and is caught');
 
-  // Regional side contracts for Clover, Sorrel, Flint and Penn + persistence.
-  assert(g.sideAccept('clover') && g.sideState(p, 'clover').st === 'active');
-  for (let i = 0; i < 6; i++) { const m = g.spawnMon('puff', 450, 450, GROUND); g.hitMon(m, 1e6); }
-  assert(g.sideReady(p, 'clover'), 'killing 6 Bumblepuffs completes Clover contract');
-  const prevBag = p.bag.length;
-  assert(g.sideComplete('clover') && p.bag.length === prevBag + 1 && p.inv.emberdust >= 2 && g.sideState(p, 'clover').i === 1, 'completing contract pays gear, essences and advances');
-
   // Named selectable Companions: palette distinctness, selection, active skill casting, and party passives.
   assert(g.toggleCompanion('sable') && g.toggleCompanion('corvus'), 'player can select any two named companions');
   assert.deepStrictEqual(g.partyIds(p), ['sable', 'corvus']);
@@ -2098,7 +2137,37 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   step(0.3); assert(G.fam && Math.abs(G.fam.x - p.x) < 120, 'familiar follows hero');
   G.slot = 0; g.save();
   const s = g.loadSave();
-  assert(s.side.clover?.i === 1 && s.fam === 'cinder' && s.party[0] === 'sable' && s.party[1] === 'corvus', 'save preserves side contracts, party selection and familiar');
+  assert(s.fam === 'cinder' && s.party[0] === 'sable' && s.party[1] === 'corvus', 'save preserves party selection and familiar');
+}
+
+// Every quest from the first talk to the pay: the guide always knows the way, the notes fill up, a wrong answer costs nothing and the keepsake grows.
+for (const [id, q] of Object.entries(g.QUESTS)) {
+  release(); const p = G.p = g.newPlayer('ranger'); p.lvl = q.lvl; p.diff = 1; g.calcStats(p); p.hp = p.maxHp; G.hunt = null;
+  if (q.after) { assert(!g.questOpen(p, id)); for (let k = q.after; k; k = g.QUESTS[k].after) p.quests[k] = { done: true }; }
+  Object.assign(p.story, { handbell: true, dusk: true, stair: true });
+  const home = Object.keys(g.MAPS).find(m => g.MAPS[m].npcs?.some(n => n.id === q.giver)); g.loadMap(home, 680);
+  assert(g.questScene(q.giver).offer === id && g.questAccept(id), `${id} starts`);
+  for (const [n, s] of q.steps.entries()) {
+    g.loadMap('town', 680); G.t += 1; let goal = g.guide(p);
+    assert(goal.id === id && goal.title === q.name && (goal.map === 'town' || goal.way?.gate), `${id} step ${n}: the HUD knows the way from town`);
+    g.loadMap(s.map || s.foe.map, s.spots?.[0][0] ?? 680, s.spots?.[0][1]); G.t += 1; goal = g.guide(p);
+    assert(goal.map === G.mapId && (!(s.talk || s.find || s.foe || s.clear) || (goal.x > 0 && goal.y <= GROUND)), `${id} step ${n}: and the spot`);
+    g.draw();
+    if (s.talk) { const scene = g.questScene(s.talk); assert(scene.id === id && scene.mark === '?'); if (s.ask) { assert(!g.questAnswer(id, (s.ask[1] + 1) % 3) && g.questOn(p, id), `${id}: a wrong answer changes nothing`); const from = { coins: p.coins, lvl: p.lvl, bag: p.bag.length, scrap: p.scrap }; assert(g.questAnswer(id, s.ask[1]) && p.lvl >= from.lvl + 2 && p.coins > from.coins && p.scrap === from.scrap + q.scrap && p.bag.length === from.bag + 1, `${id}: the pay`); } else scene.then(); }
+    else if (s.find) {
+      G.mons.length = 0; if (s.secs) { [p.x, p.y] = s.spots[1]; g.questTick(0.01); assert(!p.quests[id].n, 'a timed run starts at the first mark'); [p.x, p.y] = s.spots[0]; g.questTick(0.01); assert(G.questClock?.t > 0 && p.quests[id].n === 1); g.draw(); p.x = 30; g.questTick(s.secs); assert(!G.questClock && !p.quests[id].n, 'and ends when the time is up'); }
+      for (const [x, y] of s.spots) { p.x = x; p.y = y; g.questTick(0.01); }
+    }
+    else if (s.foe) { const m = G.mons.find(m => m.questFoe === id); assert(m && m.d.name === s.foe.name && G.mons.filter(m => m.questFoe).length === 1, `${id}: ${s.foe.name} waits`); m.seal && (m.seal.phase = 'open'); m.stun = 9; m.hp = 1; g.hitMon(m, 1e6); }
+    else if (s.clear) g.questClear(s.clear);
+    else { const st = p.quests[id]; if (s.how === 'clean') { st.n = 3; p.hp = p.maxHp; p.hurtT = 0; g.hurtPlayer(1, 1); assert.strictEqual(st.n, 0, 'a hit starts a clean count again'); } st.n = s.n - 1; if (s.act) g.questAct(s.act); else { p.ground = s.how !== 'air'; const m = g.spawnMon(s.kill || 'puff', p.x + 40, p.x + 40, p.y); Object.assign(m, { hp: 1, stun: 9, face: 1 }); p.face = 1; G.heavy = s.how === 'finish'; G.detonateHit = s.how === 'blast'; G.mons = [m]; m.seal && (m.seal.phase = 'open'); if (s.n === 1) g.killMon(m); else g.hitMon(m, 1e6); G.heavy = G.detonateHit = false; } }
+    assert(n === q.steps.length - 1 ? g.questDone(p, id) : p.quests[id].step === n + 1, `${id} step ${n} ends: ${s.goal}`);
+    p.hp = p.maxHp; release();
+  }
+  assert.strictEqual(g.questNotes(p, id).length, q.steps.filter(s => s.note).length);
+  const it = p.bag.find(it => it.id === q.gear); assert(it?.r === q.r && it.ilvl === p.lvl, `${id}: the keepsake has the level of the hero`);
+  const before = JSON.stringify(g.codexProgress(p)); g.gainXp(p, g.xpNeed(p.lvl)); assert(it.ilvl === p.lvl && JSON.stringify(g.codexProgress(p)) === before, 'and grows with it');
+  assert(!g.questOpen(p, id) && !g.questAccept(id), `${id} pays once`);
 }
 
 // 3-Element Reuse Pilot: Poison (Venom DoT + Venom Burst), Earth (+35% vs shell + Stone Tremor), Holy (Solar Brand + heal), 7 elemental monsters, 9 gear pieces & Aspect persistence.
@@ -2401,6 +2470,131 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
     assert(puff.cast === 0 && puff.stun >= g.INTERRUPT.stun - 0.05, 'third strike interrupts Bumblepuff POP cast');
   }
 }
+
+// Combat depth: place, variety, blooms, champions, poise and one signature per boss.
+{
+  g.SPOT.bonus = tactics.spot; g.FLOW.bonus.splice(0, 9, ...tactics.flow); g.SIGN.first = tactics.first; g.SIGN.deep = tactics.deep; g.SIGN.gate.splice(0, 2, ...gates);
+  const roll = Math.random, near = (a, b, note) => assert(Math.abs(a - b) <= 1, `${note}: ${a} vs ${b}`);
+  const arena = cls => { const p = runner('meadow', 700); G.p = g.newPlayer(cls); G.p.lvl = 20; g.calcStats(G.p); G.p.x = 700; G.p.y = GROUND; G.p.ground = true; G.p.hp = G.p.maxHp = 1e6; G.p.mp = G.p.maxMp = 1e5; G.fx.length = G.texts.length = G.drops.length = 0; return G.p; };
+  const foe = (x, type = 'beetle') => { const m = g.spawnMon(type, x, x, GROUND); m.x = x; m.face = Math.sign(G.p.x - x) || 1; m.hp = 1e6; return m; };
+  const dealt = (m, mult = 1) => { const hp = m.hp; g.hitMon(m, mult); return hp - m.hp; };
+
+  // the sweet spot: near for the Assassin, the tip for the Knight, far for the Ranger, the middle for the Mage
+  for (const [cls, path, good, bad] of [['knight', null, 60, 5], ['ranger', null, 280, 60], ['ranger', 'assassin', 0, 120], ['mage', null, 160, 20], ['mage', null, 160, 400]]) {
+    const p = arena(cls); if (path) { p.adv = true; p.path = path; g.calcStats(p); }
+    const w = g.MON.beetle.w / 2, a = dealt(foe(700 + w + good)); p.flow = 0; p.moves = []; G.mons.length = 0;
+    near(a / dealt(foe(700 + w + bad)), 1 + g.SPOT.bonus, `${path || cls}: the right distance pays`);
+  }
+  { // flow: variety fills it, one key does not, a blow breaks it, and the X power spends it
+    const p = arena('knight'), m = foe(760, 'crag'); p.skills.cleave = p.skills.slam = p.skills.charge = p.skills.sunwheel = 3;
+    const use = id => { p.atkT = 0; p.dash = 0; if (id === 'basic') g.attack(p); else { const sk = g.CLASSES.knight.skills.find(s => s.id === id); p.cdT[id] = 0; g.cast(sk); } };
+    for (let i = 0; i < 24; i++) use('basic'); const mashed = p.flow;
+    p.flow = 0; p.moves = []; for (let i = 0; i < 3; i++) for (const id of ['cleave', 'basic', 'slam']) use(id);
+    assert(mashed >= 0.34 && mashed < 0.67 && g.flowRank(p) === 3, `one key reaches the first rank and no more, a rotation fills it: ${mashed} and ${p.flow}`);
+    m.hp = 1e6; G.freeze = 0; p.moves = ['x', 'y']; const strong = dealt(m); p.flow = 0; near(strong / dealt(m), 1 + g.FLOW.bonus[3], 'full flow');
+    p.flow = 1; const x = g.CLASSES.knight.skills.find(s => s.key === 'D'); p.skills[x.id] = 3; p.cdT[x.id] = 0; p.atkT = p.dash = 0; g.cast(x);
+    assert(p.flow < 0.67 && G.fx.some(o => o.k === 'flowBreak'), 'the X power spends a full meter');
+    p.dash = 0; p.hurtT = 0; p.guardT = 0; p.flow = 0.9; g.hurtPlayer(50, 1); near(p.flow * 100, 68, 'a blow lowers the flow');
+    G.mons.length = 0; p.hurtT = 0; step(8); assert(p.flow === 0, 'and rest drains it');
+  }
+  { // plunge: in the air only, harder from higher, and it interrupts
+    const drop = h => { const p = arena('mage'), m = foe(740, 'crag'); m.cast = 1; m.castMax = 1; p.y = GROUND - h; p.ground = false; keys.ArrowDown = pressed.Space = true; for (let i = 0; i < 40 && !p.ground; i++) frame(1 / 60); release(); return [1e6 - m.hp, m, p]; };
+    const [low] = drop(50), [high, m, p] = drop(160);
+    assert(high > low * 1.2 && m.stun > 0 && p.plunge === null && p.cdT.plunge > 0 && G.fx.some(o => o.k === 'plunge'), `the height is the power: ${low}, ${high}`);
+    const q = arena('mage'); keys.ArrowDown = pressed.Space = true; frame(1 / 60); release(); assert(q.plunge === null && q.swing > 0, 'on the ground it is a plain attack');
+  }
+  { // blooms: the flask holds two, key 3 drinks them, a third is drunk on the spot, and none of it is saved
+    const p = arena('ranger'), m = foe(1000);
+    const take = id => { g.dropBloom(p.x, p.y, id); const d = G.drops.at(-1); d.x = p.x; d.y = d.fy; d.vy = 0; p.pickT = 0; frame(1 / 60); };
+    const plain = dealt(m); p.flow = 0; m.hp = 1e6;
+    take('fury'); take('star'); assert.deepStrictEqual(p.flask, ['fury', 'star']); assert(!g.bloomOn(p, 'fury'), 'a bloom waits in the flask');
+    pressed.Digit3 = true; frame(1 / 60); assert(g.bloomOn(p, 'fury') && g.bloomOn(p, 'star') && !p.flask.length);
+    p.blooms.star = 0; p.flow = 0; near(dealt(m) / plain, 1 + g.BLOOMS.fury.dmg, 'Fury');
+    take('gale'); take('ward'); take('spring'); assert(g.bloomOn(p, 'gale') && p.flask.join() === 'ward,spring', 'the oldest one makes room');
+    pressed.Digit3 = true; frame(1 / 60); const c = g.CLASSES.ranger.skills[0]; assert(g.skillCost(p, c) === 0 && p.wardN === 2, 'Spring and Ward');
+    const hp = p.hp; g.hurtPlayer(500, 1); p.hurtT = 0; g.hurtPlayer(500, 1); assert(p.hp >= hp && !p.wardN); p.hurtT = 0; g.hurtPlayer(500, 1); assert(p.hp < hp, 'the Ward stops two hits, not three');
+    p.hurtT = 9; G.mons.length = 0; step(13); assert(!Object.keys(g.BLOOMS).some(id => g.bloomOn(p, id)), 'every bloom ends'); g.save(); assert(!JSON.stringify(store).includes('flask'), 'no bloom is saved');
+    const round = Array.from({ length: 5 }, () => g.nextBloom(p)); assert.strictEqual(new Set(round).size, 5, 'a round holds every kind once');
+    Math.random = () => 0.01; foe(900); const one = G.mons.at(-1); one.hp = 1; G.drops.length = 0; g.hitMon(one, 1); assert(G.drops.some(d => d.k === 'bloom'), 'a monster can leave a bloom'); Math.random = roll;
+    g.draw();
+  }
+  { // champions: rare, never in a Hunt, a run or a low meadow, and the ward one makes its pack tougher
+    const p = arena('knight'), lucky = m => { Math.random = () => 0.05; g.crown(m); Math.random = roll; };
+    const boss = foe(900, 'thorn'); lucky(boss); assert(boss.d.champ === 'ward' && boss.d.hp > g.MON.thorn.hp && g.MON.thorn.champ === undefined);
+    const low = foe(900, 'puff'); lucky(low); assert(!low.d.champ, 'not below level ' + g.CHAMP.lvl);
+    const hunted = foe(900, 'thorn'); G.hunt = { spec: {} }; lucky(hunted); G.hunt = null; assert(!hunted.d.champ, 'a Hunt keeps its clock');
+    G.mons = [boss, foe(760, 'crag')]; boss.x = 900; const pal = G.mons[1]; pal.face = -1; const guarded = dealt(pal); p.flow = 0; p.moves = []; boss.x = 2000; near(dealt(pal) / guarded, 1 / g.CHAMP.cut, 'its pack takes half');
+    boss.x = 900; g.draw(); boss.hp = 1; G.drops.length = 0; g.hitMon(boss, 9); assert(G.drops.some(d => d.k === 'bloom'), 'a champion always leaves a bloom');
+    const storm = foe(800, 'thorn'); G.mons = [storm]; storm.d = { ...storm.d, champ: 'storm' }; storm.boltT = 0; storm.aggro = 9; G.haz.length = 0; frame(1 / 60); assert(G.haz.some(h => h.k === 'bolt' && h.x === p.x), 'lightning on the hero');
+  }
+  // A signature must be fair: a hero who reads the cue answers it with plain moves, and a hero who stands still never does.
+  const go = (p, x, slack = 14) => { keys.ArrowRight = x > p.x + slack; keys.ArrowLeft = x < p.x - slack; };
+  const leap = p => { if (p.ground) { pressed.ArrowUp = true; } keys.ArrowUp = true; };
+  const room = x => x > G.map.arena + 45 && x < G.map.w - 45;
+  const ANSWER = {
+    golem(p, m, s) { const side = Math.sign(p.x - m.x) || 1, r = g.SIGNATURES.golem.r; go(p, s.near ? m.x + (room(m.x + side * (r + 50)) ? side : -side) * (r + 50) : m.x + side * (r - 90)); },
+    ram(p, m, s) { go(p, m.x, 70); if (s.left < 0.12) { keys.ArrowLeft = keys.ArrowRight = false; pressed[m.x > p.x ? 'ArrowRight' : 'ArrowLeft'] = p.evadeT <= 0; } },
+    diver(p, m, s) { const o = s.motes.filter(o => !o.done).sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))[0]; if (!o) return; go(p, o.x, 6); if (o.y < GROUND - 60 && Math.abs(o.x - p.x) < 60) leap(p); },
+    scald(p, m, s) { go(p, s.x + (s.worn === 'fire' ? -s.fire : s.fire) * 70); },
+    dragon(p, m, s) {
+      if (s.phase === 'fall') { const free = [-160, -90, 90, 160].map(d => p.x + d).concat(p.x).filter(x => room(x) && s.rocks.every(r => Math.abs(r.x - x) > 75)).sort((a, b) => Math.abs(a - p.x) - Math.abs(b - p.x))[0]; return go(p, free ?? p.x + 120, 6); }
+      if (s.phase === 'inhale') { const lee = s.rocks.map(r => r.x + (Math.sign(r.x - m.x) || 1) * 60).filter(room).sort((a, b) => Math.abs(a - p.x) - Math.abs(b - p.x))[0]; return go(p, lee, 8); }
+      go(p, p.x);
+    },
+    matriarch(p, m, s) { if (s.phase !== 'tied') return go(p, p.x); s.way ??= 0; if (s.tiedAt !== s.x) { s.tiedAt = s.x; s.way = room(s.x + 320) ? 1 : -1; } go(p, s.x + s.way * 400); if (s.thorns.some(t => (t.x - p.x) * s.way > -30 && Math.abs(t.x - p.x) < 100 && (t.up || t.t < 0.3))) leap(p); },
+    broodmother(p, m) { go(p, m.x - (Math.sign(m.x - p.x) || 1) * 60, 12); if (Math.abs(m.x - p.x) < 90) { p.face = Math.sign(m.x - p.x) || 1; pressed.Space = true; } },
+    ironback(p, m, s) { const left = s.rocks.filter(r => !r.gone).sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))[0]; if (left) go(p, left.x + (Math.sign(left.x - m.x) || 1) * 90, 8); if (s.phase === 'run' && (m.x - p.x) * m.face < 0 && Math.abs(m.x - p.x) < 260) leap(p); },
+    frostclaw(p, m, s) { go(p, s.lx, 20); if (s.to != null && (p.x - m.x) * Math.sign(s.to - m.x) > -20 && Math.abs(p.x - m.x) < 250) leap(p); },
+    kraken(p, m, s) { const away = Math.sign(p.x - s.x) || 1, hot = s.marks.find(q => Math.abs(q.x - p.x) < 84), wall = !room(p.x + away * 70); if (hot && wall) go(p, hot.x - away * 110); else go(p, wall && !hot ? p.x + away * 30 : p.x + away * 200); },
+    harbor(p, m, s) { if (s.phase === 'burn') go(p, s.xs[s.order[s.i]], 10); },
+  };
+  const arenaOf = type => {
+    const id = Object.keys(g.MAPS).find(id => g.MAPS[id].arena != null && g.MAPS[id].spawns.some(q => q[0] === type)) || (g.HUNTS.find(h => h.bosses.includes(type)).arena || 'peak');
+    const p = G.p = g.newPlayer('knight'); p.lvl = 45; g.clearInput(); g.calcStats(p); g.loadMap(id, 130); G.ui = 'game'; G.paused = false;
+    if (!G.mons.some(m => m.type === type)) { G.mons = G.mons.filter(m => !m.d.boss && !m.d.prop); g.spawnMon(type, G.map.w - 320, G.map.w - 280, g.MON[type].fly ? 300 : GROUND); }
+    p.x = (G.map.arena + G.map.w) / 2 - 60; p.y = GROUND; p.hp = p.maxHp = 1e7; p.mp = p.maxMp = 1e5;
+    return [p, G.mons.find(m => m.type === type)];
+  };
+  const shown = new Set();
+  const trial = (type, share, bot) => { // plays one signature. Returns its hits and how it ended
+    const [p, m] = arenaOf(type); m.hp = Math.round(m.d.hp * share); m.phase = share < 0.35 ? 3 : 2; m.signLast = true;
+    for (let i = 0; i < 1800 && !m.sign; i++) { p.hurtT = 1; p.vx = 0; m.signT = 0; m.addT = 99; frame(1 / 60); }
+    assert(m.sign, `${type}: the signature begins`); p.hurtT = 0; const s = m.sign;
+    for (let i = 0; i < 1800 && m.sign === s; i++) { m.addT = 99; release(); m.hp = Math.max(m.hp, m.d.hp * 0.2); if (bot) ANSWER[type](p, m, s); frame(1 / 60); shown.add(s.cue); for (const o of [...G.texts, ...G.log]) shown.add(o.s); if (i % 20 === 0) g.draw(); }
+    assert(m.sign !== s, `${type}: the signature ends`); release(); g.clearInput();
+    return { hits: s.hits, won: m.staggerT > 0, t: s.t, s };
+  };
+  { // poise: only good hits fill it, a full one staggers the boss between two moves, and the next one is harder
+    const [p, m] = arenaOf('golem'); m.signT = 1e9; p.x = m.x - 60; p.hurtT = 1e9; const hp = m.hp;
+    for (let i = 0; i < 90 && !(m.staggerT > 0); i++) { g.press(m, 0.06); frame(1 / 60); }
+    assert(m.staggerT > 0 && m.stun > 0 && m.poise === 0 && m.staggers === 1, 'the boss staggers'); g.draw();
+    const before = m.seal.left; step(0.5); assert.strictEqual(m.seal.left, before, 'its rite waits');
+    step(5); g.press(m, 0.1); assert(m.poise < 0.09, 'the next stagger asks for more');
+    const peal = { d: { boss: true, spare: true }, seal: {} }; g.press(peal, 1); assert(!peal.poise, 'a boss who is spared has no poise');
+  }
+  for (const type of Object.keys(g.BOSS_ADDS)) for (const share of [0.6, 0.3]) {
+    const read = trial(type, share, true), idle = trial(type, share, false);
+    assert(read.won && !read.hits, `${type} at ${share}: reading the cue answers ${g.SIGNATURES[type].name}`);
+    assert(!idle.won, `${type} at ${share}: standing still does not`);
+  }
+  for (const type of Object.keys(g.SIGNATURES).filter(t => t !== 'scald')) { // the gate: no burst skips a signature, and no boss stays behind its gate
+    const [p, m] = arenaOf(type); let frames = 0, signs = 0, was = null; p.x = G.map.arena + 60;
+    while (!m.dead && G.mons.includes(m) && frames++ < 60 * 60) {
+      m.addT = 99; p.hurtT = 1; p.hp = p.maxHp; if (m.seal) m.seal.alwaysDamageable = true;
+      if (m.sign && m.sign !== was) { signs++; was = m.sign; }
+      if (!m.sign && frames > 1200 && frames % 20 === 0) { // late, so the rite is well past its first moves
+        g.hitMon(m, 1e4); g.hitMon(m, 1e4); }
+      frame(1 / 60);
+    }
+    assert(signs === 2 && frames < 60 * 60, `${type}: a burst still meets two signatures: ${signs} in ${frames / 60 | 0}s`);
+  }
+  { // the text of every signature fits the font and its panel
+    for (const t of [...Object.values(g.SIGNATURES).flatMap(q => [q.name, q.rule]), ...Object.values(g.BLOOMS).flatMap(b => [b.name, b.note]), ...Object.values(g.CHAMPS).flatMap(c => [c.title, c.note]), ...['knight', 'lord', 'assassin', 'ranger', 'mage'].map(k => g.SPOT[k][2])]) shown.add(t);
+    assert(shown.size > 60, 'the fights above showed their lines'); for (const t of shown) for (const ch of t) assert(ch === ' ' || g.FONT[ch], `the font has no ${ch} for: ${t}`);
+    for (const s of Object.values(g.SIGNATURES)) assert(g.tw(s.rule) < 420, s.name + ': the rule fits the banner');
+  }
+  release(); g.clearInput();
+}
 // ---------- world atlas ----------
 {
   const hero = at => { const p = G.p = g.newPlayer('ranger'); p.lvl = 60; g.calcStats(p); g.loadMap(at, 400); return p; };
@@ -2421,7 +2615,7 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   assert(g.atlasLayout('beyond').nodes.every(n => n.kind === 'unknown') && g.atlasNote(g.atlasLayout('world').nodes.find(n => n.id === 'tide')) === 'Waters no chart of yours shows yet.');
   // The story's next step is on the map: the place gets its name as soon as the hero has stood by its gate, and the road there is found.
   Object.assign(p.story, { bellSeen: true, dusk: true });
-  assert.deepStrictEqual(g.storyStep(p), ['Find Peal high in Bellroot Grove', 'grove']);
+  assert.deepStrictEqual(g.storyStep(p).slice(0, 2), ['Find Peal high in Bellroot Grove', 'perch']);
   assert.deepStrictEqual(g.routeTo('grove'), { path: ['moon', 'bell', 'grove'], lock: null });
   assert(g.atlasLayout('west').nodes.some(n => n.id === 'grove' && n.kind === 'exit' && n.name === 'Bellroot Grove') && g.atlasLayout('beyond').nodes.find(n => n.id === 'grove').kind === 'place');
   assert(g.atlasLayout('beyond').nodes.find(n => n.id === 'landing').kind === 'unknown', 'a place two gates away keeps its "?"');
@@ -2456,4 +2650,5 @@ assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
   const all = new Set(); for (const a of open(g.MAPS)) for (const q of [...g.MAPS[a].portals, ...(g.MAPS[a].sinks || [])]) if (!q.dungeon && !q.door) all.add([a, q.to].sort().join(' '));
   assert.strictEqual(gatesDrawn, all.size, 'every road is drawn once');
 }
+
 console.log('ok');

@@ -23,7 +23,7 @@ module.exports = async function () {
   document.activeElement.click();
   check(words() !== first && document.querySelector('#ui .por'), 'Next must show the next line and the speaker');
   check(document.activeElement.classList.contains('go'), 'Next must keep the focus');
-  for (const code of ['KeyI', 'KeyK', 'KeyM']) { press(code); check(G.ui === 'speak', code + ' must not replace a story line'); }
+  for (const code of ['KeyI', 'KeyK', 'KeyM', 'KeyJ']) { press(code); check(G.ui === 'speak', code + ' must not replace a story line'); }
   press('Escape'); check(!G.ui && !G.paused && p.story.wick1, 'Esc must close the scene and keep its outcome');
   // Neri: read to the end with the focused button.
   await meet('Neri', 735);

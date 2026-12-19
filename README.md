@@ -23,12 +23,15 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 | Space | Tap to attack or hold for a chain of three strikes. The third hits harder and pushes. |
 | X, C, V, B | Class skills. C from the start, V from level 8, X at level 15 and B on advancement at level 30. |
 | Z | Class ability: the Knight braces, the Mage gathers. The Ranger's ability is a second press of ↑ in the air. |
+| ↓ + Space in the air | Plunge: a fast fall that strikes everything where you land. |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
+| 3 | Drink the Blooms in your flask |
 | I | Bag, weapon forms, monster cards and wardrobe |
+| J | Journal: what to do now, where it is, who is involved and the clues you have found |
 | K | Skills, passive tree, attributes, class paths and free resets in town |
-| N | World map, travel, hunts and the Night Market in Bellhaven |
+| M | World map, travel, hunts and the Night Market in Bellhaven |
 | T | Visit the last town, then press T again to return to the field |
-| M | Sound: all on, music off, all off |
+| S | Sound: all on, music off, all off |
 
 In a menu, the arrow keys move between buttons, Enter presses one and Esc closes it. The mouse works too.
 
@@ -72,6 +75,35 @@ Three monsters ask for a specific answer. Each is a palette cousin of an older m
 
 They live on the side roads, in the dungeon and, in small numbers, in Stormridge, Amberwood and Moonfall.
 Foampuff, a cousin of the Cinderpuff, lives in one place only.
+
+## Place, flow and blooms
+
+**Sweet spot.** Every class has a distance that pays 20% more damage. Gold marks at a foe's feet say you stand in it.
+The Knight strikes with the tip of the blade, the Lord with the tip of the lance and the Assassin from point blank.
+The Ranger and the Marksman shoot from far away, and the Mage casts from the middle distance.
+
+**Flow.** The bar above the skills fills when you use a move that is not one of your last two. A repeat adds almost nothing.
+The third strike of a combo pays too, but only up to the first step. A fallen foe adds a little.
+The sweet spot, a heavy hit and a back attack add more to a fresh move. A perfect dodge, a deflect or an interrupt adds the most.
+Flow pays 8%, 16% and then 25% more damage. A hit you take removes 22% of the bar, and five idle seconds start to drain it.
+At full Flow the X power hits 60% harder and spends the bar. Save it for an opening.
+
+**Plunge.** Press Space while you hold ↓ in the air. The landing is a heavy hit, so it interrupts, and a higher fall hits harder.
+
+**Blooms** are temporary power. A monster drops one 8% of the time, a Giant or a champion always, and a helper of a boss 35% of the time.
+Walk over a Bloom to put it in the flask, which holds two. Press 3 to drink everything in it. A third Bloom pushes the oldest out, and you drink it on the spot.
+Blooms stay out of the bag and out of the save.
+
+| Bloom | Effect |
+| --- | --- |
+| Fury | 40% more damage for 10 seconds |
+| Gale | 30% more attack speed and 20% more speed for 12 seconds |
+| Star | 35 points of critical chance for 10 seconds |
+| Ward | Stops two hits within 20 seconds |
+| Spring | Free skills that return twice as fast for 8 seconds |
+
+**Champions.** From level 4, one monster in ten of the open world is a champion, at most two on a map. Hunts and dungeons have none.
+A Warding one halves the damage its pack takes and a Rallying one makes its pack faster. A Storming one calls lightning on your spot.
 
 ## Dash and follow-up attacks
 
@@ -171,6 +203,29 @@ Each Rare outfit stays with its hero and leaves combat stats unchanged.
 | Emberfox | 40 | 16,000 | 0 | 4 |
 | Eclipse | 50 | 28,000 | 5 | 5 |
 
+### Poise and signatures
+
+The thin gold bar under a boss is its **poise**. Heavy hits, back attacks, the sweet spot and fresh moves fill it. Plain repeats do not.
+When it is full the boss is **staggered**: for 4.2 seconds it cannot act, its ward is down and it takes 50% more damage. Every stagger makes the next one harder to reach.
+
+From phase II on, every boss below has a **signature**: a move of its own that stops the rest of the fight. Its name and its rule appear on the screen.
+No burst skips it: the boss stands firm at 36% health until its first signature, and at 13% until the harder one of phase III. The twins of the foundry have no such line.
+Answer it without a scratch and the boss is staggered and leaves a Bloom. Fail it and the boss hits 20% harder for 8 seconds, or heals.
+
+| Boss | Signature | Answer |
+| --- | --- | --- |
+| Crystal Golem | Crystal Pulse | Blasts strike near it or far from it. Change sides in time. |
+| Thunder Ram | Storm Brand | Carry the mark to the Ram, then dash out as it bursts. |
+| The Bell Diver | Stolen Air | Touch the bubbles before they reach him. |
+| Foundry Twins | Fire and Frost | Stand on the half of the floor you do not wear. |
+| Auldcinder | Cinder Fall | Dodge the stones, then hide behind one. |
+| Bramble Matriarch | Root Snare | Run until the root snaps, and jump the thorns. |
+| Gloom Broodmother | Moon Masks | Strike only the moth that casts a shadow. |
+| Ironback Alpha | Boulder Rush | Keep a boulder between you and him, twice. |
+| Frostclaw Alpha | Whiteout | Stay in the moving light and jump the wolf. |
+| The Kraken | Maelstrom | Run against the pull and leave the red rings. |
+| Harbor Warden | Harbor Signal | Remember the order of the lamps. |
+
 ## Exploring the west
 
 At level 15, take the left portal out of Hearthvale or the raised portal in Stormridge.
@@ -178,7 +233,7 @@ Amberwood leads to Bellhaven. The upper portal in Amberwood connects directly to
 Bellhaven offers the shop, quests, class changes and fast recovery.
 The last town you visited becomes your home.
 
-A town leads to every place you have entered. Press **N** in a town and click the place on the world map.
+A town leads to every place you have entered. Press **M** in a town and click the place on the world map.
 **Travel list** shows every place by name, rooms of a region too, with its level band. You arrive where the road enters the place.
 A session starts in your home town, so this is the way back to where you stopped. A place you have not entered is grey on the map.
 The list also names every field you have not entered and the map that holds its gate. It opens from the world map in the field too.
@@ -222,11 +277,30 @@ One span of deep water somewhere is a way down. It costs nothing, and no map sho
 | Tidewater Flats | 20 | East end of the Thicket, or the platform in Bellhaven | The floor is flooded and slow. A dash jump from island to island keeps you dry. |
 | Starfall Crags | 50 | Platform in Thunder Peak, at level 50 | The last climb. The way up needs the dash, and the far chest needs a dash, a jump inside it and a second dash. |
 
-## Contracts and familiars
+## Quests
 
-Clover (Sunny Meadow), Sorrel (Whisperwood), Smith Flint (Hearthvale and Glowcave) and Penn (Stormridge) offer two contracts each.
-A contract asks for kills or materials and pays EXP, coins, forge materials and a named piece of gear.
+There are seven quests, and each one is long. None of them is needed to level.
+Elder Mira gives three. Clover (Sunny Meadow), Sorrel (Whisperwood), Smith Flint (Hearthvale) and Penn (Stormridge) give one each.
+
+| Quest | Level | Giver | Trains | Keepsake |
+| --- | ---: | --- | --- | --- |
+| The Pairs on the Post | 1 | Elder Mira | Third strike, back attack, interrupt, climbing | Epic charm |
+| The Flood Line | 5 | Clover | Dash jumps, shells | Epic hat |
+| The Road of Lanterns | 10 | Sorrel | Fighting in the air, a run against the clock | Epic armor |
+| The Forty-First Tag | 12 | Elder Mira | Breaking a Bulwark, the Crystal Golem | Epic weapon |
+| Bell Metal | 16 | Smith Flint | Cinderpuff blasts, The Drowned Vein | Mythic armor |
+| The Last Letter | 20 | Penn | A route against the clock, Gale Steps | Mythic hat |
+| Where the Storm Comes From | 22 | Elder Mira | A clean fight, the Thunder Ram | Mythic charm |
+
+- A quest ends on a question about what happened. The clues in the journal answer it. A wrong answer costs nothing.
+- Five quests have a named Giant at your level. It stays on its map until you beat it.
+- The pay follows your level: two and a half to three levels of EXP, coins, Crystals, scrap and forge materials. The keepsake grows with you and salvage all leaves it alone.
+- **J** opens the journal. It names the task, the place, the gates on the way and the people: who they are, what they do and where they stand. The story beyond Bellhaven has its page there too.
+- The screen shows one quest at a time with its place. A gold mark shows the spot, or the gate that leads to it, in the field, on the minimap and on the world map.
+
 Flint's anvil in Hearthvale and the Town Forge in Bellhaven open the forge.
+
+## Familiars
 
 **I → Familiars** shows six small creatures that follow you and widen your loot pickup. Visiting Bellhaven unlocks the first, and monster cards unlock the others.
 
@@ -240,7 +314,7 @@ Pick any two of six at the door: Sir Bryn, Vespera, Kestrel, Sable, Lyra and Cor
 The game plays them until other players can join. They keep to your footing, strike what comes near and cannot be hurt.
 Their hits use their own attack. The kill, its loot and its EXP are yours. The monsters of a party run have 80% more health.
 
-**The Drowned Vein** is behind a sealed door above the lower gallery of Glowcave. Elder Mira's quest "Heart of the Cave" opens it.
+**The Drowned Vein** is behind a sealed door above the lower gallery of Glowcave. Elder Mira's quest "The Forty-First Tag" opens it.
 The Hunt board in town says where the door is and keeps your best time and rank.
 
 - Monsters take your level when the run starts, and never stand below level 15.
@@ -292,7 +366,7 @@ One stands on the wreck's bow. The other stands on the upper deck in eastern Dri
 
 ## Equipment, sets and the forge
 
-The Gear Codex lists 114 pieces across four slots and five rarities.
+The Gear Codex lists 121 pieces across four slots and five rarities.
 Each entry shows the source of the item. Use the source filters to narrow the list.
 
 - **Snapshot item level (`ilvl`).** When a piece drops or is forged, its item level locks to the level of the encounter or hero. The same named weapon dropped at level 50 rolls much stronger primary stats and secondary affixes than a copy dropped at level 20.
@@ -462,9 +536,9 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 - Ranged enemies commit to their aim during the warning.
 - Giant monsters: a rare big version of a normal monster, at most one per map, that always drops gear.
 - Music and ambience for every map, synthesized in the browser.
-- 114 named pieces of gear in 4 slots, 6 tiers and 5 rarities. The Gear Codex tracks discoveries.
+- 121 named pieces of gear in 4 slots, 6 tiers and 5 rarities. Seven of them are quest rewards. The Gear Codex tracks discoveries.
 - Each armor tier changes the hero's outfit, the portrait in the bag and the saved character on the title screen.
-- A 12-quest story given by Elder Mira in town, and a second story told by the residents beyond Bellhaven.
+- Seven long quests about the past of the valley, with a journal, and a story told by the residents beyond Bellhaven.
 - Knockout sends you to your last town and costs 10% of your coins.
 - Four dungeons of four to seven rooms. Enter alone or with two companions. Each has a clock, three tries and a deep run after the first clear.
 - Six dungeon sets and four craft-only sets, each with a two-piece bonus and a four-piece effect. The forge salvages, refines and makes gear.
@@ -475,13 +549,16 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 
 | File | Role |
 | --- | --- |
-| `data.js` | Content tables: classes, skills, gear, monsters, maps, quests. Tune the game here. |
-| `gear.js` | Equipment catalog (114 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
-| `game.js` | Logic: player, combat, monsters, loot, quests, shop, save. No DOM. |
+| `data.js` | Content tables: classes, skills, gear, monsters, maps. Tune the game here. |
+| `gear.js` | Equipment catalog (121 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
+| `game.js` | Logic: player, combat, monsters, loot, shop, save. No DOM. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |
 | `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
+| `combat.js` | Combat depth: sweet spot, flow, plunge, blooms, champions, poise and boss signatures. Rules only. |
+| `combatart.js` | Draws everything in `combat.js`. |
 | `story.js` | Beyond Bellhaven: story flags, residents and their lines, the dusk bell and the boss rites. |
+| `quests.js` | The quests: people, steps, clues, pay, the named Giants and the way to the next goal. |
 | `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
 | `px.js` | Paint kit: a software rasterizer (shapes, shading, outlines, see-through fills), the sprite cache and the bitmap font. |
 | `dungeons/art.js`, `dungeons/scenes.js` | Town and field residents, story creatures, three story backdrops and the Dusk Watch skyline. See the Residents tab in `dungeons/index.html` for the animated cast. |
