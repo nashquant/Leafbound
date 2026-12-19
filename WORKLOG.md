@@ -41,7 +41,7 @@ Newest first, one entry per day.
 - Perfect dodge: a dash through a blow gives MP back and a critical counter. An interrupt stuns for 2 s, exposes the foe to 25% more damage and returns MP.
 - Skills that interrupt are marked `interrupt` in `data.js`. Puffs and craglings wind up a named skill with a cast bar (`castSkill`): break one, leave the other.
 - The thread stopped at its quota before it wrote this entry. The combat session wrote it from the diff.
-- Checked together with the combat depth batch below.
+- Checked together with the combat depth batch above.
 
 **The white whale and three Underworld studies (`wreckline-art`)**
 
