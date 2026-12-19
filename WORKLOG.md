@@ -4,6 +4,12 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Regular mobs, round 3 (Bumblepuff, Thornling, Hootling).**
+- `puff`: a tufted ball of pollen that squashes and stretches through its hop, with buzzing wings. `thorn`: a ribbed cactus with spined leaf mitts and a nodding blossom; `brace` bristles and aims the flower. `owl`: an owlet with fanned primaries, a heart-shaped face and a moss scarf.
+- `snowpuff` and `venompuff` inherit the painting with re-seated snow cap and bubbles. The Venompuff palette drops its saturation from 1.35 to 0.85 (`hue` in `data.js`), because the new larger colour planes turned neon.
+- This closes the field monsters of the first regions: nine painters rewritten in three rounds, plus ten palette cousins.
+- Art only. Checked: all frames and poses in both sizes stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass. Bench ran twice: one 33.4 ms frame in `perch` in the first run (none of these monsters live there), none over 25 ms in the second; draw p95 1.2 and 0.9 ms, no slow draws.
+
 **Regular mobs, round 2 (Lantern Moth, Sporecap, Clover Beetle).**
 - `moth`: a fluffy face between leaf-shaped antennae, eyespot wings that beat on the body's clock and a caged lamp that swings a beat behind. `spore`: a nodding lantern-spotted cap with visible gills, a sprout at its foot and a puff of spores in `brace`. `beetle`: clover-tipped feelers and leaf-embossed wing cases that hinge open on the soft body in `exposed`.
 - `solmoth`, `blightspore` and `mirebeetle` inherit the paintings; their halo, bubbles, horn and warts were re-seated, and the warts follow the opened case.

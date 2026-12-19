@@ -198,7 +198,7 @@ const MON = {
   dragon: { name: 'Auldcinder', lvl: 50, hp: 10000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   // 3-Element Reuse Pilot variants (Poison, Earth, Holy) built on existing sprites via hue + regionalMarks.
-  venompuff: { name: 'Venompuff', lvl: 10, hp: 112, atk: 24, xp: 46, coin: [14, 28], spd: 64, w: 43, h: 39, mat: 'fuzz', gear: 2, art: 'puff', size: 1.08, hue: [74, 1.35, -0.05], burst: { r: 100, t: 0.75, atk: 1.5, mult: 1.8 } },
+  venompuff: { name: 'Venompuff', lvl: 10, hp: 112, atk: 24, xp: 46, coin: [14, 28], spd: 64, w: 43, h: 39, mat: 'fuzz', gear: 2, art: 'puff', size: 1.08, hue: [74, 0.85, -0.05], burst: { r: 100, t: 0.75, atk: 1.5, mult: 1.8 } },
   blightspore: { name: 'Blightspore', lvl: 16, hp: 205, atk: 34, xp: 88, coin: [26, 48], spd: 32, w: 49, h: 49, mat: 'dust', gear: 3, art: 'spore', size: 1.06, hue: [-65, 1.3, -0.04], shot: { k: 'poison', cd: 3.1, v: 245, lob: true, range: 380 } },
   mirebeetle: { name: 'Mire Beetle', lvl: 22, hp: 410, atk: 54, xp: 168, coin: [48, 84], spd: 46, w: 60, h: 38, mat: 'shell', gear: 4, art: 'beetle', size: 1.12, hue: [48, 1.25, -0.07], shell: 0.35 },
   terracrag: { name: 'Terracrag', lvl: 19, hp: 330, atk: 46, xp: 132, coin: [38, 68], spd: 42, w: 62, h: 59, mat: 'ore', gear: 4, art: 'crag', size: 1.1, hue: [-165, 1.35, 0.04] },
