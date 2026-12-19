@@ -715,8 +715,8 @@ function twinSpell(m, hard) { // returns how long the spell lasts and how to ans
   if (m.type === 'scald') { // Firewalk: flames run along the floor (and hero's ledge tier if elevated), both ways
     const walk = () => {
       const ty = surface(G.p);
-      for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 });
-      if (ty < GROUND - 20) for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', x: m.x, y: ty, vx: dir * 340, life: 3.2, atk: atk * 0.9, h: 30, len: 20 });
+      for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', el: 'fire', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 });
+      if (ty < GROUND - 20) for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', el: 'fire', x: m.x, y: ty, vx: dir * 340, life: 3.2, atk: atk * 0.9, h: 30, len: 20 });
       sfx('dash');
     };
     walk(); if (hard) later(0.7, walk);
@@ -725,12 +725,12 @@ function twinSpell(m, hard) { // returns how long the spell lasts and how to ans
   // Quench Glacial Slide: sliding ice blocks along the floor (and elevated tier if camped) + low-friction floor glaze
   const slide = () => {
     const ty = surface(G.p);
-    for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'iceblock', x: m.x, y: GROUND, vx: dir * 320, life: 3.4, atk: atk * 0.9, h: 32, len: 24 });
-    if (ty < GROUND - 20) for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'iceblock', x: m.x, y: ty, vx: dir * 300, life: 3.2, atk: atk * 0.85, h: 32, len: 24 });
+    for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'iceblock', el: 'water', x: m.x, y: GROUND, vx: dir * 320, life: 3.4, atk: atk * 0.9, h: 32, len: 24 });
+    if (ty < GROUND - 20) for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'iceblock', el: 'water', x: m.x, y: ty, vx: dir * 300, life: 3.2, atk: atk * 0.85, h: 32, len: 24 });
     sfx('dash');
   };
   slide();
-  later(0.85, () => zone(1.3, atk * 0.85, 'glaze', hero => hero.y > GROUND - 8, { foundry: true, slip: true }));
+  later(0.85, () => zone(1.3, atk * 0.85, 'glaze', hero => hero.y > GROUND - 8, { foundry: true, slip: true, el: 'water' }));
   if (hard) later(1.2, slide);
   return [hard ? 3 : 2.2, hard ? 'Glacial Slide and slippery glaze! Jump the ice' : 'Glacial Slide! Jump the ice and watch the glaze'];
 }
@@ -777,14 +777,14 @@ RITES.twins = {
       if (c.seal.phase === 'down') return twinStep(q, 'rest', TWINS.rest);
       if (hard && o.seal.phase !== 'down' && (q.shotT -= dt) <= 0) { // the twin who is not casting keeps the hero busy
         q.shotT = TWINS.shot; const x = o.x + o.face * 16, y = o.y - 40, dx = p.x - x, dy = p.y - 24 - y, n = Math.hypot(dx, dy) || 1;
-        G.haz.push({ k: 'shot', art: 'gust', twin: o.type, x, y, vx: dx / n * 300, vy: dy / n * 300, g: 0, life: 2.6, atk: o.d.atk * 0.6 }); sfx('spit');
+        G.haz.push({ k: 'shot', art: 'gust', twin: o.type, el: o.d.el, x, y, vx: dx / n * 300, vy: dy / n * 300, g: 0, life: 2.6, atk: o.d.atk * 0.6 }); sfx('spit');
       }
       if (c.seal.broken) {
         c.seal.casting = c.seal.broken = false; floatText(c.x, c.y - c.d.h - 30, 'Interrupt!', '#ffffff', '#ffb347'); sfx('quest');
         if (o.seal.phase === 'down') return twinStep(q, 'rest', TWINS.rest + 1.2, `${c.d.name}'s spell breaks. Strike her!`);
         q.target = o;
         if (hard && !G.haz.some(h => h.k === 'steam')) { // Thermal Shock steam wall at center: dash through to reach open twin
-          G.haz.push({ k: 'steam', x: arenaCenter(), w: 72, life: 4.5, atk: c.d.atk * 0.85 });
+          G.haz.push({ k: 'steam', el: null, x: arenaCenter(), w: 72, life: 4.5, atk: c.d.atk * 0.85 });
           fx('steamWall', arenaCenter(), GROUND, 4.5, { w: 72, h: 220 });
         }
         return twinStep(q, 'window', TWINS.window, hard ? `${o.d.name} lost her ward! Dash through the steam wall` : `${o.d.name} lost her ward! Cross the room and strike`);

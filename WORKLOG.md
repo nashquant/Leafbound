@@ -15,10 +15,16 @@ Newest first, one entry per day.
 - Found by the new menu check: closing the wheel in mid-spin left it turning behind the game, and every redraw started one more animation loop. Both fixed.
 - Menus keep the scroll of every list after an action, not only of the last list. The bag grid of the forge scrolls when the bag is bigger.
 - Owner's decision: forge work needs an anvil in reach (`atForge` in `game.js`). Away from it the menu is a preview, in towns too, so the climb counts.
-- Merged `main` `9f4ed20` (atlas, hunt rituals, rare reagents, forge comparison) into `towns`; both sides kept.
+- Merged `main` `5913db8` (atlas, hunt rituals, rare reagents, forge comparison, elements) into `towns`; both sides kept. Infusing an element needs the anvil too.
 - Checked: diff, test (vault, refused saves, every wedge of the wheel, ledges against buildings), dungeons, server, accounts, menus (bank and wheel by hand), story, duels, the map and audio audits, and captures of the three towns and both menus.
-- Bench: 5,490 frames, draw p95 0.9 ms, no slow draws, one 33 ms frame on the first drawing of the town. The title is ready in 1,448 ms; `aeba6af` took 1,298 ms on the same machine (one run each).
+- Bench after the merge: 5,490 frames, draw p95 1.1 ms, no slow draws, two 33 ms frames. The title is ready in 1,401 ms; `5913db8` took 1,106 ms (one run each), because the worker paints the new town first. One earlier run had six slow draws in `town` at the first C skill; the next run had none.
 - Not checked: a person playing it, Safari, mobile, the effect of the wheel on the economy over many hours.
+
+**Skill for multi-agent development (`.agents/skills/leafbound-multi-agent`).**
+- Owner: several agents always develop this game at the same time, in T3 Code.
+- The skill says how to find who owns pending edits, wait for another thread, resolve conflicts and land on `main`. `CLAUDE.md` lists it for every change.
+- Decision: the main checkout only receives finished work. An agent that edited there blocked four branches today.
+- Why threads come first: `ListAgents` shows only Claude sessions, so nobody could see that the pending edits belonged to an Antigravity thread.
 
 **Lote C: Hunt Ritual Altars, permanent dungeon sealing rituals, and true boss phase intermissions (`main`).**
 - **Hunt Ritual Altars (`encounters.js`, `game.js`, `draw.js`, `effects.js`, `ui.js`):** Hunts now require both field kills and glowing Ritual Relics dropped by field mobs (`3–4` per Hunt, guaranteed on Giants and remaining kills so no Hunt can stall), then activating the field Ritual Altar (`E`, marked on the minimap) to shatter the seal with deterministic `ritualOpen` VFX and `sfx('bellGold')` before entering the boss rift (`E` at the Altar or `M`).
@@ -27,28 +33,6 @@ Newest first, one entry per day.
 - **Tests & bots (`test.js`, `tools/balance.js`, `tools/menus.js`):** taught both the `test.js` boss bot and `tools/balance.js` `react` bot to clear intermission adds cleanly (holding jump against flying `wisp` adds and keeping ranged spacing), updated Hunt/direct-`startRun`/Phase-3/Kraken/`SIGN.gate` tests, and added 5 Lote C regression tests (Hunt Altar E2E, dungeon seal persistence + legacy auto-unseal, Phase II/III intermission barrier/adds/shatter, `16s` safety timeout, and active signature/cast protection).
 - **Checks:** `git diff --check`, `node test.js` (`ok`), `node dungeons/test.js`, `node server/test.js` (`ok`), `node tools/accounts.js` (`ok`), `node tools/bench.js --menus` (13 traits, 3 slots, 0 overflows, 0 console errors), `node tools/bench.js --story` (`story: ok`), `node tools/bench.js` (5,490 frames, draw median `0.9 ms` / p95 `1.7 ms`, transient spikes under concurrent sibling worktree load), `audit_balance.mjs` (0 `!` flags, 0 gear anomalies), `audit_bosses.mjs` (0 advisories, 0 `FONT` issues), `audit_maps.mjs` (0 errors, 7 standard arena warnings), `audit_audio.mjs` (0 errors, 0 warnings), and `node tools/balance.js --duels` (`ignore: 0/30`, `hard: 0/30`, `normal: 30/4/1`, `react: knight 30/30, ranger 30/30, mage 29/30`).
 - Not checked: manual play, Safari, mobile.
-
-**Skill for multi-agent development (`.agents/skills/leafbound-multi-agent`).**
-- Owner: several agents always develop this game at the same time, in T3 Code.
-- The skill says how to find who owns pending edits, wait for another thread, resolve conflicts and land on `main`. `CLAUDE.md` lists it for every change.
-- Decision: the main checkout only receives finished work. An agent that edited there blocked four branches today.
-- Why threads come first: `ListAgents` shows only Claude sessions, so nobody could see that the pending edits belonged to an Antigravity thread.
-
-**World map rebuilt as an atlas in two levels (branch `atlas`, merged into `main`).**
-- Cause (player report): the old map drew roads that do not exist, drew one-way roads as plain roads, and crossed its lines. In Moonfall it suggested many ways out; the map has three gates.
-- Roads now come from `MAPS` portals and sinks only (`atlasRoads`, `ui.js`). `REGIONS` holds layout alone: the sheet of each place, its spot, its emblem, and the signposts to other regions. No connection is listed by hand.
-- Two levels: a world sheet with five islands, and one sheet per region (Hearth Valley, The West Road, Storm Heights, Beyond Bellhaven, The Tidereach). `M` opens the region the hero stands in; a click on an island, a tab or a signpost changes sheet, with a zoom from the island's spot.
-- One-way roads carry arrows. A gate behind a level shows a padlock and the level. A story gate has no mark until the game shows it; a story place is a "?" until the hero has been there or has stood at a gate to it.
-- The next goal: the atlas marks the place of the journal's tracked quest (`goalOf`, `quests.js`) with a gem and lights the road to it (`routeTo`, breadth-first, open gates first); a goal inside a dungeon is marked at its door. Pointing at any place lights the road to it and names the gates on the way.
-- A dungeon room stands under the place that holds its door (`doorMap`); the old code sent every room to Glowcave.
-- Art (`atlasArt`, `scene.js`): each region is painted once as a land with everything on it (coast with cliffs and surf, biome ground, woods, peaks, buildings, wrecks). The region sheet shows it whole; the world sheet shows the same painting as a small island, lit, in shade (not entered) or under fog (not on any chart). On land a road is a paved ribbon; at sea a line of stones.
-- A local scanline `blob()` replaces `BL()` for land-sized shapes: `BL` tests every pixel against every edge, and a sheet took 2 s. A sheet now paints in about 220 ms, once, on first open.
-- Layout moves for a clean sheet: Tidewell, Sunken Gallery, Tidewater Flats and Bellhaven on the west sheet; the north row of Beyond Bellhaven.
-- Tests (`test.js`, atlas block): every open map in exactly one region; the Moonfall report; story goal and route; locks; dungeon doors; and geometry for all six sheets (marks on the sheet, no two marks touching, no mark on the sheet title, no road crossing another, no road under a foreign mark, every road drawn once). `tools/menus.js` clicks through signpost, island, place and label.
-- Level-design skill rule 5 now describes `REGIONS`.
-- Checked: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `--story` and the full bench (5,490 frames, draw p95 0.9 ms, no slow draws, one 33.3 ms frame at the first frame of `perch`), `audit_maps.mjs` (only its known arena retry warnings); headless captures of all six sheets at 1280x754 for four hero states, no overflow.
-- Merged with `main` three times as it moved (`0e66530`: gear studio, tactical combat Lote A, Night Market; `aeba6af`: quests, journal and combat depth; `7d3e9e5`: Lote B) and rechecked together each time; `server/test.js` and `tools/accounts.js` pass too. The quests branch brought its own `storyStep`; the atlas uses that one. A later remote commit (`738cb12`) patched the old map's Tidereach marks and dungeon hosts; the atlas already covers both (`REGIONS.tide`, `doorMap`), so its map code was dropped in the merge and its other changes kept.
-- Not checked: manual play, Safari, mobile, the zoom animation by eye. Playable portals are unchanged: the map now reports them, it does not add roads.
 
 **Tidereach end-to-end polish (`wreckline-art`).**
 - World Atlas (`ui.js`): mapped each dungeon room (`vein`, `foundry`, `roost`, `light`) to its actual host node (`cave`, `bell`, `pass`, `driftmoor`) instead of defaulting every room to `cave`, and skipped dungeon doors in the road-drawing pass so The Sunk Light, Bellfoundry and First Hearth no longer draw bogus cross-continent dotted lines or place the player pin on Glowcave.
@@ -67,6 +51,45 @@ Newest first, one entry per day.
 - Fixed `sfx('bell')` -> `sfx('bellGold')` in `game.js:495` caught by `audit_audio.mjs`.
 - Checks: `git diff --check`, `node test.js` (`ok`), `node dungeons/test.js`, `node server/test.js` (`ok`), `node tools/accounts.js` (`ok`), `node tools/bench.js --menus` (13 traits, 3 slots, zero overflows, zero console errors), `node tools/bench.js --story` (`story: ok`), `node tools/bench.js` (5,490 frames, draw median `0.6 ms` / p95 `1.1 ms` / max `31.9 ms`, frame median `16.7 ms` / p95 `16.7 ms` / max `33.3 ms`, 3 transient `town` slow draws / 1 `glass` entry frame under concurrent machine load), `audit_balance.mjs` (0 `!` flags, 0 gear anomalies), `audit_bosses.mjs` (0 advisories, 0 bitmap `FONT` issues), `audit_maps.mjs` (0 errors, 7 standard arena retry warnings), `audit_audio.mjs` (0 errors, 0 warnings), and `node tools/balance.js --duels` (`ignore: 0/30`, `react: 30/30`, `hard: 0/30`, `normal: 30/4/1`).
 - Not checked: manual play, Safari, mobile.
+- Merged with `elements` (`7033f6c`): every monster keeps its element and its rare reagent. The packs around two named Giants of the quests got stronger, so Rustmane (health 19 to 16, attack 1.3 to 1.1) and Dimmerel (20 to 18, 1.2 to 1.1) lost some. The bot that dodges wins again with every class: 12, 5 and 9 of 12, and 12, 6 and 8 (Knight, Ranger, Mage).
+
+**The element dimension (branch `elements`, from `quests`; new files `elements.js` and `elementart.js`).**
+- Owner: think the whole game in elements. Weapons, powers, resistance, a way to change the element of a weapon with a good look, and a boss that punishes a hero who comes unprepared. Normal stays, and every class gets a power tied to an element.
+- Chart: Fire → Frost → Wind → Poison → Earth → Storm → Fire, Holy ⇄ Shadow, and Normal outside of it. Monsters, named gear, powers and hazards all carry `el`.
+- Dealing: ×1.5 and ×0.6 in the field; against a boss ×1.6, ×0.85 for any other weapon and ×0.5. Taking: the armor decides, ×0.6 or ×1.4, plus 8% from a boss. New affix: Elemental Resist.
+- The forge has a tab, Elements. It infuses the worn weapon and armor for 4 motes, scrap and coins, and keeps the look and the stats. Normal is free. Motes drop from monsters of that element.
+- N is a fifth power, at level 20: Stone Edge, Judgment, Faultline, Venom Arrow, Dusk Arrow, Nightshade, Prism Lance, Soulfire. Paladin is Holy, Lord Earth, Marksman Shadow, Assassin Poison and Shadow, the Archmage takes the element of the staff.
+- A power with its own element also carries the one of the weapon, and the better one counts. Without this rule a prepared Paladin would lose damage on half of the keys.
+- Where it shows: nameplates, boss bar, HUD slots, Hunt board, door of a dungeon, bag, codex, skills, and the light on the weapon.
+- Removed: the free Aspect buttons of the armory (Poison, Earth, Holy at no cost). Saves: `elem` moves into the weapon on load. Loot no longer replaces a weapon whose element the hero chose.
+- Balance (`tools/balance.js --duels`, new rows `prepared` and `wrong`, 30 duels per class against the Ram): ignore 0/30; react 30/30 with a Normal weapon, in 16 to 23 s instead of 15 to 18; prepared 30/30 in 13 to 14 s with 90% health left; wrong element 29, 15 and 24 of 30. A duel with no dodging and no shield fell from 30, 6 and 0 wins to 18, 0 and 0. Tried and dropped: ×0.8 for a plain weapon and 15% extra from a boss, because react fell to 29.
+- The skill points have one more place to go, so the estimated DPS rose 4 to 6% for every class. The classes keep their distance from the median (−14.6% to +16.1% at level 60).
+- `tools/shot.sh`: `cast:<key>:<frames>:<element>`, `aura:<element>:<frames>` and `infuse`. `render_menus.mjs`: `elements` and `rundoor`.
+- Checked: diff, test (new block: chart, dealing, taking, affix, marks, infusion, saves, loot, motes, N for every class and path), dungeons, server, accounts, menus (infuses by hand), story, duels, the four skill audits, and captures of the eight arts, the auras, the boss bars and the Elements tab. Bench: 5,490 frames, draw p95 1.0 ms, no slow draws.
+- Merged `main` (`aeba6af`: quests, combat depth, gear studio, Night Market). The Elements tab now sits in the new forge and uses its layout, the bag has its button, and six of the new craft pieces have an element. All the checks ran again and passed; the bench had three slow draws of 18 to 19 ms (`town`, `forge3`) while other sessions loaded the machine.
+- Landed together with Lote B, the atlas, the forge comparison and the Tidereach fixes. With Lote B the react duels fell to 29 of 30 for the Ranger and the Mage, so a plain weapon now deals ×0.9 to a boss (was ×0.85) and an elemental blow of a boss adds 5% (was 8%): 30/30 again for every class.
+- Branch `landing` joins `elements` with `origin/main` (`390864d`). The code is the same as in `323f503`; only the order of this file differed.
+- Merged Lote C: poison and burn also stop at the barrier between two boss phases, and the quest step for The Drowned Vein names the offering for its seal. The Harbor Warden test opens the seal first.
+- Checked on the joined tree (quests, elements, atlas, forge comparison, Tidereach, Lotes B and C): diff, test, dungeons, server, accounts, menus, story and the four audits. Duels: ignore 0, react 30/29/30, prepared 30/30/30, wrong 30/14/29 (Knight, Ranger, Mage).
+- Not checked: a person playing a whole boss with and without preparation, Safari, mobile, and the server with an older client.
+
+**World map rebuilt as an atlas in two levels (branch `atlas`, worktree `~/projects/maple-story-atlas`).**
+
+**World map rebuilt as an atlas in two levels (branch `atlas`, merged into `main`).**
+- Cause (player report): the old map drew roads that do not exist, drew one-way roads as plain roads, and crossed its lines. In Moonfall it suggested many ways out; the map has three gates.
+- Roads now come from `MAPS` portals and sinks only (`atlasRoads`, `ui.js`). `REGIONS` holds layout alone: the sheet of each place, its spot, its emblem, and the signposts to other regions. No connection is listed by hand.
+- Two levels: a world sheet with five islands, and one sheet per region (Hearth Valley, The West Road, Storm Heights, Beyond Bellhaven, The Tidereach). `M` opens the region the hero stands in; a click on an island, a tab or a signpost changes sheet, with a zoom from the island's spot.
+- One-way roads carry arrows. A gate behind a level shows a padlock and the level. A story gate has no mark until the game shows it; a story place is a "?" until the hero has been there or has stood at a gate to it.
+- The next goal: the atlas marks the place of the journal's tracked quest (`goalOf`, `quests.js`) with a gem and lights the road to it (`routeTo`, breadth-first, open gates first); a goal inside a dungeon is marked at its door. Pointing at any place lights the road to it and names the gates on the way.
+- A dungeon room stands under the place that holds its door (`doorMap`); the old code sent every room to Glowcave.
+- Art (`atlasArt`, `scene.js`): each region is painted once as a land with everything on it (coast with cliffs and surf, biome ground, woods, peaks, buildings, wrecks). The region sheet shows it whole; the world sheet shows the same painting as a small island, lit, in shade (not entered) or under fog (not on any chart). On land a road is a paved ribbon; at sea a line of stones.
+- A local scanline `blob()` replaces `BL()` for land-sized shapes: `BL` tests every pixel against every edge, and a sheet took 2 s. A sheet now paints in about 220 ms, once, on first open.
+- Layout moves for a clean sheet: Tidewell, Sunken Gallery, Tidewater Flats and Bellhaven on the west sheet; the north row of Beyond Bellhaven.
+- Tests (`test.js`, atlas block): every open map in exactly one region; the Moonfall report; story goal and route; locks; dungeon doors; and geometry for all six sheets (marks on the sheet, no two marks touching, no mark on the sheet title, no road crossing another, no road under a foreign mark, every road drawn once). `tools/menus.js` clicks through signpost, island, place and label.
+- Level-design skill rule 5 now describes `REGIONS`.
+- Checked: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `--story` and the full bench (5,490 frames, draw p95 0.9 ms, no slow draws, one 33.3 ms frame at the first frame of `perch`), `audit_maps.mjs` (only its known arena retry warnings); headless captures of all six sheets at 1280x754 for four hero states, no overflow.
+- Merged with `main` three times as it moved (`0e66530`: gear studio, tactical combat Lote A, Night Market; `aeba6af`: quests, journal and combat depth; `7d3e9e5`: Lote B) and rechecked together each time; `server/test.js` and `tools/accounts.js` pass too. The quests branch brought its own `storyStep`; the atlas uses that one.
+- Not checked: manual play, Safari, mobile, the zoom animation by eye. Playable portals are unchanged: the map now reports them, it does not add roads.
 
 **Seven long quests and a journal instead of twenty errands (branch `quests`).**
 - Owner: few quests, long and hard, that teach the game or its past and pay very well. The HUD said "Return to Penn" and nothing said who or where Penn is.

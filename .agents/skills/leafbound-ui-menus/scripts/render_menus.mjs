@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 function usage() {
   console.error('Usage: node .agents/skills/leafbound-ui-menus/scripts/render_menus.mjs --out-dir <dir> <screen1> [screen2 ...]');
-  console.error('Screens: hunts world places bag forge shop skills paths talents skillTree market album armory journal notes offer truth talk ask reward bank wheel wheelgold bigbag forgeaway');
+  console.error('Screens: hunts world places bag forge elements rundoor shop skills paths talents skillTree market album armory journal notes offer truth talk ask reward bank wheel wheelgold bigbag forgeaway');
   process.exit(1);
 }
 
@@ -35,6 +35,8 @@ const OPENS = {
   bag: 'bag();',
   forge: "loadMap('bell', 4040, 260); forge();",
   forgeaway: 'forge();',
+  elements: "loadMap('bell', 4040, 260); forge('infuse');",
+  rundoor: "p.runs.vein = { rank: 'S', best: 523, clears: 3 }; runDoor('vein', true);",
   shop: 'shop();',
   bank: "for (const t of [0, 1, 2, 3, 4, 5]) p.bag.push({ s: 'weapon', t, r: t % 4 }); growVault(); growBag(); moveCoins(12000); for (let i = 0; i < 4; i++) storeGear(0); bank();",
   wheel: 'SPIN.won = WHEEL[0].prizes[0]; G.ui = "wheel"; wheel();',

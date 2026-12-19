@@ -110,10 +110,11 @@ function drinkFlask(p) {
 function tickBlooms(p, dt) {
   for (const id of bloomIds) if (p.blooms[id] > 0) p.blooms[id] -= dt;
   if (!bloomOn(p, 'ward')) p.wardN = 0;
+  if (p.tailT > 0) { p.tailT -= dt; p.atkT -= dt * ELEM.tail.haste; }
   if (bloomOn(p, 'gale')) p.atkT -= dt * BLOOMS.gale.haste;
   if (bloomOn(p, 'spring')) for (const s of CLASSES[p.cls].skills) if (p.cdT[s.id] > 0) p.cdT[s.id] -= dt;
 }
-const paceOf = p => p.spd * (bloomOn(p, 'gale') ? 1 + BLOOMS.gale.pace : 1);
+const paceOf = p => p.spd * (bloomOn(p, 'gale') ? 1 + BLOOMS.gale.pace : 1) * (p.tailT > 0 ? 1 + ELEM.tail.pace : 1);
 function wardStops(p) { // true: the Ward Bloom took the blow
   if (!(p.wardN > 0)) return false;
   if (--p.wardN <= 0) p.blooms.ward = 0;
@@ -140,6 +141,7 @@ function crown(m) { // only natural spawns of the open world: luck must not deci
   if (G.hunt || d.boss || d.prop || d.elite || d.breach || m.lurk || d.lvl < CHAMP.lvl || Math.random() >= CHAMP.chance || G.mons.filter(o => o.d.champ && !o.dead).length >= CHAMP.most) return;
   const champ = Object.keys(CHAMPS)[ri(0, 2)];
   m.d = { ...d, champ, name: `${CHAMPS[champ].title} ${d.name}`, hp: Math.round(d.hp * CHAMP.hp), xp: Math.round(d.xp * CHAMP.xp), coin: d.coin.map(c => c * CHAMP.coin) };
+  if (champ === 'storm' && !d.el) m.d.el = 'spark'; // its lightning is Storm, whatever the monster is
   m.hp = m.d.hp; m.boltT = CHAMP.bolt;
 }
 const aura = (m, kind) => G.mons.find(o => o !== m && o.d.champ === kind && !o.dead && o.stun <= 0 && Math.hypot(o.x - m.x, o.y - m.y) < CHAMP.r);
@@ -150,7 +152,7 @@ function tickChamp(m, dt) {
   if (!G.champTold?.[m.d.champ]) { (G.champTold ||= {})[m.d.champ] = true; say(`${m.d.name}! ${CHAMPS[m.d.champ].note}`, CHAMPS[m.d.champ].color); }
   if (m.d.champ !== 'storm' || m.aggro <= 0 || (m.boltT -= dt) > 0) return;
   m.boltT = CHAMP.bolt * rnd(0.85, 1.2);
-  G.haz.push({ k: 'bolt', x: p.x, t: CHAMP.warn, life: CHAMP.warn + 0.25, atk: m.d.atk * 1.1 }); sfx('spit');
+  G.haz.push({ k: 'bolt', el: 'spark', x: p.x, t: CHAMP.warn, life: CHAMP.warn + 0.25, atk: m.d.atk * 1.1 }); sfx('spit');
 }
 
 // ---------- poise: pressure that staggers a boss ----------
@@ -206,7 +208,7 @@ function tactics(p, m) {
 }
 function landed(p, m, back, warded) {
   if (m.sign) m.sign.struck = true;
-  if (G.by || m.d.prop || G.flare || G.tremor || G.venomPop || G.thorns) return; // a burst that follows a hit is not a move
+  if (G.by || m.d.prop || G.flare || G.tremor || G.venomPop || G.thorns || G.arcing) return; // a burst that follows a hit is not a move
   const spot = inSpot(p, m), heavyHit = !!G.heavy;
   const fresh = scoreMove(p, m, back, spot);
   if (!warded) press(m, (heavyHit ? POISE.heavy : 0) + (back ? POISE.back : 0) + (spot ? POISE.spot : 0) + (fresh ? POISE.fresh : 0));
@@ -357,6 +359,7 @@ const SIGNATURES = {
       if (s.left > 0) return;
       const under = Math.sign(p.x - s.x) === s.fire ? 'fire' : 'frost';
       fx('signSplit', s.x, GROUND, 0.4, { fire: s.fire, worn: s.worn }); G.shake = 0.16; sfx('boom');
+      G.foeEl = under === 'fire' ? 'fire' : 'water';
       if (under === s.worn) signHit(m, s, 0.9);
       if (--s.n <= 0) return signEnd(m, verdict(s));
       if (Math.random() < 0.55) s.worn = s.worn === 'fire' ? 'frost' : 'fire'; else s.fire = -s.fire;

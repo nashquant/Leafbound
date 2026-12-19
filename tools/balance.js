@@ -2,7 +2,7 @@
 // Run from Node. Use the game's actual 60 Hz input loop with deterministic rolls and no persistent saves.
 const fs = require('node:fs');
 const path = require('node:path');
-const source = ['data', 'gear', 'game', 'services', 'paths', 'encounters', 'builds', 'story', 'quests', 'combat', 'tools/seals'].map(file =>
+const source = ['data', 'gear', 'game', 'services', 'paths', 'encounters', 'builds', 'elements', 'story', 'quests', 'combat', 'tools/seals'].map(file =>
   fs.readFileSync(path.join(__dirname, '..', file + '.js'), 'utf8')).join('\n');
 const makeGame = new Function('Math', 'localStorage', source + `
 return { G, MAPS, MON, CLASSES, PATHS, SLOTS, QUESTS, ADV_LVL, MAX_LVL, GROUND, keys, pressed, clearInput, newPlayer, loadMap,
@@ -91,8 +91,10 @@ function patrol(cls, n, build) {
 
 // Level 25, common shop gear, base class, no talents. Walk toward the Ram, never dodge.
 // Prioritize C at close range and use X between casts. No tonics, V, B or town visits.
-function duel(cls, n, diff, mode = 'original') {
+// el: the element infused in the weapon and the armor before the fight. The Ram is Storm, so Earth is the right answer and Fire the wrong one.
+function duel(cls, n, diff, mode = 'original', el = null) {
   const p = start(cls, n, MON.ram.lvl, 'peak', MAPS.peak.arena + 130, diff);
+  if (el) p.eq.weapon.el = p.eq.armor.el = el;
   const ram = G.mons.find(m => m.type === 'ram');
   if (mode === 'original') game.useOriginalRam(ram);
   const initialHp = p.maxHp;
@@ -161,10 +163,11 @@ if (process.argv.includes('--explore')) {
 }
 const xp = { path: cost(game.ADV_LVL), cap: cost(MAX_LVL), quests: sum(Object.values(QUESTS).map(q => Math.round(xpNeed(q.lvl) * q.levels))),
   lastBoss: MON.ram.xp, toPathFrom25: cost(game.ADV_LVL) - cost(25) };
-const results = { trials, xp, patrol: {}, normal: {}, hard: {}, ignore: {}, react: {} };
+const results = { trials, xp, patrol: {}, normal: {}, hard: {}, ignore: {}, react: {}, prepared: {}, wrong: {} };
 for (const cls in CLASSES) {
   if (!process.argv.includes('--duels')) results.patrol[cls] = measure(n => patrol(cls, n));
   for (const mode of ['ignore','react']) results[mode][cls] = measure(n => duel(cls, n, 1, mode));
+  for (const [key, el] of [['prepared','earth'],['wrong','fire']]) results[key][cls] = measure(n => duel(cls, n, 1, 'react', el));
   for (const [i, key] of [[1,'normal'],[2,'hard']]) results[key][cls] = measure(n => duel(cls, n, i));
 }
 console.log(JSON.stringify(results, null, 2));
