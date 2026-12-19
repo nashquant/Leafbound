@@ -1082,6 +1082,7 @@ function drawMon(m) {
   if (d.champ) champMark(m,x,y);
   drawCreature(m,x,y);
   if (d.prop || m.lurk) return;
+  foeElement(m,x,y);
   monCombat(m,x,y,top);
   if (m.markUntil > G.t) {
     const mx = x, my = y - wpx(d.h) * 0.56, pulse = 1 + 0.12 * Math.sin(G.t * 11);
@@ -1129,7 +1130,9 @@ function drawMon(m) {
   if ((m.hp < d.hp || d.elite || d.champ) && !d.boss) {
     const bw = d.elite || d.champ ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
     panel(bx - 1, top - 10, bw + 2, 5, '#4a2030'); rect(bx, top - 9, w, 3, '#ff5d6c'); rect(bx, top - 9, w, 1, '#ffb3ba');
-    ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : d.champ ? CHAMPS[d.champ].color : '#ffffff', 0.5);
+    const tag = d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, sign = isElement(d.el) ? 5 : 0;
+    ptxt(tag, x + sign, top - 13, d.elite ? '#ffd23f' : d.champ ? CHAMPS[d.champ].color : '#ffffff', 0.5);
+    if (sign) signBadge(d.el, x - tw(tag) / 2 - 2, top - 16.5, 4.6);
   }
 }
 const weaponTint = p => p.compWcol || gearMeta(p.eq.weapon)?.pal?.[0] || '';
@@ -1251,6 +1254,7 @@ function drawHero(p) {
   if (p.surgeT > 0) surgeAura(p);
   if (p === G.p) heroCombat(p);
   drawPose(p);
+  weaponElement(p);
   if (p === G.p) heroGuard(p);
   if (p.look && !p.rope) drawLookLight(p);
   if (p.guardT > 0) {
@@ -1564,6 +1568,7 @@ function drawShot(s) {
     ctx.restore();
   }
   else if (s.k === 'comet') drawComet(x,y,dir,s);
+  else if (s.k === 'lance') drawLance(x,y,dir,s);
   else if (s.k === 'arrow' && s.volley) {
     drawArrowTrail(x,y,dir,false);
     blit(arrowArt(0), x, y, dir < 0);
@@ -2318,8 +2323,8 @@ function drawRun(h) {
 function drawHud() {
   const p = G.p, c = CLASSES[p.cls], map = G.map, y = LH - 42;
   enamel(4,y,LW-8,39,7,'#232542','#f2b56d');
-  rect(39,y+2,277,.55,'#807098');
-  rect(39,y+36,277,.55,'#4c4c73');
+  rect(39,y+2,243,.55,'#807098');
+  rect(39,y+36,243,.55,'#4c4c73');
   ctx.save();
   ctx.beginPath(); ctx.arc(22,y+19,16.2,0,Math.PI*2); ctx.fillStyle='#388989';ctx.fill();
   ctx.strokeStyle='#ffe391';ctx.lineWidth=1.45;ctx.stroke();ctx.clip();
@@ -2327,21 +2332,15 @@ function drawHud() {
   const available = p.sp + pointsLeft(p);
   ptxt(className(p), 42, y + (available ? 12 : 16), '#ffffff'); ptxt(`Lv ${p.lvl}`, 42, y + (available ? 22 : 28), '#ffd23f');
   if (available) ptxt(`K  +${available} pts`, 42, y + 32, anim(2.5, 2) ? '#7ee081' : '#d6ffd8');
-  bar(100, y + 5, 116, p.hp / p.maxHp, '#d93a4c', `HP ${Math.ceil(p.hp)}/${p.maxHp}`);
-  bar(100, y + 21, 116, p.mp / p.maxMp, '#2f7fe0', `MP ${Math.floor(p.mp)}/${p.maxMp}`);
+  bar(98, y + 5, 98, p.hp / p.maxHp, '#d93a4c', `HP ${Math.ceil(p.hp)}/${p.maxHp}`);
+  bar(98, y + 21, 98, p.mp / p.maxMp, '#2f7fe0', `MP ${Math.floor(p.mp)}/${p.maxMp}`);
   const need = xpNeed(p.lvl), max = p.lvl >= MAX_LVL;
-  bar(222, y + 5, 94, max ? 1 : p.xp / need, '#c98a12', max ? 'EXP MAX' : `EXP ${p.xp}/${need}`);
-  blit(coinArt(0), 229, y + 33); ptxt(`${p.coins}`, 238, y + 31, '#ffd23f');
-  if (p.elem && ELEMENTS[p.elem]) { // compact HUD Elemental Aspect pill
-    const el = ELEMENTS[p.elem];
-    enamel(271, y + 21, 44, 12, 4, '#181a34e6', el.color);
-    rect(274.5, y + 25.5, 3, 3, el.color);
-    ptxt(el.name.toUpperCase(), 295, y + 29.5, el.color, 0.5, null);
-  }
+  bar(201, y + 5, 80, max ? 1 : p.xp / need, '#c98a12', max ? 'EXP MAX' : `EXP ${p.xp}/${need}`);
+  blit(coinArt(0), 208, y + 33); ptxt(`${p.coins}`, 217, y + 31, '#ffd23f');
   const order = Object.keys(KEYS); // slots in keyboard order
   const slots = [['Space'], ...c.skills.filter(s => s.key).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map(s => [keyName(s), s]), ['Dash'], ['1', null, 'hp'], ['2', null, 'mp'], [ABILITY[p.cls].key, null, null, ABILITY[p.cls]]];
   slots.forEach(([key, sk, pot, own], i) => {
-    const x = 318 + i * 33.5, w = own ? 46 : 32, cx = x + w/2, cy = y + 19, dash = key === 'Dash', wide = dash || key === 'Space';
+    const x = 284.5 + i * 33.5, w = own ? 46 : 32, cx = x + w/2, cy = y + 19, dash = key === 'Dash', wide = dash || key === 'Space';
     const locked = sk && !p.skills[sk.id];
     const left = dash ? +p.airDash : pot ? p.cdT[pot] : sk && !locked ? p.cdT[sk.id] : 0;
     const ready = sk?.key === 'D' && p.linkT > 0 && !locked && left <= 0 && p.mp >= skillCost(p, sk);
@@ -2381,14 +2380,15 @@ function drawHud() {
       ptxt(left.toFixed(1)+'s',cx,y+25,'#fff2b0',.5);
       ctx.restore();
     }
+    if (!locked && !(left > 0) && (sk || key === 'Space')) signBadge(strikeElement(p, sk), x + 26.5, y + 10.5, 4.6); // the element this slot strikes with
     if (!wide) {
       enamel(x+1,y+5,11,11,3,locked?'#918faa':'#ffe18b','#412849');
       ptxt(key,x+6.5,y+14,INK,.5,null);
     }
   });
   if (p.path === 'lord') {
-    bar(368, y - 10, 86, p.momentum, '#c34632', p.momentum >= 1 ? 'C  Double sweep' : 'Momentum');
-  } else if (p.path === 'paladin' && p.radiant) ptxt('V  Radiance ready', 404, y-4, '#ffdf75', 0.5);
+    bar(334.5, y - 10, 86, p.momentum, '#c34632', p.momentum >= 1 ? 'C  Double sweep' : 'Momentum');
+  } else if (p.path === 'paladin' && p.radiant) ptxt('V  Radiance ready', 370, y-4, '#ffdf75', 0.5);
   drawCombatHud(p, y);
   // map name
   if (runOf()) drawRun(G.hunt);
@@ -2411,6 +2411,7 @@ function drawHud() {
     drawTwinBars(bosses, tcx);
     drawPoise(boss, tcx - 133, 30, 266);
     if (boss?.seal) drawBossCue(bossCue(boss), tcx);
+    bosses.forEach((b, i) => elementPill(b.d.el, tcx + (i ? 72 : -72), 59, true));
     const openTwin = bosses.find(b => b.seal?.phase === 'open');
     if (openTwin && (X(openTwin.x) < 42 || X(openTwin.x) > LW - 42 || Math.abs(openTwin.x - p.x) > 210)) {
       const goLeft = openTwin.x < p.x, txt = goLeft ? `← ${openTwin.d.name.toUpperCase()} OPEN!` : `${openTwin.d.name.toUpperCase()} OPEN! →`;
@@ -2437,6 +2438,7 @@ function drawHud() {
       }
     });
     if (boss?.seal) drawBossCue(bossCue(boss));
+    if (boss) elementPill(boss.d.el, LW / 2, bossCue(boss) ? 59 : 33);
   }
   drawSignBanner(boss);
   const logY = y - (G.log.some(o => tw(o.s) > 440) ? 32 : 5); // a long line clears the flow bar and the active blooms

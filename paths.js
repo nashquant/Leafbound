@@ -4,10 +4,11 @@ const PATHS = {
   paladin: {
     mastery: ['Sunwarden', 'Dawn Guard ends with a blast of holy light.'],
     cls: 'knight', name: 'Paladin', color: '#275ba5',
-    icons: { B: 'guard' },
+    icons: { B: 'guard', N: 'judgment' },
     C: ['Sun Parry', 'Cleave and guard for 0.3s. A block empowers V.'],
     V: ['Radiant Slam', 'Spend a block to add a wide holy burst.'],
     B: ['Dawn Guard', 'Dash, then block one hit and counter with light.'],
+    N: ['Judgment', 'Holy pillars fall on up to three foes nearby.'],
     traits: {
       bastion: { C: 'Guard for 0.7s.', B: 'Block twice over 3s.' },
       reprisal: { V: 'Repeat the shockwave.', B: 'Block in 0.6s for a second pulse.' },
@@ -17,9 +18,10 @@ const PATHS = {
     mastery: ['Stag King', 'Stag Rush leaves three bursts in its wake.'],
     cls: 'knight', name: 'Lord', color: '#ad414c',
     weapons: ['Ash Lance', 'Iron Lance', 'Lion Lance', 'Ruby Pike', 'Sunspike', 'Skyhorn'],
-    icons: { X: 'lance', C: 'lance' },
+    icons: { X: 'lance', C: 'lance', N: 'stoneedge' },
     C: ['Lance Sweep', 'Run to charge a second sweep. Hit up to six foes.'],
     B: ['Stag Rush', 'Ride a spirit stag through the pack.'],
+    N: ['Faultline', 'Split the ground ahead. Earth damage, and foes stagger.'],
     traits: {
       gallop: { C: 'Sweep 33% farther.', B: 'Extend the rush on up to four hits.' },
       skybound: { V: 'Catch high fliers.', B: 'Jump mid-rush to slam on landing.' },
@@ -28,7 +30,9 @@ const PATHS = {
   marksman: {
     mastery: ['Starcaller', 'A second Comet Arrow follows the first.'],
     cls: 'ranger', name: 'Marksman', color: '#237563',
+    icons: { N: 'duskarrow' },
     B: ['Comet Arrow', 'Fire a giant arrow through every foe in line.'],
+    N: ['Dusk Arrow', 'A shadow arrow that pierces every foe in line.'],
     traits: {
       pierce: { C: 'Pierce the full line.', B: 'Gain 15% damage per target, up to 60%.' },
       split: { C: 'Fork to one foe per arrow.', B: 'Fork to two nearby foes.' },
@@ -39,10 +43,11 @@ const PATHS = {
     cls: 'ranger', name: 'Assassin', color: '#773c96',
     weapons: ['Silk Wraps', 'Iron Fists', 'Dusk Claws', 'Ghost Grips', 'Nightfall', 'Twin Moons'],
     power: { V: 0.68 },
-    icons: { X: 'fists', C: 'fists', V: 'shuriken', B: 'step' },
+    icons: { X: 'fists', C: 'fists', V: 'shuriken', B: 'step', N: 'nightshade' },
     C: ['Twin Fang', 'Strike twice. Consume a star mark for an extra hit.'],
     V: ['Moon Shuriken', 'A returning star marks foes for Twin Fang.'],
     B: ['Shadow Step', 'Blink behind a foe and strike the group.'],
+    N: ['Nightshade', 'Leave a poison cloud where you stand.'],
     traits: {
       echo: { C: 'Repeat the combo.', B: 'A shadow repeats the strike.' },
       rebound: { C: 'Spring back after striking.', B: 'Return to your starting point.' },
@@ -53,6 +58,7 @@ const PATHS = {
     cls: 'mage', name: 'Archmage', color: '#445db7',
     C: ['Elemental Nova', 'Burst outward with your chosen element.'],
     B: ['Meteor', 'Call down a meteor infused with your element.'],
+    N: ['Prism Lance', 'A piercing lance in the element of your weapon.'],
     traits: {
       fire: { C: 'Leave burning ground.', B: 'Burn a larger area for 3s.' },
       water: { C: 'Freeze foes for 1s.', B: 'Freeze foes for 2.5s.' },
@@ -64,9 +70,10 @@ const PATHS = {
     cls: 'mage', name: 'Warlock', color: '#503683',
     weapons: ['Old Tome', 'Bound Tome', 'Hex Codex', 'Rune Book', 'Lost Pages', 'Black Sun'],
     power: { C: 0.52, B: 0.35 },
-    icons: { X: 'tome', C: 'veil', B: 'pact' },
+    icons: { X: 'tome', C: 'veil', B: 'pact', N: 'soulfire' },
     C: ['Hex', 'Curse nearby foes for two pulses.'],
     B: ['Night Pact', 'Curse the nearest foe for four strong pulses.'],
+    N: ['Soulfire', 'Set the ground under a foe on fire.'],
     traits: {
       siphon: { C: 'Heal 1% per pulse.', B: 'Heal 4% per pulse.' },
       contagion: { C: 'Spread on each pulse.', B: 'Spread farther on each pulse.' },
@@ -86,7 +93,8 @@ function chooseTrait(id) {
 }
 
 // Delays run on game time, pause with menus and expire when the player leaves the map.
-function later(t, run) { G.pending.push({ t, run }); }
+// What a power sets off later keeps the element of the power.
+function later(t, run) { const el = G.el; G.pending.push({ t, run: el ? () => withElement(el, run) : run }); }
 function pulse(x, y, radius, color, t = 0.32) {
   fx('pulse', x, y, t, { radius, color });
 }
@@ -113,16 +121,17 @@ function block(p) {
     floatText(x, y - 64, 'Radiance!', '#ffef95');
     fx('sunburst', x, y, .38);
   }
-  wave(x, y, 142, mult, '#ffda64');
+  const light = p.path === 'paladin' ? 'holy' : null;
+  withElement(light, () => wave(x, y, 142, mult, '#ffda64'));
   floatText(x, y - 45, 'Block!', '#ffe788');
   if (p.trait === 'reprisal' && G.t - p.guardStart <= 0.6)
-    later(0.24, () => wave(x, y, 188, mult, '#fff1ac'));
+    withElement(light, () => later(0.24, () => wave(x, y, 188, mult, '#fff1ac')));
 }
 function forkShot(s, m) {
   const n = s.k === 'comet' ? 2 : 1;
   for (const foe of targets(m.x, m.y - 24, 235).filter(q => q !== m && !s.hit.has(q)).slice(0, n)) {
     fx('spark', 0, 0, 0.22, { pts: [[m.x, m.y - 24], [foe.x, foe.y - foe.d.h / 2]] });
-    hitMon(foe, s.mult * 0.55, 'spark');
+    hitMon(foe, s.mult * 0.55, s.el || attackElement(G.p) || 'spark');
   }
   s.split = false;
 }
@@ -211,6 +220,7 @@ function castSkill(p, sk, mult) {
   const { path, trait, x, y, face } = p, key = sk.key;
   // D stays with the base class on both paths, including Assassin and Warlock.
   if (key === 'D') return SKILLFX[sk.id](p, mult);
+  if (key === 'N') return castArt(p, mult);
   if (key === 'B' && mastery(p)) {
     if (path === 'assassin') later(0.22, () => wave(x, y - 28, 134, mult * 0.8, '#ed8cff'));
     if (path === 'archmage') later(0.28, () => fx('meteor', x, floorAt(x, y - 2), 0.6, { face, mult: mult * 0.72, element:trait }));
@@ -251,7 +261,7 @@ function castSkill(p, sk, mult) {
   if (path === 'paladin' && key === 'C') raiseGuard(p, trait === 'bastion' ? 0.7 : 0.3, 1, mult * 0.6);
   if (path === 'paladin' && key === 'V' && p.radiant) {
     p.radiant = false;
-    wave(x, y - 30, 258, mult, '#ffed87');
+    withElement('holy', () => wave(x, y - 30, 258, mult, '#ffed87'));
     burst(x, y - 24, 22, {k: 1, c: '255,223,87', v1: 260});
   }
   if (trait === 'reprisal' && key === 'V') later(0.32, () => wave(x, y - 24, 180, mult * 0.65, '#ffd273'));

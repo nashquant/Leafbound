@@ -1253,6 +1253,11 @@ const ITEMART = {
     fill(P([0,-14,4,-8,7,-6,4,-4,0,0,-4,-4,-7,-6,-4,-8]),c,{sh:1.5,ol:'#7a3d10',in:()=>{ fill(P([0,-14,0,0,-4,-8]),'#fff6b8',off); fill(P([0,-10,3,-6,0,-2,-3,-6]),'#ffffff',off); }});
     D(-6,-11,'#fff9cc'); D(6,-11,'#fff9cc');
   },
+  ...Object.fromEntries(Object.entries(ITEMS).filter(([, it]) => it.mote).map(([id, it]) => [id, c => { // a mote: a bead of light that holds the sign of its element
+    fill(E(0,-7,7),dk(c,0.62),{ol:'#181a34',sh:0,in:()=>fill(E(0,-6,5.6),dk(c,0.42),off)});
+    at(0,-7,0,()=>{ sc(0.66,0.66); ICONART['el_'+it.mote](); });
+    C(-5,-9,-3,-13,1,-13.4,'#ffffff',1);
+  }])),
 };
 const GEARART = {
   weapon() { at(0, -6, 0.78, () => { fill(R(-1, 2, 2, 5), '#7a4a2a', { sh: 0 }); fill(R(-4, 1, 8, 2), GOLD, { sh: 0 }); fill(P([-2, 1, 2, 1, 2, -8, 0, -11, -2, -8]), '#e8eef5', { in: () => L(-1, -7, -1, 0, '#ffffff') }); }); },
@@ -1410,6 +1415,65 @@ function boomArt(f) { // explosion, 6 frames
 }
 function puffArt(k) { return spr('pf' + k, () => sprite(16, 16, 8, 8, () => fill(E(0, 0, 2 + k * 1.5), '#ffffff', { ol: false, sh: 1, shc: '#b9b3c9' }))); } // dust puff, 4 sizes
 const ICONART = { // HUD slot icons
+  // The signs of the elements. Each has a silhouette of its own, so the color never carries the meaning alone.
+  el_none() { fill(E(0,0,6),'#aab2c8',{ol:'#2b3150',sh:1.5,in:()=>fill(E(0,0,2.4),'#4d5674',off)}); },
+  el_fire() {
+    fill(Q(0,9,[-9,8,-7,0],[-6,-4,-3,-3],[-4,-8,2,-10],[2,-6,5,-4],[10,3,0,9]),'#ff6a2c',{ol:'#6b1420',sh:0,in:()=>{
+      fill(Q(0,8,[-5,7,-4,2],[-2,-1,0,-3],[2,0,4,2],[5,7,0,8]),'#ffd35a',off); fill(E(0,5.5,1.6,2),'#fffbe0',off);
+    }});
+  },
+  el_water() {
+    for(let i=0;i<6;i++) at(0,0,i*Math.PI/3,()=>{ L(0,0,0,-8.4,'#1d4a86',3.4); L(-3,-7,0,-4.4,'#1d4a86',3); L(3,-7,0,-4.4,'#1d4a86',3); });
+    for(let i=0;i<6;i++) at(0,0,i*Math.PI/3,()=>{ L(0,0,0,-8,'#9be8ff',1.7); L(-2.7,-6.7,0,-4.4,'#e8fbff',1.3); L(2.7,-6.7,0,-4.4,'#e8fbff',1.3); });
+    fill(E(0,0,2),'#ffffff',off);
+  },
+  el_wind() {
+    for (const [w,c] of [[4.2,'#12604f'],[2,'#8bf5c9']]) { C(-9,-2,-2,-3,3,-3,c,w); C(3,-3,8,-4,5,-8,c,w); C(5,-8,2,-9,2,-6,c,w); C(-7,3,0,2,6,3,c,w); C(6,3,10,5,6,8,c,w); C(6,8,3,8,3.6,6,c,w); }
+  },
+  el_poison() {
+    fill(Q(0,-10,[6,-2,6,3],[6,9,0,9],[-6,9,-6,3],[-6,-2,0,-10]),'#7ee038',{ol:'#1d4a1c',sh:1.5,in:()=>{ for (const s of [-1,1]) fill(E(2.6*s,2,1.7,2),'#173c1a',off); L(-1.5,6.4,1.5,6.4,'#173c1a',1.4); }});
+    C(-3.6,0,-3,-4,-0.8,-6.6,'#e8ffc4',1.2);
+  },
+  el_earth() {
+    fill(P([-9,7,-6,-1,-2,-3,1,-9,6,-4,9,7]),'#c98a3c',{ol:'#4a2a18',sh:0,in:()=>{ fill(P([1,-9,6,-4,9,7,2,7,0,-1]),'#8f5a2b',off); fill(P([-6,-1,-2,-3,-1,2,-5,4]),'#f0c27a',off); fill(P([1,-9,3,-5,0,-2,-2,-3]),'#ffe3a8',off); }});
+  },
+  el_spark() { fill(P([2,-10,-7,1.4,-1.4,1.4,-3,10,7,-2.6,1.2,-2.6]),'#ffdf3c',{ol:'#6e4708',sh:0,in:()=>fill(P([2,-10,-4,-0.6,0,-0.6,0,-4]),'#fffbd0',off)}); },
+  el_holy() {
+    for(let i=0;i<8;i++) at(0,0,i*Math.PI/4,()=>fill(P([-1.9,-5,0,i%2?-8.2:-10.4,1.9,-5]),'#ffe27a',{ol:'#8a5a12',sh:0}));
+    fill(E(0,0,4.6),'#fff6c4',{ol:'#8a5a12',sh:0}); fill(E(-1,-1,2),'#ffffff',off);
+  },
+  el_shadow() {
+    fill(SUB(E(-0.5,0,9),E(3.6,-2,7.4)),'#a760f0',{ol:'#2a0f4a',sh:0,in:()=>fill(SUB(E(-0.5,0,9),E(1.4,-1,8.4)),'#e2c2ff',off)});
+    at(4.4,-2.4,0,()=>star(3,'#f4e2ff'));
+  },
+  stoneedge() {
+    for (const [x,h,c] of [[-6,7,'#b87a3c'],[0,15,'#e0a050'],[6,10,'#c98a44']]) fill(P([x-3.4,8,x-1,8-h*0.7,x+1,8-h,x+3.4,8]),c,{ol:'#4a2a18',sh:1});
+    L(-9,8.4,9,8.4,'#ffe3a8',1.6);
+  },
+  judgment() {
+    fill(P([-3.6,-10,3.6,-10,5,6,-5,6]),'#ffe07a',{ol:'#9a6a1a',sh:0,in:()=>fill(R(-1.4,-10,2.8,16),'#fffdf0',off)});
+    fill(E(0,7,8,2.4),'#ffc84a',{ol:'#8a5a12',sh:0}); L(-4.6,-3,4.6,-3,'#fffdf0',1.8);
+  },
+  venomarrow() {
+    L(-8,7,3,-4,'#e8ffc4',2); fill(P([9,-9,6.6,-1.4,1.4,-6.6]),'#8ef248',{ol:'#1d4a1c',sh:0});
+    for (const [x,y,r] of [[-3,-5,2.6],[5,5,3],[-1,7,1.8]]) fill(E(x,y,r),'#6fd032',{ol:'#1d4a1c',sh:0});
+  },
+  nightshade() {
+    for (const [x,y,r] of [[-4,2,5.4],[4,3,5],[0,-3,5.6]]) fill(E(x,y,r),'#6fc83a',{ol:'#1d4a1c',sh:1.4});
+    for (const s of [-1,1]) fill(E(2.6*s,-2.4,1.5,1.9),'#1a1035',off); L(-1.6,2,1.6,2,'#1a1035',1.4);
+  },
+  duskarrow() {
+    L(-9,5,2,-1.4,'#7a3cc8',4); L(-8,4.6,3,-2,'#f0d8ff',1.4);
+    fill(P([10,-6,3.6,3,0.6,-5]),'#b070ff',{ol:'#2a0f4a',sh:0,in:()=>fill(P([10,-6,3,-1,0.6,-5]),'#f0d8ff',off)}); at(-4,-5,0,()=>star(3,'#e2c2ff'));
+  },
+  prismlance() {
+    L(-9,8,1,-1,'#8fa4ff',3); fill(P([9,-9,4.6,1.6,-1.6,-4.6]),'#dff4ff',{ol:'#3a4a9a',sh:0});
+    L(5,3,9,5,'#ff8a5a',1.8); L(2,5,5,9,'#7df0c0',1.8); L(-5,-3,-7,-7,'#c084ff',1.8);
+  },
+  soulfire() {
+    fill(Q(0,9,[-10,8,-7,-1],[-5,-3,-3,-2],[-4,-8,1,-10],[2,-5,5,-4],[10,4,0,9]),'#ff7a3c',{ol:'#4a1050',sh:0,in:()=>fill(Q(0,9,[-6,8,-4,1],[0,-4,4,1],[6,8,0,9]),'#ffd86a',off)});
+    for (const s of [-1,1]) fill(E(2.1*s,3.4,1.3,1.8),'#4a1050',off);
+  },
   brace() {
     fill(Q(0,-9,[5,-6,8,-6],[8,4,0,9],[-8,4,-8,-6],[-5,-6,0,-9]),'#ffbd45',{sh:1,in:()=>{
       fill(Q(0,-7,[4,-4,6,-5],[6,3,0,7],[-6,3,-6,-5],[-4,-4,0,-7]),'#218fad',off);

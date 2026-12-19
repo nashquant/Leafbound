@@ -16,7 +16,7 @@ const WEST_LVL = 15, TRAIT_LVL = 40;
 // Lion Charge still owns p.dash and all contact damage.
 const EVADE = { time: 0.16, distance: 112, window: 0.55, bonus: 0.5, tap: 0.25 };
 // A skill's `key` names its slot in saves, forks and paths. KEYS maps a slot to the key that fires it: the fourth power sits on X.
-const ATTACK = 'Space', KEYS = { D: 'KeyX', C: 'KeyC', V: 'KeyV', B: 'KeyB' };
+const ATTACK = 'Space', KEYS = { D: 'KeyX', C: 'KeyC', V: 'KeyV', B: 'KeyB', N: 'KeyN' };
 // One ability per class, outside the skill list. The Knight and the Mage hold CLASS_KEY on the ground (Brace, Gather). The Ranger presses jump again in the air.
 const CLASS_KEY = 'KeyZ';
 const BRACE = { cut: 0.7, slow: 0.4, deflect: 0.22, rest: 0.6, stun: 1.2, riposte: 1.5, bonus: 0.5 }; // deflect: seconds after the shield goes up; rest: seconds the shield must stay down before the next deflect
@@ -52,6 +52,7 @@ const CLASSES = {
       { id: 'vigor', name: 'Battle Vigor', lvl: 12, passive: { leech: 1.5 }, desc: 'Each kill heals 1.5% max HP per level.' },
       { id: 'charge', name: 'Lion Charge', key: 'B', lvl: ADV_LVL, adv: true, mp: 16, cd: 5, base: 3.3, per: 0.25, desc: 'Dash through enemies. Nothing can hurt you on the way.' },
       { id: 'sunwheel', name: 'Sunwheel', key: 'D', lvl: FINISHER_LVL, mp: 12, cd: 4, base: 2.2, per: 0.22, interrupt: true, desc: 'Spin a blade of light through foes on both sides. Interrupts.' },
+      { id: 'stoneedge', name: 'Stone Edge', key: 'N', lvl: 20, mp: 18, cd: 8, base: 3, per: 0.2, desc: 'Split the ground ahead. Earth damage, and foes stagger.' },
     ] },
   ranger: { name: 'Ranger', blurb: 'Quick archer who hits from far away.', hp: [45, 10], mp: [30, 5], atk: [8, 2.0], cd: 0.54,
     weapons: ['Twig Bow', 'Hunter Bow', 'Longbow', 'Gale Bow', 'Skypiercer', 'Thunderstring'],
@@ -62,6 +63,7 @@ const CLASSES = {
       { id: 'fleet', name: 'Fleet Foot', lvl: 12, passive: { spdPct: 3 }, desc: '+3% movement speed per level.' },
       { id: 'comet', name: 'Comet Arrow', key: 'B', lvl: ADV_LVL, adv: true, mp: 20, cd: 5, base: 3.4, per: 0.22, interrupt: true, desc: 'One huge arrow that pierces and interrupts foes in line.' },
       { id: 'crosswind', name: 'Crosswind', key: 'D', lvl: FINISHER_LVL, mp: 14, cd: 4, base: 1.95, per: 0.16, interrupt: true, desc: 'Fire piercing wind blades both ways. Interrupts.' },
+      { id: 'venomarrow', name: 'Venom Arrow', key: 'N', lvl: 20, mp: 18, cd: 8, base: 3, per: 0.2, desc: 'Burst a poison cloud on the nearest foe ahead.' },
     ] },
   mage: { name: 'Mage', blurb: 'Fragile caster with big area magic.', hp: [38, 8], mp: [50, 9], atk: [7, 2.4], cd: 0.62,
     weapons: ['Twig Wand', 'Oak Staff', 'Crystal Staff', 'Rune Staff', 'Starcaller', 'Tempest Rod'],
@@ -72,6 +74,7 @@ const CLASSES = {
       { id: 'well', name: 'Mana Well', lvl: 12, passive: { mpPct: 8 }, desc: '+8% max MP per level.' },
       { id: 'meteor', name: 'Meteor', key: 'B', lvl: ADV_LVL, adv: true, mp: 28, cd: 6, base: 4.0, per: 0.25, interrupt: true, desc: 'A meteor falls ahead of you, explodes and interrupts.' },
       { id: 'frostseal', name: 'Frost Seal', key: 'D', lvl: FINISHER_LVL, mp: 18, cd: 5, base: 2.1, per: 0.18, interrupt: true, desc: 'Freeze and interrupt a group. Bosses resist ice.' },
+      { id: 'prismlance', name: 'Prism Lance', key: 'N', lvl: 20, mp: 18, cd: 8, base: 3, per: 0.2, desc: 'A piercing lance in the element of your weapon.' },
     ] },
 };
 
@@ -133,7 +136,17 @@ const ITEMS = {
   runespark: { name: 'Arcane Essence', color: '#63b3ff', forge: true },
   voidcore: { name: 'Aether Core', color: '#c084fc', forge: true },
   mythicshard: { name: 'Radiant Prism', color: '#ffd166', forge: true },
+  // Motes: what a monster with an element leaves. The forge spends them to infuse a weapon or an armor.
+  embermote: { name: 'Ember Mote', color: '#ff7a3c', forge: true, mote: 'fire' },
+  frostmote: { name: 'Frost Mote', color: '#6fd4ff', forge: true, mote: 'water' },
+  galemote: { name: 'Gale Mote', color: '#7df0c0', forge: true, mote: 'wind' },
+  venommote: { name: 'Venom Mote', color: '#8ef248', forge: true, mote: 'poison' },
+  stonemote: { name: 'Stone Mote', color: '#dda050', forge: true, mote: 'earth' },
+  stormmote: { name: 'Storm Mote', color: '#ffe04a', forge: true, mote: 'spark' },
+  dawnmote: { name: 'Dawn Mote', color: '#fff0a0', forge: true, mote: 'holy' },
+  duskmote: { name: 'Dusk Mote', color: '#c084ff', forge: true, mote: 'shadow' },
 };
+// el: the element of its hits and of its body (elements.js). Without one a monster is Normal.
 // shot: a ranged attack. cd seconds between shots, v speed, range. Default flies level; `lob` arcs to where you stand; `aim` flies straight at you.
 const MON = {
   puff: { name: 'Bumblepuff', lvl: 1, hp: 18, atk: 4, xp: 6, coin: [2, 6], spd: 38, w: 40, h: 36, mat: 'fuzz', gear: 0, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
@@ -141,71 +154,71 @@ const MON = {
   thorn: { name: 'Thornling', lvl: 6, hp: 62, atk: 14, xp: 22, coin: [8, 16], spd: 50, w: 48, h: 46, mat: 'thornbit', gear: 1, shot: { k: 'thorn', cd: 3.4, v: 250, range: 360 } },
   owl: { name: 'Hootling', lvl: 8, hp: 85, atk: 19, xp: 32, coin: [10, 22], spd: 66, w: 50, h: 48, mat: 'plume', gear: 2, fly: true },
   moth: { name: 'Lantern Moth', lvl: 10, hp: 110, atk: 24, xp: 42, coin: [14, 26], spd: 60, w: 46, h: 44, mat: 'dust', gear: 2, fly: true },
-  spore: { name: 'Sporecap', lvl: 11, hp: 130, atk: 27, xp: 50, coin: [16, 30], spd: 28, w: 46, h: 46, mat: 'dust', gear: 2, shot: { k: 'spore', cd: 3, lob: true, range: 400 } },
-  crag: { name: 'Cragling', lvl: 13, hp: 170, atk: 30, xp: 62, coin: [20, 38], spd: 44, w: 56, h: 54, mat: 'ore', gear: 3, castSkill: { name: 'TREMOR', time: 1.2, r: 122, cd: 5.6, kind: 'dodge' } },
-  golem: { name: 'Crystal Golem', lvl: 15, hp: 2520, atk: 44, xp: 900, coin: [250, 400], spd: 68, w: 108, h: 114, gear: 3, boss: true, ai: 'slam' },
-  wisp: { name: 'Gale Wisp', lvl: 17, hp: 240, atk: 40, xp: 95, coin: [30, 55], spd: 75, w: 46, h: 48, mat: 'feather', gear: 4, fly: true, shot: { k: 'gust', cd: 3.6, v: 290, aim: true, range: 400 } },
-  boar: { name: 'Ironhide Boar', lvl: 20, hp: 360, atk: 50, xp: 140, coin: [45, 80], spd: 70, w: 72, h: 50, mat: 'bristle', gear: 4 },
-  fox: { name: 'Ember Fox', lvl: 15, hp: 196, atk: 34, xp: 80, coin: [24, 44], spd: 86, w: 55, h: 46, mat: 'bristle', gear: 3 },
-  shade: { name: 'Moon Jelly', lvl: 18, hp: 255, atk: 42, xp: 113, coin: [36, 60], spd: 61, w: 50, h: 56, fly: true, shot: { k: 'gust', cd: 3.3, v: 254, aim: true, range: 380 }, mat: 'dust', gear: 4 },
-  ram: { name: 'Thunder Ram', lvl: 25, hp: 7000, atk: 72, xp: 3000, coin: [600, 900], spd: 80, w: 128, h: 100, gear: 5, boss: true, ai: 'charge' },
+  spore: { name: 'Sporecap', el: 'poison', lvl: 11, hp: 130, atk: 27, xp: 50, coin: [16, 30], spd: 28, w: 46, h: 46, mat: 'dust', gear: 2, shot: { k: 'spore', cd: 3, lob: true, range: 400 } },
+  crag: { name: 'Cragling', el: 'earth', lvl: 13, hp: 170, atk: 30, xp: 62, coin: [20, 38], spd: 44, w: 56, h: 54, mat: 'ore', gear: 3, castSkill: { name: 'TREMOR', time: 1.2, r: 122, cd: 5.6, kind: 'dodge' } },
+  golem: { name: 'Crystal Golem', el: 'earth', lvl: 15, hp: 2520, atk: 44, xp: 900, coin: [250, 400], spd: 68, w: 108, h: 114, gear: 3, boss: true, ai: 'slam' },
+  wisp: { name: 'Gale Wisp', el: 'wind', lvl: 17, hp: 240, atk: 40, xp: 95, coin: [30, 55], spd: 75, w: 46, h: 48, mat: 'feather', gear: 4, fly: true, shot: { k: 'gust', cd: 3.6, v: 290, aim: true, range: 400 } },
+  boar: { name: 'Ironhide Boar', el: 'spark', lvl: 20, hp: 360, atk: 50, xp: 140, coin: [45, 80], spd: 70, w: 72, h: 50, mat: 'bristle', gear: 4 },
+  fox: { name: 'Ember Fox', el: 'fire', lvl: 15, hp: 196, atk: 34, xp: 80, coin: [24, 44], spd: 86, w: 55, h: 46, mat: 'bristle', gear: 3 },
+  shade: { name: 'Moon Jelly', el: 'shadow', lvl: 18, hp: 255, atk: 42, xp: 113, coin: [36, 60], spd: 61, w: 50, h: 56, fly: true, shot: { k: 'gust', cd: 3.3, v: 254, aim: true, range: 380 }, mat: 'dust', gear: 4 },
+  ram: { name: 'Thunder Ram', el: 'spark', lvl: 25, hp: 7000, atk: 72, xp: 3000, coin: [600, 900], spd: 80, w: 128, h: 100, gear: 5, boss: true, ai: 'charge' },
   // Beyond Bellhaven. cast: painted by dungeons/art.js at this scale, with an eight-frame cycle. art, size, hue: a palette cousin of an older monster.
   // spare: the boss yields instead of dying. prop: a thing a boss leaves in the room, with no loot.
   pip: { name: 'Pip', lvl: 19, hp: 300, atk: 46, xp: 128, coin: [40, 70], spd: 66, w: 46, h: 40, mat: 'nectar', gear: 4, cast: 1.05 },
   knothop: { name: 'Knothop', lvl: 22, hp: 430, atk: 56, xp: 172, coin: [50, 86], spd: 54, w: 44, h: 62, mat: 'nectar', gear: 4, cast: 1, lurk: true },
   peal: { name: 'Peal', lvl: 24, hp: 9000, atk: 150, xp: 2600, coin: [320, 480], spd: 0, w: 54, h: 66, gear: 4, boss: true, ai: 'peal', cast: 1.2, spare: true },
   chime: { name: 'Chimeling', lvl: 29, hp: 400, atk: 72, xp: 300, coin: [60, 100], spd: 60, w: 40, h: 44, mat: 'chimebit', gear: 5, cast: 1 },
-  brine: { name: 'Tide Jelly', lvl: 31, hp: 440, atk: 76, xp: 335, coin: [66, 108], spd: 64, w: 54, h: 60, fly: true, shot: { k: 'gust', cd: 3.1, v: 265, aim: true, range: 390 }, mat: 'chimebit', gear: 5, art: 'shade', size: 1.08, hue: [-95, 1.1, 0.03] },
-  wick: { name: 'Wick', lvl: 32, hp: 12000, atk: 190, xp: 4200, coin: [500, 700], spd: 150, w: 44, h: 70, gear: 5, boss: true, ai: 'wick', cast: 1.08, spare: true },
-  flame: { name: 'Hanging Flame', lvl: 32, hp: 420, atk: 0, xp: 0, coin: [0, 0], spd: 0, w: 46, h: 64, fly: true, cast: 1.15, prop: true },
-  vesper: { name: 'Vesper', lvl: 36, hp: 26000, atk: 215, xp: 9500, coin: [900, 1300], spd: 0, w: 210, h: 150, gear: 5, boss: true, ai: 'vesper', cast: 1.5, spare: true },
-  snowpuff: { name: 'Snowpuff', lvl: 38, hp: 470, atk: 88, xp: 430, coin: [70, 112], spd: 46, w: 46, h: 42, mat: 'rimefang', gear: 5, art: 'puff', size: 1.15, hue: [150, 0.8, 0.14], castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
-  rime: { name: 'Rimewolf', lvl: 41, hp: 580, atk: 98, xp: 520, coin: [84, 132], spd: 96, w: 74, h: 52, mat: 'rimefang', gear: 5, cast: 1.12 },
-  floe: { name: 'Floe', lvl: 44, hp: 540, atk: 102, xp: 560, coin: [88, 140], spd: 68, w: 44, h: 48, fly: true, shot: { k: 'gust', cd: 3, v: 285, aim: true, range: 410 }, mat: 'rimefang', gear: 5, cast: 0.95 },
-  sleet: { name: 'Sleet Wisp', lvl: 45, hp: 500, atk: 104, xp: 580, coin: [90, 144], spd: 80, w: 46, h: 48, fly: true, shot: { k: 'gust', cd: 3.2, v: 300, aim: true, range: 410 }, mat: 'feather', gear: 5, art: 'wisp', hue: [60, 0.7, 0.1] },
-  glasscrag: { name: 'Glass Crag', lvl: 47, hp: 820, atk: 110, xp: 660, coin: [100, 160], spd: 46, w: 66, h: 64, mat: 'ore', gear: 5, art: 'crag', size: 1.18, hue: [-20, 1.8, 0.16], castSkill: { name: 'TREMOR', time: 1.2, r: 122, cd: 5.6, kind: 'dodge' } },
+  brine: { name: 'Tide Jelly', el: 'water', lvl: 31, hp: 440, atk: 76, xp: 335, coin: [66, 108], spd: 64, w: 54, h: 60, fly: true, shot: { k: 'gust', cd: 3.1, v: 265, aim: true, range: 390 }, mat: 'chimebit', gear: 5, art: 'shade', size: 1.08, hue: [-95, 1.1, 0.03] },
+  wick: { name: 'Wick', el: 'fire', lvl: 32, hp: 12000, atk: 190, xp: 4200, coin: [500, 700], spd: 150, w: 44, h: 70, gear: 5, boss: true, ai: 'wick', cast: 1.08, spare: true },
+  flame: { name: 'Hanging Flame', el: 'fire', lvl: 32, hp: 420, atk: 0, xp: 0, coin: [0, 0], spd: 0, w: 46, h: 64, fly: true, cast: 1.15, prop: true },
+  vesper: { name: 'Vesper', el: 'water', lvl: 36, hp: 26000, atk: 215, xp: 9500, coin: [900, 1300], spd: 0, w: 210, h: 150, gear: 5, boss: true, ai: 'vesper', cast: 1.5, spare: true },
+  snowpuff: { name: 'Snowpuff', el: 'water', lvl: 38, hp: 470, atk: 88, xp: 430, coin: [70, 112], spd: 46, w: 46, h: 42, mat: 'rimefang', gear: 5, art: 'puff', size: 1.15, hue: [150, 0.8, 0.14], castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
+  rime: { name: 'Rimewolf', el: 'water', lvl: 41, hp: 580, atk: 98, xp: 520, coin: [84, 132], spd: 96, w: 74, h: 52, mat: 'rimefang', gear: 5, cast: 1.12 },
+  floe: { name: 'Floe', el: 'water', lvl: 44, hp: 540, atk: 102, xp: 560, coin: [88, 140], spd: 68, w: 44, h: 48, fly: true, shot: { k: 'gust', cd: 3, v: 285, aim: true, range: 410 }, mat: 'rimefang', gear: 5, cast: 0.95 },
+  sleet: { name: 'Sleet Wisp', el: 'water', lvl: 45, hp: 500, atk: 104, xp: 580, coin: [90, 144], spd: 80, w: 46, h: 48, fly: true, shot: { k: 'gust', cd: 3.2, v: 300, aim: true, range: 410 }, mat: 'feather', gear: 5, art: 'wisp', hue: [60, 0.7, 0.1] },
+  glasscrag: { name: 'Glass Crag', el: 'water', lvl: 47, hp: 820, atk: 110, xp: 660, coin: [100, 160], spd: 46, w: 66, h: 64, mat: 'ore', gear: 5, art: 'crag', size: 1.18, hue: [-20, 1.8, 0.16], castSkill: { name: 'TREMOR', time: 1.2, r: 122, cd: 5.6, kind: 'dodge' } },
   // Monsters that ask for an answer, each with a painter of its own in sprites.js. shell: the share of a hit from the front that gets through, unless the monster is stunned, frozen or lifted.
   // burst: after the death, a ring of radius r fills for t seconds and then blasts the hero (atk times the monster's attack) and every monster inside.
   // mend: every cd seconds, after a wind-up of `time`, it heals `share` of the health of each hurt monster within r.
   bulwark: { name: 'Bulwark Beetle', lvl: 14, hp: 210, atk: 31, xp: 70, coin: [22, 40], spd: 40, w: 62, h: 39, mat: 'shell', gear: 3, shell: 0.25 },
-  cinder: { name: 'Cinderpuff', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 }, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
-  foam: { name: 'Foampuff', lvl: 19, hp: 215, atk: 42, xp: 122, coin: [38, 64], spd: 70, w: 46, h: 42, mat: 'fuzz', gear: 4, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 }, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
-  dunecrab: { name: 'Dune Crab', lvl: 55, hp: 840, atk: 119, xp: 840, coin: [113, 203], spd: 53, w: 70, h: 43, mat: 'shell', gear: 5, shell: 0.25 },
+  cinder: { name: 'Cinderpuff', el: 'fire', lvl: 16, hp: 150, atk: 33, xp: 84, coin: [26, 46], spd: 78, w: 44, h: 40, mat: 'fuzz', gear: 3, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 }, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
+  foam: { name: 'Foampuff', el: 'water', lvl: 19, hp: 215, atk: 42, xp: 122, coin: [38, 64], spd: 70, w: 46, h: 42, mat: 'fuzz', gear: 4, burst: { r: 100, t: 0.75, atk: 1.7, mult: 2 }, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
+  dunecrab: { name: 'Dune Crab', el: 'earth', lvl: 55, hp: 840, atk: 119, xp: 840, coin: [113, 203], spd: 53, w: 70, h: 43, mat: 'shell', gear: 5, shell: 0.25 },
   mimic: { name: 'Buoy Mimic', lvl: 55, hp: 630, atk: 105, xp: 780, coin: [93,188], spd: 36, w: 62, h: 68, mat: 'chimebit', gear: 5, call: true },
   rustguard: { name: 'Rustguard', lvl: 55, hp: 910, atk: 135, xp: 895, coin: [115,205], spd: 43, w: 78, h: 79, mat: 'ore', gear: 5, slam: true },
   saltwisp: { name: 'Salt Wisp', lvl: 55, hp: 510, atk: 116, xp: 750, coin: [100,185], spd: 65, w: 52, h: 54, mat: 'dust', gear: 5, fly: true, shot: { k: 'salt', cd: 3.6, lob: true, range: 400 } },
-  stormjelly: { name: 'Storm Jelly', lvl: 55, hp: 575, atk: 122, xp: 805, coin: [108,191], spd: 57, w: 62, h: 65, mat: 'chimebit', gear: 5, fly: true, shot: { k: 'spark', cd: 3.8, aim: true, v: 278, range: 405 } },
+  stormjelly: { name: 'Storm Jelly', el: 'spark', lvl: 55, hp: 575, atk: 122, xp: 805, coin: [108,191], spd: 57, w: 62, h: 65, mat: 'chimebit', gear: 5, fly: true, shot: { k: 'spark', cd: 3.8, aim: true, v: 278, range: 405 } },
   tidemoth: { name: 'Tide Moth', lvl: 55, hp: 480, atk: 99, xp: 765, coin: [92,173], spd: 62, w: 63, h: 49, mat: 'nectar', gear: 5, fly: true, mend: { r: 255, share: .2, cd: 5, time: .9 } },
-  chartwick: { name: 'Wick of the Wreckline', lvl: 55, hp: 15600, atk: 158, xp: 4200, coin: [500,700], spd: 185, w: 44, h: 70, gear: 5, boss: true, ai: 'chartwick', art: 'wick', cast: 1.08, spare: true },
-  kraken: { name: 'The Kraken', lvl: 55, hp: 53200, atk: 240, xp: 4600, coin: [700,920], spd: 0, w: 238, h: 214, gear: 5, boss: true, ai: 'kraken' },
-  harbor: { name: 'Harbor Warden', lvl: 55, hp: 13440, atk: 190, xp: 3400, coin: [510,750], spd: 95, w: 125, h: 136, gear: 5, boss: true, ai: 'harbor' },
+  chartwick: { name: 'Wick of the Wreckline', el: 'fire', lvl: 55, hp: 15600, atk: 158, xp: 4200, coin: [500,700], spd: 185, w: 44, h: 70, gear: 5, boss: true, ai: 'chartwick', art: 'wick', cast: 1.08, spare: true },
+  kraken: { name: 'The Kraken', el: 'shadow', lvl: 55, hp: 53200, atk: 240, xp: 4600, coin: [700,920], spd: 0, w: 238, h: 214, gear: 5, boss: true, ai: 'kraken' },
+  harbor: { name: 'Harbor Warden', el: 'fire', lvl: 55, hp: 13440, atk: 190, xp: 3400, coin: [510,750], spd: 95, w: 125, h: 136, gear: 5, boss: true, ai: 'harbor' },
   glowfin: { name: 'Glowfin', lvl: 55, hp: 535, atk: 132, xp: 785, coin: [105, 193], spd: 78, w: 57, h: 42, mat: 'chimebit', gear: 5, fly: true, breach: true },
   kelpling: { name: 'Kelpling', lvl: 55, hp: 685, atk: 119, xp: 792, coin: [114, 180], spd: 72, w: 52, h: 58, mat: 'nectar', gear: 5, lurk: true },
-  gullet: { name: 'Gullet', lvl: 55, hp: 520, atk: 132, xp: 765, coin: [106, 182], spd: 88, w: 58, h: 41, mat: 'feather', gear: 5, fly: true, dive: true },
+  gullet: { name: 'Gullet', el: 'wind', lvl: 55, hp: 520, atk: 132, xp: 765, coin: [106, 182], spd: 88, w: 58, h: 41, mat: 'feather', gear: 5, fly: true, dive: true },
   // The Foundry Twins. tint: the color of their ward. See RITES.twins in story.js.
-  scald: { name: 'Scald', lvl: 30, hp: 3920, atk: 96, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twins', art: 'kiln', size: 0.85, tint: '255,128,56' },
-  quench: { name: 'Quench', lvl: 30, hp: 3920, atk: 96, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
+  scald: { name: 'Scald', el: 'fire', lvl: 30, hp: 3920, atk: 96, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twins', art: 'kiln', size: 0.85, tint: '255,128,56' },
+  quench: { name: 'Quench', el: 'water', lvl: 30, hp: 3920, atk: 96, xp: 1900, coin: [300, 450], spd: 0, w: 56, h: 84, gear: 5, boss: true, ai: 'twin', art: 'hoar', size: 0.85, tint: '110,200,255' },
   // Halfway down The Drowned Vein. See RITES.diver in story.js.
-  diver: { name: 'The Bell Diver', lvl: 15, hp: 1400, atk: 42, xp: 500, coin: [150, 240], spd: 84, w: 72, h: 78, gear: 3, boss: true, ai: 'diver', art: 'foreman', shell: 0.25 },
+  diver: { name: 'The Bell Diver', el: 'water', lvl: 15, hp: 1400, atk: 42, xp: 500, coin: [150, 240], spd: 84, w: 72, h: 78, gear: 3, boss: true, ai: 'diver', art: 'foreman', shell: 0.25 },
   // Crystal Golem destructible Resonance Pylon prop.
   pylon: { name: 'Resonance Pylon', lvl: 15, hp: 220, atk: 36, xp: 0, coin: [0, 0], spd: 0, w: 46, h: 78, prop: true },
   // Option A Biome Alpha Hunt bosses (no invulnerable shields; each tests a distinct combat verb).
-  matriarch: { name: 'Bramble Matriarch', lvl: 20, hp: 5880, atk: 76, xp: 1400, coin: [320, 480], spd: 72, w: 96, h: 102, mat: 'thornbit', gear: 4, boss: true, ai: 'matriarch' },
-  broodmother: { name: 'Gloom Broodmother', lvl: 30, hp: 14700, atk: 130, xp: 2800, coin: [520, 760], spd: 92, w: 96, h: 86, fly: true, mat: 'dust', gear: 5, boss: true, ai: 'broodmother' },
-  ironback: { name: 'Ironback Alpha', lvl: 40, hp: 22400, atk: 155, xp: 4500, coin: [760, 1100], spd: 86, w: 106, h: 84, mat: 'bristle', gear: 5, boss: true, ai: 'ironback', shell: 0.3 },
-  frostclaw: { name: 'Frostclaw Alpha', lvl: 50, hp: 33600, atk: 195, xp: 6800, coin: [980, 1400], spd: 108, w: 108, h: 82, mat: 'rimefang', gear: 5, boss: true, ai: 'frostclaw' },
+  matriarch: { name: 'Bramble Matriarch', el: 'poison', lvl: 20, hp: 5880, atk: 76, xp: 1400, coin: [320, 480], spd: 72, w: 96, h: 102, mat: 'thornbit', gear: 4, boss: true, ai: 'matriarch' },
+  broodmother: { name: 'Gloom Broodmother', el: 'shadow', lvl: 30, hp: 14700, atk: 130, xp: 2800, coin: [520, 760], spd: 92, w: 96, h: 86, fly: true, mat: 'dust', gear: 5, boss: true, ai: 'broodmother' },
+  ironback: { name: 'Ironback Alpha', el: 'earth', lvl: 40, hp: 22400, atk: 155, xp: 4500, coin: [760, 1100], spd: 86, w: 106, h: 84, mat: 'bristle', gear: 5, boss: true, ai: 'ironback', shell: 0.3 },
+  frostclaw: { name: 'Frostclaw Alpha', el: 'water', lvl: 50, hp: 33600, atk: 195, xp: 6800, coin: [980, 1400], spd: 108, w: 108, h: 82, mat: 'rimefang', gear: 5, boss: true, ai: 'frostclaw' },
   // The dragon of The First Hearth. See RITES.dragon in story.js.
-  dragon: { name: 'Auldcinder', lvl: 50, hp: 14000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
+  dragon: { name: 'Auldcinder', el: 'fire', lvl: 50, hp: 14000, atk: 220, xp: 7200, coin: [1000, 1500], spd: 0, w: 150, h: 112, gear: 5, boss: true, ai: 'dragon' },
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   // 3-Element Reuse Pilot variants (Poison, Earth, Holy) built on existing sprites via hue + regionalMarks.
-  venompuff: { name: 'Venompuff', lvl: 10, hp: 112, atk: 24, xp: 46, coin: [14, 28], spd: 64, w: 43, h: 39, mat: 'fuzz', gear: 2, art: 'puff', size: 1.08, hue: [74, 0.85, -0.05], burst: { r: 100, t: 0.75, atk: 1.5, mult: 1.8 }, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
-  blightspore: { name: 'Blightspore', lvl: 16, hp: 205, atk: 34, xp: 88, coin: [26, 48], spd: 32, w: 49, h: 49, mat: 'dust', gear: 3, art: 'spore', size: 1.06, hue: [-65, 1.3, -0.04], shot: { k: 'poison', cd: 3.1, v: 245, lob: true, range: 380 } },
-  mirebeetle: { name: 'Mire Beetle', lvl: 22, hp: 410, atk: 54, xp: 168, coin: [48, 84], spd: 46, w: 60, h: 38, mat: 'shell', gear: 4, art: 'beetle', size: 1.12, hue: [48, 1.25, -0.07], shell: 0.35 },
-  terracrag: { name: 'Terracrag', lvl: 19, hp: 330, atk: 46, xp: 132, coin: [38, 68], spd: 42, w: 62, h: 59, mat: 'ore', gear: 4, art: 'crag', size: 1.1, hue: [-165, 1.35, 0.04], castSkill: { name: 'TREMOR', time: 1.2, r: 122, cd: 5.6, kind: 'dodge' } },
-  shaleboar: { name: 'Shaleboar', lvl: 25, hp: 510, atk: 64, xp: 220, coin: [56, 98], spd: 66, w: 78, h: 54, mat: 'bristle', gear: 4, art: 'boar', size: 1.08, hue: [22, 1.15, -0.06], shell: 0.35 },
-  solmoth: { name: 'Solmoth', lvl: 18, hp: 235, atk: 38, xp: 112, coin: [34, 58], spd: 64, w: 50, h: 48, mat: 'dust', gear: 4, fly: true, art: 'moth', size: 1.08, hue: [-12, 1.35, 0.18], mend: { r: 220, share: 0.16, cd: 5.5, time: 0.9 } },
-  dawnwisp: { name: 'Dawn Wisp', lvl: 27, hp: 430, atk: 68, xp: 245, coin: [60, 102], spd: 78, w: 50, h: 52, mat: 'feather', gear: 5, fly: true, art: 'wisp', size: 1.08, hue: [-130, 1.3, 0.12], shot: { k: 'holy', cd: 3.0, v: 295, aim: true, range: 410 } },
-  hoarfang: { name: 'Hoarfang', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
+  venompuff: { name: 'Venompuff', el: 'poison', lvl: 10, hp: 112, atk: 24, xp: 46, coin: [14, 28], spd: 64, w: 43, h: 39, mat: 'fuzz', gear: 2, art: 'puff', size: 1.08, hue: [74, 0.85, -0.05], burst: { r: 100, t: 0.75, atk: 1.5, mult: 1.8 }, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
+  blightspore: { name: 'Blightspore', el: 'poison', lvl: 16, hp: 205, atk: 34, xp: 88, coin: [26, 48], spd: 32, w: 49, h: 49, mat: 'dust', gear: 3, art: 'spore', size: 1.06, hue: [-65, 1.3, -0.04], shot: { k: 'poison', cd: 3.1, v: 245, lob: true, range: 380 } },
+  mirebeetle: { name: 'Mire Beetle', el: 'poison', lvl: 22, hp: 410, atk: 54, xp: 168, coin: [48, 84], spd: 46, w: 60, h: 38, mat: 'shell', gear: 4, art: 'beetle', size: 1.12, hue: [48, 1.25, -0.07], shell: 0.35 },
+  terracrag: { name: 'Terracrag', el: 'earth', lvl: 19, hp: 330, atk: 46, xp: 132, coin: [38, 68], spd: 42, w: 62, h: 59, mat: 'ore', gear: 4, art: 'crag', size: 1.1, hue: [-165, 1.35, 0.04], castSkill: { name: 'TREMOR', time: 1.2, r: 122, cd: 5.6, kind: 'dodge' } },
+  shaleboar: { name: 'Shaleboar', el: 'earth', lvl: 25, hp: 510, atk: 64, xp: 220, coin: [56, 98], spd: 66, w: 78, h: 54, mat: 'bristle', gear: 4, art: 'boar', size: 1.08, hue: [22, 1.15, -0.06], shell: 0.35 },
+  solmoth: { name: 'Solmoth', el: 'holy', lvl: 18, hp: 235, atk: 38, xp: 112, coin: [34, 58], spd: 64, w: 50, h: 48, mat: 'dust', gear: 4, fly: true, art: 'moth', size: 1.08, hue: [-12, 1.35, 0.18], mend: { r: 220, share: 0.16, cd: 5.5, time: 0.9 } },
+  dawnwisp: { name: 'Dawn Wisp', el: 'holy', lvl: 27, hp: 430, atk: 68, xp: 245, coin: [60, 102], spd: 78, w: 50, h: 52, mat: 'feather', gear: 5, fly: true, art: 'wisp', size: 1.08, hue: [-130, 1.3, 0.12], shot: { k: 'holy', cd: 3.0, v: 295, aim: true, range: 410 } },
+  hoarfang: { name: 'Hoarfang', el: 'water', lvl: 50, hp: 36000, atk: 280, xp: 15000, coin: [1500, 2200], spd: 0, w: 200, h: 130, gear: 5, boss: true, ai: 'hoarfang', cast: 1.35, spare: true },
 };
 
 // plats: [left x, top y, width] one-way platforms. ropes: [x, top y, bottom y]. spawns: [type, count, x0, x1]. portals lead one way: most maps hold the way back.

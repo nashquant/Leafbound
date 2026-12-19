@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 function usage() {
   console.error('Usage: node .agents/skills/leafbound-ui-menus/scripts/render_menus.mjs --out-dir <dir> <screen1> [screen2 ...]');
-  console.error('Screens: hunts world places bag forge shop skills paths talents skillTree market album armory journal notes offer truth talk ask reward');
+  console.error('Screens: hunts world places bag forge elements rundoor shop skills paths talents skillTree market album armory journal notes offer truth talk ask reward');
   process.exit(1);
 }
 
@@ -34,6 +34,8 @@ const OPENS = {
   places: 'places();',
   bag: 'bag();',
   forge: 'forge();',
+  elements: "forge('infuse');",
+  rundoor: "p.runs.vein = { rank: 'S', best: 523, clears: 3 }; runDoor('vein', true);",
   shop: 'shop();',
   skills: 'skills();',
   paths: 'paths();',
