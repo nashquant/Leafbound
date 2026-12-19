@@ -4,6 +4,11 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Regular mobs, round 4 (Buoy Mimic, Rustguard, Storm Jelly, Salt Wisp, Tide Moth).** The five coast monsters that were still built from boxes and circles.
+- `mimic`: a banded channel buoy whose float is a toothed maw; `brace` gapes, lights the lantern and rings the bells. `rustguard`: an empty suit of riveted plate that lifts its hammer overhead before the slam. `stormjelly`: a storm cloud and bolt under a glass bell, with live wires that arc in `brace`. `saltwisp`: a faceted salt hood with crystal wings that raises the lump it will lob. `tidemoth`: breaking-wave wings around a cowrie hood.
+- Art only. Checked: all frames and poses in both sizes stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; no slow draws in two bench runs, draw p95 1.7 ms in the second.
+- Bench note: the first frame of `perch` is slow (50 and 67 ms here). The version before the mob repaints (`c39c744`) does the same in three of three runs (33 to 50 ms), so it is an older map-load cost, not yet investigated. One run also had a 133 ms first frame in `forge1`, not repeated in the next run; cause unknown.
+
 **Regular mobs, round 3 (Bumblepuff, Thornling, Hootling).**
 - `puff`: a tufted ball of pollen that squashes and stretches through its hop, with buzzing wings. `thorn`: a ribbed cactus with spined leaf mitts and a nodding blossom; `brace` bristles and aims the flower. `owl`: an owlet with fanned primaries, a heart-shaped face and a moss scarf.
 - `snowpuff` and `venompuff` inherit the painting with re-seated snow cap and bubbles. The Venompuff palette drops its saturation from 1.35 to 0.85 (`hue` in `data.js`), because the new larger colour planes turned neon.
