@@ -8,6 +8,8 @@ Newest first, one entry per day.
 - `fox`: a kit with a burning brush, cream mask and blaze. `gullet`: a pelican with a swaying pouch and a supper tail caught in the bill. `bulwark`: lapped gilt-edged plates and a hinged helm; the stun pose throws the helm back off a soft face. `dunecrab`: a banded whelk shell with barnacles and an oversized claw that rises in the guard pose. `glowfin`: a lantern fish whose lure flares before it leaps. `kelpling`: a holdfast sprite; its `root` pose shows only weed and float pods.
 - Art only: no change to sizes, stats, rules or maps.
 - Checked: frames and poses in both sizes stay off the canvas edge (`root` was checked by eye); diff, test, dungeons, server, accounts, menus and story pass; in-game captures on `wreckline` and `peak`.
+- Merged with the `M`/`S` hotkey remap and rechecked together: all checks above pass; bench 5,490 frames, draw p95 1.7 ms, no slow draws, one 33.2 ms frame at the first frame of `town`.
+- Not checked: manual play, Safari, mobile.
 
 **Regular mobs, round 5 (Moon Jelly, Cinderpuff, Foampuff, Salve Moth).**
 - `shade`: a night-sky bell with a raised crescent and trailing veils. `cinder`: a cracked coal with magma veins, flame ears and a live fuse. `foam`: a rolled-up wave with a froth crown and fins. `salve`: a hedge healer with sage-leaf wings that lifts a dew lamp when it mends.
@@ -15,6 +17,13 @@ Newest first, one entry per day.
 - Art only. Checked: all frames and poses in both sizes stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; bench 5,490 frames, draw p95 1.7 ms, no slow draws, one 33.3 ms frame at the first frame of `glass`.
 - Painting the 18 reworked species (4 frames plus 3 poses each) takes 186 ms, against 150 ms before.
 - Check note: `bench.js --menus` fails with "Space must attack and leave the hero still" when a Chrome capture runs beside the other checks. It failed in 3 of 3 loaded runs on both this version and `c39c744`, and passed in 4 of 4 runs alone, so run it without extra load.
+
+**Remap World Map to `M` and Sound toggle to `S` (`main`)**
+
+- Swapped hotkeys from `N` (Map) / `M` (Sound) to `M` (Map) / `S` (Sound) in `ui.js` (repeat guard and key handlers), `index.html` (`#help` bar), `draw.js` (`drawMapLabel`), `encounters.js` (`huntGoal`), and `game.js` (level-up and return-portal prompts).
+- Updated automated tests to match: `tools/accounts.js` (`KeyS` guard while typing), `tools/menus.js`, and `tools/storyflow.js` (`KeyM`).
+- Checks: `git diff --check`, `node test.js`, `node tools/accounts.js`, `node tools/bench.js --menus` (all 13 traits, 3 slots), and `node tools/bench.js --story` (`story: ok`) all passed.
+- Not checked: manual play, Safari, mobile.
 
 **Boss mobility, aimed threat, and anti-platform-camping upgrade (`main`)**
 

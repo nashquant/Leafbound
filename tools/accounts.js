@@ -23,7 +23,7 @@ async function play() {
   // A new account takes the guest's hero.
   click('Create account'); check(G.ui === 'account', 'The form opens'); fits();
   const sound = G.muted;
-  document.getElementById('accName').dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', bubbles: true }));
+  document.getElementById('accName').dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', bubbles: true }));
   check(G.muted === sound && G.ui === 'account', 'Typing a name must not press game keys');
   fill('x', 'short'); await new Promise(r => setTimeout(r, 300)); check(G.ui === 'account', 'A bad name stays on the form');
   fill('Tester', 'a long password');

@@ -728,7 +728,7 @@ function boot() {
     if (e.metaKey || e.ctrlKey) return;
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') title(); return; } // typing a name: no game key, no menu key
     audioOn();
-    if (e.repeat && /^(KeyI|KeyK|KeyN|KeyM|Escape)$/.test(e.code)) return;
+    if (e.repeat && /^(KeyI|KeyK|KeyM|KeyS|Escape)$/.test(e.code)) return;
     if (G.ui) { // menus: arrow keys move between buttons; Enter or Space presses the focused one
       const b = live(), d = /Down|Right/.test(e.code) ? 1 : /Up|Left/.test(e.code) ? -1 : 0;
       if (d) { e.preventDefault(); if (b.length && !e.repeat) b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); }
@@ -739,8 +739,8 @@ function boot() {
     if (e.code === 'Escape') closeUI();
     if (e.code === 'KeyI') { if (['armory', 'market', 'album', 'forge', 'codex', 'familiars'].includes(G.ui)) bag(); else toggle('bag', bag); }
     if (e.code === 'KeyK') { if (['paths', 'talents', 'armory', 'skillTree', 'attributes'].includes(G.ui)) skills(); else toggle('skills', skills); }
-    if (e.code === 'KeyN') { if (G.ui === 'hunts' || G.ui === 'places') world(); else toggle('world', world); }
-    if (e.code === 'KeyM' && !e.repeat) { const st = ((G.muted ? 2 : G.noMusic ? 1 : 0) + 1) % 3; G.noMusic = st === 1; G.muted = st === 2; say(['Sound on', 'Music off', 'Sound off'][st]); }
+    if (e.code === 'KeyM') { if (G.ui === 'hunts' || G.ui === 'places') world(); else toggle('world', world); }
+    if (e.code === 'KeyS' && !e.repeat) { const st = ((G.muted ? 2 : G.noMusic ? 1 : 0) + 1) % 3; G.noMusic = st === 1; G.muted = st === 2; say(['Sound on', 'Music off', 'Sound off'][st]); }
   });
   addEventListener('pointerdown', audioOn);
   addEventListener('keyup', e => { keys[e.code] = false; });
