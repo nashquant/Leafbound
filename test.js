@@ -2868,6 +2868,8 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   const p = runner(); p.name = 'Nash7'; g.save(); assert.strictEqual(g.loadSave().name, 'Nash7');
   p.name = '"><img>'; g.save(); assert.strictEqual(g.loadSave().name, 'img');
 }
+// The name of a boss and its phase fit over its bar, so the narrowest window keeps them off the minimap.
+for (const id in g.BOSS_ADDS) for (const tag of ['PHASE III', 'BARRIER 4']) assert(g.tw(g.MON[id].name) + 6 + g.tw(tag) + 10 <= 260, `${id}: ${tag} fits over the bar`);
 { // a hero at the counter: both names can be read
   const p = runner('town', 600); p.x = g.MAPS.town.npcs.find(n => n.id === 'shop').x; p.y = GROUND; G.cam = g.viewX(p.x); g.draw();
   assert(g.plates.length > 1 && g.plates.every((a, i) => g.plates.every((b, j) => i === j || a[0] >= b[0] + b[2] || b[0] >= a[0] + a[2] || Math.abs(a[1] - b[1]) >= 12)), 'no name covers another');

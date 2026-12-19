@@ -4,6 +4,11 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**The phase of a boss stands beside its name (`hud`)**
+
+- In a narrow window the `PHASE I` label at the end of the health bar touched the minimap. It is now on the line of the name, centred with it over the bar.
+- The name of the map no longer appears behind the bar when the hero arrives inside the arena of a boss.
+
 **Wide towns, a shared bank, a bigger bag and a wheel of fortune (branch `towns`).**
 - Owner: the game has no bank, no bag expansion and no betting game, and the towns are small, with every service side by side. They should be wider than the mob maps, and reaching the forge or the casino should take ropes and climbs.
 - Towns: Hearthvale 5,100 to 7,400 units, Bellhaven 4,950 to 6,900, Driftmoor 4,300 to 5,200. Hearthvale and Bellhaven now use a tall camera with terraces up to seven tiers high. The street stays a clear way from gate to gate; shop, forge, bank and wheel each stand on a terrace. Arrivals from the neighbouring maps moved with the gates.
@@ -19,6 +24,7 @@ Newest first, one entry per day.
 - Checked: diff, test (vault, refused saves, every wedge of the wheel, ledges against buildings), dungeons, server, accounts, menus (bank and wheel by hand), story, duels, the map and audio audits, and captures of the three towns and both menus.
 - Bench after the merge: 5,490 frames, draw p95 1.1 ms, no slow draws, two 33 ms frames. The title is ready in 1,401 ms; `5913db8` took 1,106 ms (one run each), because the worker paints the new town first. One earlier run had six slow draws in `town` at the first C skill; the next run had none.
 - Merged with `hud` on branch `landing`: the night lights of Hearthvale follow the houses and lamps of `towns.js`, and the name plates and the E key stand on the floor of each resident.
+- Checked on the joined tree: diff, test, dungeons, server, accounts, menus, story, duels and the four audits. Bench, run alone: 5,490 frames, draw p95 0.8 ms, no slow draws. After the last small merge of `main` (`73cb4f0`): diff, test, dungeons, menus and story again.
 - Not checked: a person playing it, Safari, mobile, the effect of the wheel on the economy over many hours.
 
 **Tasogare: a name, an opening, a hero stage, day and night, and the dark (`hud`)**

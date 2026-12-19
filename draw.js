@@ -2632,17 +2632,18 @@ function drawHud() {
     bosses.forEach((b, i) => {
       const bx = barX - 130 + i * (bw + 8);
       const ph = BOSS_ADDS[b.type] ? bossPhase(b) : 0;
-      ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5);
       bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : ph === 3 ? '#d93a4c' : ph === 2 ? '#e07a24' : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
       drawPoise(b, bx, 27, bw);
-      if (ph) {
+      if (!ph) ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5);
+      else {
         for (const frac of [0.35, 0.7]) rect(bx + Math.round(bw * frac), 16, 1, 10, '#fff4cc');
         const liveAdds = b.intermission ? G.mons.filter(o => o.bossAdd && !o.dead && o.owner === b).length : 0;
         const tag = b.intermission ? `BARRIER ${liveAdds}` : ['PHASE I', 'PHASE II', 'PHASE III'][ph - 1];
         const tcol = b.intermission ? '#d8a6ff' : ['#c8d8f8', '#ffbe5c', '#ff7a8a'][ph - 1];
-        const pw = tw(tag) + 10;
-        enamel(bx + bw + 4, 15, pw, 12, 4, '#181a34e6', tcol);
-        ptxt(tag, bx + bw + 4 + pw / 2, 23.5, tcol, 0.5, null);
+        const pw = tw(tag) + 10, nw = tw(b.d.name), l = bx + (bw - nw - 6 - pw) / 2; // the phase stands beside the name: past the end of the bar it would touch the minimap
+        ptxt(b.d.name, l, 13, '#ffffff', 0);
+        enamel(l + nw + 6, 3, pw, 12, 4, '#181a34e6', tcol);
+        ptxt(tag, l + nw + 6 + pw / 2, 11.5, tcol, 0.5, null);
       }
     });
     if (boss?.seal) drawBossCue(bossCue(boss), barX);
