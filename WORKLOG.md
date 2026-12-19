@@ -17,6 +17,7 @@ Newest first, one entry per day.
 - The skill points have one more place to go, so the estimated DPS rose 4 to 6% for every class. The classes keep their distance from the median (−14.6% to +16.1% at level 60).
 - `tools/shot.sh`: `cast:<key>:<frames>:<element>`, `aura:<element>:<frames>` and `infuse`. `render_menus.mjs`: `elements` and `rundoor`.
 - Checked: diff, test (new block: chart, dealing, taking, affix, marks, infusion, saves, loot, motes, N for every class and path), dungeons, server, accounts, menus (infuses by hand), story, duels, the four skill audits, and captures of the eight arts, the auras, the boss bars and the Elements tab. Bench: 5,490 frames, draw p95 1.0 ms, no slow draws.
+- Merged `main` (`aeba6af`: quests, combat depth, gear studio, Night Market). The Elements tab now sits in the new forge and uses its layout, the bag has its button, and six of the new craft pieces have an element. All the checks ran again and passed; the bench had three slow draws of 18 to 19 ms (`town`, `forge3`) while other sessions loaded the machine.
 - Not checked: a person playing a whole boss with and without preparation, Safari, mobile, and the server with an older client.
 
 **Seven long quests and a journal instead of twenty errands (branch `quests`).**
@@ -37,7 +38,8 @@ Newest first, one entry per day.
 - Not checked: a person playing a quest from start to finish, Safari, mobile.
 - Merged `combat-depth` into `quests` and calibrated again, because blows are stronger and Space now strikes once per press: Dimmerel, Gloam, Slagjaw and Rustmane have 1.3 to 1.8 times the health they had. A bot that dodges wins with every class; one that only strikes loses to three of them every time. Old Grindle did not change. Both timed runs can still be finished.
 - The help bar has shorter labels, so that the new keys of both branches fit one line.
-- Not on `main` yet: its checkout holds unfinished Night Market and forge work of another session.
+- Merged the gear studio, the wardrobe pieces and `combat-depth` (`3c60526`) into `quests` before landing on `main`. The old contracts stay removed. Bulk salvage never takes a keepsake. `tools/shot.sh` dresses the hero with the new wardrobe pieces.
+- Checked after this merge: diff, test, dungeons, server, accounts, menus, story, duels, the four audits and captures of the shop, bag, forge, journal and reward. The bot beats the five named Giants as often as before. Bench: 5,490 frames, draw p95 0.8 ms, no slow draws, four long frames (one of 500 ms in `gallery`) while other sessions used the machine.
 
 **Combat depth: place, flow, blooms, champions, poise and boss signatures (`combat-depth`, new files `combat.js` and `combatart.js`).**
 - Why: fights were won by walking up and pressing keys. Nothing asked where to stand, what to press next or what to save.
@@ -61,22 +63,42 @@ Newest first, one entry per day.
 - After these fixes the script beat all 11 bosses. A fight lasts 24 to 80 s and shows every signature twice (the twins: once).
 - Not checked: a human player, Safari, mobile.
 
-**Night Market: 21 outfits in 7 collections, and clear sources for Horns and Crystals.**
-- Bug: the market said that Crystal Golem gives Crystals and Thunder Ram gives Horns. Neither has been a hunt boss since `c514524`, so the text sent the player to the wrong place. Each hunt in `HUNTS` now has a `token` field; the reward, the hunt board and the market text all read it. What each hunt pays did not change.
+**Tactical combat overhaul — Lote A (`main`).**
+- Tap-only `Space` basic attacks with a `0.14s` tap buffer; holding `Space` no longer auto-fires repeated swings, while skill cast recovery stays snappy (`CLASSES[p.cls].cd * 0.75`).
+- Real Attack Speed (`p.aspd`, clamped `[0.75, 2.2]`) driven by Agility (`+2.5%/pt`), intrinsic weapon speed (`WEAPON_SPEED` / `weaponAspd` in `gear.js`), and the new `aspdPct` affix (`+3%..+12%`), surfaced in `attributeMenu()` and `gearRow()`.
+- Stronger 3rd-hit finisher (`FINISH = { mult: 2.15, reach: 1.4, rest: 1.35, push: 2.1 }`) with bespoke 6-frame `third` animations (`heroes.js`, frame-0 coil kept inside winged `look8` buffer bounds) and signature `thirdBurst` VFX (`effects.js`, `draw.js`) for all 6 paths (`paladin`, `lord`, `marksman`, `assassin`, `archmage`, `warlock`), visually verified via `render_anim.mjs`.
+- Selective `interrupt: true` skills only (`slam`, `sunwheel`, `crosswind`, `comet`, `frostseal`, `meteor`), badged inline in `skills()`; 3rd-hit basic finishers always interrupt.
+- Readable color-coded `44x6px` enamel Cast Bars (`monsters.js`, `draw.js`) with ASCII bitmap labels, `MON_CAST_TIME = 1.15s`, longer rush windups (`1.05 / 0.78 / 0.95s`), `knothop` rush, and telegraphed `castSkill` casts on `puff`/`snowpuff`/`cinder`/`foam`/`venompuff` (`POP`, interruptible) and `crag`/`terracrag`/`glasscrag` (`TREMOR`, dodgeable). Added distinct `brace` poses for `knothop` (`dungeons/art.js`) and `cinder` (`sprites.js`), preloaded `castSkill` `brace` poses (`preload.js`), guarded `chargeShot` behind `m.d.shot` (`monsters.js:86`), and preserved `2.0s` interrupt stun inside `SKILLFX.slam` (`game.js:261`).
+- Boosted `INTERRUPT` (`2.0s` stun, `+25%` dmg via `m.brokenT`, `+15%` max MP refund) and added universal `Perfect Dodge!` (`p.perfectT = 3.0` guaranteed crit + `+35%` `Counter!` dmg, `+10%` max MP, golden `perfectDodge` FX without `G.freeze`).
+- Fixed `ui.js` Night Market live-wings loop (`document.getElementById('ui')`) and merged `origin/main` (`583535f`, `gear-studio`).
+- Updated `tools/balance.js`, `.agents/skills/leafbound-balance/scripts/audit_balance.mjs`, `.agents/skills/leafbound-animation/scripts/render_anim.mjs`, and `test.js` (including 4 new Lote A regression tests) to match.
+- Pre-merge checks (Lote A + Night Market/Wardrobe + Forge): `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, `node tools/bench.js` (5,490 frames, `townReadyMs: 1021.6`, draw median `0.5 ms` / p95 `0.8 ms` / max `14.3 ms`, `over25ms: []`, `slowDraws: []`), `audit_balance.mjs` (0 `!` flags, 0 gear anomalies), `audit_bosses.mjs` (0 advisories), and `node tools/balance.js --duels` (`ignore: 0/30`, `react: 30/30`, `hard: 0/30`, `normal: 30/26/13`).
+- Not checked: manual play, Safari, mobile.
+
+**Night Market: 27 outfits sold in pieces, three kinds of wings, and clear sources for Horns and Crystals.**
+- Bug: the market said that Crystal Golem gives Crystals and Thunder Ram gives Horns. Neither has been a hunt boss since `c514524`. Each hunt in `HUNTS` now has a `token` field; the reward, the hunt board and the market text all read it. What each hunt pays did not change.
 - The hunt board shows the Crystal or Horn of each hunt and how to reach the boss arena. Its map button says `M`, not `N`.
-- 18 new outfits (`MARKET`, looks 20 to 37), for a total of 21: Classics, Grove, Moonlit, Storm, Frost, Sky and Festival, 3 each, one tab per collection. They change the look only, never a stat. Levels 20 to 60, 4,000 to 45,000 coins, 2 to 12 tokens.
-- A locked outfit says what is missing (`Need 3 Horns`). The market shows how many outfits the hero owns.
-- Art: each new look has its own back piece, headpiece and palette in `heroes.js` (`OUTFITS`). `MARKET` also holds the card color and the place of the light, so `draw.js` and the CSS have no rule per outfit.
-- Checked: all 21 outfits in every pose, for the 6 paths and the 3 base classes, stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; all 7 tabs fit at 1280x754; in-game capture in `bell`.
-- Bench: see the combat depth entry above; it measured both together.
+- `MARKET` has 27 outfits in 9 collections (looks 6 to 8 and 20 to 43). Each is sold in pieces: Head, Wings, Tail and Colors. Pieces of different outfits mix, and each comes off alone. `My look` has one slot per piece and a button that takes everything off.
+- Wings have their own tabs: 14 plain, 7 relic and 3 living. Only relic and living wings (`RELICS`) change stats. They cost 60,000 to 150,000 coins and 14 to 30 tokens, and ask for Deep runs.
+- Living wings (Phoenix, Thunderborn, Triton) are animated. `liveWings` in `heroes.js` paints 16 frames in a layer of their own, so they move in every pose and in the market. A Thunderborn frame takes 35 ms to paint, so `preload.js` paints them in the worker on demand and the first frame stands still until the rest arrive.
+- Art: the first wings shared one template in different colors, and the user rejected that. Each set now has its own silhouette. The far wing is painted in shadow.
+- Save data: `wardrobe` now holds `id:piece` and `look` is an object. A save that names whole outfits keeps every piece, wings included, without the new requirement.
+
+**Forge: comparison with worn gear, hidden sets and new recipes.**
+- Bug: Venomweave, Terraplate and Sunwarden had 12 recipes that the Forge never showed. Each set now has a tab, and the number on a tab says how many pieces can be forged now.
+- Each recipe shows the change against the worn piece, what the hero loses, and where the missing materials come from.
+- 10 new recipes: 4 Epic masterworks that need no Horn, and 6 Mythics. Each slot has one Mythic for Crystals and one for Horns. Astral Crown now asks only for Crystals, Eternity Pendulum only for Horns, and Glacierguard a Crystal in place of its Horn.
+- Checked: merged with `gear-studio` (`583535f`), see below.
 - Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.
 
-**Tactical combat batch (Leafbound creative thread, committed as found in the main checkout).**
-- The third strike of a combo hits for 2.15 times (it was 1.5), reaches farther and has its own burst of light per path. Basic attacks are slower, and attack speed is a stat now: agility, weapon family and the new `aspdPct` affix.
-- Perfect dodge: a dash through a blow gives MP back and a critical counter. An interrupt stuns for 2 s, exposes the foe to 25% more damage and returns MP.
-- Skills that interrupt are marked `interrupt` in `data.js`. Puffs and craglings wind up a named skill with a cast bar (`castSkill`): break one, leave the other.
-- The thread stopped at its quota before it wrote this entry. The combat session wrote it from the diff.
-- Checked together with the combat depth batch below.
+**Equipment art, the forge and set progress.**
+- Repainted equipment across all 114 catalog entries and six plain tiers. Shapes vary by family and materials. The forge renders the selected icon at double resolution. The bag, codex, shop, attack slot and ground loot use the same painters.
+- The forge shows an icon wallet, equipped slots, 24 bag spaces, explicit actions, stat previews and material shortfalls. Single and bulk salvage preview the exact yield and require confirmation. Escape cancels. The last dungeon piece carries a blueprint warning.
+- Monster cards show their effect separately from item passives and sets. Set progress counts distinct slots owned and equipped. The set book shows all ten sets, each slot and both bonuses. Wired the existing Venomweave, Terraplate and Sunwarden recipes into the menu. No changes to prices, combat formulas or save format.
+- The bag separates spare gear, sets and materials. The shop separates buying and selling. The codex keeps its filters in view. Updated the equipment guide.
+- Tests now synchronize with the first title draw. The fixed delay sometimes expired before the sprite worker was ready. Added art bounds and menu checks, including field restrictions and duplicate slots.
+- Verified the game, dungeon, server, account, menu and story checks. Chrome rendered 5,490 frames with a 16.7 ms median interval. Two map entries exceeded 25 ms. Checked layout and interactions at 960×576, 1245×736, 1280×754 and 1920×1080, including both Kilnheart bonuses and a full bag.
+- Local only, outside version control. `tools/out/ForgePractice.html` opens the forge with a disposable hero and 17 spare pieces. Reload to restart. Tested menus and story on a combined copy of this branch and the uncommitted main checkout, preserving its attack speed hints. Manual play, Safari and mobile remain unverified.
 
 **The white whale and three Underworld studies (`wreckline-art`)**
 

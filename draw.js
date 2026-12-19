@@ -714,7 +714,7 @@ function drawDrop(d) {
         flashPoint(sx, sy, (r >= 4 ? 4.5 : 3.2) * Math.sin(k * Math.PI), r >= 4 ? '#fff6bd' : r === 3 ? '#f0c8ff' : '#d6f0ff');
       }
     }
-    blit(gearArt(d.it.s, d.it.t, gearCatalogId(d.it)), x, y);
+    blit(gearArt(d.it.s, d.it.t, gearCatalogId(d.it), weaponIcon(G.p)), x, y);
     if (d.it.stars) ptxt('★'.repeat(d.it.stars), x, y - 21, '#fff195', 0.5);
     if (still && r >= 4) ptxt('MYTHIC', x, y - (d.it.stars ? 31 : 22), '#ffe17a', 0.5, INK);
     else if (d.it.set) ptxt('◆', x, y - (d.it.stars ? 30 : 21), SETS[d.it.set].color, .5); // a piece of a set
@@ -1137,9 +1137,19 @@ function drawMon(m) {
 }
 const weaponTint = p => p.compWcol || gearMeta(p.eq.weapon)?.pal?.[0] || '';
 const heroOf = (p, st, f, upper = false) => hero(p.cls, st, f, p.eq.weapon?.t || 0, p.path || p.adv, visibleArmor(p), upper, weaponTint(p), p.skin || '');
+// Living wings (heroes.js) play behind the hero in every pose, and give light.
+const liveLook = p => RELICS[p.look?.wings]?.live && marketPiece(p.look.wings, 'wings').look;
+// One frame can take 35 ms to paint, so the first one stands still until the worker sends the others.
+const liveSprite = (look, f) => actors.liveWings(look, painter?.wings(look) && !SPR.has(`live/${look}/${f}`) ? 0 : f);
+function drawLiveWings(p) {
+  const s = liveSprite(liveLook(p), anim(14, actors.LIVE_F)), y = p.dash > 0 && p.path === 'lord' ? -21 : 0;
+  ctx.save(); if (p.look.wings === 'triton') ctx.globalAlpha *= 0.86; blit(s, 0, y, p.face < 0); ctx.restore();
+  glow(() => { ctx.globalAlpha *= 0.2 + 0.1 * Math.sin(G.t * 9); blit(s, 0, y, p.face < 0); });
+}
 function drawPose(p) {
   const show = s => blit(s, 0, 0, p.face < 0);
-  if (p.rope) return show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1));
+  if (p.rope) { show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1)); if (liveLook(p)) drawLiveWings(p); return; }
+  if (liveLook(p)) drawLiveWings(p);
   if (p.plunge != null) return show(heroOf(p, 'third', Math.min(3, Math.floor((p.y - p.plunge) / 26)))); // the weapon comes down with the hero
   if (p.evadeT > 0) return show(heroOf(p, 'evade', Math.min(3, Math.floor((1 - p.evadeT/EVADE.time)*4))));
   if (p.leapT > 0) {
@@ -1171,7 +1181,9 @@ function drawPose(p) {
   show(heroOf(p, blink ? 'blink' : 'idle', blink ? 0 : anim(6, IDLE_F)));
 }
 function drawLookLight(p) {
-  const it = MARKET.find(o => o.id === p.look), [sx, sy] = it.spark, tail = sx < 0;
+  const wing = MARKET.find(o => o.id === p.look.wings), it = wing || MARKET.find(o => o.id === p.look.tail);
+  if (!it) return;
+  const grand = wing && RELICS[it.id] ? 1.3 : 1, [sx, sy] = wing || it.spark[0] < 0 ? it.spark.map(v => v * grand) : [-27, -14], tail = sx < 0;
   const color = hexRGB(it.color).join();
   const mounted = p.dash > 0 && p.path === 'lord';
   ctx.save();
@@ -1240,7 +1252,7 @@ function drawHero(p) {
     const stretch = clamp(-p.vy / 650, 0, 1) * 0.065;
     ctx.scale(1 - stretch * 0.55, 1 + stretch);
   }
-  if (mastery(p) && !p.look) {
+  if (mastery(p) && !p.look?.wings) {
     glow(() => halo(0, -22, 44, '255,202,83', 0.23));
     for (let i = 0; i < 5; i++) {
       const t = (G.t * 0.58 + i / 5) % 1;
@@ -1256,7 +1268,7 @@ function drawHero(p) {
   drawPose(p);
   weaponElement(p);
   if (p === G.p) heroGuard(p);
-  if (p.look && !p.rope) drawLookLight(p);
+  if ((p.look?.wings || p.look?.tail) && !p.rope && !liveLook(p)) drawLookLight(p);
   if (p.guardT > 0) {
     ctx.beginPath(); ctx.ellipse(0, -26, 28, 33, 0, 0, Math.PI * 2);
     ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffe492'; ctx.stroke();
@@ -2369,7 +2381,7 @@ function drawHud() {
       blit(itemArt(pot),cx+3,cy+3);
       ptxt('×'+p.inv[pot],cx,cy+13,'#ffffff',.5);
     } else if (key === 'Space') {
-      blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx, cy + (weaponIcon(p) === 'knight' ? 5 : -2));
+      blit(gearArt('weapon', p.eq.weapon.t, null, weaponIcon(p)), cx, cy + 4);
       ptxt('SPACE',cx,cy+12,'#cccff6',.5,null);
     }
     if (left > 0 && !dash) {

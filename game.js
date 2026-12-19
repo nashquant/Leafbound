@@ -90,7 +90,7 @@ const freeRank = (p, sk) => sk.key === 'C' || (sk.adv && p.adv) || ((sk.key === 
 const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: null, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[], N:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: {}, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[], N:[]}, form: 0, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0, holy: 0, perfectDodge: 0 }, scrap: 0,
     brace: false, deflectT: 0, riposteT: 0, perfectT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
@@ -108,15 +108,15 @@ function newPlayer(cls) {
 }
 function calcStats(p) {
   const c = CLASSES[p.cls], g = s => p.eq[s] ? gearStat(p.eq[s]) : 0, adv = p.adv ? 1.1 : 1;
-  const a = p.attrs, cards = p.cards, mc = 8 * hasGearPassive(p, 'masterCraft');
+  const a = p.attrs, cards = p.cards, mc = 8 * hasGearPassive(p, 'masterCraft') + wingPower(p, 'might');
   for (const sk of c.skills) if (freeRank(p, sk) && !p.skills[sk.id]) p.skills[sk.id] = 1;
-  p.maxHp = Math.round((c.hp[0] + c.hp[1] * p.lvl + g('hat') + gearAffixSum(p, 'hp') + 8*a.vitality) * (1 + (pas(p, 'hpPct') + setBonus(p, 'hpPct') + mc) / 100 + (cards.armor === 'crag' ? 0.12 : 0)) * adv);
-  p.maxMp = Math.round((c.mp[0] + c.mp[1] * p.lvl + gearAffixSum(p, 'mp') + 5*a.insight) * (1 + pas(p, 'mpPct') / 100 + (cards.hat === 'moth' ? 0.2 : 0)));
-  p.atk = (c.atk[0] + c.atk[1] * p.lvl + g('weapon') + gearAffixSum(p, 'atk') + a.might) * (1 + (pas(p, 'dmgPct') + setBonus(p, 'dmgPct') + gearAffixSum(p, 'dmgPct') + mc) / 100) * adv * (cards.weapon === 'thorn' ? 1.08 : 1);
+  p.maxHp = Math.round((c.hp[0] + c.hp[1] * p.lvl + g('hat') + gearAffixSum(p, 'hp') + 8*a.vitality) * (1 + (pas(p, 'hpPct') + setBonus(p, 'hpPct') + mc - 0.8 * wingPower(p, 'wrath')) / 100 + (cards.armor === 'crag' ? 0.12 : 0)) * adv);
+  p.maxMp = Math.round((c.mp[0] + c.mp[1] * p.lvl + gearAffixSum(p, 'mp') + 5*a.insight) * (1 + (pas(p, 'mpPct') + wingPower(p, 'mp')) / 100 + (cards.hat === 'moth' ? 0.2 : 0)));
+  p.atk = (c.atk[0] + c.atk[1] * p.lvl + g('weapon') + gearAffixSum(p, 'atk') + a.might) * (1 + (pas(p, 'dmgPct') + setBonus(p, 'dmgPct') + gearAffixSum(p, 'dmgPct') + mc + wingPower(p, 'wrath')) / 100) * adv * (cards.weapon === 'thorn' ? 1.08 : 1);
   p.def = Math.round((g('armor') + gearAffixSum(p, 'def') + (cards.armor === 'beetle' ? 6 : 0)) * (1 + partyBonus(p, 'defPct') / 100));
-  p.crit = Math.min(100, 5 + a.luck + (cards.charm === 'boar' ? 8 : 0) + g('charm') + gearAffixSum(p, 'crit') + pas(p, 'critPct') + setBonus(p, 'critPct') + partyBonus(p, 'crit') + 2 * p.talents.crit);
-  p.spd = 215 * (1 + a.agility * 0.005 + (cards.charm === 'wisp' ? 0.08 : 0) + (pas(p, 'spdPct') + setBonus(p, 'spdPct') + gearAffixSum(p, 'spdPct') + partyBonus(p, 'spdPct')) / 100 + 0.02 * p.talents.stride);
-  const aspdBonus = a.agility * 2.5 + weaponAspd(p.eq.weapon) + gearAffixSum(p, 'aspdPct') + setBonus(p, 'aspdPct') + partyBonus(p, 'aspdPct');
+  p.crit = Math.min(100, 5 + a.luck + (cards.charm === 'boar' ? 8 : 0) + g('charm') + gearAffixSum(p, 'crit') + pas(p, 'critPct') + setBonus(p, 'critPct') + partyBonus(p, 'crit') + 2 * p.talents.crit + wingPower(p, 'crit'));
+  p.spd = 215 * (1 + a.agility * 0.005 + (cards.charm === 'wisp' ? 0.08 : 0) + (pas(p, 'spdPct') + setBonus(p, 'spdPct') + gearAffixSum(p, 'spdPct') + partyBonus(p, 'spdPct') + wingPower(p, 'speed')) / 100 + 0.02 * p.talents.stride);
+  const aspdBonus = a.agility * 2.5 + weaponAspd(p.eq.weapon) + gearAffixSum(p, 'aspdPct') + setBonus(p, 'aspdPct') + partyBonus(p, 'aspdPct') + wingPower(p, 'haste');
   p.aspd = clamp(1 + aspdBonus / 100, 0.75, 2.2);
   if (p.hp > p.maxHp) p.hp = p.maxHp;
   if (p.mp > p.maxMp) p.mp = p.maxMp;
@@ -178,7 +178,7 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
   if (raging()) atk *= SIGN.rage;
   let reduction = boss && p.cards.armor === 'golem' ? 0.8 : 1;
   if (boss) reduction *= Math.pow(0.88, hasGearPassive(p, 'bossWard'));
-  reduction *= Math.pow(0.9, hasGearPassive(p, 'ironWill'));
+  reduction *= Math.pow(0.9, hasGearPassive(p, 'ironWill')) * (1 - wingPower(p, 'ward') / 100);
   const guard = elementGuard(p, boss);
   reduction *= guard.cut;
   if (boss && arenaBoss()?.chillT > 0) reduction *= ELEM.chill.soft;
@@ -364,7 +364,7 @@ function cast(sk, queuedLink = false) {
 
 // ---------- player update ----------
 function jump(p) {
-  p.vy = -625; p.jumping = true; p.ground = false; p.grace = p.jumpBuffer = p.landing = 0;
+  p.vy = -625 * Math.sqrt(1 + wingPower(p, 'jump')); p.jumping = true; p.ground = false; p.grace = p.jumpBuffer = p.landing = 0;
   sfx('jump'); dust(p.x, p.y, 4);
 }
 function evade(p, ax) {
@@ -399,7 +399,7 @@ function movePlayer(p, ax, dt) {
       p.rip.add(m); hitMon(m, SET_FX.riptide, 'water');
       burst(m.x, m.y - m.d.h / 2, 7, { k: 1, c: '120,240,255', v0: 70, v1: 190, g: 120, l0: 0.2, l1: 0.4, r0: 1.5, r1: 3 });
     }
-    p.vx = p.face * EVADE.distance * (a - b) * (0.5 + (a + b) / 2) / dt;
+    p.vx = p.face * EVADE.distance * (1 + wingPower(p, 'dash')) * (a - b) * (0.5 + (a + b) / 2) / dt;
     if (p.jumpBuffer > 0 && (grounded || p.grace > 0)) jump(p);
   } else if (p.dash > 0) {
     p.vx = p.face * 780; p.vy = 0;
@@ -427,7 +427,7 @@ function movePlayer(p, ax, dt) {
   p.x = clamp(px + p.vx * dt, leftBound() + 20, G.map.w - 20);
   if (evading && !p.evadeT) p.vx = ax === p.face ? ax * spd : 0;
   if (px === p.x) p.vx = 0;
-  if (p.dash <= 0) { p.y += (p.vy + GRAV * dt / 2) * dt; p.vy += GRAV * dt; }
+  if (p.dash <= 0) { p.y += (p.vy + GRAV * dt / 2) * dt; p.vy += GRAV * dt; if (keys.ArrowUp && wingPower(p, 'glide')) p.vy = Math.min(p.vy, wingPower(p, 'glide')); }
   p.ground = false;
   if (p.vy >= 0) {
     let land = pitAt(p.x) ? GROUND + 40 : GROUND; // deep water has no floor: the hero sinks out of sight first
@@ -559,7 +559,7 @@ function updPlayer(dt) {
     if (d) { collect(d); p.pickT = 0.1; }
   }
   const town = map.hub || map.safe;
-  p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (town ? 0.08 : 0.004) * dt);
+  p.hp = Math.min(p.maxHp, p.hp + p.maxHp * ((town ? 0.08 : 0.004) + wingPower(p, 'tide') / 100) * dt);
   p.mp = Math.min(p.maxMp, p.mp + p.maxMp * (town ? 0.08 : 0.015) * dt);
   if (pressed.KeyE && p.ground && p.evadeT <= 0 && p.dash <= 0) {
     const portal = map.portals.find(q => shown(q) && Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
@@ -1436,10 +1436,14 @@ function refine(i) {
   calcStats(p); save();
   return true;
 }
+function craftPiece(p, slot, set) { // what craft() would make
+  const t = craftTier(p), stars = set && t === 5 ? STAR_LVL.filter(l => l <= p.lvl).length : 0;
+  return set ? { s: slot, t, r: 2, set, ...(stars && { stars }) } : { s: slot, t, r: 0 };
+}
 function craft(slot, set = null) { // a Common piece of the hero's tier, or a Rare piece of a set the hero has found
-  const p = G.p, c = craftCost(p, set), t = craftTier(p), stars = set && t === 5 ? STAR_LVL.filter(l => l <= p.lvl).length : 0;
+  const p = G.p, c = craftCost(p, set);
   if (!SLOTS.includes(slot) || p.bag.length >= BAG_MAX || (set && !ownsSet(p, set)) || !canPay(p, c)) return false;
-  pay(p, c); p.bag.push(set ? { s: slot, t, r: 2, set, ...(stars && { stars }) } : { s: slot, t, r: 0 }); save();
+  pay(p, c); p.bag.push(craftPiece(p, slot, set)); save();
   return true;
 }
 function sellGear(i) {
@@ -1485,8 +1489,7 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     p.lvl = int(s.lvl, 1, MAX_LVL); p.xp = int(s.xp, 0, xpNeed(p.lvl) - 1); p.coins = int(s.coins, 0, 1e9);
     p.crystals = int(s.crystals, 0, 9999); p.horns = int(s.horns, 0, 9999); p.scrap = int(s.scrap, 0, 1e6);
     for (const id of Object.keys(DUNGEONS).flatMap(id => [id, deepKey(id)])) { const r = s.runs?.[id]; if (r?.clears > 0) p.runs[id] = { clears: int(r.clears, 1, 1e6), best: int(r.best, 1, 1e6), rank: ['S', 'A', 'B'].includes(r.rank) ? r.rank : 'B' }; }
-    p.wardrobe = MARKET.filter(it => p.lvl >= it.lvl && Array.isArray(s.wardrobe) && s.wardrobe.includes(it.id)).map(it => it.id);
-    if (p.wardrobe.includes(s.look)) p.look = s.look;
+    loadWardrobe(p, s);
     for (const id in ITEMS) p.inv[id] = int(s.inv && s.inv[id], 0, 9999);
     for (const slot of SLOTS) { const it = item(s.eq && s.eq[slot]); p.eq[slot] = it && it.s === slot && itemLevel(it) <= p.lvl ? it : p.eq[slot]; }
     p.bag = (Array.isArray(s.bag) ? s.bag : []).map(item).filter(Boolean).slice(0, BAG_MAX + BAG_SPARE); // chests, prizes and quest rewards may overflow the bag

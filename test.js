@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'elements.js', 'story.js', 'quests.js', 'combat.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'combatart.js', 'elementart.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, ELEMENT_IDS, ELEM, ART, ART_LVL, matchup, beatenBy, gearElement, attackElement, guardElement, hitElement, elementFactor, elementGuard, skillElement, strikeElement, withElement, infuseCost, infuseGear, collect, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyPiece, wearPiece, wearNothing, ownsPiece, piecePrice, RELICS, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, ELEMENT_IDS, ELEM, ART, ART_LVL, matchup, beatenBy, gearElement, attackElement, guardElement, hitElement, elementFactor, elementGuard, skillElement, strikeElement, withElement, infuseCost, infuseGear, collect, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questOpen, questOn, questDone, questStep, questScene, questAnswer, questClear, questAct, questPay, killMon, questTick, questFinish, questNotes, goalOf, guide, wayTo, nextSpot, tracked, growKeepsakes, PEOPLE, QUEST_IDS, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, setCtx: c => { ctx = c; } };`)();
@@ -764,7 +764,7 @@ function exercise(path, trait, key, dx = 65) {
   store[g.SAVE_KEY]=JSON.stringify({cls:'knight',lvl:4,legacy:false,adv:true,sp:99,attrs:{might:99,luck:99},
     talents:{air:8,heart:8},forks:{C:['force','arc']},cards:{weapon:'ram'},defeats:{fox:99},look:'ember',wardrobe:['ember']});
   const bad = g.loadSave();
-  assert.deepStrictEqual([bad.attrs.might,bad.attrs.luck,bad.sp,bad.talents.air,bad.forks.C.length,bad.look],[3,0,3,0,0,null]);
+  assert.deepStrictEqual([bad.attrs.might,bad.attrs.luck,bad.sp,bad.talents.air,bad.forks.C.length,bad.look],[3,0,3,0,0,{}]);
   assert(!bad.cards.weapon && !bad.adv && bad.defeats.fox === 8);
 }
 
@@ -848,27 +848,61 @@ for (const [i,spec] of g.HUNTS.entries()) {
   g.loadMap(spec.field,130); assert(!G.hunt);
 }
 
-// The shop never sells Epic gear. Outfits persist separately from equipped armor and the bag.
+// Market pieces: each is bought and worn alone, pieces of different outfits mix, and none touches equipped armor or the bag.
 {
-  const h = runner(); h.lvl = 60; h.coins = 1e6; h.crystals = h.horns = 200;
-  assert(!g.buyLook('ember') && !g.wearLook('ember'));
+  const h = runner(); h.lvl = 60; h.coins = 1e7; h.crystals = h.horns = 900;
+  assert(!g.buyPiece('ember','head') && !g.wearPiece('head','ember'), 'pieces are sold in Bellhaven only');
   g.loadMap('bell', 336);
-  assert(!g.buyLook('toString'));
+  assert(!g.buyPiece('toString','head') && !g.buyPiece('tide','toString') && !g.buyPiece('tide','tail') && !g.wearPiece('toString'));
   const before = JSON.stringify(h.eq);
-  for (const it of g.MARKET) {
-    h.lvl = it.lvl - 1; assert(!g.buyLook(it.id)); h.lvl++;
-    const coins = h.coins, crystals = h.crystals, horns = h.horns;
-    h.coins = it.coins-1; assert(!g.buyLook(it.id)); h.coins = coins;
-    h.crystals = h.horns = 0; assert(!g.buyLook(it.id)); h.crystals = crystals; h.horns = horns;
-    assert(g.buyLook(it.id) && !g.buyLook(it.id));
-    assert.deepStrictEqual([h.coins,h.crystals,h.horns],[coins-it.coins,crystals-it.crystals,horns-it.horns]);
-    assert.strictEqual(g.visibleArmor(g.loadSave()),it.look);
-    assert.strictEqual(JSON.stringify(h.eq),before); assert.strictEqual(h.bag.length,0);
+  for (const it of g.MARKET) for (const part of it.parts) {
+    const c = g.piecePrice(it,part), name = it.id + ' ' + part;
+    h.runs = {}; if (c.need) assert(!g.buyPiece(it.id,part), name + ' asks for its Deep runs');
+    for (const id of c.need || []) h.runs[g.deepKey(id)] = { clears: 1, best: 100, rank: 'B' };
+    if (c.rank) assert(!g.buyPiece(it.id,part), name + ' asks for its rank');
+    for (const id of c.need || []) h.runs[g.deepKey(id)].rank = 'S';
+    h.lvl = c.lvl - 1; assert(!g.buyPiece(it.id,part), name + ' asks for its level'); h.lvl = 60;
+    const { coins, crystals, horns } = h;
+    h.coins = c.coins - 1; assert(!g.buyPiece(it.id,part)); h.coins = coins;
+    if (c.crystals || c.horns) { h.crystals = h.horns = 0; assert(!g.buyPiece(it.id,part)); Object.assign(h,{ crystals, horns }); }
+    assert(g.buyPiece(it.id,part) && !g.buyPiece(it.id,part) && h.look[part] === it.id, name);
+    assert.deepStrictEqual([h.coins,h.crystals,h.horns],[coins-c.coins,crystals-c.crystals,horns-c.horns]);
+    assert(JSON.stringify(h.eq) === before && !h.bag.length);
   }
-  h.lvl = 60; g.loadMap('wood',300);
-  assert(g.wearLook(null) && g.visibleArmor(h) === 0 && g.wearLook('ember'));
+  g.loadMap('wood',300);
+  assert(g.wearNothing() && g.visibleArmor(h) === 0, 'everything comes off');
+  assert(g.wearPiece('wings','drake') && g.wearPiece('tail','honeybee') && g.visibleArmor(h) === '0.0.27.35', 'dragon wings with a bee tail');
   const loaded = g.loadSave();
-  assert.strictEqual(loaded.look,'ember'); assert.strictEqual(loaded.wardrobe.length,g.MARKET.length);
+  assert.deepStrictEqual([loaded.look.wings,loaded.look.tail,loaded.wardrobe.length],['drake','honeybee',h.wardrobe.length]);
+  assert(g.wearPiece('wings') && g.visibleArmor(h) === '0.0.0.35', 'one piece comes off alone');
+  // Relic wings are the only pieces with a power, and only while worn.
+  const bare = { atk: h.atk, maxHp: h.maxHp, maxMp: h.maxMp, crit: h.crit };
+  for (const it of g.MARKET) for (const part of it.parts) { // a piece that is not a relic changes no stat
+    if (part === 'wings' && g.RELICS[it.id]) continue;
+    g.wearPiece(part,it.id); assert.deepStrictEqual({ atk: h.atk, maxHp: h.maxHp, maxMp: h.maxMp, crit: h.crit }, bare, it.id + ' ' + part + ' is for looks');
+  }
+  g.wearPiece('wings','phoenix'); assert(h.atk > bare.atk * 1.04 && h.maxHp > bare.maxHp * 1.04);
+  g.wearPiece('wings','fallen'); assert(h.atk > bare.atk * 1.07 && h.maxHp < bare.maxHp * .96, 'Fallen wings trade health for attack');
+  g.wearPiece('wings'); const quick = h.aspd; g.wearPiece('wings','thunder'); assert(h.aspd > quick, 'Thunderborn wings strike faster');
+  const mend = () => { g.loadMap('meadow',600); G.mons.length = 0; h.hp = 1; step(1); return h.hp - 1; }; g.wearPiece('wings'); const slow = mend(); g.wearPiece('wings','triton'); assert(mend() > slow * 2, 'Triton wings heal');
+  g.wearPiece('wings'); const pace = h.spd; g.wearPiece('wings','rainbow'); assert(h.spd > pace * 1.05 && h.atk === bare.atk);
+  g.wearPiece('wings','eclipse'); assert(h.crit === bare.crit + 5 && h.maxMp > bare.maxMp && h.atk === bare.atk);
+  const top = () => { g.loadMap('meadow',600); G.mons.length = 0; keys.ArrowUp = pressed.ArrowUp = true; let y = h.y; for (let i = 0; i < 40; i++) { step(1/60); y = Math.min(y,h.y); } release(); return GROUND - y; };
+  const slide = () => { g.loadMap('meadow',600); G.mons.length = 0; h.vx = 0; const x = h.x; dash(1); step(.17); release(); return h.x - x; };
+  const fall = () => { g.loadMap('meadow',600); G.mons.length = 0; h.y = GROUND - 200; h.ground = false; h.vy = 0; keys.ArrowUp = true; step(.4); const v = h.vy; release(); return v; };
+  g.wearPiece('wings'); const low = top(), near = slide(), fast = fall();
+  g.wearPiece('wings','seraph'); assert(Math.abs(top() / low - 1.25) < .03, 'Seraph wings jump 25% higher');
+  g.wearPiece('wings','drake'); assert(slide() > near * 1.15, 'Drakeheart wings dash farther');
+  g.wearPiece('wings','raven'); assert(fast > 400 && fall() <= g.RELICS.raven.glide, 'Ravenlord wings glide');
+  const hit = () => { h.hp = h.maxHp; h.hurtT = 0; g.hurtPlayer(1000,1); return h.maxHp - h.hp; };
+  h.maxHp = 1e5; g.wearPiece('wings'); h.maxHp = 1e5; const full = hit(); g.wearPiece('wings','winter'); h.maxHp = 1e5; assert(hit() < full * .94, 'Winter wings soften a blow');
+  // A save from before the pieces keeps whole outfits, and a forged one gets nothing.
+  store[g.SAVE_KEY] = JSON.stringify({ cls: 'knight', lvl: 50, look: 'ember', wardrobe: ['ember','eclipse'] });
+  const old = g.loadSave();
+  assert.deepStrictEqual(old.look,{ head: 'ember', tail: 'ember', suit: 'ember' });
+  assert(g.ownsPiece(old,'eclipse','wings') && old.wardrobe.length === 6);
+  store[g.SAVE_KEY] = JSON.stringify({ cls: 'knight', lvl: 50, look: { head: 'seraph', wings: 'tide', nope: 'tide' }, wardrobe: ['phoenix:wings','tide:tail','tide:wings'] });
+  assert.deepStrictEqual([g.loadSave().look,g.loadSave().wardrobe],[{ wings: 'tide' },['tide:wings']]);
 }
 
 
@@ -903,7 +937,14 @@ function withinBounds(s) {
   assert(!s.d.some((v,i) => v >>> 24 && (i < w || i >= s.d.length - w || i % w === 0 || i % w === w-1)), 'sprite touches its buffer edge');
 }
 const outfits = g.GEAR.armor.names;
-assert.strictEqual(new Set(outfits.map((_,t) => fingerprint(g.gearArt('armor', t)))).size, outfits.length);
+for (const slot of g.SLOTS) {
+  const icons = outfits.map((_, t) => g.gearArt(slot, t));
+  icons.forEach(withinBounds);
+  assert.strictEqual(new Set(icons.map(fingerprint)).size, icons.length, slot + ' tiers have distinct art');
+}
+const forms = ['knight','ranger','mage','lance','fists','tome'].map(key => g.gearArt('weapon', 5, null, key));
+forms.forEach(withinBounds);
+assert.strictEqual(new Set(forms.map(fingerprint)).size, forms.length, 'all six weapon families have their own silhouette');
 for (const cls of Object.keys(g.CLASSES)) {
   const h = G.p = g.newPlayer(cls);
   h.lvl = 30;
@@ -932,10 +973,11 @@ for (const cls of Object.keys(g.CLASSES)) {
   }
 }
 
-assert.strictEqual(new Set(g.MARKET.map(it => fingerprint(g.hero('ranger','idle',0,0,false,it.look)))).size, g.MARKET.length, 'every outfit has its own art');
+const whole = it => [it.look, ...['head','wings','tail'].map(part => it.parts.includes(part) ? it.look : 0)].join('.');
+assert.strictEqual(new Set(g.MARKET.map(it => fingerprint(g.hero('ranger','idle',0,0,false,whole(it))))).size, g.MARKET.length, 'every outfit has its own art');
 for (const [id, spec] of Object.entries(g.PATHS)) {
   for (const it of g.MARKET) for (const [state,frame] of [['idle',0],['run',5],['cast',4],['jump',1]]) {
-    withinBounds(g.hero(spec.cls,state,frame,5,id,it.look));
+    withinBounds(g.hero(spec.cls,state,frame,5,id,whole(it)));
   }
   // Exercise the same layered sprites as drawPose, including wide cosmetic wings.
   const special = id === 'lord' ? 'ride' : 'signature';
@@ -943,7 +985,7 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
     const poses = new Set(), n = state === 'ride' ? 8 : 6;
     for (let f=0; f<n; f++) {
       const upper = state !== special || spec.cls !== 'knight';
-      const body = g.hero(spec.cls,state,f,5,id,8,upper);
+      const body = g.hero(spec.cls,state,f,5,id,'8.8.8',upper);
       withinBounds(body);
       poses.add(fingerprint(body));
     }
@@ -956,6 +998,11 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   }
 }
 for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
+for (const it of g.MARKET.filter(o => g.RELICS[o.id]?.live)) { // living wings: every frame fits, and the loop moves
+  const frames = Array.from({ length: g.actors.LIVE_F }, (_,f) => g.actors.liveWings(it.look,f)); frames.forEach(withinBounds);
+  assert.strictEqual(new Set(frames.map(fingerprint)).size, frames.length, it.id + ' never repeats a frame');
+}
+assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
 
 // ---------- Beyond Bellhaven ----------
 {
@@ -1932,7 +1979,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     if (d.dungeon) assert(g.DUNGEONS[d.dungeon], id + ': valid dungeon');
     if (d.src === 'craft') assert(d.recipe && d.recipe.scrap > 0, id + ': craft recipe');
     const icon = g.gearArt(d.s, 0, id);
-    assert(icon.d.some(v => v >>> 24), id + ': painted custom gear icon');
+    withinBounds(icon);
+    withinBounds(g.gearArt(d.s, 0, id, 'knight', true));
   }
   for (let look = 9; look <= 16; look++) {
     const sp = g.hero('knight', 'idle', 0, 4, false, look, false, '#7fe3ff');

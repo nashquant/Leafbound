@@ -91,48 +91,98 @@ function basicAttack(p, finish = false) {
 const mastery = p => p.path && p.lvl >= MAX_LVL ? PATHS[p.path].mastery : null;
 const traitLevel = p => p.legacy ? 15 : TRAIT_LVL;
 
-// Night Market outfits are permanent wardrobe unlocks per hero. They never replace an equipped item or change a stat.
+// The Night Market sells looks piece by piece, for good, per hero. The hero wears one head, one pair of wings, one tail and one set of colors,
+// from any outfits. They never replace an equipped item. Only the RELICS wings do more than look good.
 // set: the market tab. color: the card and the light. spark: where the light glints, on both sides, or on the tail when x is negative.
+// coins, crystals and horns are the base price of the outfit: PARTS says what share each piece costs.
 const MARKET = [
-  { id: 'tide', set: 'Classics', name: 'Tideglass', look: 6, lvl: 30, coins: 8500, crystals: 3, horns: 0, color: '#4bfce7', spark: [33, -39], note: 'Seafoam wings and a pearl crest' },
-  { id: 'ember', set: 'Classics', name: 'Emberfox', look: 7, lvl: 40, coins: 16000, crystals: 0, horns: 4, color: '#ff7520', spark: [-29, -27], note: 'Fox ears and three fiery tails' },
-  { id: 'eclipse', set: 'Classics', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, color: '#cd69ff', spark: [37, -44], note: 'A crescent moon and starry wings' },
-  { id: 'petal', set: 'Grove', name: 'Petalcrown', look: 20, lvl: 20, coins: 5000, crystals: 2, horns: 0, color: '#ff7ab4', spark: [31, -32], note: 'A flower crown and petal wings' },
-  { id: 'stag', set: 'Grove', name: 'Autumn Stag', look: 21, lvl: 26, coins: 7500, crystals: 3, horns: 0, color: '#ff9a3c', spark: [24, -58], note: 'Tall antlers and a mantle of fallen leaves' },
-  { id: 'toadstool', set: 'Grove', name: 'Toadstool', look: 22, lvl: 32, coins: 10000, crystals: 4, horns: 0, color: '#ff6a55', spark: [-30, -26], note: 'A spotted cap with a garden on the back' },
-  { id: 'luna', set: 'Moonlit', name: 'Lunar Moth', look: 23, lvl: 30, coins: 9500, crystals: 4, horns: 0, color: '#8ff0b8', spark: [34, -41], note: 'Feathered antennae and moth wings' },
-  { id: 'cat', set: 'Moonlit', name: 'Midnight Cat', look: 24, lvl: 36, coins: 13000, crystals: 5, horns: 0, color: '#7dffb0', spark: [-27, -35], note: 'Cat ears, a bell and two ghost-lit tails' },
-  { id: 'stargazer', set: 'Moonlit', name: 'Stargazer', look: 25, lvl: 44, coins: 19000, crystals: 6, horns: 0, color: '#ffd35c', spark: [26, -43], note: 'A star tiara and a brass astrolabe' },
-  { id: 'stormram', set: 'Storm', name: 'Stormram', look: 26, lvl: 40, coins: 15000, crystals: 0, horns: 4, color: '#8fb4ff', spark: [33, -30], note: 'Curled horns and a thundercloud mantle' },
-  { id: 'clockwork', set: 'Storm', name: 'Clockwork', look: 28, lvl: 42, coins: 18000, crystals: 0, horns: 5, color: '#ffb75a', spark: [33, -38], note: 'Brass goggles and geared wings' },
-  { id: 'drake', set: 'Storm', name: 'Drakeheart', look: 27, lvl: 50, coins: 28000, crystals: 0, horns: 7, color: '#ff5a50', spark: [37, -34], note: 'Dragon horns, wings and a barbed tail' },
-  { id: 'bunny', set: 'Frost', name: 'Snowbunny', look: 31, lvl: 44, coins: 16000, crystals: 0, horns: 4, color: '#ff9dbe', spark: [30, -34], note: 'One ear up, one down, and a giant bow' },
-  { id: 'wolf', set: 'Frost', name: 'Snow Wolf', look: 29, lvl: 48, coins: 22000, crystals: 0, horns: 5, color: '#a9d4ff', spark: [-31, -32], note: 'Wolf ears and a great snowy tail' },
-  { id: 'winter', set: 'Frost', name: 'Winter Crown', look: 30, lvl: 55, coins: 32000, crystals: 0, horns: 7, color: '#6fdcff', spark: [35, -32], note: 'A crown and wings of clear ice' },
-  { id: 'raven', set: 'Sky', name: 'Ravenlord', look: 33, lvl: 45, coins: 20000, crystals: 3, horns: 3, color: '#a98bff', spark: [36, -28], note: 'A raven hood and black wings' },
-  { id: 'seraph', set: 'Sky', name: 'Seraph', look: 32, lvl: 55, coins: 34000, crystals: 5, horns: 5, color: '#ffe18a', spark: [34, -41], note: 'A golden halo and white wings' },
-  { id: 'phoenix', set: 'Sky', name: 'Phoenix', look: 34, lvl: 60, coins: 45000, crystals: 6, horns: 6, color: '#ff8a33', spark: [34, -40], note: 'A crest of fire and burning wings' },
-  { id: 'honeybee', set: 'Festival', name: 'Honeybee', look: 35, lvl: 20, coins: 4000, crystals: 2, horns: 0, color: '#ffd04a', spark: [30, -31], note: 'Bobbing antennae and a striped tail' },
-  { id: 'lantern', set: 'Festival', name: 'Lantern Fair', look: 36, lvl: 35, coins: 12000, crystals: 4, horns: 0, color: '#ff7a4d', spark: [31, -28], note: 'A paper fan and two glowing lanterns' },
-  { id: 'koi', set: 'Festival', name: 'Koi Dancer', look: 37, lvl: 50, coins: 26000, crystals: 4, horns: 4, color: '#ff9560', spark: [33, -42], note: 'A lucky koi and flowing fins' },
+  { id: 'tide', set: 'Classics', name: 'Tideglass', look: 6, lvl: 30, coins: 8500, crystals: 3, horns: 0, color: '#4bfce7', spark: [33, -39], parts: ['head', 'wings', 'suit'] },
+  { id: 'ember', set: 'Classics', name: 'Emberfox', look: 7, lvl: 40, coins: 16000, crystals: 0, horns: 4, color: '#ff7520', spark: [-29, -27], parts: ['head', 'tail', 'suit'] },
+  { id: 'eclipse', set: 'Classics', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, color: '#cd69ff', spark: [37, -44], parts: ['head', 'wings', 'suit'] },
+  { id: 'petal', set: 'Grove', name: 'Petalcrown', look: 20, lvl: 20, coins: 5000, crystals: 2, horns: 0, color: '#ff7ab4', spark: [31, -32], parts: ['head', 'wings', 'suit'] },
+  { id: 'stag', set: 'Grove', name: 'Autumn Stag', look: 21, lvl: 26, coins: 7500, crystals: 3, horns: 0, color: '#ff9a3c', spark: [30, -34], parts: ['head', 'wings', 'suit'] },
+  { id: 'toadstool', set: 'Grove', name: 'Toadstool', look: 22, lvl: 32, coins: 10000, crystals: 4, horns: 0, color: '#ff6a55', spark: [-30, -26], parts: ['head', 'wings', 'suit'] },
+  { id: 'luna', set: 'Moonlit', name: 'Lunar Moth', look: 23, lvl: 30, coins: 9500, crystals: 4, horns: 0, color: '#8ff0b8', spark: [34, -41], parts: ['head', 'wings', 'suit'] },
+  { id: 'cat', set: 'Moonlit', name: 'Midnight Cat', look: 24, lvl: 36, coins: 13000, crystals: 5, horns: 0, color: '#7dffb0', spark: [-27, -35], parts: ['head', 'tail', 'suit'] },
+  { id: 'stargazer', set: 'Moonlit', name: 'Stargazer', look: 25, lvl: 44, coins: 19000, crystals: 6, horns: 0, color: '#ffd35c', spark: [26, -43], parts: ['head', 'wings', 'suit'] },
+  { id: 'stormram', set: 'Storm', name: 'Stormram', look: 26, lvl: 40, coins: 15000, crystals: 0, horns: 4, color: '#8fb4ff', spark: [33, -30], parts: ['head', 'wings', 'suit'] },
+  { id: 'clockwork', set: 'Storm', name: 'Clockwork', look: 28, lvl: 42, coins: 18000, crystals: 0, horns: 5, color: '#ffb75a', spark: [33, -38], parts: ['head', 'wings', 'suit'] },
+  { id: 'drake', set: 'Storm', name: 'Drakeheart', look: 27, lvl: 50, coins: 28000, crystals: 0, horns: 7, color: '#ff5a50', spark: [37, -34], parts: ['head', 'wings', 'tail', 'suit'] },
+  { id: 'bunny', set: 'Frost', name: 'Snowbunny', look: 31, lvl: 44, coins: 16000, crystals: 0, horns: 4, color: '#ff9dbe', spark: [30, -34], parts: ['head', 'wings', 'tail', 'suit'] },
+  { id: 'wolf', set: 'Frost', name: 'Snow Wolf', look: 29, lvl: 48, coins: 22000, crystals: 0, horns: 5, color: '#a9d4ff', spark: [-31, -32], parts: ['head', 'tail', 'suit'] },
+  { id: 'winter', set: 'Frost', name: 'Winter Crown', look: 30, lvl: 55, coins: 32000, crystals: 0, horns: 7, color: '#6fdcff', spark: [35, -32], parts: ['head', 'wings', 'suit'] },
+  { id: 'venom', set: 'Gloom', name: 'Venomfang', look: 38, lvl: 34, coins: 12000, crystals: 4, horns: 0, color: '#9be83a', spark: [34, -33], parts: ['head', 'wings', 'tail', 'suit'] },
+  { id: 'bone', set: 'Gloom', name: 'Bonewalker', look: 39, lvl: 42, coins: 18000, crystals: 0, horns: 5, color: '#8fe9dc', spark: [16, -42], parts: ['head', 'wings', 'tail', 'suit'] },
+  { id: 'raven', set: 'Gloom', name: 'Ravenlord', look: 33, lvl: 45, coins: 20000, crystals: 3, horns: 3, color: '#a98bff', spark: [36, -28], parts: ['head', 'wings', 'suit'] },
+  { id: 'seraph', set: 'Sky', name: 'Seraph', look: 32, lvl: 55, coins: 34000, crystals: 5, horns: 5, color: '#ffe18a', spark: [34, -41], parts: ['head', 'wings', 'suit'] },
+  { id: 'fallen', set: 'Sky', name: 'Fallen Angel', look: 40, lvl: 55, coins: 36000, crystals: 0, horns: 8, color: '#ff4d5e', spark: [19, -38], parts: ['head', 'wings', 'suit'] },
+  { id: 'rainbow', set: 'Sky', name: 'Rainbow', look: 41, lvl: 50, coins: 30000, crystals: 8, horns: 0, color: '#c79bff', spark: [31, -34], parts: ['head', 'wings', 'tail', 'suit'] },
+  { id: 'thunder', set: 'Living', name: 'Thunderborn', look: 42, lvl: 58, coins: 42000, crystals: 10, horns: 0, color: '#7fb8ff', spark: [30, -40], parts: ['head', 'wings', 'suit'] },
+  { id: 'triton', set: 'Living', name: 'Triton', look: 43, lvl: 58, coins: 42000, crystals: 0, horns: 10, color: '#4fd8de', spark: [30, -40], parts: ['head', 'wings', 'suit'] },
+  { id: 'phoenix', set: 'Living', name: 'Phoenix', look: 34, lvl: 60, coins: 45000, crystals: 6, horns: 6, color: '#ff8a33', spark: [34, -40], parts: ['head', 'wings', 'tail', 'suit'] },
+  { id: 'honeybee', set: 'Festival', name: 'Honeybee', look: 35, lvl: 20, coins: 4000, crystals: 2, horns: 0, color: '#ffd04a', spark: [30, -31], parts: ['head', 'wings', 'tail', 'suit'] },
+  { id: 'lantern', set: 'Festival', name: 'Lantern Fair', look: 36, lvl: 35, coins: 12000, crystals: 4, horns: 0, color: '#ff7a4d', spark: [31, -28], parts: ['head', 'wings', 'suit'] },
+  { id: 'koi', set: 'Festival', name: 'Koi Dancer', look: 37, lvl: 50, coins: 26000, crystals: 4, horns: 4, color: '#ff9560', spark: [33, -42], parts: ['head', 'wings', 'suit'] },
 ];
-const visibleArmor = p => p.compArmor ?? (MARKET.find(it => it.id === p.look)?.look || gearMeta(p.eq.armor)?.look || p.eq.armor?.t || 0);
+const PARTS = { head: { name: 'Head', coins: 0.4, tokens: 0.5 }, wings: { name: 'Wings', coins: 1.5, tokens: 1.5 }, tail: { name: 'Tail', coins: 0.3, tokens: 0.4 }, suit: { name: 'Colors', coins: 0.2, tokens: 0 } };
+// End-game wings. need: dungeons whose Deep run the hero has cleared, with `rank` when it is set. The powers: glide: the fastest fall while ↑ is held.
+// crit, mp, speed, might (attack and health) and wrath (attack, for less health), haste: percent. tide: percent of health each second. live: animated wings (heroes.js: LIVING). dash: longer, jump: higher, as a share. ward: percent less damage taken.
+const RELICS = {
+  raven:   { lvl: 50, coins: 60000, crystals: 8, horns: 8, need: ['vein'], glide: 130, note: 'Hold ↑ in the air to glide.' },
+  eclipse: { lvl: 50, coins: 65000, crystals: 9, horns: 9, need: ['foundry'], crit: 5, mp: 10, note: '+5% critical and +10% max MP.' },
+  drake:   { lvl: 52, coins: 75000, crystals: 0, horns: 14, need: ['roost'], dash: 0.3, note: 'Your dash goes 30% farther.' },
+  winter:  { lvl: 55, coins: 75000, crystals: 0, horns: 14, need: ['light'], ward: 8, note: 'Take 8% less damage.' },
+  seraph:  { lvl: 55, coins: 90000, crystals: 11, horns: 11, need: ['roost'], rank: 'S', jump: 0.25, note: 'Your jump goes 25% higher.' },
+  rainbow: { lvl: 55, coins: 90000, crystals: 20, horns: 0, need: ['foundry'], rank: 'S', speed: 8, note: 'You move 8% faster.' },
+  fallen:  { lvl: 58, coins: 100000, crystals: 0, horns: 20, need: ['light'], rank: 'S', wrath: 10, note: '+10% attack, but -8% max HP.' },
+  phoenix: { lvl: 60, coins: 120000, crystals: 14, horns: 14, need: ['vein', 'foundry', 'roost', 'light'], live: true, might: 6, note: '+6% attack and +6% max HP.' },
+  thunder: { lvl: 60, coins: 150000, crystals: 30, horns: 0, need: ['foundry', 'roost'], rank: 'S', live: true, haste: 8, note: '+8% attack speed.' },
+  triton:  { lvl: 60, coins: 150000, crystals: 0, horns: 30, need: ['vein', 'light'], rank: 'S', live: true, tide: 0.6, note: 'Restores 0.6% max HP each second.' },
+};
+const wingPower = (p, key) => RELICS[p.look?.wings]?.[key] || 0;
+const relicReady = (p, it) => !it.need || it.need.every(id => { const r = p.runs[deepKey(id)]; return r && (!it.rank || r.rank === it.rank); });
+function piecePrice(it, part) {
+  if (part === 'wings' && RELICS[it.id]) return RELICS[it.id];
+  const { coins, tokens } = PARTS[part];
+  return { lvl: it.lvl, coins: Math.round(it.coins * coins / 100) * 100, crystals: Math.ceil(it.crystals * tokens), horns: Math.ceil(it.horns * tokens) };
+}
+const marketPiece = (id, part) => MARKET.find(it => it.id === id && it.parts.includes(part));
+const ownsPiece = (p, id, part) => p.wardrobe.includes(id + ':' + part);
+// The look heroes.js paints: the armor look alone, or "armor.head.wings.tail" when the hero wears market pieces.
+function visibleArmor(p) {
+  const look = part => marketPiece(p.look?.[part], part)?.look || 0;
+  const armor = p.compArmor ?? (look('suit') || gearMeta(p.eq.armor)?.look || p.eq.armor?.t || 0);
+  const worn = [look('head'), look('wings'), look('tail')];
+  return worn.some(Boolean) ? [armor, ...worn].join('.') : armor;
+}
 const itemLevel = it => it.stars ? STAR_LVL[it.stars - 1] : it.ilvl || TIER_LVL[it.t];
-function canBuyLook(p, it) {
-  return G.mapId === 'bell' && p.lvl >= it.lvl && !p.wardrobe.includes(it.id) &&
-    p.coins >= it.coins && p.crystals >= it.crystals && p.horns >= it.horns;
+function canBuyPiece(p, id, part) {
+  const it = marketPiece(id, part); if (!it || G.mapId !== 'bell' || ownsPiece(p, id, part)) return false;
+  const c = piecePrice(it, part);
+  return p.lvl >= c.lvl && relicReady(p, c) && p.coins >= c.coins && p.crystals >= c.crystals && p.horns >= c.horns;
 }
-function buyLook(id) {
-  const it = MARKET.find(o => o.id === id), p = G.p;
-  if (!it || !canBuyLook(p, it)) return false;
-  p.coins -= it.coins; p.crystals -= it.crystals; p.horns -= it.horns;
-  p.wardrobe.push(id); p.look = id;
-  save(); sfx('quest'); return true;
+function buyPiece(id, part) {
+  const p = G.p; if (!canBuyPiece(p, id, part)) return false;
+  const c = piecePrice(marketPiece(id, part), part);
+  p.coins -= c.coins; p.crystals -= c.crystals; p.horns -= c.horns;
+  p.wardrobe.push(id + ':' + part);
+  return wearPiece(part, id);
 }
-function wearLook(id) {
+function wearPiece(part, id = null) { // null takes the piece off
   const p = G.p;
-  if (id !== null && !p.wardrobe.includes(id)) return false;
-  p.look = id; save(); sfx('pick'); return true;
+  if (!Object.hasOwn(PARTS, part) || (id !== null && !ownsPiece(p, id, part))) return false;
+  p.look = { ...p.look, [part]: id }; calcStats(p); save(); sfx('pick'); return true;
+}
+function wearNothing() { G.p.look = {}; calcStats(G.p); save(); sfx('pick'); return true; }
+// A save from before the pieces names whole outfits: the hero keeps every piece of them, wings included.
+function loadWardrobe(p, s) {
+  const list = Array.isArray(s.wardrobe) ? s.wardrobe : [], old = typeof s.look === 'string' ? s.look : null;
+  for (const it of MARKET) for (const part of it.parts) {
+    const whole = list.includes(it.id) && p.lvl >= it.lvl;
+    if (whole || (list.includes(it.id + ':' + part) && p.lvl >= piecePrice(it, part).lvl)) p.wardrobe.push(it.id + ':' + part);
+    if (whole && old === it.id) p.look[part] = it.id;
+  }
+  if (!old) for (const part in PARTS) if (ownsPiece(p, s.look?.[part], part)) p.look[part] = s.look[part];
 }
 
 // One independent attribute point for each level gained, including levels earned in older saves.

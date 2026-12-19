@@ -19,7 +19,7 @@ inject = r'''<script>
   if (fn === 'market') { p.coins = 18540; p.crystals = 3; p.horns = 2; }
   if (adv) advance(adv === 'a' ? undefined : adv);
   if (trait) chooseTrait(trait);
-  if (look && MARKET.some(it => it.id === look && it.lvl <= p.lvl)) { p.wardrobe.push(look); wearLook(look); }
+  for (const it of MARKET) if (it.id === look) for (const part of it.parts) { p.wardrobe.push(look + ':' + part); wearPiece(part, look); }
   if (ks.includes('KeyV')) learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
   for (const f of flags.split('+').filter(Boolean)) { if (f === 'seenall') p.seen = Object.keys(MAPS); else if (BRANCHES.includes(f)) p.story.branch = f; else p.story[f] = true; }
   G.log = []; loadMap(map, +x, y ? +y : GROUND); G.ui = 'game'; closeUI();

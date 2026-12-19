@@ -1,11 +1,15 @@
 'use strict';
 // All poses share the same parts. Art coordinates are relative to the feet, facing right.
 function makeHeroes(kit) {
-const { at, sc, E, R, Q, P, ARC, DZ, SUB, fill, L, C, mix, lt, dk, sprite, spr } = kit;
+const { at, sc, E, R, Q, P, ARC, DZ, SUB, fill, mix, lt, dk, sprite, spr } = kit;
 const ink = '#301e39', gold = '#ffbf42', cream = '#fff3a2', white = '#fffdf6';
 const flat = { ol: false, sh: 0 };
-const paint = (shape, color) => fill(shape, color, flat);
-const outline = (shape, color, inside, line = ink) => fill(shape, color, { ol: line, sh: 0, in: inside });
+let far = false; // the far wing is painted in a cool shadow
+const tone = c => far ? mix(c,'#2b2556',0.17) : c;
+const paint = (shape, color) => fill(shape, tone(color), flat);
+const outline = (shape, color, inside, line = ink) => fill(shape, tone(color), { ol: tone(line), sh: 0, in: inside });
+const L = (x0, y0, x1, y1, color, w) => kit.L(x0,y0,x1,y1,tone(color),w);
+const C = (x0, y0, cx, cy, x1, y1, color, w) => kit.C(x0,y0,cx,cy,x1,y1,tone(color),w);
 const LOOK = {
   knight: { hair: '#f59332', shade: '#b34a26', light: '#ffca50', shine: '#fff396', iris: '#218cec', coat: '#f6f0d8', sash: '#e93542', deep: '#98233b', boots: '#79413a' },
   ranger: { hair: '#cd5431', shade: '#812743', light: '#ff8b39', shine: '#ffd776', iris: '#14b38a', coat: '#4fc572', sash: '#238862', deep: '#135267', boots: '#794330' },
@@ -39,7 +43,7 @@ const ARMOR = [
   { cape: '#341e54', plate: '#2d5c38', edge: '#1e342b', trim: '#7ef248', gem: '#b86eff' }, // 17: Venomweave (Poison Pilot Set)
   { cape: '#5c3424', plate: '#8f6548', edge: '#40261d', trim: '#d99246', gem: '#ffcf70' }, // 18: Terraplate (Earth Armor)
   { cape: '#a86b24', plate: '#fff3d4', edge: '#8a5926', trim: '#ffe87a', gem: '#fffbe0' }, // 19: Sunwarden (Holy Mantle)
-  // Night Market looks (indices 20..37), in MARKET order. Their wings and crowns are in OUTFITS.
+  // Night Market looks (indices 20..43). Their wings and crowns are in OUTFITS.
   { cape: '#d9588f', plate: '#ffd9e6', edge: '#a83a6c', trim: '#9be36a', gem: '#ff7fb0' }, // 20: Petalcrown
   { cape: '#8a4a24', plate: '#e39a45', edge: '#6b3420', trim: '#ffe08a', gem: '#e8552f' }, // 21: Autumn Stag
   { cape: '#b5302f', plate: '#fff0d8', edge: '#9c3a34', trim: '#ff6a55', gem: '#8fe06a' }, // 22: Toadstool
@@ -58,6 +62,12 @@ const ARMOR = [
   { cape: '#5a3a1c', plate: '#ffd23f', edge: '#4a2c22', trim: '#fff4b0', gem: '#ff9a2e' }, // 35: Honeybee
   { cape: '#b0222f', plate: '#f2483f', edge: '#7c1a2c', trim: '#ffd76a', gem: '#ffcf4d' }, // 36: Lantern Fair
   { cape: '#e8622e', plate: '#fff4e6', edge: '#c24a2c', trim: '#ff8a4a', gem: '#4ad8e0' }, // 37: Koi Dancer
+  { cape: '#3b1f57', plate: '#5f9e3a', edge: '#2c2148', trim: '#b8ff4a', gem: '#d05cff' }, // 38: Venomfang
+  { cape: '#2b2d3f', plate: '#ece2c6', edge: '#4a4658', trim: '#c9b88f', gem: '#63f0e0' }, // 39: Bonewalker
+  { cape: '#5c1226', plate: '#3a3444', edge: '#1a141f', trim: '#e2334a', gem: '#ff4d5e' }, // 40: Fallen Angel
+  { cape: '#7a5cf0', plate: '#ffffff', edge: '#8a7fd0', trim: '#ffd84f', gem: '#ff7ac0' }, // 41: Rainbow
+  { cape: '#2b2f86', plate: '#dfe9ff', edge: '#2a2a6e', trim: '#6fe6ff', gem: '#b98cff' }, // 42: Thunderborn
+  { cape: '#0f5a86', plate: '#63d4d8', edge: '#12486e', trim: '#ffe29a', gem: '#ff8f7a' }, // 43: Triton
 ];
 const CLOTH = {
   knight: ARMOR[0],
@@ -594,49 +604,55 @@ const SKINS = {
   corvus:  { hair: '#4a4375', shade: '#241f45', light: '#877cc4', shine: '#cfc7ff', iris: '#e26eff', coat: '#2a1d4a', sash: '#6e2ea8', deep: '#170d33', boots: '#2f1c45' },
 };
 // The market pieces sit behind the shoulders and over the hair, leaving class equipment readable.
-function mantle(K, wave) {
-  const t = K.armor;
+// K.head, K.wings and K.tail each name the look they come from, so a hero can mix them. 0 is none.
+function breaker(a) { // a breaking wave with claws of foam; a moves the crest
+  const lift = a ? 2.4*Math.sin(a) : 0, curl = a ? 2*Math.cos(a) : 0;
+  outline(Q(0,7,[2,-14,14,-25],[24,-35+lift,36,-30+lift],[46+curl,-25+lift,43+curl,-13],[41,-19,36,-20],[29,-20,29,-12],[29,-4,38,0],[34,10,20,11],[8,12,0,7]),'#12688c',() => {
+    paint(Q(1,6,[3,-13,15,-24],[24,-33,35,-29],[26,-28,23,-17],[20,-4,30,3],[20,9,1,6]),'#1f9fb0'); paint(Q(3,2,[6,-12,16,-22],[23,-29,31,-28],[20,-24,17,-13],[14,-1,20,5],[10,6,3,2]),'#4fe0d4'); paint(Q(6,-5,[10,-15,17,-21],[21,-25,26,-26],[16,-19,13,-10],[10,-3,6,-5]),'#c9fff4');
+    for (const [p,b,c,d,e,g] of [[5,6,18,10,32,4],[9,3,19,7,33,1],[14,0,20,4,30,-1]]) C(p,b,c+2*Math.sin(a+b),d,e,g,'#8ff4ea',0.8);
+    C(24,-13,25,-2,35,0.4,'#0d4f70',1.3);
+  },'#0f4560');
+  for (const [x,y,r] of [[15,-25,2.3],[19.6,-28.6,2.9],[25,-31.4,3.3],[31,-32,3.6],[37,-30.4,3.6],[41.6,-26,3.3],[43.6,-20,2.8],[43.4,-14,2.1]]) outline(E(x+curl*(x-14)/30,y+lift*(x-14)/26+0.7*Math.sin(a+x),r),'#e9fffb',() => { const u = x+curl*(x-14)/30, v = y+lift*(x-14)/26+0.7*Math.sin(a+x); C(u-r,v+r*0.5,u,v+r,u+r,v+r*0.4,'#8fdfe0',0.9); },'#0f4560');
+  for (const [x,y,r] of [[18,-26,2],[25,-29.6,2.6],[31,-30,3],[37,-28.6,3],[41,-24.6,2.6]]) paint(E(x+curl*(x-14)/30,y+lift*(x-14)/26+0.7*Math.sin(a+x),r),white);
+  for (const [x,y,turn] of [[40,-19,1.9],[36.4,-21,2.2],[32.6,-21.4,2]]) at(x+curl*0.8,y+lift*0.6,turn+0.12*Math.sin(a+x),() => outline(Q(-1.8,0,[0,-2.6,5,-0.4],[0,2,-1.8,0]),white,null,'#0f4560'));
+  for (const [x,y,r] of [[35,-15,1.3],[33,-9,1],[40,-8,1.2],[29,-38,1.2],[46,-31,1]]) { paint(E(x,y,r+0.6),'#0f4560'); paint(E(x,y,r),'#d8fffb'); }
+  outline(Q(-1,8,[2,2,9,4],[16,6,13,11],[4,14,-1,8]),'#e9fffb',() => C(0,9,6,12,12,10,'#8fdfe0',1.2),'#0f4560');
+}
+function wings(t, wave) {
   const flutter = Math.sin(wave * 0.85);
   if (OUTFITS[t]) return OUTFITS[t].back(flutter);
-  if (t === 7) {
-    for (let i = 0; i < 3; i++) at(-6,-10,0.08 + i * 0.46 + flutter * 0.1, () => {
-      outline(Q(0,1, [-16,8,-28,-5], [-31,-11,-27,-15], [-25,-9,-13,-11], [-6,-12,0,1]), '#ee5032', () => {
-        paint(Q(-16,-12, [-18,-5,-14,-3], [-24,-1,-31,-9], [-30,-18]), '#ffcf64');
-        paint(Q(-26,-3, [-25,-6,-26,-9], [-29,-7,-28,-13], [-29,-18,-17,-14], [-24,-10,-23,-7]), cream);
-        C(-21,-2,-13,1,-4,-3,'#ff9650',1.7);
-        C(-29,-5,-18,5,-3,0,'#ac2642',2.6);
-      },'#70203e');
-    });
-    return;
-  }
-  for (const side of [-1,1]) at(side*4,-16,side * flutter * 0.09, () => {
-    sc(side,1);
-    if (t === 6) {
-      for (let i = 0; i < 4; i++) at(0,0,i * 0.33 - 0.17, () => {
-        const x = 33 - 4*i;
-        outline(Q(0,3, [x-8,6,x,-20], [x-8,-13,x-13,-13], [2,-13,0,3]), i % 2 ? '#4bcdbf' : '#a3fff0', () => {
-          paint(Q(0,0, [10,0,x,-20], [10,-8,1,-7]), '#fffce5');
-          C(1,1,x-9,-1,x-2,-15,'#32bfc3',1.15);
-        },'#1b5570');
-      });
-      jewel(16,-3,2.25,'#37efff');
-      star(25,-9,2.6,white);
-    } else {
-      outline(Q(1,4, [11,-19,22,-21], [29,-23,34,-30], [32,-19,36,-9],
-        [26,-12,26,-2], [16,-6,14,5], [8,2,1,4]), '#332478', () => {
-        paint(Q(1,5, [10,-17,36,-27], [27,-23,24,4], [16,-2,13,5]), '#7847d0');
-        C(2,1,16,-18,34,-29,'#feaedb',1.6);
-        C(26,0,24,-14,34,-29,'#ffb05d',1);
-        C(13,9,17,-12,31,-24,'#e194ff',1.2);
-        for (const [x,y] of [[21,-9],[13,-6],[30,-16],[21,-4]]) star(x,y,1.7,white);
-      },'#321345');
-      jewel(33,-28,1.8,'#ff69a5');
-    }
+  if (t === 6) return both(flutter,() => breaker(0));
+  both(flutter,() => {
+    outline(Q(1,4,[11,-19,22,-21],[29,-23,35,-32],[33,-19,38,-9],[28,-13,27,-1],[17,-7,15,7],[8,2,1,4]),'#24175a',() => {
+      paint(Q(1,5,[10,-17,35,-30],[30,-22,30,-9],[18,-9,14,5]),'#4d2fa3'); paint(Q(2,3,[11,-16,23,-19],[30,-22,33,-27],[24,-14,21,-6],[12,-4,2,3]),'#7847d0'); paint(Q(5,-2,[13,-16,24,-18],[16,-12,12,-5],[8,-3,5,-2]),'#b184f2');
+      C(2,1,16,-18,34,-30,'#feaedb',1.7); for (const [x,y,cx,cy] of [[37,-11,31,-21],[27,-2,25,-16],[15,6,17,-9]]) { C(x,y,cx,cy,34,-30,'#24143f',2.3); C(x,y,cx,cy,34,-30,'#ffb05d',1.1); }
+      const sky = [[11,-5],[16,-11],[22,-9],[25,-15],[31,-16]]; sky.forEach(([x,y],i) => { if (i) L(sky[i-1][0],sky[i-1][1],x,y,'#d9b8ff',0.5); }); for (const [x,y] of sky) star(x,y,1.8,white);
+      for (const [x,y] of [[8,-1],[19,-4],[34,-18],[29,-9]]) paint(E(x,y,0.6),cream);
+    },'#24143f');
+    jewel(34,-30,2.2,'#ff69a5'); outline(SUB(E(8,-13,5),E(10.4,-14.6,4.3)),gold,() => C(3.6,-14,5,-8.6,10,-9,cream,0.9),'#5e2f3c');
   });
 }
+function tail(t, wave) {
+  const flutter = Math.sin(wave * 0.85);
+  if (OUTFITS[t]) return OUTFITS[t].tail(flutter);
+  for (let i = 0; i < 3; i++) at(-6,-10,0.08 + i * 0.46 + flutter * 0.1, () => {
+    outline(Q(0,1, [-16,8,-28,-5], [-31,-11,-27,-15], [-25,-9,-13,-11], [-6,-12,0,1]), '#ee5032', () => {
+      paint(Q(-16,-12, [-18,-5,-14,-3], [-24,-1,-31,-9], [-30,-18]), '#ffcf64');
+      paint(Q(-26,-3, [-25,-6,-26,-9], [-29,-7,-28,-13], [-29,-18,-17,-14], [-24,-10,-23,-7]), cream);
+      C(-21,-2,-13,1,-4,-3,'#ff9650',1.7);
+      C(-29,-5,-18,5,-3,0,'#ac2642',2.6);
+    },'#70203e');
+  });
+}
+// The end-game wings are painted larger. The shapes are drawn again at that size, so their outlines stay thin.
+const GRAND = { 8: 1.3, 27: 1.34, 30: 1.3, 32: 1.32, 33: 1.3, 40: 1.36, 41: 1.3 };
+function mantle(K, wave) {
+  if (K.wings && !LIVING[K.wings]) at(0,-16,0,() => { sc(GRAND[K.wings] || 1); at(0,16,0,() => wings(K.wings,wave)); });
+  if (K.tail) tail(K.tail,wave);
+}
 function headdress(K) {
-  if (OUTFITS[K.armor]) return OUTFITS[K.armor].crown(K);
-  if (K.armor === 6) {
+  if (OUTFITS[K.head]) return OUTFITS[K.head].crown(K);
+  if (K.head === 6) {
     for (let i=0; i<3; i++) at(-10,-35,-1.28 + i * 0.46, () => {
       outline(Q(-1,1, [-6,-5,0,-17+i*2], [3,-7,3,-5], [3,-2,-1,1]),'#56efe2', () => {
         paint(P([0,0,-2,-8,0,-17,1,-6]),white);
@@ -644,7 +660,7 @@ function headdress(K) {
     });
     jewel(-11,-36,3.5,'#1dc3cf');
     for (let i=0;i<3;i++) paint(E(-13,-31+i*2.8,1.2),cream);
-  } else if (K.armor === 7) {
+  } else if (K.head === 7) {
     for (const side of [-1,1]) at(side*10-2,-43,side*0.26, () => {
       outline(Q(-6,3, [-7,-8,0,-15], [8,-8,6,4]),'#ee5531',()=>{
         paint(P([-3,0,0,-11,4,1]),'#8d2337');
@@ -656,7 +672,7 @@ function headdress(K) {
       jewel(0,0,2,'#ffaf31');
       L(-1,3,-3,10,gold,1.1); star(-3,11,2.7,cream);
     });
-  } else if (K.armor === 8) {
+  } else if (K.head === 8) {
     outline(SUB(E(-10,-46,9),E(-6,-50,8)),gold,()=>{
       C(-17,-51,-19,-39,-7,-39,cream,1.2);
     },'#703054');
@@ -668,10 +684,10 @@ function headdress(K) {
   }
 }
 
-// Night Market looks 20 and up. back() sits behind the shoulders and beats with the cloth; crown() goes over the hair or hat.
+// Night Market looks 20 and up. back() is the wings and tail() the tail: both sit behind the shoulders and beat with the cloth. crown() goes over the hair or hat.
 // Keep every piece inside x -38..38 and y -66..-2, so that leaning poses stay on the canvas.
-const both = (flutter, wing, x = 4, y = -16) => {
-  for (const side of [-1,1]) at(side*x,y,side*flutter*0.09,() => { sc(side,1); wing(); });
+const both = (flutter, wing, x = 4, y = -16) => { // the far wing first, darker and a little narrower
+  for (const side of [1,-1]) at(side*x,y,side*flutter*0.09,() => { far = side > 0; sc(far ? 0.93 : -1,far ? 0.97 : 1); wing(); far = false; });
 };
 const lash = (x0, y0, cx, cy, x1, y1, color, w, line = ink) => { C(x0,y0,cx,cy,x1,y1,line,w+1.7); C(x0,y0,cx,cy,x1,y1,color,w); };
 function plume(len, w, color, light, line) { // one feather or petal along +x
@@ -724,11 +740,68 @@ function cog(x, y, r, color, turn = 0) {
     outline(P(teeth),color,() => { paint(E(-r*0.2,-r*0.3,r*0.55,r*0.4),lt(color,0.4)); paint(E(0,0,r*0.36),'#4c2f34'); paint(E(0,0,r*0.2),'#63e6e0'); },'#4c2c2c');
   });
 }
-function quills(flutter, n, width, droop, step, color, alt, light, line) { // a feathered wing: long primaries under a rounded arm
+function feather(len, w, bend, o) { // a curved vane along +x: shadow under the shaft, light over it
+  outline(Q(0,-w*0.3,[len*0.34,-w,len*0.74,-w*0.72+bend*0.45],[len*0.97,-w*0.42+bend*0.8,len,bend],[len*0.95,w*0.5+bend*0.75,len*0.68,w*0.8+bend*0.36],[len*0.3,w*0.85,0,w*0.35]),o.color,() => {
+    paint(Q(0,0,[len*0.5,w*0.1+bend*0.1,len,bend],[len*0.9,w+bend,len*0.6,w+bend*0.36],[len*0.3,w,0,w*0.4]),o.shade || mix(o.color,o.line,0.3));
+    paint(Q(len*0.1,-w*0.5,[len*0.4,-w*0.95,len*0.76,-w*0.62+bend*0.45],[len*0.5,-w*0.34+bend*0.15,len*0.1,-w*0.5]),o.light || lt(o.color,0.5));
+    if (o.tip) paint(Q(len*0.74,-w+bend*0.45,[len*0.82,bend*0.6,len*0.7,w+bend*0.4],[len,w+bend,len+2,bend],[len,-w+bend*0.6,len*0.74,-w+bend*0.45]),o.tip);
+    C(0,0,len*0.5,bend*0.08,len*0.93,bend*0.86,o.shaft || lt(o.color,0.66),0.6);
+  },o.line);
+}
+// A wing: long flight feathers from the body to the wrist, two rows of coverts over them, then the arm. o.vane swaps the feather for a blade of another material.
+function icicle(len, w, bend, o) { // a faceted crystal blade with a bright core and a hairline crack
+  const tip = bend*0.7;
+  outline(P([0,-w*0.35,len*0.2,-w*0.8,len*0.74,-w*0.74+tip*0.5,len,tip,len*0.8,w*0.62+tip*0.5,len*0.28,w*0.78,0,w*0.35]),o.color,() => {
+    paint(P([0,0,len*0.3,w*0.16,len,tip,len*0.8,w+tip*0.5,len*0.28,w,0,w]),o.shade);
+    paint(P([len*0.3,w*0.16,len*0.62,w*0.1+tip*0.3,len*0.8,w+tip*0.5,len*0.44,w]),mix(o.shade,'#8f9dff',0.4));
+    paint(P([len*0.06,-w*0.5,len*0.2,-w*0.8,len*0.74,-w*0.74+tip*0.5,len*0.6,-w*0.26+tip*0.3,len*0.26,-w*0.2]),o.light);
+    paint(P([len*0.74,-w*0.74+tip*0.5,len,tip,len*0.62,tip*0.3]),white);
+    L(0,0,len*0.3,w*0.1,o.shaft,0.6); L(len*0.3,w*0.1,len*0.95,tip,o.shaft,0.8); L(len*0.42,-w*0.5,len*0.5,w*0.3,white,0.5);
+  },o.line);
+}
+function oakLeaf(len, w, bend, o) { // a lobed leaf: warm tip, veins, one dry spot
+  const b = bend, up = [0.16,0.4,0.64], q = [0,-0.4];
+  for (const x of up) q.push([len*(x-0.02),-w*1.25+b*x,len*(x+0.12),-w*0.95+b*x],[len*(x+0.16),-w*0.5+b*x,len*(x+0.15),-w*0.5+b*x]);
+  q.push([len*0.94,-w*0.7+b,len,b],[len*0.92,w*0.8+b,len*0.79,w*0.5+b*0.8]);
+  for (const x of up.slice().reverse()) q.push([len*(x+0.12),w*1.3+b*x,len*x,w*0.95+b*x],[len*(x-0.05),w*0.5+b*x,len*(x-0.04),w*0.45+b*x]);
+  q.push([0,0.4]);
+  outline(Q(...q),o.color,() => {
+    paint(Q(0,0,[len*0.5,b*0.3,len,b],[len*0.9,w*2+b,len*0.5,w*2],[0,w*2,0,0]),o.shade); paint(Q(len*0.5,-w*2+b*0.5,[len*0.7,b*0.5,len*0.6,w*2+b*0.6],[len*1.2,w*2,len*1.1,-w*2+b],[len*0.8,-w*3,len*0.5,-w*2+b*0.5]),o.tip);
+    C(0,0,len*0.5,b*0.2,len*0.95,b,o.shaft,0.9); for (const x of [0.22,0.46,0.7]) { L(len*x,b*x*0.6,len*(x+0.12),-w*0.75+b*x,o.shaft,0.5); L(len*x,b*x*0.6,len*(x+0.08),w*0.75+b*x,o.shaft,0.5); }
+    C(len*0.1,-w*0.5,len*0.2,-w*1.05,len*0.3,-w*0.8+b*0.2,o.light,0.9);
+  },o.line);
+}
+function boltVane(len, w, bend, o) { // a lightning blade
+  const b = bend;
+  outline(P([0,-w*0.4,len*0.4,-w+b*0.3,len*0.37,-w*0.3+b*0.3,len*0.72,-w*0.8+b*0.6,len*0.68,-w*0.12+b*0.6,len,b,len*0.6,w*0.8+b*0.5,len*0.64,w*0.2+b*0.5,len*0.3,w*0.85+b*0.2,len*0.34,w*0.25+b*0.2,0,w*0.5]),o.color,() => {
+    paint(P([0,-w*0.4,len*0.4,-w+b*0.3,len*0.36,0,len*0.72,-w*0.8+b*0.6,len*0.66,b*0.5,len,b,len*0.3,w*0.2+b*0.3,0,0]),o.light); L(1,0,len*0.34,b*0.2,white,0.8); L(len*0.36,b*0.2,len*0.9,b*0.94,white,0.7);
+  },o.line);
+}
+// A tapered strip along a cubic curve. a(t) and b(t) are its two edges, measured across the curve.
+const cubic = (x0, y0, x1, y1, x2, y2, x3, y3) => t => {
+  const u = 1-t, dx = 3*(u*u*(x1-x0)+2*u*t*(x2-x1)+t*t*(x3-x2)), dy = 3*(u*u*(y1-y0)+2*u*t*(y2-y1)+t*t*(y3-y2)), n = Math.hypot(dx,dy) || 1;
+  return [u*u*u*x0+3*u*u*t*x1+3*u*t*t*x2+t*t*t*x3,u*u*u*y0+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y3,-dy/n,dx/n];
+};
+function strip(curve, a, b, end = 1) {
+  const top = [], low = [];
+  for (let i = 0; i <= 16; i++) { const t = end*i/16, [x,y,nx,ny] = curve(t), p = a(t), q = b(t); top.push([x+nx*p,y+ny*p]); low.unshift([x+nx*q,y+ny*q]); }
+  return P([...top,...low].flat());
+}
+function puff(x, y, r, color, line) { // a storm cloud lobe, lit from above
+  outline(E(x,y,r,r*0.92),color,() => { paint(E(x-r*0.15,y-r*0.3,r*0.86,r*0.66),lt(color,0.2)); paint(E(x-r*0.3,y-r*0.5,r*0.5,r*0.32),lt(color,0.52)); C(x-r*0.7,y+r*0.5,x,y+r,x+r*0.75,y+r*0.4,dk(color,0.35),1); },line);
+}
+function pinions(flutter, o) {
   both(flutter,() => {
-    for (let i = 0; i < n; i++) at(3+i*2.6,1-i*3.1,droop-i*step,() => plume(13+i*1.5,width,i % 2 ? alt : color,light,line));
-    for (let i = 0; i < n-1; i++) at(3+i*2.5,0-i*3.3,droop-0.1-i*step,() => plume(8+i*0.7,width*0.75,light,white,line));
-    outline(Q(-1,4,[2,-12,15,-19],[20,-21,21,-16],[12,-10,6,4]),light,() => C(1,2,5,-11,17,-18,white,1.5),line);
+    const row = (n, len, w, look, spread) => { for (let i = 0; look && i < n; i++) {
+      const t = i/(n-1), size = len*(0.46+0.54*Math.sin(0.1+t*1.5));
+      at(2+12*t,3-19*t-2.4*Math.sin(t*Math.PI),(o.from ?? 0.86)-(o.sweep || 1.66)*spread*t-flutter*0.07*t,() => (o.vane || feather)(size,w*(0.8+0.2*t),-size*0.16*(t*1.5-0.5),{ line: o.line, ...look(t,i) }));
+    } };
+    row(o.n || 9,o.len || 31,o.w || 4.6,o.flight,1); row(o.n - 2 || 7,(o.len || 31)*0.62,(o.w || 4.6)*0.94,o.cover,0.97); row(6,(o.len || 31)*0.36,(o.w || 4.6)*0.8,o.down,0.94);
+    outline(Q(-1,5,[1,-9,9,-18],[12,-22,17,-21],[19,-18,16,-14],[10,-8,6,5]),o.arm,() => {
+      paint(Q(1,6,[6,-6,17,-17],[18,-12,8,6]),mix(o.arm,o.line,0.28)); C(1.4,1,4,-10,14,-19.6,o.gleam || white,1.5);
+      for (const [x,y] of [[5,-4],[8,-9],[12,-14]]) C(x-1,y+3,x+2.4,y+2,x+2.4,y-1,mix(o.arm,o.line,0.34),0.6);
+    },o.line);
+    if (o.extra) o.extra();
   });
 }
 function lantern(x, y, color) {
@@ -742,13 +815,17 @@ function lantern(x, y, color) {
     L(0,7,0,11,'#ff6a4d',1.5);
   });
 }
+const RAINBOW = ['#8b5cf6', '#3f8cff', '#35cf7a', '#ffd93b', '#ff9436', '#ff4f6d'];
 const OUTFITS = {
   20: { // Petalcrown
     back(f) {
       both(f,() => {
         for (const [a,len,w,c] of [[0.62,21,6.5,'#ff9fc4'],[-0.02,29,8,'#ff77ad'],[-0.66,32,8.5,'#ffa9cd']]) at(0,0,a,() => outline(
           Q(0,0,[len*0.35,-w,len*0.82,-w],[len*1.06,-w*0.7,len*0.95,0],[len*1.06,w*0.6,len*0.8,w],[len*0.35,w,0,0]),c,() => {
-            paint(Q(0,0,[len*0.4,-w*0.3,len*0.72,-w*0.5],[len*0.6,w*0.2,0,0]),'#fff0d2');
+            paint(Q(0,1,[len*0.5,w*0.5,len,w*0.2],[len*0.9,w*1.4,len*0.6,w*1.2],[len*0.2,w,0,1]),mix(c,'#c23a80',0.34));
+            paint(Q(len*0.3,-w*0.6,[len*0.6,-w*1.1,len*0.92,-w*0.5],[len*0.7,-w*0.5,len*0.3,-w*0.6]),lt(c,0.62)); paint(Q(0,0,[len*0.4,-w*0.3,len*0.72,-w*0.5],[len*0.6,w*0.2,0,0]),'#fff0d2');
+            for (const y of [-0.62,-0.2,0.24,0.62]) C(len*0.2,y,len*0.5,w*y,len*0.84,w*y*1.1,'#f06aa6',0.5);
+            paint(E(len*0.7,w*0.3,1.1),'#ffd3ec'); paint(E(len*0.7-0.3,w*0.3-0.3,0.5),white);
             C(len*0.5,w*1.1,len*0.9,w*0.9,len*0.95,0,'#e24f92',1.5);
             for (const y of [-2,1.4]) L(len*0.3,y*0.4,len*0.62,y,'#e24f92',0.5);
           },'#8f2f62'));
@@ -761,9 +838,14 @@ const OUTFITS = {
     },
   },
   21: { // Autumn Stag
-    back(f) {
+    back(f) { // branches that still hold their leaves
       both(f,() => {
-        for (const [x,y,a,n,c] of [[2,4,1.2,11,'#a6472b'],[5,3,0.72,17,'#d9602e'],[4,1,0.36,23,'#ef8a34'],[5,-3,-0.12,26,'#d9602e'],[4,-5,-0.56,27,'#f2b640'],[3,-4,-1,22,'#ef8a34'],[2,0,0.1,14,'#ffd05c'],[2,-2,-0.6,14,'#ef6a38']]) leaf(x,y,a,n,c);
+        const twig = (x0,y0,x1,y1,x2,y2,x3,y3,w) => { const c = cubic(x0,y0,x1,y1,x2,y2,x3,y3), r = t => w*(1-t*0.82); outline(strip(c,t => -r(t),r),'#8d5a3a',() => { paint(strip(c,t => -r(t),t => -r(t)*0.25),'#c98f58'); for (const t of [0.2,0.45,0.7]) { const [x,y] = c(t); C(x-1,y-0.6,x,y+0.8,x+1.4,y,'#5c3428',0.6); } },'#472420'); };
+        twig(5,2,16,6,24,2,34,5,1.7); twig(0,5,4,-12,16,-18,27,-34,2.7); twig(8,-9,18,-10,26,-18,39,-15,1.9); twig(15,-20,13,-27,17,-32,14,-39,1.5);
+        const hues = { r: '#c9472c', o: '#ef8a34', y: '#f2bb42', g: '#9aa63f' };
+        for (const [x,y,a,n,h] of [[14,-38,-1.9,11,'r'],[14,-33,-0.5,10,'y'],[13,-30,-2.6,9,'o'],[27,-33,-0.9,13,'o'],[24,-30,-1.9,10,'y'],[24,-29,0.1,13,'r'],[38,-15,-0.1,12,'r'],[33,-16,-0.95,11,'y'],[32,-15,0.9,12,'o'],[24,-13,0.7,11,'g'],[20,-12,-0.8,9,'r'],[34,5,0.1,12,'o'],[28,4,-0.8,11,'y'],[26,4,0.9,10,'r'],[16,4,0.75,9,'g'],[6,-8,0.2,9,'y']])
+          at(x,y,a+f*0.12,() => oakLeaf(n*1.12,n*0.27,-0.6,{ color: hues[h], shade: mix(hues[h],'#7d2a2a',0.34), tip: lt(hues[h],0.14), light: lt(hues[h],0.55), shaft: mix(hues[h],'#6b2626',0.5), line: '#5c2a24' }));
+        for (const [x,y] of [[19,-24],[21.4,-22.4],[12,3],[14,5]]) { outline(E(x,y,1.8),'#d9322f',() => paint(E(x-0.6,y-0.7,0.7),white),'#5c1a24'); }
       });
     },
     crown() {
@@ -820,7 +902,7 @@ const OUTFITS = {
     },
   },
   24: { // Midnight Cat
-    back(f) {
+    tail(f) {
       for (const [a,k] of [[-0.12,1],[0.5,0.86]]) at(-5,-8,a+f*0.1,() => { sc(k);
         for (const [c,w] of [['#150e26',7],['#43345f',5.2]]) { C(0,0,-16,9,-23,-7,c,w); C(-23,-7,-27,-18,-19,-25,c,w); }
         C(-3,-0.6,-15,6,-21.6,-7,'#7a63a6',1.2); C(-22,-9,-25,-18,-18.6,-24,'#7a63a6',1.2);
@@ -851,11 +933,11 @@ const OUTFITS = {
     },
   },
   26: { // Stormram
-    back(f) {
-      both(f,() => {
-        bolt(-0.72,0.98); bolt(0.06,0.98); bolt(0.72,0.8);
-        for (const [x,y,r,c] of [[13,-12,6.4,'#4a5293'],[16,0,5.8,'#3b417c'],[7,-13,7,'#5d67ad'],[10,-4,7.4,'#5d67ad'],[6,5,6.4,'#4a5293']]) outline(E(x,y,r),c,() => { paint(E(x-r*0.2,y-r*0.35,r*0.72,r*0.55),lt(c,0.22)); C(x-r*0.6,y-r*0.2,x-r*0.3,y-r*0.8,x+r*0.3,y-r*0.7,'#b9c6ff',0.9); },'#232651');
-      });
+    back(f) { // lightning for feathers, storm clouds for coverts
+      pinions(f,{ vane: boltVane, n: 6, len: 30, w: 4.4, line: '#7c4a2c', arm: '#3b417c', gleam: '#8f9ae0', flight: t => ({ color: mix('#ffab2e','#ffd23f',t), light: '#fff3a2' }), extra: () => {
+        for (const [x,y,r,c] of [[6,8,5,'#3f4684'],[14,5,5,'#3f4684'],[18,-2,5.2,'#4a5293'],[10,-1,6.4,'#4a5293'],[19,-10,5.4,'#5d67ad'],[17,-18,5.4,'#6b76bf'],[11,-11,6.6,'#5d67ad'],[5,-6,5.6,'#5d67ad']]) puff(x,y,r,c,'#22264f');
+        C(7,2,12,-2,10,-7,'#fff3a2',0.9); C(10,-7,15,-9,15,-14,'#fff3a2',0.9); for (const [x,y] of [[10,-7],[15,-14]]) star(x,y,1.8,white);
+      } });
     },
     crown() {
       for (const side of [-1,1]) at(side*14-0.5,-37,0,() => { sc(side,1);
@@ -868,11 +950,13 @@ const OUTFITS = {
     },
   },
   27: { // Drakeheart
-    back(f) {
+    tail(f) {
       at(-5,-8,f*0.1,() => {
         lash(0,0,-18,9,-25,-5,'#c8383f',4.4,'#4f142f'); C(-2,-1,-17,6,-24,-5,'#ff8a5c',1.1);
         outline(Q(-25,-3,[-33,-5,-30,-16],[-27,-11,-24,-13],[-19,-10,-21,-4]),'#ffb84d',() => C(-25,-4,-27,-8,-28,-12,cream,1),'#6b1f33');
       });
+    },
+    back(f) {
       both(f,() => {
         outline(Q(0,4,[6,-14,16,-26],[28,-27,34,-16],[28,-16,30,-5],[23,-8,21,3],[15,-3,10,7],[5,3,0,4]),'#a8263c',() => {
           paint(Q(0,4,[8,-13,17,-25],[27,-24,34,-16],[22,-18,12,-4]),'#ef5b4a');
@@ -895,13 +979,17 @@ const OUTFITS = {
     },
   },
   28: { // Clockwork
-    back(f) {
+    back(f) { // steel-edged blades that hang from a jointed rail
       both(f,() => {
-        for (const [a,n,c] of [[0.62,24,'#b9773f'],[0.14,29,'#d99a4c'],[-0.34,32,'#e8b25c'],[-0.8,31,'#f3c870']]) at(4,-2,a,() => outline(P([0,-2.6,n*0.8,-4.2,n,0.4,n*0.76,3.6,0,2.4]),c,() => {
-          paint(P([0,-2.6,n*0.8,-4.2,n,0.4,0,-0.4]),lt(c,0.42)); L(6,1.4,n*0.8,1.8,dk(c,0.3),0.7);
-          for (const x of [0.5,0.76]) { paint(E(n*x,-0.6,1.1),'#5e3a2c'); paint(E(n*x-0.2,-0.9,0.6),cream); }
-        },'#4c2c2c'));
-        cog(8,-2,7.4,'#d99a4c',0.15+f*0.5);
+        for (let i = 0; i < 6; i++) { const x = 40-i*6, y = -27+i*1.9+(i > 3 ? (i-3)*3 : 0), n = [25,30,29,25,21,16][i], c = i % 2 ? '#c9814a' : '#e0a24e';
+          at(x,y,0.12+i*0.05+f*0.06,() => outline(P([-2.8,0,2.8,0,3.6,n*0.72,0.6,n,-3,n*0.8]),c,() => {
+            paint(P([-2.8,0,-0.6,0,-0.6,n,-3.4,n*0.8]),lt(c,0.5)); paint(P([1.5,0,4,0,4,n*0.7,0.6,n]),dk(c,0.3)); paint(P([-4,n*0.74,4,n*0.64,4,n+1,-4,n+1]),'#b9c9d2'); paint(P([-4,n*0.74,-0.4,n*0.69,-0.4,n+1,-4,n+1]),white); L(-3.4,n*0.72,3.8,n*0.63,'#4c2c2c',0.8);
+            L(0.4,4,0.4,n*0.5,'#4c2c2c',2); L(0.4,4.6,0.4,n*0.48,'#63e6e0',1); paint(E(0.3,n*0.6,1.1),'#5e3a2c'); paint(E(0,n*0.6-0.3,0.6),cream);
+          },'#4c2c2c')); }
+        const rail = cubic(0,6,4,-8,14,-25,43,-28); outline(strip(rail,() => -2.1,() => 2.1),'#8a5a42',() => { paint(strip(rail,() => -2.1,() => -0.5),'#e8b25c'); },'#4c2c2c');
+        for (let i = 0; i < 6; i++) { const x = 40-i*6, y = -27+i*1.9+(i > 3 ? (i-3)*3 : 0); outline(E(x,y,1.6),'#ffe6a0',() => paint(E(x+0.4,y+0.4,0.8),'#8a5a42'),'#4c2c2c'); }
+        outline(P([41,-31,49,-29.4,42,-25.6]),'#b9c9d2',() => paint(P([41,-31,49,-29.4,41,-28.6]),white),'#4c2c2c');
+        cog(13,-19,6.6,'#e8b25c',0.15+f*0.5); cog(4,-7,4.8,'#c9814a',-f*0.6); cog(22,-27,3.8,'#d99a4c',f*0.7);
       });
     },
     crown() {
@@ -911,7 +999,7 @@ const OUTFITS = {
     },
   },
   29: { // Snow Wolf
-    back(f) {
+    tail(f) {
       brush(0.16+f*0.1,1.16,'#9fbfe8','#e6f3ff',white,'#3a5588');
       both(f,() => outline(Q(-2,3,[2,-8,10,-9],[12,-5,16,-5],[14,-1,17,2],[12,3,12,7],[8,5,5,9],[2,5,-2,3]),'#e6f3ff',() => { C(1,2,7,6,15,0,'#9fbfe8',2); C(2,-3,6,-7,10,-7,white,1.6); },'#3a5588'));
     },
@@ -923,7 +1011,17 @@ const OUTFITS = {
     },
   },
   30: { // Winter Crown
-    back(f) { both(f,() => { for (const [a,n,w] of [[0.95,17,4],[-1.15,25,4.4],[0.5,25,5],[-0.72,34,5.4],[0.06,31,5.6],[-0.32,37,5.8]]) shard(a,n,w,n > 30 ? '#9fe6ff' : '#78c8f5'); }); },
+    back(f) { // a frozen bough: crystals stand on it and icicles hang from it
+      both(f,() => {
+        const cold = t => ({ color: mix('#5fa8f0','#93e4ff',t), shade: mix('#3f6fd0','#5aa2ea',t), light: '#dcf8ff', shaft: '#f2feff', line: '#28478c' }), bough = cubic(0,6,10,-8,24,-2,44,-19);
+        for (const [t,a,n,w] of [[0.16,1.5,10,2.4],[0.3,1.36,15,2.8],[0.44,1.5,11,2.3],[0.56,1.3,18,3],[0.7,1.42,12,2.4],[0.82,1.24,16,2.7],[0.94,1.34,9,2]]) { const [x,y] = bough(t); at(x,y,a+f*0.05,() => icicle(n,w,0,cold(0.2))); }
+        for (const [t,a,n,w] of [[0.97,-0.6,10,3.2],[0.86,-1.02,18,4],[0.1,-1.75,15,3.6],[0.7,-0.86,25,5],[0.28,-1.5,23,4.6],[0.5,-1.16,32,6]]) { const [x,y] = bough(t); at(x,y,a+f*0.04,() => icicle(n,w,0,cold(0.95))); }
+        for (const [t,a,n,w] of [[0.6,-0.62,12,2.8],[0.4,-1.5,14,3],[0.8,-1.3,9,2.4]]) { const [x,y] = bough(t); at(x,y,a,() => icicle(n,w,0,{ ...cold(1), color: '#c4f1ff', shade: '#7cc0f2' })); }
+        outline(strip(bough,t => -2.9+t*1.7,t => 2.9-t*1.9),'#4f7fd4',() => { paint(strip(bough,t => -2.9+t*1.7,() => 0.2),'#f4fbff'); paint(strip(bough,() => 0.1,() => 0.9),'#9fd2f6'); },'#28478c');
+        for (const [t,r] of [[0.2,2.6],[0.36,2.2],[0.64,2]]) { const [x,y] = bough(t); outline(Q(x-r*1.3,y-1,[x-r,y-r*1.6,x,y-r*1.4],[x+r,y-r*1.6,x+r*1.3,y-1.4],[x,y+0.6,x-r*1.3,y-1]),white,() => C(x-r,y-0.8,x,y,x+r,y-1.2,'#bfe2fb',0.9),'#28478c'); }
+        for (const [x,y,r] of [[42,-32,2.6],[32,-41,2],[47,-9,1.7]]) star(x,y,r,white);
+      });
+    },
     crown() {
       for (const [x,y,a,n,w] of [[-12,-37,-0.62,13,3],[13,-38,0.56,12,2.8],[-7,-40,-0.28,17,3.6],[8,-41,0.26,16,3.4],[0.6,-41,0,22,4.2]]) at(x,y,a-Math.PI/2,() => shard(0,n,w,'#a4ebff'));
       C(-14,-35.4,0,-42.6,15,-36.6,'#2b4f93',4.6); C(-14,-36,0,-43.2,15,-37.2,'#e8fbff',2.8); C(-13,-35,0,-41.6,14,-36,'#8fc8f5',0.9);
@@ -939,6 +1037,8 @@ const OUTFITS = {
           for (const [x,y] of [[14,-14],[20,-16],[26,-14]]) paint(E(x,y,1),white);
         },'#8c3458');
       });
+    },
+    tail() {
       for (const [x,y,r] of [[-12,-8,5],[-16,-10,4.6],[-13,-12.6,5]]) outline(E(x,y,r),'#fffaf7',() => C(x-r,y+1,x,y+r,x+r,y+1,'#e9cbd8',1.6),'#8d7590');
     },
     crown() {
@@ -953,7 +1053,15 @@ const OUTFITS = {
     },
   },
   32: { // Seraph
-    back(f) { quills(f,6,4.6,1.05,0.34,'#fff6dc','#ffe9b4','#fffdf4','#b48a50'); },
+    back(f) { // six wings
+      const soft = { line: '#9a7350', color: '#ffffff', shade: '#cfd8f2', light: white, shaft: '#f0d9a6' };
+      const wing = (turn,k,n) => at(1,0,turn,() => { sc(k);
+        for (let i = 0; i < n; i++) at(5+i*3,3-i*0.5,0.95-i*0.95/(n-1),() => feather(17+i*2.3,4.5,-1.6-i*0.3,{ ...soft, tip: '#ffe9a8' }));
+        for (let i = 0; i < 5; i++) at(4+i*3.2,1.4-i*0.4,0.8-i*0.2,() => feather(11+i*1.2,3.7,-1,soft));
+        outline(Q(-2,3,[4,-5,16,-4.6],[25,-4.6,26,-1],[20,0,14,1.6],[6,3.6,-2,3]),'#fffdf8',() => { C(0,2,10,0.6,24,-1.6,'#cfd8f2',1.5); for (const x of [6,10.6,15]) C(x-1.4,-1.4,x+0.4,1,x+2.2,-1.2,'#e3c596',0.7); },'#9a7350');
+      });
+      both(-f,() => wing(0.72,0.74,5)); both(f*0.5,() => wing(0.02,0.94,6)); both(f,() => { wing(-0.78,1.02,7); jewel(3,-1,2.5,'#7fdcff'); for (const [x,y,r] of [[33,-33,2.2],[43,-14,1.8],[38,10,1.6]]) star(x,y,r,'#fff0b0'); });
+    },
     crown() {
       outline(SUB(E(0,-58.4,12.6,4),E(0,-58.7,9.4,2)),'#ffd457',() => { C(-12,-58.4,-6,-63,6,-62,white,1.2); C(-9,-56,0,-54,10,-56,cream,0.8); },'#8f5a26');
       for (const side of [-1,1]) at(side*12,-36,side*-0.1,() => { sc(side,1);
@@ -963,9 +1071,17 @@ const OUTFITS = {
     },
   },
   33: { // Ravenlord
-    back(f) {
-      quills(f,6,3.4,1.45,0.35,'#33294f','#251c3c','#5b4c86','#130c22');
-      both(f,() => { for (const [x,y,a] of [[4,4,1.5],[8,4,1.2]]) at(x,y,a,() => plume(11,2.4,'#33294f','#7a66b0','#130c22')); jewel(17,-16,2,'#ff5c7a'); });
+    back(f) { // folded like a mantle: high shoulders, long feathers that fall
+      const sheen = ['#4f86c4','#7a66d8','#a05cc4'], night = { line: '#120b22', shade: '#191230', shaft: '#8f7fd0' };
+      both(f,() => {
+        for (let i = 0; i < 9; i++) at(19-i*1.9,-21+i*1.9,0.2+i*0.15-f*0.05,() => feather([29,33,34,32,29,26,23,19,15][i],4,4.4-i*0.4,{ ...night, color: '#33294f', light: sheen[i % 3] }));
+        for (let i = 0; i < 7; i++) at(18-i*2.2,-21+i*2.3,0.34+i*0.16,() => feather(19-i*0.9,3.8,2.4,{ ...night, color: '#473a70', shade: '#2a2049', light: lt(sheen[(i+1) % 3],0.25) }));
+        for (let i = 0; i < 5; i++) at(17-i*2.8,-21+i*3.2,0.5+i*0.17,() => feather(11,3.5,1.2,{ ...night, color: '#5d4e90', shade: '#3a2f5c', light: '#a794e0' }));
+        for (const [a,n] of [[-0.5,11],[-0.95,15],[-1.42,13],[-1.9,9]]) at(14,-21,a,() => feather(n,2.5,-1,{ ...night, color: '#33294f', light: '#7a66d8' }));
+        outline(Q(-1,5,[0,-13,10,-22],[16,-27,20,-21],[17,-16,10,-12],[6,-4,5,5]),'#5d4e90',() => { paint(Q(2,6,[6,-8,20,-20],[14,-10,6,6]),'#33294f'); C(1,0,3,-13,13,-22,'#c3b1f5',1.5); },'#120b22');
+        jewel(14.4,-20,2.7,'#ff5c7a'); L(14,-17,10,-6,'#d9cfee',0.8); for (const [x,y] of [[12.6,-13],[11.2,-9.4]]) paint(E(x,y,1.1),'#ff5c7a');
+      });
+      for (const [x,y,a] of [[-43,-9,2],[41,-12,1.2]]) at(x,y+f*2,a,() => feather(8,1.9,1,{ ...night, color: '#473a70', light: '#7a66d8' }));
     },
     crown() {
       for (const [a,n,c] of [[-2.72,15,'#33294f'],[-2.4,19,'#3d315f'],[-2.06,20,'#33294f'],[-1.72,18,'#4b3d74']]) at(-5,-39,a,() => plume(n,2.7,c,'#7a66b0','#130c22'));
@@ -975,15 +1091,11 @@ const OUTFITS = {
     },
   },
   34: { // Phoenix
-    back(f) {
+    tail(f) {
       for (const [a,k] of [[-0.12,1],[0.32,0.94],[0.74,0.8]]) at(-5,-9,a+f*0.1,() => { sc(k);
         lash(0,0,-18,8,-27,-6,'#f0592b',2.8,'#7c1f2b'); C(-2,0,-17,5,-26,-6,'#ffd35c',1);
         outline(Q(-24,-5,[-33,-7,-29,-19],[-21,-14,-24,-5]),'#ff8a33',() => { paint(E(-27,-10,2.6,3.6),'#ffe27a'); paint(E(-27,-9.6,1.4,2),'#2bb7b0'); },'#7c1f2b');
       });
-      both(f,() => outline(Q(0,5,[4,-14,15,-20],[22,-24,26,-32],[28,-25,26,-21],[31,-22,34,-26],[35,-17,29,-12],[33,-11,36,-13],[34,-4,26,-3],[28,0,31,0],[26,6,18,4],[18,7,20,9],[8,10,0,5]),'#e03a2c',() => {
-        paint(Q(0,4,[7,-12,17,-17],[23,-20,25,-27],[26,-18,23,-14],[28,-15,32,-20],[29,-10,23,-7],[27,-6,30,-8],[25,0,17,0],[8,6,0,4]),'#ff8a33');
-        paint(Q(0,3,[8,-8,16,-12],[21,-14,23,-19],[23,-11,18,-8],[23,-8,26,-11],[22,-3,14,-2],[7,3,0,3]),'#ffd95c'); C(2,1,8,-5,16,-9,white,1.5);
-      },'#7c1f2b'));
     },
     crown() {
       for (const [x,a,k] of [[-10,-0.62,0.8],[9,0.4,0.74],[-5,-0.26,1],[5,0.1,0.94]]) at(x,-40,a,() => { sc(k);
@@ -993,13 +1105,15 @@ const OUTFITS = {
     },
   },
   35: { // Honeybee
-    back(f) {
+    tail(f) {
       at(-9,-9,-0.42+f*0.07,() => {
         outline(P([-18,-2.4,-24,0.4,-18,2.6]),'#4a2c22');
         outline(Q(2,-5,[-9,-10,-17,-4],[-21,0,-17,4],[-9,10,2,5]),'#ffc733',() => { paint(Q(2,-6,[-9,-11,-19,-2],[-9,-5,2,-2]),'#ffee9a'); for (const x of [-3.4,-9.4,-15]) C(x,-9,x-2.6,0,x,9,'#4a2c22',3); },'#3a2030');
       });
-      both(f*1.6,() => { for (const [a,n,w] of [[0.4,23,6],[-0.5,33,9]]) at(1,-1,a,() => outline(Q(0,0,[n*0.35,-w,n*0.75,-w],[n*1.05,-w*0.8,n,0],[n*0.9,w,n*0.6,w*0.8],[n*0.25,w*0.5,0,0]),'#bfeaf5',() => {
-        paint(Q(0,0,[n*0.4,-w,n*0.9,-w*0.8],[n*0.6,-w*0.1,0,0]),'#f6ffff'); C(1,0,n*0.5,w*0.2,n*0.92,-w*0.1,'#7cbcd4',0.7); C(n*0.3,0,n*0.5,w*0.7,n*0.72,w*0.6,'#7cbcd4',0.7); C(n*0.4,0,n*0.6,-w*0.7,n*0.86,-w*0.6,'#7cbcd4',0.6);
+    },
+    back(f) {
+      both(f*1.6,() => { for (const [a,n,w] of [[0.5,26,7],[-0.5,37,10]]) at(1,-1,a,() => outline(Q(0,0,[n*0.35,-w,n*0.75,-w],[n*1.05,-w*0.8,n,0],[n*0.9,w,n*0.6,w*0.8],[n*0.25,w*0.5,0,0]),'#bfeaf5',() => {
+        paint(Q(n*0.1,w*0.1,[n*0.6,w*0.2,n,0],[n*0.9,w*1.2,n*0.5,w]),'#86cfe6'); paint(Q(0,0,[n*0.4,-w,n*0.9,-w*0.8],[n*0.6,-w*0.1,0,0]),'#f6ffff'); for (const [x,v] of [[0.42,-0.5],[0.62,-0.62],[0.8,-0.5],[0.52,0.4],[0.72,0.36]]) L(n*x,w*v,n*(x+0.05),0,'#7cbcd4',0.6); paint(Q(n*0.8,-w*0.8,[n*0.98,-w*0.7,n*0.96,-w*0.1],[n*0.9,-w*0.4,n*0.8,-w*0.8]),'#ffd98a'); C(1,0,n*0.5,w*0.2,n*0.92,-w*0.1,'#7cbcd4',0.7); C(n*0.3,0,n*0.5,w*0.7,n*0.72,w*0.6,'#7cbcd4',0.7); C(n*0.4,0,n*0.6,-w*0.7,n*0.86,-w*0.6,'#7cbcd4',0.6);
       },'#48809c')); });
     },
     crown() {
@@ -1012,7 +1126,15 @@ const OUTFITS = {
   36: { // Lantern Fair
     back(f) {
       for (const [c,w] of [['#4a2430',3.8],['#c98a45',2]]) { C(-31,-39,-16,-52,0,-18,c,w); C(31,-39,16,-52,0,-18,c,w); }
-      both(f,() => outline(Q(0,0,[11,-4,17,4],[23,11,27,8],[22,16,14,11],[6,9,0,4]),'#f2483f',() => C(1,2,12,0,17,7,'#ffb06a',1.4),'#6d1b2d'));
+      both(f,() => at(2,5,1.02,() => {
+        outline(ARC(0,0,6,31,-1.02-f*0.03,1.06),'#d92f39',() => {
+          for (let i = -3; i < 4; i++) paint(ARC(0,0,6,31,i*0.3-0.08,i*0.3+0.08),'#f5604a');
+          paint(ARC(0,0,26.4,31,-1.2,1.2),'#ffcf5c'); paint(ARC(0,0,29.4,31,-1.2,1.2),'#fff3b0'); paint(ARC(0,0,25.2,26.4,-1.2,1.2),'#7c1a2c');
+          for (const a of [-0.66,0,0.66]) at(0,0,a,() => { for (const [x,y,r] of [[-2.2,-17,2],[2.2,-17,2],[0,-19.4,2.4]]) paint(E(x,y,r),'#ffe9c9'); paint(E(0,-17.4,1.1),'#ff9a3c'); C(-3.4,-13,0,-11.4,3.4,-13,'#ffcf5c',0.8); });
+          for (let i = -3; i < 4; i++) at(0,0,i*0.3+0.15,() => L(0,-6,0,-31,'#8f1f30',0.7));
+        },'#6d1b2d');
+        for (const a of [-0.9,-0.45,0,0.45,0.9]) at(0,0,a,() => outline(P([-1,0,1,0,0.8,-9,-0.8,-9]),'#c98a45',null,'#4a2430')); jewel(0,-1,2.4,'#ffcf4d');
+      }));
       at(-31,-39,f*0.09,() => lantern(0,10,'#f2483f')); at(31,-39,f*0.09,() => lantern(0,10,'#f2483f'));
     },
     crown() {
@@ -1029,7 +1151,8 @@ const OUTFITS = {
         outline(Q(0,4,[10,4,17,14],[22,12,21,7],[17,1,6,-1]),'#ff8a4a',() => C(3,3,13,3,19,11,white,1.4),'#8a3330');
         outline(Q(0,3,[4,-14,18,-24],[28,-30,33,-27],[28,-22,34,-17],[28,-13,34,-7],[26,-6,27,1],[18,-1,14,5],[6,6,0,3]),'#fff4e6',() => {
           paint(Q(16,-25,[30,-33,36,-27],[29,-22,36,-17],[27,-18,16,-25]),'#f2602e'); paint(Q(22,-8,[30,-12,37,-7],[28,-5,28,3],[21,0,22,-8]),'#f2602e'); paint(Q(5,-7,[12,-17,17,-12],[15,-4,7,-2]),'#f2602e');
-          for (const [x,y] of [[31,-25],[32,-16],[31,-8],[25,-1],[14,3]]) C(2,1,x*0.45,y*0.8,x,y,'#e3a58c',0.6);
+          paint(Q(1,3,[8,-4,18,-3],[22,2,12,6],[6,6,1,3]),'#ffd2b0'); for (const [x,y] of [[7,-3],[10.4,-6],[13.8,-9.4],[10,-1],[13.6,-4],[17.4,-7.4],[17.6,-13]]) C(x-1.8,y,x,y+2.4,x+1.8,y-0.4,'#d98a6a',0.7);
+          for (const [x,y] of [[31,-25],[32,-16],[31,-8],[25,-1],[14,3]]) { C(2,1,x*0.45,y*0.8,x,y,'#e3a58c',0.8); L(x*0.8,y*0.86,x,y,white,0.6); }
         },'#8a3330');
       });
       for (const [x,y,r] of [[-32,-42,2.2],[30,-46,1.8],[-27,-47,1.4]]) { paint(E(x,y,r),'#4ab8d8'); paint(E(x,y,r*0.68),'#bff6ff'); }
@@ -1044,11 +1167,209 @@ const OUTFITS = {
       for (const [x,y,r] of [[14,-50,1.9],[17,-55,1.3]]) { paint(E(x,y,r),'#4ab8d8'); paint(E(x,y,r*0.66),'#d5fbff'); }
     },
   },
+  38: { // Venomfang
+    back(f) { // two hooded cobras on each side
+      const snake = (curve, w, k, x, y, turn) => {
+        const r = t => w*(1-t*0.42);
+        outline(strip(curve,t => -r(t),r),'#3f8a2c',() => {
+          paint(strip(curve,t => -r(t),t => -r(t)*0.1),'#7fd032'); paint(strip(curve,t => r(t)*0.42,r),'#e6f2a0'); paint(strip(curve,t => -r(t)*0.86,t => -r(t)*0.52),'#cff76a');
+          for (let t = 0.06; t < 0.96; t += 0.075) { const [a,b,nx,ny] = curve(t), q = r(t); L(a+nx*q*0.42,b+ny*q*0.42,a+nx*q,b+ny*q,'#a4b45c',0.6); if (Math.round(t*40) % 2) paint(P([a-1.5,b,a-nx*1.7,b-ny*1.7,a+1.5,b,a+nx*1.5,b+ny*1.5]),'#6a3f96'); }
+        },'#1b1232');
+        at(x,y,turn,() => { sc(k);
+          outline(Q(-3,11,[-12,4,-9,-5],[-6,-12,2,-10],[9,-9,8,0],[7,7,2,11]),'#4f9a2c',() => { paint(Q(-3,10,[-11,3,-8,-5],[-5,-11,1,-9],[-6,-2,-3,10]),'#8fdc38'); paint(Q(1,10,[8,4,6,-4],[1,-6,0,0],[-1,6,1,10]),'#e6f2a0'); for (const v of [-1,2,5]) L(0.4,v,6,v-0.6,'#a4b45c',0.7); outline(E(-5,-1,1.8,2.4),'#6a3f96',() => paint(E(-5,-1,0.8,1.2),'#ffe14d'),'#1b1232'); },'#1b1232');
+          outline(Q(1,-1,[2,1.6,10,1.4],[13,1,13,-0.6],[6,-2,1,-1]),'#c2395a',null,'#1b1232'); for (const v of [8.6,11]) outline(P([v-0.8,-2.4,v+0.8,-2.4,v,2]),white,null,'#1b1232');
+          outline(Q(-4,-6,[-2,-13,6,-12],[13,-11,15,-5.6],[14,-2.4,9,-2.6],[2,-1,-2,-2],[-4,-3,-4,-6]),'#57a82e',() => { paint(Q(-4,-7,[-1,-13,6,-12],[12,-11,14,-7],[6,-9,-4,-6]),'#c5ff62'); C(2,-3,9,-3.4,14,-4.6,'#2f6f2b',0.9); paint(E(12.6,-7,0.6),'#1b1232'); },'#1b1232');
+          outline(Q(3,-7.4,[6,-10.4,9.4,-7.6],[6,-5,3,-7.4]),'#ffe14d',() => paint(E(6.4,-7.5,0.7,1.8),'#1b1232'),'#1b1232'); L(2.4,-9.4,8.6,-9.2,'#1b1232',1);
+          C(13,0,17,1,18,-1.6,'#ff4f8a',0.9); C(13,0,17,1,19,2,'#ff4f8a',0.9);
+        });
+      };
+      both(f,() => {
+        snake(cubic(2,4,14,16,30,12,33,-1+f),2.7,0.62,34,-5+f,0.18);
+        snake(cubic(0,7,36,10,2,-20,24,-23+f),3.9,0.96,26,-29+f,-0.06);
+        for (const [x,y,r] of [[36.4,-21,1.4],[38,-15,1],[41.4,1,1.2]]) outline(Q(x,y-r*1.5,[x+r*1.5,y+r,x,y+r*1.2],[x-r*1.5,y+r,x,y-r*1.5]),'#b8ff4a',() => paint(E(x-r*0.3,y,r*0.34),white),'#2f6f2b');
+      });
+    },
+    tail(f) { // a scorpion sting
+      at(-5,-7,f*0.1,() => {
+        for (const [x,y,r] of [[-21,-19,3.1],[-24.6,-13.4,3.6],[-24.4,-6.6,4],[-20,-0.8,4.4],[-13,2.4,4.7],[-5.4,1.6,4.8]]) outline(E(x,y,r),'#6a3f96',() => { paint(E(x-r*0.2,y-r*0.35,r*0.66,r*0.5),'#a878db'); },'#1f1637');
+        outline(Q(-21,-21,[-23,-28,-16,-29],[-9,-29,-8,-20],[-12,-24,-15,-21],[-17,-17,-21,-21]),'#9be83a',() => C(-20,-23,-17,-27.6,-11,-25,'#efffc9',1.2),'#1f1637');
+        outline(E(-8,-16.6,1.5,2),'#b8ff4a',() => paint(E(-8.4,-17.3,0.6),white),'#2d6a28');
+      });
+    },
+    crown() { // a serpent around the brow
+      outline(Q(-15,-34.6,[-15.6,-38,-12,-40],[0,-45.6,13,-40.4],[17.4,-38.4,16.6,-35],[14,-34.6,12.6,-36],[0,-40.4,-11.6,-35],[-13.4,-33.4,-15,-34.6]),'#3f8a2c',() => {
+        paint(Q(-15,-38,[0,-47,16,-39],[0,-43.6,-14,-36.4]),'#8fdc38'); C(-12,-35.6,0,-41,13,-36.6,'#d7f59a',1.1);
+        for (const [x,y] of [[-10,-38.6],[-5,-40.4],[0,-41],[5,-40.8],[10,-39.6]]) paint(P([x-1.6,y,x,y-1.5,x+1.6,y,x,y+1.5]),'#8a57bd');
+      },'#1f1637');
+      lash(-13,-36,-19,-43,-11,-47,'#4f9a2c',3.6,'#1f1637'); lash(-11,-47,-3,-50,1,-46,'#4f9a2c',3.8,'#1f1637'); C(-13,-47.4,-5,-50.6,0,-47.4,'#9be83a',1.2);
+      outline(Q(-2,-49,[3,-56,12,-52],[17,-49,15,-45.6],[9,-43,3,-43.6],[-3,-44,-2,-49]),'#6dbb33',() => { paint(Q(-1,-49,[4,-55,12,-51.4],[6,-50,-1,-49]),'#c5ff62'); C(5,-45,11,-45,15,-46.4,'#1f1637',0.9); },'#1f1637');
+      outline(E(7,-49.6,2,1.8),'#ffe14d',() => paint(E(7.5,-49.6,0.7,1.6),'#1f1637'),'#1f1637');
+      for (const x of [10,13]) paint(P([x-0.9,-45.4,x+0.9,-45.6,x,-41.6]),white);
+      C(15,-45.6,18,-45,19.6,-47,'#ff4f8a',0.9); C(15,-45.6,18,-45,20,-43.6,'#ff4f8a',0.9);
+    },
+  },
+  39: { // Bonewalker
+    back(f) { // great ribs that close like claws, with soul fire on their points
+      both(f,() => {
+        const rib = (i, x0, y0, x1, y1, x2, y2, x3, y3, w) => {
+          const c = cubic(x0,y0,x1,y1,x2,y2,x3,y3+f), r = t => w*(0.72+0.5*Math.sin(Math.PI*Math.min(1,t*1.15)))*(1-t**3);
+          outline(Q(x3-3.4,y3+1+f,[x3-5,y3-6,x3-0.6+f*2,y3-12],[x3,y3-7,x3+3,y3-8],[x3+5,y3-2,x3+2.6,y3+2],[x3,y3+4,x3-3.4,y3+1+f]),'#1fa89e',() => { paint(Q(x3-2,y3+1,[x3-3,y3-4,x3-0.4,y3-8],[x3+3,y3-3,x3+1.6,y3+1]),'#7dfbe8'); paint(E(x3,y3-0.6,1.1,1.9),white); },'#12505c');
+          outline(strip(c,t => -r(t),r),'#efe5c9',() => { paint(strip(c,t => r(t)*0.2,r),'#b9a583'); paint(strip(c,t => -r(t)*0.75,t => -r(t)*0.3),'#fffdf2'); const [u,v] = c(0.42+i*0.05); L(u-1,v-2,u+0.6,v,'#6d6072',0.6); L(u+0.6,v,u-0.4,v+1.8,'#6d6072',0.6); },'#33293f');
+        };
+        rib(0,3,6,16,16,32,14,35,3,2.1); rib(1,4,1,20,10,40,4,40,-11,2.5); rib(2,6,-5,22,3,40,-8,36,-25,2.8); rib(3,8,-11,20,-6,33,-18,26,-35,2.5);
+        for (const [x,y,r] of [[2,7,2.7],[3.4,1.6,3],[5.2,-4.4,3.3],[7.4,-10.6,3.4]]) { outline(P([x-5.6,y-1.4,x,y-2.4,x,y+1.4]),'#c9b88f',null,'#33293f'); outline(E(x,y,r),'#fff8e0',() => { paint(E(x+0.8,y+1.2,r*0.74),'#c9b88f'); paint(E(x-0.8,y-0.8,r*0.5),white); },'#33293f'); }
+        at(15.5,-17,0.2,() => { sc(1.12); // a small skull keeps the joint
+          outline(Q(-5,0,[-6,-9,1,-9],[8,-9,7,-1],[5,1,4.4,4],[0,5.4,-2.4,4],[-2.6,1,-5,0]),'#f6edd4',() => { paint(Q(-4,-3,[-4,-8,1,-8],[2,-5,-4,-3]),white); for (const x of [-1.4,3.6]) { paint(E(x,-2.4,1.8),'#33293f'); paint(E(x,-2.2,0.8),'#63f0e0'); } for (const x of [-0.6,1,2.6]) L(x,2.4,x,5,'#33293f',0.6); paint(P([0.6,0.6,1.2,-1,1.8,0.6]),'#33293f'); },'#33293f');
+        });
+      });
+    },
+    tail(f) {
+      at(-6,-8,f*0.1,() => {
+        [[-27,-15],[-28,-10],[-26.4,-5],[-22.4,-1],[-17,1.4],[-11,2],[-5,1]].forEach(([x,y],i) => { const r = 2+i*0.36;
+          outline(P([x-r*0.5,y-r,x,y-r*2.1,x+r*0.5,y-r]),'#c9b88f',null,'#3b3346'); outline(E(x,y,r*1.15,r),'#f3ead0',() => paint(E(x+0.4,y+r*0.5,r*0.7,r*0.4),'#b8a684'),'#3b3346'); });
+        outline(P([-29,-17,-27,-26,-24.6,-17]),'#fff8e0',null,'#3b3346');
+      });
+    },
+    crown(K) { // a beast skull pushed up over the hair
+      const lift = K.cls === 'mage' ? -3 : 0;
+      for (const side of [-1,1]) outline(Q(side*9,-44+lift,[side*17,-45+lift,side*18,-56+lift],[side*21,-44+lift,side*11,-39+lift]),'#c9b88f',() => C(side*11,-43+lift,side*17,-45+lift,side*18,-53+lift,'#fff8e0',1.1),'#3b3346');
+      outline(Q(-13,-37,[-15,-54+lift,1,-55+lift],[17,-54+lift,15,-38],[11,-35,8,-37],[1,-34,-6,-36.6],[-10,-34,-13,-37]),'#efe5c9',() => {
+        paint(Q(-12,-42,[-12,-53+lift,1,-54+lift],[8,-53+lift,2,-49],[-7,-48,-12,-42]),'#fffaf0'); C(-12,-37.4,1,-35.4,15,-38.6,'#b8a684',1.8);
+        for (const x of [-5,7.4]) { paint(E(x,-43.4,3.9,4),'#3b3346'); paint(E(x,-43,1.7),'#1fa89e'); paint(E(x,-43.4,0.95),'#b8fff4'); }
+        paint(P([0,-41,1.3,-44.4,2.6,-41]),'#3b3346'); C(8,-54+lift,6,-51,9,-49,'#6d6072',0.8);
+      },'#3b3346');
+      for (const x of [-8,-4,0,4,8]) outline(P([x-1.3,-37,x+1.5,-37,x,-32.8]),'#fff8e0',null,'#3b3346');
+    },
+  },
+  40: { // Fallen Angel
+    back(f) { // white at the shoulder, burnt black toward the ends, with embers still in the tips
+      pinions(f,{ n: 10, len: 34, w: 4.7, sweep: 1.7, line: '#140c18', arm: '#efe6ee', gleam: white,
+        flight: (t,i) => ({ color: '#2a2029', shade: '#17101a', light: '#55404f', tip: i % 3 === 1 ? '#ff6a3c' : '#b81f35', shaft: '#ff4d5e' }),
+        cover: t => ({ color: '#5d4c5b', shade: '#392c39', light: '#93808f', tip: '#2a2029', shaft: '#a8939f' }), down: () => ({ color: '#cbbdca', shade: '#8f7d8e', light: '#f6eef4', tip: '#6d5b6b', shaft: '#f6eef4' }),
+        extra: () => { jewel(14,-18,2.3,'#ff3d50'); for (const [x,y,r] of [[42,-26,1.9],[44,-14,1.5],[31,-38,1.6]]) star(x,y,r,'#ff9a5c'); } });
+    },
+    crown() { // the halo is cracked open
+      at(1,-58,0.14,() => {
+        outline(SUB(SUB(E(0,0,13,4.4),E(0,-0.3,9.4,2.1)),P([4,-8,8.4,-8,10.6,0,7,0.6])),'#5b4757',() => { paint(Q(-13,0,[-12,-5,0,-4.6],[-8,-3,-11,1]),'#b9a3b4'); C(-10.6,2.4,0,5.4,11,2.2,'#e2334a',1.2); C(-6,3.2,0,4.4,5,3.6,'#ff8a5c',0.6); },'#140c18');
+        at(8.4,-6.4,0.5,() => outline(P([-2,-1.4,2,-1.6,2.4,1,-1.6,1.4]),'#5b4757',() => L(-1.4,1,2,0.6,'#ff6a5c',0.8),'#140c18'));
+      });
+      for (const side of [-1,1]) at(side*9,-40,0,() => { sc(side,1); outline(Q(-3,2,[-1,-6,6,-11],[7,-5,3.6,2.6]),'#2c2431',() => C(-1,1,0,-4,5,-9,'#e2334a',1.2),'#0c080f'); });
+      C(-13,-35.6,0,-42.6,14,-37,'#0c080f',3.8); C(-13,-36,0,-43,14,-37.4,'#6a5465',1.9); jewel(0.8,-40.8,2.5,'#ff4d5e');
+    },
+  },
+  41: { // Rainbow
+    back(f) { // six streams of light that leave the clouds, each a little shorter than the last
+      both(f,() => {
+        const stream = (curve, w, c) => { const r = t => w*(0.5+0.62*Math.sin(Math.PI*t*0.8))*Math.sqrt(Math.max(0,1-(Math.max(0,t-0.72)/0.28)**2));
+          outline(strip(curve,t => -r(t),r),c,() => { paint(strip(curve,t => r(t)*0.36,r),mix(c,'#4d3f86',0.3)); paint(strip(curve,t => -r(t)*0.8,t => -r(t)*0.3),lt(c,0.62)); paint(strip(curve,t => -r(t)*0.06,t => r(t)*0.12),lt(c,0.3)); },mix(c,'#3a2a70',0.62)); };
+        for (let i = 0; i < 4; i++) stream(cubic(1,3+i*1.4,10,10+i*0.8,20,3+i*3,[35,32,27,21][i],[10,14,16.4,17][i]-f),1.9,lt(RAINBOW[[5,3,2,0][i]],0.36));
+        for (let i = 0; i < 6; i++) stream(cubic(1+i*0.5,4-i*0.9,3-i*0.5,-3-i*4.6,16+i*0.6,-5-i*6.8,[29,35,40,44,47,48][i],[1,-5,-11,-17,-23,-30][i]+f*1.5),3.4,RAINBOW[i]);
+        for (const [x,y,r] of [[45,-35,2.8],[50,-22,2],[43,-11,2.2],[30,-40,1.8]]) star(x,y,r,white); for (const [x,y,c] of [[48,-29,'#ff9ab0'],[44,-5,'#8fd0ff'],[38,-38,'#ffe27a']]) paint(E(x,y,1),c);
+        for (const [x,y,r] of [[1,7,4.4],[9,8,4.6],[-1,1,4],[5,2,5.2],[11,3,3.6]]) outline(E(x,y,r),white,() => { C(x-r,y+r*0.5,x,y+r,x+r,y+r*0.3,'#bcc9ff',1.5); C(x-r*0.6,y+r*0.7,x,y+r*1.1,x+r,y+r*0.6,'#ffc9e6',0.8); },'#6d68a8');
+      });
+    },
+    tail(f) {
+      RAINBOW.forEach((c,i) => { const k = i*2.1; lash(-5,-12+i*0.9,-19,6-k*0.5+f*2,-29+i*0.8,-14+k+f,c,2.6,i === 0 || i === 5 ? dk(c,0.5) : c); });
+      C(-7,-10,-18,2+f*2,-27,-10+f,white,0.8); star(-29,-13+f,2.8,white);
+    },
+    crown() { // an arch that rests on two clouds
+      outline(ARC(0.6,-37,10.4,20,-1.5,1.5),'#ffffff',() => RAINBOW.forEach((c,i) => paint(ARC(0.6,-37,18.2-i*1.5,20-i*1.5,-1.6,1.6),c)),'#4d3f86');
+      C(-15,-47,-8,-56,2,-56,'rgba(255,255,255,.75)',1);
+      for (const side of [-1,1]) for (const [x,y,r] of [[10.6,-37,3.8],[18,-36.6,3.6],[14.4,-39,4.6]]) outline(E(side*x+0.6,y,r),white,() => C(side*x-r+0.6,y+1,side*x+0.6,y+r,side*x+r+0.6,y+1,'#c9d3ff',1.5),'#6d68a8');
+    },
+  },
+  42: { // Thunderborn
+    crown() { // a ring of current and three standing bolts
+      C(-14,-35.4,0,-43,15,-37,'#1d1b5c',4.4); C(-14,-36,0,-43.6,15,-37.6,'#8fa2ff',2.6); C(-12,-37.6,0,-44.6,12,-39.4,white,0.9);
+      for (const [x,a,k] of [[-9.5,-0.34,0.82],[9.6,0.36,0.82],[0.4,0,1.2]]) at(x,-42,a,() => { sc(k);
+        outline(P([1,-17,6,-17,2.6,-9.6,7,-9.8,-2,3,0.4,-5.6,-4,-5.6]),'#59b8ff',() => { paint(P([2,-17,5,-17,1,-8.6,3,-8.4,-1,0,0.6,-6.6,-3,-6.6]),'#d4f6ff'); L(2.6,-15,-0.6,-7.4,white,0.9); },'#1d1b5c'); });
+      jewel(0.8,-40.6,2.6,'#b98cff'); for (const [x,y] of [[-15,-46],[16,-47],[7,-57]]) star(x,y,2.4,'#a8f0ff');
+    },
+  },
+  43: { // Triton
+    crown() { // coral, pearls and a fin on each side
+      for (const side of [-1,1]) at(side*12.4,-36,0,() => { sc(side,1);
+        outline(Q(-1,4,[2,-5,9,-13],[8.6,-8,13,-6.6],[9.6,-3.6,12,0],[7.4,0.4,8,4.6],[3,3,-1,4]),'#2aa7b4',() => { paint(Q(0,3,[3,-5,8,-10],[6,-3,0,3]),'#8ff4e6'); for (const [x,y] of [[12,-6.4],[11,-0.4],[7,4]]) L(1,2,x,y,'#12607e',0.8); },'#0f3f5c'); });
+      for (const [x,a,n] of [[-9,-0.5,9],[9.6,0.5,9],[-4.6,-0.22,13],[5.6,0.22,13],[0.6,0,17]]) at(x,-40,a,() => outline(Q(-2.2,3,[-1.4,-n*0.4,-2.8,-n*0.62],[-1.6,-n*0.7,0,-n],[1.6,-n*0.7,2.8,-n*0.62],[1.4,-n*0.4,2.2,3]),'#ff8f7a',() => { paint(Q(-2,3,[-1.2,-n*0.4,0,-n],[-0.2,-n*0.4,-0.4,3]),'#ffd2bd'); },'#8a2f46'));
+      C(-13,-35.6,0,-43,14,-37,'#7c4a2c',4); C(-13,-36,0,-43.4,14,-37.4,gold,2.4); for (const x of [-9,-4.6,5.6,10]) { outline(E(x,-39.6+Math.abs(x)*0.18,1.5),'#fff8f0',() => paint(E(x-0.4,-40+Math.abs(x)*0.18,0.6),white),'#7c4a2c'); } jewel(0.6,-41,2.6,'#37e0e8');
+    },
+  },
 };
-const dressed = armor => armor >= 6 && armor <= 8 || armor in OUTFITS;
 
-function costume(cls, adv, armor, skin = '') {
-  return { ...LOOK[cls], ...(adv && ADVANCED[cls]), ...PATH_COLORS[adv], ...(skin && SKINS[skin]), cls, adv, armor, A: armor ? (ARMOR[armor] || ARMOR[5]) : CLOTH[cls] };
+// Living wings move in a layer of their own behind the hero, so they never stop, whatever the pose. One turn of `a` is one loop,
+// so every motion uses whole multiples of it.
+const LIVE_F = 16;
+const LIVING = {
+  34: (a, f) => { // Phoenix: tongues of fire that stretch, let go and turn to sparks
+    both(0,() => { far = false; sc(1.5);
+      const lick = (x,y,k,n) => [x+k*1.3*Math.sin(a+n*1.9),y-k*1.9*Math.sin(a*(n%2+1)+n*1.3)];
+      const blaze = (k,tips,c) => { const q = [0,5-k]; tips.forEach(([cx,cy,x,y,dx,dy],i) => { const [u,v] = lick(x,y,1,i+k*2); q.push([cx,cy,u,v]); if (dx !== undefined) q.push([(u+dx)/2+1.5,(v+dy)/2+2,dx,dy]); }); return [Q(...q),c]; };
+      for (const [x,y,n,t,i] of [[13,-17,13,-1.5,0],[20,-22,11,-1.25,1],[29,-14,12,-0.35,2],[27,-4,11,0.1,3]]) at(x,y,t+0.16*Math.sin(a+i*2),() => { const m = n*(0.86+0.24*Math.sin(a*2+i*1.7)); outline(Q(-2,3.4,[m*0.5,4,m,0],[m*0.6,-1.6,-2,-3.4]),'#c92a2a',() => paint(Q(-2,2,[m*0.4,2.2,m*0.72,0],[m*0.4,-1,-2,-2]),'#ff6a2c'),'#7c1f2b'); });
+      let [shape,c] = blaze(0,[[4,-14,15,-20],[22,-24,26,-33,26,-21],[31,-22,35,-28,29,-12],[33,-11,38,-13,26,-3],[28,0,33,1,18,4],[18,7,21,10,0,5]],'#e03a2c');
+      outline(shape,c,() => {
+        for (const [k,tips,tone2] of [[1,[[7,-12,17,-17],[23,-20,25,-28,23,-14],[28,-15,33,-21,23,-7],[27,-6,32,-8,17,0],[8,6,0,4]],'#ff7a2b'],[2,[[8,-10,16,-14],[21,-16,23.4,-22,19,-9],[23,-9,28,-12,16,-3],[19,-1,23,-1,8,3],[4,4,0,4]],'#ffb63d'],[3,[[8,-7,15,-10],[18,-11,20,-15,14,-5],[17,-5,20,-6,6,1],[3,3,0,3]],'#ffe56e']]) { [shape,c] = blaze(k,tips,tone2); paint(shape,c); }
+        C(2,1,8,-5,15+Math.sin(a),-9,white,1.6);
+      },'#7c1f2b');
+      for (let i = 0; i < 7; i++) { const u = (f/LIVE_F+i/7)%1, x = [14,20,27,33,24,31,18][i]+3*Math.sin(a+i*2), y = [-20,-26,-24,-14,-8,-4,-16][i]-u*17, r = 1.5*(1-u)+0.3;
+        outline(Q(x-r*0.8,y,[x-r,y-r*1.4,x+r*0.2,y-r*2.6],[x+r*1.2,y-r,x+r*0.8,y],[x,y+r,x-r*0.8,y]),u < 0.4 ? '#ffd95c' : '#ff7a2b',null,'#b32a28'); }
+    });
+  },
+  42: (a, f) => { // Thunderborn: nothing but lightning, reaching out and pulling back
+    both(0,() => { far = false;
+      const bolts = [[-1.12,74,5.2],[-0.8,84,6.2],[-0.46,80,5.8],[-0.12,68,5],[0.22,50,4.2],[0.62,30,3.2]], ends = [];
+      const path = (len, i, wob, seg) => Array.from({ length: seg+1 },(_,k) => { const t = k/seg; return [len*t,k && k < seg ? (k%2 ? 1 : -1)*wob*(1.1-t*0.5)+1.7*Math.sin(a*(1+k%2)+k*2.4+i*1.3) : 0]; });
+      const blade = (pts, w) => { const up = [], down = [], n = pts.length-1; pts.forEach(([x,y],k) => { const r = w*(1-(k/n)**1.3)+0.12; up.push([x+(k%2 ? 0.8 : -0.8)*r*0.5,y-r]); down.unshift([x+(k%2 ? 0.8 : -0.8)*r*0.5,y+r]); }); return P([...up,...down].flat()); };
+      const bolt = (pts, w) => outline(blade(pts,w),'#4a55f0',() => { paint(blade(pts,w*0.7),'#46c8ff'); paint(blade(pts,w*0.36),white); },'#1d1b5c');
+      bolts.forEach(([turn,n,w],i) => { const len = n*(0.84+0.16*Math.sin(a+i*0.9)), dir = turn+0.05*Math.sin(a*2+i); ends.push([len*Math.cos(dir),len*Math.sin(dir)]);
+        at(0,0,dir,() => { const pts = path(len,i,4.2,6);
+          for (const [k,side] of [[3,-1],[5,1]]) { const grow = 0.45+0.55*Math.sin(a+i*1.7+k); if (grow > 0.4) at(pts[k][0],pts[k][1],side*0.72,() => bolt(path(len*0.26*grow,i+k,1.7,3),w*0.5)); }
+          bolt(pts,w); }); });
+      ends.forEach(([x,y],i) => { if (i && (f+i*3)%8 < 3) { const [u,v] = ends[i-1], m = 0.66; C(u*m,v*m,(u+x)*0.39,(v+y)*0.39+3*Math.sin(a+i),x*m,y*m,'#8fdcff',0.9); } star(x,y,2+1.2*Math.sin(a*2+i*1.4),'#e6fbff'); });
+      outline(E(0,0,7.4),'#3b3fd0',() => { paint(E(-0.6,-0.8,4.8),'#5fd0ff'); paint(E(-1,-1.4,2.8),white); },'#1d1b5c'); for (let i = 0; i < 3; i++) at(0,0,a+i*2.094,() => C(5,-5,9,0,5,5,'#c8b4ff',1));
+    });
+  },
+  43: (a, f) => { // Triton: the sea spirit stands up behind the hero
+    const bob = 1.6*Math.sin(a), deep = '#0f4f7c', mid = '#1c86ae', light = '#4fd0da', foam = '#e6fffb', line = '#0c3352';
+    const drop = (x,y,r) => outline(Q(x,y-r*1.6,[x+r*1.4,y+r*0.6,x,y+r*1.2],[x-r*1.4,y+r*0.6,x,y-r*1.6]),light,() => paint(E(x-r*0.3,y,r*0.4),white),line);
+    const surf = (c, w, skin, edge) => { const r = t => w*(1-t*0.66); outline(strip(c,t => -r(t),r),skin,() => { paint(strip(c,t => r(t)*0.25,r),mix(skin,line,0.36)); paint(strip(c,t => -r(t)*0.82,t => -r(t)*0.34),edge); },line); };
+    const muscle = (x0, y0, x1, y1, w0, w1, skin, edge) => { const n = Math.hypot(x1-x0,y1-y0); at(x0,y0,Math.atan2(y1-y0,x1-x0),() => outline(Q(0,-w0*0.8,[n*0.4,-w0*1.5,n,-w1],[n+w1*1.1,0,n,w1],[n*0.45,w0*1.35,0,w0*0.8],[-w0*0.9,0,0,-w0*0.8]),skin,() => {
+      paint(Q(0,w0*0.2,[n*0.45,w0*0.5,n,w1*0.2],[n,w1*2,n*0.4,w0*2],[0,w0*1.4,0,w0*0.2]),mix(skin,line,0.34)); paint(Q(n*0.08,-w0*0.7,[n*0.4,-w0*1.4,n*0.8,-w1*1.1],[n*0.5,-w0*0.5,n*0.08,-w0*0.7]),edge); },line)); };
+    for (const d of [1,-1]) { far = d > 0; // two breaking waves on each side make the wings
+      at(d*12,-4,0,() => { sc(d*1.62,1.42); breaker(a+0.001); }); at(d*10,3,0,() => { sc(d*1.02,0.8); breaker(a+2.1); }); }
+    far = false;
+    at(0,bob,0,() => {
+      for (let i = 0; i < 5; i++) { const x = -13+i*6.4; surf(cubic(x*0.8,-84,x*1.5-5,-74,x*1.7+4*Math.sin(a+i),-64,x*2-5+3*Math.sin(a+i*1.2),-52),3.6,i%2 ? mid : deep,light); } // hair
+      outline(Q(-11,0,[-22,-18,-31,-50],[-27,-64,-9,-64],[0,-61,9,-64],[27,-64,31,-50],[22,-18,11,0]),mid,() => { // chest and the column of water under it
+        paint(Q(8,-66,[36,-64,32,-48],[22,-18,11,2],[2,-2,4,-30],[14,-46,8,-66]),deep); paint(Q(-27,-56,[-18,-65,-5,-62],[-2,-50,-12,-46],[-25,-45,-27,-56]),light); paint(Q(4,-61,[16,-65,24,-58],[25,-48,14,-46],[3,-48,4,-61]),'#2f9fbd');
+        C(-25,-48,-12,-41,-1,-48,line,1.2); C(1,-48,12,-41,25,-48,line,1.2); C(-24,-58,-17,-63,-9,-61,white,1.3);
+        for (let i = 0; i < 6; i++) { const u = (f/LIVE_F+i/6)%1, x = [-17,-9,-3,5,12,19][i]*(1-u*0.4), y = -44+u*42; C(x,y,x*0.94,y+4,x*0.88,y+9,i%2 ? foam : light,1); }
+      },line);
+      // the near arm lifts the trident, the far one carries a whirl of water
+      at(-49,-58,-0.12+0.03*Math.sin(a),() => {
+        outline(R(-1.5,-28,3,72,1.2),'#e0a63c',() => { L(-0.6,-28,-0.6,44,cream,0.8); for (const y of [-16,8,26]) paint(R(-2,y,4,2),'#8a4f2c'); },'#5a2f2c');
+        outline(Q(-11,-46,[-10,-32,-1.6,-28],[0,-27,1.6,-28],[10,-32,11,-46],[7.4,-42,7,-36],[4,-32.6,2,-33],[2.6,-42,0,-52],[-2.6,-42,-2,-33],[-4,-32.6,-7,-36],[-7.4,-42,-11,-46]),'#ffd35c',() => { paint(Q(-11,-46,[-9,-33,-1,-29],[-5,-35,-11,-46]),cream); L(-0.6,-48,-0.6,-30,white,1); },'#5a2f2c');
+        jewel(0,-28,2.6,'#ff8f7a');
+      });
+      muscle(-41,-41,-48,-51,5,3.6,mid,light); muscle(-25,-56,-41,-41,7.4,5,mid,light); outline(E(-48.4,-53,4.8,4.4),light,() => { paint(E(-49,-54.6,3,2),foam); for (const y of [-55,-53,-51]) L(-52,y,-47.6,y+0.4,deep,0.8); },line);
+      muscle(42,-44,51,-54,4.8,3.4,'#176f98',mid); muscle(25,-56,42,-44,7,4.8,'#176f98',mid); for (const [x,c] of [[-25,mid],[25,'#176f98']]) outline(E(x,-57,8.6,7.6),c,() => { paint(E(x-1.6,-59.4,6,4),x < 0 ? light : mid); C(x-5,-61,x-1,-63.4,x+3,-62,foam,1); },line); outline(Q(47,-57,[50,-62,55,-62],[58,-60,55,-57],[53,-52,47,-53]),mid,() => C(49,-58,52,-61,55,-60,light,1),line);
+      at(57,-74,0,() => { for (let i = 0; i < 3; i++) at(0,0,a+i*2.094,() => surf(cubic(2,0,8,-3,11,3,6,9),2.6,i ? light : mid,foam)); outline(E(0,0,5),mid,() => { paint(E(-0.8,-1,3.6),light); paint(E(-1.4,-1.8,1.6),white); },line); });
+      // head
+      outline(Q(-10.6,-80,[-12,-94,0,-95],[12,-94,11,-80],[10,-70,1,-68],[-9,-70,-10.6,-80]),mid,() => { paint(Q(-10,-82,[-10,-94,1,-94],[6,-90,2,-82],[-4,-78,-10,-82]),light); paint(Q(5,-92,[13,-88,11,-78],[9,-70,2,-68],[8,-78,5,-92]),deep); },line);
+      for (const [x,s] of [[-4.2,1],[5.4,-1]]) { outline(Q(x-3.2,-82.4,[x,-85,x+3.2,-82],[x,-79.6,x-3.2,-82.4]),'#e9ffff',() => paint(E(x+0.6,-82.2,1.2),'#7ffcff'),line); L(x-3.4*s,-86.6,x+3*s,-84.4,line,1.5); }
+      paint(Q(-0.4,-82,[1.4,-79,2.4,-77],[0.6,-76,-1,-77]),'#8ff0ee'); paint(Q(-2.6,-74.6,[1,-76,4.6,-74.6],[1,-72.4,-2.6,-74.6]),line);
+      for (let i = 0; i < 5; i++) { const x = -8+i*4.3, n = [-60,-54,-48,-53,-61][i]; surf(cubic(x,-75+(i === 2 ? 4 : 0),x*1.1,-66,x*0.9+2.4*Math.sin(a+i),-62,x*0.5+2.6*Math.sin(a+i*0.9),n),3.1,i%2 ? '#8fe9e6' : foam,white); } // beard
+      for (const [x,t,n] of [[-9,-0.5,11],[-4.6,-0.22,15],[0.6,0,19],[5.8,0.22,15],[10,0.5,11]]) at(x,-91,t,() => outline(Q(-2.5,4,[-1.6,-n*0.5,0,-n],[1.6,-n*0.5,2.5,4]),'#ffd35c',() => paint(Q(-2.2,4,[-1.4,-n*0.4,0,-n],[0,-n*0.3,-0.4,4]),cream),'#5a2f2c'));
+      C(-11,-87,0,-93,12,-87.4,'#5a2f2c',4.2); C(-11,-87.4,0,-93.4,12,-87.8,'#ffd35c',2.6); jewel(0.6,-90.6,2.3,'#ff8f7a');
+    });
+    for (let i = 0; i < 8; i++) { const u = (f/LIVE_F+i/8)%1; drop([-70,-56,-34,-20,22,36,56,71][i]+3*Math.sin(a+i),-14-u*54,(1-u)*2+0.5); }
+    for (const d of [1,-1]) for (let i = 0; i < 4; i++) outline(E(d*(5+i*8),3+Math.sin(a+i)*0.8,5.4-i*0.7,4-i*0.4),foam,() => paint(E(d*(5+i*8)-1,2,3-i*0.4,1.6),white),line);
+  },
+};
+const liveWings = (look, f) => LIVING[look] && spr('live/' + look + '/' + f, () => sprite(190, 136, 95, 118, () => LIVING[look](f/LIVE_F*Math.PI*2,f)));
+
+function costume(cls, adv, dress, skin = '') { // dress: an armor look, or "armor.head.wings.tail" with market pieces (builds.js: visibleArmor)
+  const [armor, head = 0, wings = 0, tail = 0] = String(dress).split('.').map(Number);
+  return { ...LOOK[cls], ...(adv && ADVANCED[cls]), ...PATH_COLORS[adv], ...(skin && SKINS[skin]), cls, adv, armor, head, wings, tail, A: armor ? (ARMOR[armor] || ARMOR[5]) : CLOTH[cls] };
 }
 // The same stride drives both the normal pose and the feet under a moving attack.
 function legs(K, state, f) {
@@ -1089,8 +1410,8 @@ function footwork(cls, state, f, tier, adv, armor, wcol = '', skin = '') {
 // Use a separate cache key per outfit so an equipment change updates every pose.
 function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false, wcol = '', skin = '') {
   const path = adv;
-  return spr(outfit(cls,tier,adv,armor,wcol,skin) + st + '/' + f + (upper ? '/upper' : ''), () => sprite(116, 98, 48, 76, () => {
-    const K = costume(cls,adv,armor,skin), tint = wcol || BLADES[tier];
+  return spr(outfit(cls,tier,adv,armor,wcol,skin) + st + '/' + f + (upper ? '/upper' : ''), () => { const K = costume(cls,adv,armor,skin), wide = GRAND[K.wings] ? 38 : (K.wings && !LIVING[K.wings]) || K.tail ? 16 : 0; return sprite(116 + wide * 1.5, 98 + (wide > 16 && 26), 48 + wide, 76 + (wide > 16 && 18), () => {
+    const tint = wcol || BLADES[tier];
     let bob = 0, ba = -0.29, fa = { knight: 0.54, ranger: 1.26, mage: 1.05 }[cls], th = { knight: 0.71, ranger: 0.37, mage: 0.14 }[cls];
     let wav = 0, eye = 0, dx = 0, trail = null, pull = 0, arrow = false, flare = 0, lean = 0;
     if (st === 'idle' || st === 'blink') { const a = f / IDLE_F * 6.2832; bob = 0.45 - 0.45 * Math.cos(a); wav = 0.5 - 0.5 * Math.cos(a - 0.9); eye = st === 'blink' ? 1 : 0; }
@@ -1151,7 +1472,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false, w
           star(0,-12,3.4,K.A.trim);
         });
       }
-      at(0,k*0.6,k*0.042, () => { head(K,0,wav,true); if (dressed(armor)) headdress(K); });
+      at(0,k*0.6,k*0.042, () => { head(K,0,wav,true); headdress(K); });
       return;
     }
     if (path === 'lord') {
@@ -1288,7 +1609,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false, w
         outline(Q(-7,-16,[-24,-17,-28,-7],[-20,-12,-6,-13]),'#8e1e60');
       }
       if(path==='warlock')cape(K,wav,true);
-      if (dressed(armor)) mantle(K, wav);
+      mantle(K, wav);
       if(path!=='assassin')hairBack(K,wav);
     });
     if (st === 'ride') {
@@ -1318,7 +1639,7 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false, w
       if (windup) arm(K,6.5,fa,held);
       torso(K);
       arm(K,-6.3,ba,shield ? held : path === 'assassin' ? () => gauntlet(0,0,Math.max(-1.1,Math.min(1.1,1.3-ba)),tint) : null);
-      at(-6.4,-16, -ba*0.22, () => shoulder(K.A,armor));
+      at(-6.4,-16, -ba*0.22, () => shoulder(K.A,K.armor));
       head(K,eye,wav);
       if (trail) {
         const r = st === 'cast' || finisher ? 36 : 31, c = st === 'cast' || finisher ? '#ffe9a8' : '#bcf3ff';
@@ -1333,10 +1654,10 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false, w
         if (signature) at(-2,-4,-.24,guard); else guard();
       }
       if(path==='lord')coronet();
-      if (dressed(armor)) headdress(K);
+      headdress(K);
       if(path==='warlock'){star(-6,-14,3,tint || '#ff92e5');}
     });
-  }));
+  }); });
 }
-return { spiritDeer, hero, outfit, footwork, armorIcon, SWING_F, RUN_F, IDLE_F };
+return { spiritDeer, liveWings, LIVE_F, hero, outfit, footwork, armorIcon, SWING_F, RUN_F, IDLE_F };
 }
