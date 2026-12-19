@@ -113,6 +113,7 @@ Newest first, one entry per day.
 **Forge: comparison with worn gear, hidden sets and new recipes.**
 - Bug: Venomweave, Terraplate and Sunwarden had 12 recipes that the Forge never showed. The set book now lists them.
 - `Craft gear` lists Mythic, then Epic, then Rare. Each recipe shows the change against the worn piece, what the hero loses, and where to find what is short. The set book shows the same change for each piece. The merge with `gear-studio` had dropped this; it is back in the new layout.
+- Rebased on Lote B: a recipe names its sources once, through `matSource`, so rare reagents are covered too. The set book keeps the rare-drop hint.
 - 10 new recipes: 4 Epic masterworks that need no Horn, and 6 Mythics. Each slot has one Mythic for Crystals and one for Horns. Astral Crown now asks only for Crystals, Eternity Pendulum only for Horns, and Glacierguard a Crystal in place of its Horn.
 - Checked: every outfit in every pose stays off the canvas edge; duels at 0/30 (`ignore`) and 30/30 (`react`); balance and map audits pass; the worker delivers all 48 living-wing frames in the real page; full bench before the merge: no frame over 25 ms.
 - Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.

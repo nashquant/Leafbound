@@ -236,6 +236,8 @@ const balanceOf = (p,k) => ITEMS[k] ? p.inv[k] || 0 : p[k];
 function matSource(id) {
   const ess = { emberdust: 'Salvage Fine+ gear', runespark: 'Salvage Rare+ gear', voidcore: 'Salvage Epic gear', mythicshard: 'Salvage Mythic / 3★ Epic' }[id];
   if (ess) return ess;
+  const el = ELEMENT_IDS.find(el => ELEMENTS[el].mote === id);
+  if (el) return 'Drops from ' + moteFoes(el);
   const isRare = !!ITEMS[id]?.rare, mobs = [], zones = new Set();
   for (const [type, d] of Object.entries(MON)) {
     if (d.boss || d.prop) continue;
@@ -332,12 +334,7 @@ function tradeLoss(p,it) {
 }
 // Where the hero finds what a recipe still lacks.
 function shortSources(p,cost) {
-  const essence={emberdust:'salvage Fine gear or better',runespark:'salvage Rare gear or better',voidcore:'salvage Epic gear',mythicshard:'salvage Mythic or ★★★ Epic gear'};
-  const find=id=>{
-    for(const map of Object.values(MAPS)) for(const [type] of map.spawns||[]) if((MON[type].mat===id || MON[type].rareMat===id) && !MON[type].boss) return `${MON[type].name} in ${map.name}`;
-    return 'monsters';
-  };
-  const list=Object.entries(cost.items||{}).filter(([id,n])=>(p.inv[id]||0)<n).map(([id])=>`<b>${ITEMS[id].name}</b> ${essence[id]||find(id)}`);
+  const list=Object.entries(cost.items||{}).filter(([id,n])=>(p.inv[id]||0)<n).map(([id])=>`<b>${ITEMS[id].name}</b> ${matSource(id).replace(/^Drops from /,'')}`);
   if(p.crystals<(cost.crystals||0)) list.push(`<b>Crystal</b> hunt ${tokenHunts('Crystal')}, or clear a dungeon`);
   if(p.horns<(cost.horns||0)) list.push(`<b>Horn</b> hunt ${tokenHunts('Horn')}`);
   return list.length?`<small class="trade">Find: ${list.join(' · ')}</small>`:'';
