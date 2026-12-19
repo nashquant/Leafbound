@@ -484,15 +484,14 @@ function formatYield(y) {
   return parts.join(' · ');
 }
 // Safe bulk salvage: breaks down bag gear up to maxR, skipping sets, Mythic, and Boss/Craft exclusives.
+const bulkEligible = (it, maxR) => it.r <= maxR && it.r < 4 && !it.set && !['boss','craft'].includes(gearSource(it));
 function salvageBulk(maxR = 1) {
   const p = G.p;
   if (!G.map.hub) return 0;
   const keep = [];
   let count = 0;
   for (const it of p.bag) {
-    const src = gearSource(it);
-    const protectedItem = it.r > maxR || it.r >= 4 || !!it.set || src === 'boss' || src === 'craft';
-    if (protectedItem) keep.push(it);
+    if (!bulkEligible(it, maxR)) keep.push(it);
     else { applySalvageYield(p, salvageYield(it)); count++; }
   }
   if (!count) return 0;

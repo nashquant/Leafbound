@@ -33,9 +33,9 @@ Newest first, one entry per day.
 - Selective `interrupt: true` skills only (`slam`, `sunwheel`, `crosswind`, `comet`, `frostseal`, `meteor`), badged inline in `skills()`; 3rd-hit basic finishers always interrupt.
 - Readable color-coded `44x6px` enamel Cast Bars (`monsters.js`, `draw.js`) with ASCII bitmap labels, `MON_CAST_TIME = 1.15s`, longer rush windups (`1.05 / 0.78 / 0.95s`), `knothop` rush, and telegraphed `castSkill` casts on `puff`/`snowpuff`/`cinder`/`foam`/`venompuff` (`POP`, interruptible) and `crag`/`terracrag`/`glasscrag` (`TREMOR`, dodgeable). Added distinct `brace` poses for `knothop` (`dungeons/art.js`) and `cinder` (`sprites.js`), preloaded `castSkill` `brace` poses (`preload.js`), guarded `chargeShot` behind `m.d.shot` (`monsters.js:86`), and preserved `2.0s` interrupt stun inside `SKILLFX.slam` (`game.js:261`).
 - Boosted `INTERRUPT` (`2.0s` stun, `+25%` dmg via `m.brokenT`, `+15%` max MP refund) and added universal `Perfect Dodge!` (`p.perfectT = 3.0` guaranteed crit + `+35%` `Counter!` dmg, `+10%` max MP, golden `perfectDodge` FX without `G.freeze`).
-- Fixed `ui.js:831` `ReferenceError: $ is not defined` in the Night Market live-wings loop (`document.getElementById('ui')`).
+- Fixed `ui.js` Night Market live-wings loop (`document.getElementById('ui')`) and merged `origin/main` (`583535f`, `gear-studio`).
 - Updated `tools/balance.js`, `.agents/skills/leafbound-balance/scripts/audit_balance.mjs`, `.agents/skills/leafbound-animation/scripts/render_anim.mjs`, and `test.js` (including 4 new Lote A regression tests) to match.
-- Combined checks on `main` (Lote A + Night Market/Wardrobe + Forge): `git diff --check`, `node test.js` (`ok`), `node dungeons/test.js`, `node server/test.js` (`ok`), `node tools/accounts.js` (`ok`), `node tools/bench.js --menus` (all 13 traits, 3 slots, zero overflows, zero console errors), `node tools/bench.js --story` (`story: ok`), `node tools/bench.js` (5,490 frames, `townReadyMs: 1021.6`, draw median `0.5 ms` / p95 `0.8 ms` / max `14.3 ms`, frame median `16.7 ms` / p95 `16.7 ms` / max `16.8 ms`, `over25ms: []`, `slowDraws: []`), `audit_balance.mjs` (0 `!` flags, 0 gear anomalies), `audit_bosses.mjs` (0 advisories, 0 bitmap `FONT` issues), and `node tools/balance.js --duels` (`ignore: 0/30`, `react: 30/30`, `hard: 0/30`, `normal: 30/26/13`).
+- Pre-merge checks (Lote A + Night Market/Wardrobe + Forge): `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, `node tools/bench.js` (5,490 frames, `townReadyMs: 1021.6`, draw median `0.5 ms` / p95 `0.8 ms` / max `14.3 ms`, `over25ms: []`, `slowDraws: []`), `audit_balance.mjs` (0 `!` flags, 0 gear anomalies), `audit_bosses.mjs` (0 advisories), and `node tools/balance.js --duels` (`ignore: 0/30`, `react: 30/30`, `hard: 0/30`, `normal: 30/26/13`).
 - Not checked: manual play, Safari, mobile.
 
 **Night Market: 27 outfits sold in pieces, three kinds of wings, and clear sources for Horns and Crystals.**
@@ -51,8 +51,17 @@ Newest first, one entry per day.
 - Bug: Venomweave, Terraplate and Sunwarden had 12 recipes that the Forge never showed. Each set now has a tab, and the number on a tab says how many pieces can be forged now.
 - Each recipe shows the change against the worn piece, what the hero loses, and where the missing materials come from.
 - 10 new recipes: 4 Epic masterworks that need no Horn, and 6 Mythics. Each slot has one Mythic for Crystals and one for Horns. Astral Crown now asks only for Crystals, Eternity Pendulum only for Horns, and Glacierguard a Crystal in place of its Horn.
-- Checked: see the final line of this entry.
+- Checked: merged with `gear-studio` (`583535f`), see below.
 - Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.
+
+**Equipment art, the forge and set progress.**
+- Repainted equipment across all 114 catalog entries and six plain tiers. Shapes vary by family and materials. The forge renders the selected icon at double resolution. The bag, codex, shop, attack slot and ground loot use the same painters.
+- The forge shows an icon wallet, equipped slots, 24 bag spaces, explicit actions, stat previews and material shortfalls. Single and bulk salvage preview the exact yield and require confirmation. Escape cancels. The last dungeon piece carries a blueprint warning.
+- Monster cards show their effect separately from item passives and sets. Set progress counts distinct slots owned and equipped. The set book shows all ten sets, each slot and both bonuses. Wired the existing Venomweave, Terraplate and Sunwarden recipes into the menu. No changes to prices, combat formulas or save format.
+- The bag separates spare gear, sets and materials. The shop separates buying and selling. The codex keeps its filters in view. Updated the equipment guide.
+- Tests now synchronize with the first title draw. The fixed delay sometimes expired before the sprite worker was ready. Added art bounds and menu checks, including field restrictions and duplicate slots.
+- Verified the game, dungeon, server, account, menu and story checks. Chrome rendered 5,490 frames with a 16.7 ms median interval. Two map entries exceeded 25 ms. Checked layout and interactions at 960×576, 1245×736, 1280×754 and 1920×1080, including both Kilnheart bonuses and a full bag.
+- Local only, outside version control. `tools/out/ForgePractice.html` opens the forge with a disposable hero and 17 spare pieces. Reload to restart. Tested menus and story on a combined copy of this branch and the uncommitted main checkout, preserving its attack speed hints. Manual play, Safari and mobile remain unverified.
 
 **The white whale and three Underworld studies (`wreckline-art`)**
 

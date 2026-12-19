@@ -714,7 +714,7 @@ function drawDrop(d) {
         flashPoint(sx, sy, (r >= 4 ? 4.5 : 3.2) * Math.sin(k * Math.PI), r >= 4 ? '#fff6bd' : r === 3 ? '#f0c8ff' : '#d6f0ff');
       }
     }
-    blit(gearArt(d.it.s, d.it.t, gearCatalogId(d.it)), x, y);
+    blit(gearArt(d.it.s, d.it.t, gearCatalogId(d.it), weaponIcon(G.p)), x, y);
     if (d.it.stars) ptxt('★'.repeat(d.it.stars), x, y - 21, '#fff195', 0.5);
     if (still && r >= 4) ptxt('MYTHIC', x, y - (d.it.stars ? 31 : 22), '#ffe17a', 0.5, INK);
     else if (d.it.set) ptxt('◆', x, y - (d.it.stars ? 30 : 21), SETS[d.it.set].color, .5); // a piece of a set
@@ -2330,7 +2330,7 @@ function drawHud() {
       blit(itemArt(pot),cx+3,cy+3);
       ptxt('×'+p.inv[pot],cx,cy+13,'#ffffff',.5);
     } else if (key === 'Space') {
-      blit(weaponIcon(p) === 'knight' ? gearArt('weapon') : iconArt(weaponIcon(p)), cx, cy + (weaponIcon(p) === 'knight' ? 5 : -2));
+      blit(gearArt('weapon', p.eq.weapon.t, null, weaponIcon(p)), cx, cy + 4);
       ptxt('SPACE',cx,cy+12,'#cccff6',.5,null);
     }
     if (left > 0 && !dash) {
