@@ -11,7 +11,7 @@ const g = new Function(`${src}
   return { attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyPiece, wearPiece, wearNothing, ownsPiece, piecePrice, RELICS, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, ELEMENT_IDS, ELEM, ART, ART_LVL, matchup, beatenBy, gearElement, attackElement, guardElement, hitElement, elementFactor, elementGuard, skillElement, strikeElement, withElement, infuseCost, infuseGear, collect, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, storyStep, REGIONS, atlasLayout, atlasNote, paintAtlas, routeTo, regionOf, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
-    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questOpen, questOn, questDone, questStep, questScene, questAnswer, questClear, questAct, questPay, killMon, questTick, questFinish, questNotes, goalOf, guide, wayTo, nextSpot, tracked, growKeepsakes, PEOPLE, QUEST_IDS, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, setCtx: c => { ctx = c; } };`)();
+    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questOpen, questOn, questDone, questStep, questScene, questAnswer, questClear, questAct, questPay, killMon, questTick, questFinish, questNotes, goalOf, guide, wayTo, nextSpot, tracked, growKeepsakes, PEOPLE, QUEST_IDS, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, PORTAL_TTL, PORTAL_COMBAT_CD, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
 Math.random = () => 0.5; // deterministic rolls: no crit, coin drops, no rare drops
@@ -689,9 +689,9 @@ function exercise(path, trait, key, dx = 65) {
   const bound = exercise('warlock','contagion','B');
   const mark = G.fx.find(o => o.k === 'pact');
   assert(mark.group.includes(bound.first) && mark.group.includes(bound.other));
-  step(.15); g.draw();
+  step(.15); g.draw(); G.p.combatT = 0;
   tap('KeyT'); assert(!G.fx.includes(mark) && !G.pending.length, 'recall clears both tethers and pending damage');
-  exercise('archmage','fire','C'); assert(G.pending.length);
+  exercise('archmage','fire','C'); assert(G.pending.length); G.p.combatT = 0;
   tap('KeyT'); assert(!G.pending.length && !G.shots.length);
 }
 
@@ -825,6 +825,9 @@ for (const [i,spec] of g.HUNTS.entries()) {
   assert.strictEqual(targets.length,spec.goal);
   for (const m of targets) g.hitMon(m,1000);
   const hunt = G.hunt;
+  assert(h.combatT > 0, 'hitting hunt targets enters combat');
+  tap('KeyT'); assert(!G.map.hub, 'in-combat T is blocked');
+  h.combatT = 0;
   tap('KeyT'); assert(G.map.hub && !G.hunt && !g.enterArena());
   tap('KeyT'); assert.strictEqual(G.hunt, hunt);
   h.defeats[spec.card] = 0;
@@ -2728,6 +2731,79 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   // Every road of the game is on a sheet: inside its region, or as a signpost on both sides of a border.
   const all = new Set(); for (const a of open(g.MAPS)) for (const q of [...g.MAPS[a].portals, ...(g.MAPS[a].sinks || [])]) if (!q.dungeon && !q.door) all.add([a, q.to].sort().join(' '));
   assert.strictEqual(gatesDrawn, all.size, 'every road is drawn once');
+}
+
+// ---------- Lote B: Mobbing Loop, Timed Return Portals & Rare Mob Forge Reagents ----------
+{
+  // 11. Return Portal 10s out-of-combat lock, 60s TTL decay and portalClose VFX.
+  const p = runner('meadow', 600); p.lvl = 20; g.calcStats(p); p.hp = p.maxHp;
+  const foe = g.spawnMon('puff', 660, 660, GROUND); foe.hp = 1e6;
+  g.hitMon(foe, 1);
+  assert.strictEqual(p.combatT, g.PORTAL_COMBAT_CD, 'hitting a mob triggers the 10s combat portal lock');
+  tap('KeyT'); assert.strictEqual(G.mapId, 'meadow', 'T refuses to open a portal during combat');
+  G.mons.length = 0;
+  step(g.PORTAL_COMBAT_CD + 0.1);
+  assert.strictEqual(p.combatT, 0, 'combat timer clears after 10s out of combat');
+  tap('KeyT');
+  assert(G.mapId === 'town' && G.returnTrip && Math.abs(G.returnTrip.ttl - g.PORTAL_TTL) < 0.05, 'out-of-combat T opens a timed return portal');
+  G.returnTrip.ttl = 5; g.draw();
+  step(5.1);
+  assert(!G.returnTrip && G.fx.some(o => o.k === 'portalClose'), 'return portal expires after TTL with portalClose VFX');
+
+  // 12. Aggroed ground mob drops down from an elevated platform to chase the hero below.
+  const p2 = runner('meadow', 500, GROUND); p2.lvl = 20; g.calcStats(p2); p2.hp = p2.maxHp;
+  const ledge = g.MAPS.meadow.plats.find(q => q[1] < GROUND && q[2] >= 200);
+  const dropr = g.spawnMon('beetle', ledge[0] + ledge[2] / 2, ledge[0] + ledge[2] / 2, ledge[1]);
+  dropr.aggro = 6; dropr.hopCd = 0; dropr.rushT = 9;
+  p2.x = dropr.x + 20; p2.y = GROUND; p2.ground = true;
+  step(0.1);
+  assert.strictEqual(dropr.y, GROUND, 'aggroed ground mob drops down from a platform to pursue the hero below');
+
+  // 13. Knight Z Brace emits Warcry taunt pulling mobs within 360px.
+  const kn = runner('meadow', 600, GROUND); kn.lvl = 20; g.calcStats(kn); kn.hp = kn.maxHp;
+  const far = g.spawnMon('beetle', 910, 910, GROUND); far.aggro = 0; far.rushT = 9;
+  const lurk = g.spawnMon('knothop', 850, 850, GROUND); lurk.lurk = true; lurk.aggro = 0;
+  kn.cdT.warcry = 0; keys.KeyZ = true; frame(1 / 60); keys.KeyZ = false;
+  assert(far.aggro >= 6 && !lurk.lurk && lurk.aggro >= 6 && kn.cdT.warcry > 3.5 && G.fx.some(o => o.k === 'warcry'), 'Knight Brace lets out Warcry pulling nearby foes');
+
+  // 14. Pack Clear! AoE multi-kill streak grants +20% bonus EXP, +8% MP, and VFX.
+  const pk = runner('meadow', 600, GROUND); pk.lvl = 20; g.calcStats(pk); pk.xp = 0; pk.mp = pk.maxMp - 40;
+  const baseXp = g.MON.puff.xp, mp0 = pk.mp;
+  for (let i = 0; i < 3; i++) {
+    const m = g.spawnMon('puff', 650 + i * 20, 650 + i * 20, GROUND);
+    g.killMon(m);
+  }
+  assert.strictEqual(pk.xp, baseXp * 3 + Math.max(1, Math.round(baseXp * 0.2)), '3rd rapid kill grants +20% Pack Clear bonus EXP');
+  assert(pk.mp > mp0 && G.fx.some(o => o.k === 'packClear'), 'Pack Clear restores MP and triggers VFX');
+
+  // 15. Mob-exclusive rare forge reagents drop from elites, survive sellMats, and paint in-bounds icons.
+  const rg = runner('amber', 600, GROUND); rg.lvl = 30; g.calcStats(rg);
+  const rareIds = Object.keys(g.ITEMS).filter(id => g.ITEMS[id].rare);
+  assert.strictEqual(rareIds.length, 8, '8 mob-exclusive rare forge reagents registered');
+  for (const id of rareIds) {
+    rg.inv[id] = 2;
+    withinBounds(g.itemArt(id));
+    G.drops.push({ k: 'item', id, x: 600, y: GROUND, fy: GROUND, vy: 0, t: 10 });
+  }
+  g.draw();
+  g.sellMats();
+  assert(rareIds.every(id => rg.inv[id] === 2), 'sellMats never sells mob-exclusive rare forge reagents');
+  G.drops.length = 0;
+  const gFox = g.spawnMon('fox', 650, 650, GROUND, true);
+  Math.random = () => 0.5;
+  g.killMon(gFox);
+  assert(G.drops.some(d => d.k === 'item' && d.id === 'ember_heart'), 'Giant Ember Fox drops Ember Heart rare reagent');
+
+  // 16. Tank companion (bryn) pulls nearby foes with Warcry during allySkill.
+  const mn = G.p = g.newPlayer('ranger'); mn.lvl = 30; mn.party = ['bryn', 'lyra']; g.calcStats(mn);
+  g.startRun('vein', true);
+  const bryn = G.hunt.allies.find(a => a.compId === 'bryn');
+  const pullFoe = g.spawnMon('crag', bryn.x + 180, bryn.x + 180, bryn.y); pullFoe.aggro = 0;
+  bryn.skillCd = 0; bryn.atkT = 0; bryn.leapT = 0; bryn.x = mn.x + 70;
+  pullFoe.x = bryn.x + 120; pullFoe.y = bryn.y;
+  frame(1 / 60);
+  assert(pullFoe.aggro >= 5.5 && G.fx.some(o => o.k === 'warcry'), 'Sir Bryn pulls nearby mobs when using Sunburst');
+  release(); g.clearInput();
 }
 
 console.log('ok');

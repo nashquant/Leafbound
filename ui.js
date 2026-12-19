@@ -209,7 +209,7 @@ function bag(tab) {
     list = sets.map(id=>setCard(p,id)).join('') || '<p>Equip 2 or 4 pieces of a set to activate its bonuses.</p>';
     list += btn('Browse all sets',"forge('craft')");
   } else if (bagTab==='items') {
-    list = `<div class="chips">${Object.keys(ITEMS).filter(id=>p.inv[id]).map(id=>`<span class="chip${ITEMS[id].forge?' essence':''}">${pic('item:'+id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('') || 'Empty'}</div>`;
+    list = `<div class="chips">${Object.keys(ITEMS).filter(id=>p.inv[id]).map(id=>`<span class="chip${ITEMS[id].forge?' essence':''}${ITEMS[id].rare?' rareMat':''}" title="${matSource(id)}">${pic('item:'+id)}<b>×${p.inv[id]}</b><em>${ITEMS[id].name}</em></span>`).join('') || 'Empty'}</div>`;
   } else {
     list = p.bag.map((it,i)=>gearRow(it,btn('Forge',`forge('gear',${i})`)+btn('Equip',`act(equip,${i})`,p.lvl>=itemLevel(it)))).join('') || '<p class="sub">No spare gear yet. Find gear in chests and monster drops.</p>';
   }
@@ -233,12 +233,31 @@ const forgeResources = {
   horns:['Horns','icon:horn','#ffbd91'], coins:['Coins','coin:0','#ffd36b']
 };
 const balanceOf = (p,k) => ITEMS[k] ? p.inv[k] || 0 : p[k];
+function matSource(id) {
+  const ess = { emberdust: 'Salvage Fine+ gear', runespark: 'Salvage Rare+ gear', voidcore: 'Salvage Epic gear', mythicshard: 'Salvage Mythic / 3★ Epic' }[id];
+  if (ess) return ess;
+  const isRare = !!ITEMS[id]?.rare, mobs = [], zones = new Set();
+  for (const [type, d] of Object.entries(MON)) {
+    if (d.boss || d.prop) continue;
+    if ((isRare ? d.rareMat : d.mat) === id) {
+      if (mobs.length < 3) mobs.push(d.name);
+      for (const m of Object.values(MAPS)) if (!m.hub && !m.room && m.spawns?.some(sp => sp[0] === type)) { zones.add(m.name); break; }
+    }
+  }
+  return mobs.length ? `Drops from ${mobs.join(', ')}${zones.size ? ' · ' + [...zones].slice(0, 2).join(', ') : ''}` : 'Field & dungeon drops';
+}
+function rareHint(cost) {
+  const ids = Object.keys(cost?.items || {}).filter(id => ITEMS[id]?.rare);
+  if (!ids.length) return '';
+  return `<small class="dropHint">Rare drop · ${ids.map(id => `${ITEMS[id].name}: ${matSource(id).replace(/^Drops from /, '')}`).join(' · ')}</small>`;
+}
 function resource(k,n,mode='cost') {
   const [label,icon,color] = forgeResources[k] || [ITEMS[k].name,'item:'+k];
-  const have = balanceOf(G.p,k), short = mode==='cost' && have<n;
+  const have = balanceOf(G.p,k), short = mode==='cost' && have<n, rare = !!ITEMS[k]?.rare;
   const caption = ITEMS[k]?.name || label;
+  const src = ITEMS[k] ? ' · ' + matSource(k) : '';
   const name = n===1 && mode!=='wallet' && ['coins','horns','crystals'].includes(k) ? label.slice(0,-1) : label;
-  return `<span class="resource${short?' short':''}" title="${caption} · ${amount(have)} held" style="--mat:${color || ITEMS[k].color}">
+  return `<span class="resource${short?' short':''}${rare?' rareMat':''}" title="${caption} · ${amount(have)} held${src}" style="--mat:${color || ITEMS[k].color}">
     <canvas data-pic="${icon}"></canvas><span><b>${mode==='gain'?'+':''}${amount(n)}</b> ${name}${short?` <strong>(${amount(n-have)} short)</strong>`:''}</span></span>`;
 }
 function materials(cost,mode) {
@@ -315,7 +334,7 @@ function tradeLoss(p,it) {
 function shortSources(p,cost) {
   const essence={emberdust:'salvage Fine gear or better',runespark:'salvage Rare gear or better',voidcore:'salvage Epic gear',mythicshard:'salvage Mythic or ★★★ Epic gear'};
   const find=id=>{
-    for(const map of Object.values(MAPS)) for(const [type] of map.spawns||[]) if(MON[type].mat===id && !MON[type].boss) return `${MON[type].name} in ${map.name}`;
+    for(const map of Object.values(MAPS)) for(const [type] of map.spawns||[]) if((MON[type].mat===id || MON[type].rareMat===id) && !MON[type].boss) return `${MON[type].name} in ${map.name}`;
     return 'monsters';
   };
   const list=Object.entries(cost.items||{}).filter(([id,n])=>(p.inv[id]||0)<n).map(([id])=>`<b>${ITEMS[id].name}</b> ${essence[id]||find(id)}`);
@@ -344,7 +363,7 @@ function setBook(p,id) {
     const diff=p.eq[s]?gearStat(made)-gearStat(p.eq[s]):0, delta=diff?` · <b class="${diff>0?'up':'down'}">${diff>0?'▲':'▼'} ${Math.abs(diff)}</b>`:'';
     return `<div class="piece">${pic(`gear:${s}:0:${key}`)}<span><b>${d.name}</b> · <em class="${pieces[i]!=='Missing'?'up':''}">${pieces[i]}</em>
       <small>${traitName(s)} · ${RARITY[d.craftR??2].name}${crafted?' · Lv '+Math.max(p.lvl,d.minLvl):''}${delta}</small>
-      ${unlocked?materials(cost):''}</span>${btn(!unlocked?'Locked':full?'Bag full':'Craft',action,ok,ok?'upgrade':'')}</div>`;
+      ${unlocked?materials(cost)+rareHint(cost):''}</span>${btn(!unlocked?'Locked':full?'Bag full':'Craft',action,ok,ok?'upgrade':'')}</div>`;
   });
   return `<div class="setMenu"><h3>Gear sets <small>Only equipped pieces activate bonuses</small></h3>
     <div class="setChoices">${buttons.join('')}</div></div>
@@ -955,7 +974,7 @@ function shop() {
     h += row(`${ITEMS[id].name} <em>×${p.inv[id]}</em>`, `Restores 40% ${id.toUpperCase()} · ${TONIC_CD}s cooldown`, btn(price(c), `act(buy,'${id}')`, p.coins >= c) + btn(`×5 ${price(c * 5)}`, `act(buy,'${id}',5)`, p.coins >= c * 5), pic('item:' + id));
   }
   for (const s of SLOTS) h += gearRow({ s, t, r: 0 }, btn(price(gearPrice(s, t)), `act(buyGear,'${s}')`, p.coins >= gearPrice(s, t) && p.bag.length < BAG_MAX));
-  h += `</section><section><h3>Sell</h3>` + row('All monster materials', 'No quest needs them, the Forge may', btn(`Sell ${price(v)}`, 'act(sellMats)', v > 0), pic('item:fuzz'));
+  h += `</section><section><h3>Sell</h3>` + row('All monster materials', 'Keeps rare forge reagents and essences', btn(`Sell ${price(v)}`, 'act(sellMats)', v > 0), pic('item:fuzz'));
   h += p.bag.map((it, i) => gearRow(it, btn(`Sell ${price(gearValue(it))}`, `act(sellGear,${i})`))).join('');
   show(h + '</section></div>', 'shop', 'Leave', btn(G.mapId === 'bell' ? 'Night Market' : 'Preview Night Market', 'market()'));
 }

@@ -4,6 +4,12 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Living fields, return portals and rare reagents (Lote B, by the Antigravity agent, copied from the uncommitted `main` checkout).**
+- Foes notice the hero from farther, chase up and down platforms and attack more often. The main fields hold more of them. Brace lets out a Warcry that pulls nearby foes.
+- The return portal (`T`) needs 10 s out of combat and closes after 60 s.
+- Monsters drop rare forge reagents. "Sell all" keeps them.
+- Merged with `elements` (`7033f6c`) on branch `landing`: every monster keeps its element and its rare reagent.
+
 **The element dimension (branch `elements`, from `quests`; new files `elements.js` and `elementart.js`).**
 - Owner: think the whole game in elements. Weapons, powers, resistance, a way to change the element of a weapon with a good look, and a boss that punishes a hero who comes unprepared. Normal stays, and every class gets a power tied to an element.
 - Chart: Fire → Frost → Wind → Poison → Earth → Storm → Fire, Holy ⇄ Shadow, and Normal outside of it. Monsters, named gear, powers and hazards all carry `el`.

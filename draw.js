@@ -646,9 +646,14 @@ function drawPortal(q) {
   const x = X(q.x), y = Y(q.y || GROUND);
   if (x < -32 || x > LW+32) return;
   const oneWay = !q.returning && !MAPS[q.to].portals.some(r => r.to === G.mapId);
-  const name = (q.returning ? 'T · ' : '') + (G.p && G.p.lvl < q.level ? 'Lv ' + q.level + ' · ' : '') + MAPS[q.to].name, w = tw(name) + 10;
-  if (!locked) glow(() => halo(x, y - 33, 45, '108,145,255', .28 + .06 * Math.sin(G.t*3)));
+  const rem = q.returning && G.returnTrip ? Math.max(0, Math.ceil(G.returnTrip.ttl)) : null;
+  const fading = rem !== null && G.returnTrip.ttl <= 10;
+  const name = (q.returning ? 'T · ' : '') + (G.p && G.p.lvl < q.level ? 'Lv ' + q.level + ' · ' : '') + MAPS[q.to].name + (rem !== null ? ` (${rem}s)` : ''), w = tw(name) + 10;
+  const pAlpha = fading ? 0.55 + 0.35 * Math.sin(G.t * 10) : 1;
+  if (!locked) glow(() => halo(x, y - 33, 45, fading ? '255,168,108' : '108,145,255', (0.28 + 0.06 * Math.sin(G.t * 3)) * pAlpha));
+  ctx.save(); ctx.globalAlpha = pAlpha;
   blit(locked ? portalArt(0,'roadLocked') : portalArt(anim(8,6)), x, y);
+  ctx.restore();
   if (!locked) for (let i=0;i<5;i++) {
     const k = (G.t*.52+i/5)%1;
     flashPoint(x+Math.cos(i*4+k*3)*16,y-4-k*54,2.5*Math.sin(k*Math.PI),'#d2ffff');
@@ -677,8 +682,8 @@ function drawPortal(q) {
     enamel(lx-22,ly+13,44,11,3,'#462545','#df8658');
     ptxt('One way',lx,ly+21,'#ffe995',.5,null);
   }
-  enamel(lx-half,ly,w,13,4,'#201b39',locked ? '#f08a69' : '#8adbea');
-  ptxt(name,lx,ly+9,locked ? '#ffbd90' : '#ecffff',.5,null);
+  enamel(lx-half,ly,w,13,4,'#201b39',locked || fading ? '#f08a69' : '#8adbea');
+  ptxt(name,lx,ly+9,locked ? '#ffbd90' : fading ? '#ffd29c' : '#ecffff',.5,null);
   if (G.p && Math.abs(G.p.x - q.x) < 40 && Math.abs(G.p.y - (q.y || GROUND)) < 4) hint(locked ? 'Locked' : 'E Enter', lx, high ? ly + (oneWay ? 40 : 30) : ly - 6);
 }
 function drawChest(c) {
@@ -718,7 +723,23 @@ function drawDrop(d) {
     if (d.it.stars) ptxt('★'.repeat(d.it.stars), x, y - 21, '#fff195', 0.5);
     if (still && r >= 4) ptxt('MYTHIC', x, y - (d.it.stars ? 31 : 22), '#ffe17a', 0.5, INK);
     else if (d.it.set) ptxt('◆', x, y - (d.it.stars ? 30 : 21), SETS[d.it.set].color, .5); // a piece of a set
-  } else blit(itemArt(d.id), x, y);
+  } else {
+    if (ITEMS[d.id]?.rare) {
+      const t = G.t;
+      glow(() => {
+        if (still) {
+          rect(x - 2, y - 72, 4, 68, 'rgba(255,224,122,0.22)');
+          rect(x - 1, y - 72, 2, 68, 'rgba(255,236,156,0.45)');
+        }
+        halo(x, y - 6, 16, '255,224,122', 0.45 + 0.18 * Math.sin(t * 5 + d.x));
+      });
+      if (still) {
+        const k = (t * 0.8 + (d.x % 17) / 17) % 1;
+        flashPoint(x + Math.sin(t * 3 + d.x) * 4, y - 10 - k * 46, 3.2 * Math.sin(k * Math.PI), '#fff6bd');
+      }
+    }
+    blit(itemArt(d.id), x, y);
+  }
 }
 // What a rite shows on the floor and in the air: every warning has a shape, so nothing depends on sound.
 function drawRite(m) {
@@ -2271,8 +2292,9 @@ function abilitySlot(p, own, x, y, w) {
 }
 function drawMapLabel(p,map) {
   const destination = G.returnTrip?.id || (!map.hub && p.home);
-  const guide = (map.hub && p.lvl >= ADV_LVL ? 'M Map / Hunts' : 'M Map') +
-    (destination ? '   T ' + MAPS[destination].name : '') + (map.top ? '   Hold ▼ to look' : '');
+  const tCue = !map.hub && p.combatT > 0 ? '   T ' + Math.ceil(p.combatT) + 's'
+    : destination ? '   T ' + MAPS[destination].name + (map.hub && G.returnTrip ? ' ' + Math.ceil(G.returnTrip.ttl) + 's' : '') : '';
+  const guide = (map.hub && p.lvl >= ADV_LVL ? 'M Map / Hunts' : 'M Map') + tCue + (map.top ? '   Hold ▼ to look' : '');
   if (map.theme === 'coast' || map.theme === 'tidewell') return coastArt.mapLabel(map,guide);
   const nw = Math.max(tw(map.name)+29,tw(guide)+14);
   enamel(5,5,nw,29,5,'#1c213dea','#f8cf8b');

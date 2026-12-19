@@ -1253,6 +1253,38 @@ const ITEMART = {
     fill(P([0,-14,4,-8,7,-6,4,-4,0,0,-4,-4,-7,-6,-4,-8]),c,{sh:1.5,ol:'#7a3d10',in:()=>{ fill(P([0,-14,0,0,-4,-8]),'#fff6b8',off); fill(P([0,-10,3,-6,0,-2,-3,-6]),'#ffffff',off); }});
     D(-6,-11,'#fff9cc'); D(6,-11,'#fff9cc');
   },
+  venom_gland(c) { // Venom Gland: glowing green-violet venom sac
+    fill(Q(0,-13,[3,-10,6,-6],[5,-1,0,-1],[-5,-1,-6,-6],[-3,-10,0,-13]),c,{sh:1.4,ol:'#28183a',in:()=>{ fill(E(-1.5,-7,2.2,2.8),'#d8ff9a',off); D(-2,-8,'#ffffff',1,2); fill(E(2,-3,1.6,1.2),'#6c35a8',off); }});
+    fill(P([-2,-12,2,-12,1,-13,-1,-13]),'#9b5ce6',off);
+  },
+  bark_core(c) { // Living Barkcore: warm bark ring framing an emerald sap gem
+    fill(E(0,-7,6), '#7d4d2f', { sh: 1.5, ol: '#2e1c14', in: () => { L(-4,-9,2,-11,'#b57a4a',1.2); L(3,-4,4,-8,'#4f2e1d',1.2); } });
+    fill(P([0,-11,4,-7,0,-3,-4,-7]), c, { ol: '#1c4028', sh: 0, in: () => { fill(P([0,-11,0,-3,-4,-7]), '#cbff9c', off); D(-1,-8,'#ffffff'); } });
+  },
+  ember_heart(c) { // Ember Heart: volcanic obsidian-rimmed heart stone glowing orange/gold
+    fill(P([0,-12,5,-8,6,-3,0,-1,-6,-3,-5,-8]),'#3b232a',{ol:'#1d1016',sh:0,in:()=>{ fill(P([0,-10,4,-6,0,-2,-4,-6]),c,off); fill(P([0,-8,2,-5,0,-3,-2,-5]),'#ffe885',off); D(-1,-7,'#ffffff'); }});
+    D(5,-11,'#ffb85c'); D(-5,-10,'#ff7a3c');
+  },
+  storm_pinion(c) { // Storm Pinion: swept cyan quill with bright lightning vane
+    fill(BL([-5,-1,-4,-9,5,-12,3,-3]),c,{ol:'#173d59',sh:1,in:()=>{ L(-4,-1,4,-11,'#e6ffff',1.4); L(-1,-4,2,-8,'#ffe87a',1.1); }});
+    D(5,-12,'#fff9cc');
+  },
+  prism_core(c) { // Glassprism Core: tall hexagonal sky-glass crystal
+    fill(P([0,-13,5,-9,5,-4,0,-1,-5,-4,-5,-9]),c,{ol:'#1c4569',sh:1.2,in:()=>{ fill(P([0,-13,0,-1,-5,-4,-5,-9]),'#e4fbff',off); L(0,-12,0,-2,'#ffffff',1.1); D(-2,-9,'#ffffff'); }});
+    D(5,-12,'#d4f6ff');
+  },
+  brass_gear(c) { // Automaton Gear: toothed brass cogwheel with dark center bore
+    for (const [x,y] of [[-5,-8],[3,-8],[-5,-4],[3,-4],[-1,-13],[-1,-2]]) fill(R(x,y,2,2),c,{ol:'#523018',sh:0});
+    fill(E(0,-7,5),c,{ol:'#523018',sh:1.2,in:()=>{ fill(E(-1,-8,2),'#fff0a8',off); fill(E(0,-7,2),'#2c1b29',off); }});
+  },
+  glacier_shard(c) { // Glacier Shard: jagged ice-blue crystal cluster
+    fill(P([-5,-2,-3,-10,0,-13,4,-9,6,-2]),c,{ol:'#1c3e6b',sh:1.2,in:()=>{ fill(P([-3,-10,0,-13,1,-2,-4,-2]),'#ebfbff',off); L(-1,-11,-1,-3,'#ffffff',1.2); }});
+    fill(P([-6,-1,-5,-6,-2,-6,-1,-1]),'#6baee8',{ol:'#1c3e6b',sh:0});
+  },
+  abyss_pearl(c) { // Abyssal Pearl: teal shell cradle holding a luminous pearl
+    fill(Q(-6,-6,[-5,-2,0,-1],[5,-2,6,-6],[0,-4,-6,-6]),'#246a73',{ol:'#13323b',sh:1});
+    fill(E(0,-7,4.2),c,{ol:'#1a4d5c',sh:1,in:()=>{ fill(E(-1,-8,2.2),'#e8ffff',off); D(-2,-9,'#ffffff'); }});
+  },
   ...Object.fromEntries(Object.entries(ITEMS).filter(([, it]) => it.mote).map(([id, it]) => [id, c => { // a mote: a bead of light that holds the sign of its element
     fill(E(0,-7,7),dk(c,0.62),{ol:'#181a34',sh:0,in:()=>fill(E(0,-6,5.6),dk(c,0.42),off)});
     at(0,-7,0,()=>{ sc(0.66,0.66); ICONART['el_'+it.mote](); });
