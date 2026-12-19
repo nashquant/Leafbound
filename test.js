@@ -6,10 +6,10 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
-    TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
+    DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
@@ -1118,6 +1118,79 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(!g.loadSave().seen.some(id => ['buoyline','kelpwood'].includes(id)), 'an old travel list cannot bypass the ferry');
 }
 
+// The Wreckline and its two detours. Riding a hatch down is free and never mutates the map data.
+{
+  const p = runner('wreckline',4700,383);
+  Object.assign(p.story,{ending:true,tideClapper:true,saltBell:true,coastPass:true});
+  p.home='driftmoor'; p.lvl=55; g.calcStats(p); p.hp=p.maxHp;
+  const deck = G.rafts.find(r => r.x < p.x && p.x < r.x+r.w);
+  step(1.25);
+  assert(p.ground && p.y===deck.y && p.y>383 && p.y<GROUND);
+  G.paused=true; const paused=deck.t; step(.5); G.paused=false; assert.strictEqual(deck.t,paused);
+  tap('KeyT'); assert(!G.rafts); tap('KeyT');
+  assert(G.rafts.includes(deck) && p.y===deck.y);
+  step(.7); assert(G.mapId==='holds' && p.hp===p.maxHp && !G.rafts);
+  g.settle(p,8010,GROUND); tap('KeyE');
+  assert(G.mapId==='wreckline' && p.x===8660 && G.rafts.every(r=>!r.t));
+  const door=G.map.portals.find(q=>q.dungeon);
+  assert(/Wick/.test(g.portalLock(door)), 'the chart seals the tower');
+  const fight = (id, type) => {
+    p.hp=p.maxHp=1e6;
+    if (id==='light4') {
+      G.hunt.room=3; g.loadMap(id,3940,GROUND,null,G.hunt);
+    } else g.loadMap(id,g.MAPS[id].arena+300);
+    const b=G.mons.find(m=>m.type===type);
+    assert(b && b.seal);
+    const stages=new Set();
+    for(let j=0;j<900 && b.seal.phase!=='open';j++) {
+      if(!stages.has(b.seal.phase)) { stages.add(b.seal.phase); g.draw(); }
+      frame(1/60);
+    }
+    assert.strictEqual(b.seal.phase,'open',type+' opens on its own pattern');
+    g.draw(); g.hitMon(b,1e6); step(.2);
+    assert(!G.mons.some(m=>m.type===type),type+' retires or falls');
+    return stages;
+  };
+  assert(fight('wreckline','chartwick').has('dash'));
+  assert(p.story.seaChart && g.loadSave().story.seaChart && !g.portalLock(door));
+  g.loadMap('wreckline',9960); assert(!G.mons.some(m=>m.type==='chartwick'));
+  g.loadMap('blackwake',155); assert(g.portalLock(G.map.portals[1]));
+  assert(fight('blackwake','kraken').has('strike'));
+  assert(!g.portalLock(G.map.portals[1]) && !G.respawns.some(r=>r.type==='kraken'));
+  g.startRun('light',true); const h=G.hunt;
+  assert(h.allies.length===2 && h.spec.rooms.length===4 && !g.portalLock(G.map.portals[0]));
+  const through = () => { g.settle(p,G.map.portals[0].x,GROUND); tap('KeyE'); };
+  through(); assert(G.mapId==='light2' && g.portalLock(G.map.portals[0]));
+  const clear=()=>{ for(const m of G.mons.slice()) g.hitMon(m,1e6); step(1.6); };
+  clear(); assert(g.roomFoes()>0 && g.portalLock(G.map.portals[0]),'second wave');
+  clear(); through(); assert(G.mapId==='light3');
+  clear(); assert(g.portalLock(G.map.portals[0]));
+  for(const [x,y] of G.map.beacons) { g.settle(p,x,y); step(.05); }
+  assert(!g.portalLock(G.map.portals[0])); through();
+  assert(G.mapId==='light4' && g.portalLock(G.map.portals[0]));
+  assert(fight('light4','harbor').has('focus') && h.done && p.runs.light.clears===1);
+  through(); assert(G.mapId==='driftmoor' && !G.hunt && g.loadSave().runs.light.clears===1);
+  g.startRun('light',false,true); assert(G.hunt.deep && !G.hunt.allies);
+  tap('KeyT'); assert(G.mapId==='driftmoor');
+}
+{
+  const p=runner('wreckline',900,345); p.hp=p.maxHp=1e6;
+  const bell=g.spawnMon('mimic',805,805,345); bell.rushT=0;
+  step(.2); assert(bell.plan); g.draw(); step(1.4);
+  assert.strictEqual(G.mons.filter(m=>m.summoned).length,2);
+  const guard=g.spawnMon('rustguard',985,985,345); guard.rushT=0;
+  step(.2); assert(guard.plan); g.draw();
+  g.heavy(true,()=>g.hitMon(guard,.01)); assert(!guard.plan && guard.stun>0);
+  g.loadMap('light2',130); G.mons=[]; p.hp=p.maxHp=1e6;
+  const salt=g.spawnMon('saltwisp',415,415,300); salt.shotT=0; step(1.7);
+  assert(G.haz.some(h=>h.k==='salt' && h.y===GROUND)); g.draw();
+  g.startRun('light',true);
+  const ally=G.hunt.allies[0];
+  G.haz.push({k:'shot',art:'spark',x:p.x,y:p.y-26,vx:0,vy:0,g:0,life:1,atk:1});
+  step(.06); assert(ally.shockT>0 && G.haz.some(h=>h.k==='arc')); g.draw();
+  g.loadMap('town',130);
+}
+
 // Standing on a leaf, jumping and dropping through it all use the moving surface.
 {
   const map = g.MAPS.kelpwood, { beat, low, high } = g.TIDE;
@@ -1326,7 +1399,13 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     assert(free.x > 300, 'on a whole floor it still does');
   }
   { // One span of the Gallery's water is a way down. It costs nothing, and the place under it is on no list until the hero has been there.
-    for (const m of Object.values(g.MAPS)) for (const s of m.sinks || []) assert(g.MAPS[s.to].hidden && m.pits.some(([a, b]) => s.x0 >= a && s.x1 <= b) && !m.plats.some(([x, , w]) => x < s.x1 && x + w > s.x0), `${m.name}: a way down is open water over a hidden place`);
+    for (const m of Object.values(g.MAPS)) for (const s of m.sinks || []) {
+      // A hatch admits a dry upper road. The full fall below its moving deck must be unobstructed.
+      const hatch = m.rafts?.find(([x,w]) => x >= s.x0 && x+w <= s.x1);
+      const clearFrom = hatch ? g.DECK.y - 96 : -Infinity;
+      assert(g.MAPS[s.to].hidden && m.pits.some(([a,b]) => s.x0 >= a && s.x1 <= b) &&
+        !m.plats.some(([x,y,w]) => y >= clearFrom && x < s.x1 && x+w > s.x0), `${m.name}: an open drop into a hidden place`);
+    }
     const p = runner('gallery', 130); G.mons.length = 0;
     assert(!p.seen.includes('tidewell') && !Object.values(g.MAPS).some(m => m.portals.some(q => q.to === 'tidewell')), 'no road leads to the hidden place');
     p.x = 710; p.y = 300; p.ground = false; step(1);
@@ -1753,7 +1832,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     if (!d.cast) poses.push('blink');
     if (d.shell) poses.push('exposed');
     if (type === 'kelpling') poses.push('root');
-    if (d.shot || d.breach || g.RUSH[type]) poses.push('brace');
+    if (d.shot || d.breach || d.call || d.slam || g.RUSH[type]) poses.push('brace');
     for (const elite of [false,true]) for (const pose of poses) {
       const s=g.mon(type,0,pose,elite);
       withinBounds(s);

@@ -84,6 +84,7 @@ function paintWorker() {
       for (const [type] of [...spawns, ...(maps[map].waves || []).flat(), ...extras]) {
         const d = monsters[type], n = d.cast ? 8 : 4;
         frames(n, i => actors.mon(type, i));
+        if (type === 'chartwick') for (const pose of [':amber','raise:amber','daze:amber']) frames(8, i => actors.mon(type,i,pose));
         if (type === 'pylon') frames(4, i => actors.mon('pylon', i, 'hurt'));
         if (!d.boss && !d.prop && !prepared.has('mob/'+type)) {
           prepared.add('mob/'+type);
@@ -92,7 +93,7 @@ function paintWorker() {
             if (type === 'kelpling') frames(4, i => actors.mon(type,i,'root',elite));
             if (d.shell) actors.mon(type,0,'exposed',elite);
             if (!d.cast) actors.mon(type,0,'blink',elite);
-            if (d.shot || d.mend || d.breach || rushes[type]) actors.mon(type,0,'brace',elite);
+            if (d.shot || d.mend || d.breach || d.call || d.slam || rushes[type]) actors.mon(type,0,'brace',elite);
           }
           if (d.shot) frames(2, i => scene.shotArt(d.shot.k,i));
         }
@@ -103,7 +104,7 @@ function paintWorker() {
           frames(4, i => actors.mon(type, i, 'tele'));
           if (d.ai === 'dragon') for (const pose of ['fly', 'daze', 'sleep']) frames(4, i => actors.mon(type, i, pose));
           if (d.ai === 'charge') frames(4, i => actors.mon(type, i, 'charge'));
-          if (d.ai === 'diver') frames(4, i => actors.mon(type, i, 'open'));
+          if (['diver','harbor','kraken'].includes(d.ai)) frames(4, i => actors.mon(type, i, 'open'));
           if (d.ai === 'twins' || d.ai === 'twin') for (const pose of ['open', 'down', 'rise']) frames(4, i => actors.mon(type, i, pose));
         } else frames(4, i => actors.mon(type, i, '', true));
       }

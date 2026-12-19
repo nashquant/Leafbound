@@ -248,11 +248,13 @@
   .bounty .hunt1 {background:radial-gradient(ellipse at bottom,#9674db,#242041 73%)}
   .bounty .hunt2 {background:radial-gradient(ellipse at bottom,#ff944d,#522436 76%)}
   .bounty .hunt3 {background:radial-gradient(ellipse at bottom,#7cd8ff,#1d3358 76%)}
-  .bounty.dungeon {background:linear-gradient(105deg,#23565e,#282d50);border-color:#418487;gap:.7em}
-  .bounty.dungeon .scene {display:flex;align-items:center;justify-content:center;gap:.08em;padding:.22em .14em;background:radial-gradient(ellipse at bottom,#469980,#17283d);width:9.4em}
-  .bounty.dungeon .scene canvas {width:calc(var(--u)*25) !important;height:calc(var(--u)*28) !important}
-  .bounty.dungeon .contract {font-size:.9em;line-height:1.18}
-  #ui[data-screen=hunts] .bounty {padding-block:.22em;margin:.28em 0}
+  .dungeonGrid {display:grid;grid-template-columns:1fr 1fr;gap:.36em;margin:.28em 0}
+  .bounty.dungeon {margin:0;padding:.24em .48em .24em .32em;border-radius:.75em;background:linear-gradient(105deg,#23565e,#282d50);border-color:#418487;gap:.55em}
+  .bounty.dungeon .scene {display:flex;align-items:center;justify-content:center;padding:.18em;background:radial-gradient(ellipse at bottom,#469980,#17283d);width:3.4em;flex:none}
+  .bounty.dungeon .scene canvas {width:calc(var(--u)*26) !important;height:calc(var(--u)*29) !important}
+  .bounty.dungeon .contract {font-size:.86em;line-height:1.2}
+  .bounty.dungeon .contract b {font-size:1.06em}
+  #ui[data-screen=hunts] .bounty {padding-block:.22em;margin:0}
   .bounty .contract {flex:1}
   .bounty .contract b {font-size:1.13em;color:#ffebbf}
   .bounty .gold {display:block; text-align:center} .bounty .gold+br {display:none}
@@ -271,6 +273,7 @@
   #atlas.go {cursor:pointer}
   .panel .places {display:grid; grid-template-columns:repeat(4,1fr); gap:.42em; margin-top:.8em}
   .panel .places button:not(.card) { display:flex; align-items:center; justify-content:space-between; gap:.28em;padding:.69em .62em .81em; font-size:.95em; }
+  .panel .places:has(> :nth-child(37)) button:not(.card) {padding-block:.48em .58em}
   .places small {color:#c3f9ee;font-size:.9em} .places .go small {color:#58351c}
   #ui[data-screen=speak] {align-items:flex-start;background:linear-gradient(#0a0c18aa,transparent 58%)}
   #ui[data-screen=speak] .panel {width:calc(446*var(--u));margin-top:calc(8*var(--u))}

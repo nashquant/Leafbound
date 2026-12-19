@@ -25,9 +25,19 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       g.translate(w, 156); g.scale(1.19,1.19);
       g.drawImage(s.cv, -s.ax*s.k, -s.ay*s.k);
     } else if (kind === 'door') {
-      const s = id === 'foundry' ? foundryDoor(variant === 'sealed') : id === 'roost' ? portalArt(0, variant === 'sealed' ? 'hearthLocked' : 'hearth') : mineDoor(id === 'sealed');
-      w = 32; h = 35; cv.width = w*2; cv.height = h*2;
-      g.drawImage(s.cv, 0, 0, cv.width, cv.height);
+      w = 32; h = 35; cv.width = w * 2; cv.height = h * 2;
+      if (id === 'light') {
+        const main = ctx; ctx = g;
+        try {
+          g.save(); g.lineJoin = g.lineCap = 'round';
+          g.translate(w, h * 2 - 4); g.scale(0.84, 0.84);
+          wreckArt.door(0, 0, variant === 'sealed');
+          g.restore();
+        } finally { ctx = main; }
+      } else {
+        const s = id === 'foundry' ? foundryDoor(variant === 'sealed') : id === 'roost' ? portalArt(0, variant === 'sealed' ? 'hearthLocked' : 'hearth') : mineDoor(id === 'sealed');
+        g.drawImage(s.cv, 0, 0, cv.width, cv.height);
+      }
     } else if (kind === 'boss') {
       const s = mon(id);
       w = 44; h = 46; cv.width = w * 2; cv.height = h * 2;
@@ -498,13 +508,14 @@ function hunts() {
   const doors = Object.keys(DUNGEONS).map(id => { // a dungeon is entered on foot: the board only says where its door is
     const d = DUNGEONS[id], m = Object.values(MAPS).find(m => m.portals.some(q => q.dungeon === id)), r = p.runs[id];
     const gate = m.portals.find(q => q.dungeon === id), locked = portalLock(gate);
-    const why = gate.after && p.q.i <= QUESTS.findIndex(o => o.name === gate.after) ? 'Finish ' + gate.after : gate.cleared && !p.runs[gate.cleared] ? 'Clear ' + DUNGEONS[gate.cleared].name : 'Reach level ' + gate.level;
-    return `<div class="contract"><b>${d.name}</b> · Lv ${d.level}+<br>
+    const picId = id === 'vein' ? 'door:open' : `door:${id}:open`;
+    const why = gate.need === 'seaChart' && !p.story.seaChart ? "Win Wick's chart" : gate.after && p.q.i <= QUESTS.findIndex(o => o.name === gate.after) ? 'Finish ' + gate.after : gate.cleared && !p.runs[gate.cleared] ? 'Clear ' + DUNGEONS[gate.cleared].name : 'Reach level ' + gate.level;
+    return `<div class="bounty dungeon"><div class="scene"><canvas data-pic="${picId}"></canvas></div><div class="contract"><b>${d.name}</b> · Lv ${d.level}+<br>
       <small>${d.rooms.length} rooms · door in ${m.name}</small><br>
-      <strong class="${locked ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div>`;
+      <strong class="${locked ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div></div>`;
   }).join('');
   show(`<h2>Hunt board</h2><p>Biome Alpha Hunts grant Monster Cards, Forge essences, and ★–★★★ gear.</p>
-    <div class="huntGrid">${cards}</div><div class="bounty dungeon"><div class="scene"><canvas data-pic="door:open"></canvas><canvas data-pic="door:foundry:open"></canvas><canvas data-pic="door:roost:open"></canvas></div>${doors}</div>
+    <div class="huntGrid">${cards}</div><div class="dungeonGrid">${doors}</div>
     <p class="sub">Sets, ★★★★, and Mythic gear stay exclusive to Dungeons and the Forge. ${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'T lets you pause a hunt.'}</p>`,
     'hunts', 'Close', btn('Map (N)', 'world()'));
 }
@@ -523,7 +534,10 @@ function world() {
     driftmoor: 'Head east through the Slackwater. Take the upper gate on the far bank to climb Buoy Line.',
     slackwater: 'The high gate on the last deck leads to Buoy Line. The lower gate leads home.',
     buoyline: 'Follow the gold ropes up. At the top, head left for Kelpwood or right for Driftmoor.',
-    kelpwood: 'Ride a leaf at high tide to reach the crowns. Move away from orange light below the water.'
+    kelpwood: 'Ride a leaf to the crowns. Follow the broken cart to the high gate on the last bank.',
+    wreckline: 'Red boards sink. Drop through the amber hatch or keep to the high road for Wick.',
+    blackwake: 'Leave the red rings before the tentacles rise. Jump the swell and hit the exposed eye.',
+    holds: 'Climb the middle mast for the vaults. The east exit leads to the bow of the Wreckline.'
   }[G.mapId];
   show(`<h2>World map</h2><p>${coastTip ? COAST_NAME + ' · ' : ''}${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
     <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
@@ -550,7 +564,7 @@ function world() {
   atlas.onclick = e => { const hit = at(e); if (hit && travel(atlasPlace(hit))) closeUI(); };
 }
 // Where the gate of a place stands: the first map with a road there.
-const gateOf = id => MAPS[Object.keys(MAPS).find(k => MAPS[k].portals.some(q => q.to === id))].name;
+const gateOf = id => Object.values(MAPS).find(m => m.portals.some(q => q.to === id) || m.sinks?.some(q => q.to === id)).name;
 const placeNote = id => {
   const place = atlasPlace(id), seen = G.p.seen.includes(place);
   if (ZONES[id] && !seen) return 'A place you have not found yet.';
@@ -584,6 +598,9 @@ function paintAtlas() {
   if (G.p.seen.includes('slackwater')) side.slackwater = [78, 25];
   if (G.p.seen.includes('buoyline')) side.buoyline = [24, 20];
   if (G.p.seen.includes('kelpwood')) side.kelpwood = [14, 46];
+  if (G.p.seen.includes('wreckline')) side.wreckline = [16, 72];
+  if (G.p.seen.includes('blackwake')) side.blackwake = [45, 94];
+  if (G.p.seen.includes('holds')) side.holds = [17, 103];
   if (G.p.seen.includes('tidewell')) side.tidewell = [206, 133]; // a hidden place has no mark until the hero has been there
   for (const id in side) points[id] = [...side[id], null];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);

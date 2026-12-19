@@ -5,7 +5,7 @@
 const FLAGS = ['bellSeen', 'wick1', 'dusk', 'handbell', 'neriDock', 'race', 'fork', 'ladder', 'duel', 'chamber', 'vesper', 'tally2', 'wickLit', 'hallSeen', 'hoarfang', 'ending', 'walk1', 'walk2', 'walk3',
   'seenGrove', 'seenBelfry', 'seenRise', 'seenPass'];
 const COAST_NAME = 'The Tidereach';
-const COAST_FLAGS = ['tideLead', 'tideClapper', 'saltBell', 'coastPass'];
+const COAST_FLAGS = ['tideLead', 'tideClapper', 'saltBell', 'coastPass', 'seaChart'];
 const SALT_BELL = 'The Salt Bell';
 const coastReady = p => p.lvl >= COAST_LVL && p.story.ending;
 const coastMap = id => MAPS[id]?.theme === 'coast';
@@ -29,6 +29,7 @@ function restoreStory(p, s) { // saved data is untrusted: only known flags, only
   story.tideClapper &&= coastReady(p);
   story.saltBell &&= story.tideClapper;
   story.coastPass &&= story.saltBell;
+  story.seaChart &&= story.coastPass;
   p.story.branch = BRANCHES.includes(s?.branch) ? s.branch : null;
 }
 // A save from before the travel list: where has this hero certainly been? The first pack of an old field proves a visit; story flags tell the rest.
@@ -50,6 +51,8 @@ function portalLock(q, p = G.p) {
   if (q.cleared && !p.runs[q.cleared]) return 'This door opens to a hero who has cleared ' + DUNGEONS[q.cleared].name + '.';
   if (q.door && runOf() && !G.hunt.done && roomSealed()) return G.map.arena ? 'The door is sealed until the boss falls.' : roomFoes() ? 'The door is sealed until the room is clear.' : 'The door is sealed until every beacon burns.';
   if (coastMap(q.to) && !s.coastPass) return 'Odo needs the salt bell to find the coast.';
+  if (q.afterKraken && G.mons.some(m => !m.dead && m.type === 'kraken')) return 'The Kraken blocks the strait.';
+  if (q.need === 'seaChart' && !s.seaChart) return 'Win the tide chart from Wick on the Wreckline.';
   if (q.need && !s[q.need]) return q.to === 'landing' ? 'Odo will not row without the handbell.' : q.to === 'chamber' ? 'Wick bars the way.' : q.to === 'hall' ? 'Someone is buried in the drift. Help her first.' : 'This way is not open yet.';
   if (q.branch && s.branch && s.branch !== q.branch && !s.duel) return "Wick's lamp is already down there. Take your own way.";
   if (p.lvl < q.level) return q.to === 'landing' ? 'Odo: Tide would have you. Come back heavier. (Level ' + q.level + ')' : 'This road opens at level ' + q.level + '.';
@@ -96,6 +99,7 @@ const FOLK = {
   clover: { name: 'Clover', k: 1.05 }, sorrel: { name: 'Sorrel', k: 1.08 }, flint: { name: 'Smith Flint', k: 1.08 }, penn: { name: 'Penn', k: 1.08 },
   sable: { name: 'Sable', comp: 'sable' }, bryn: { name: 'Sir Bryn', comp: 'bryn' },
   anvil: { name: 'Town Forge', sign: true },
+  logbook: { name: "Ship's log", sign: true },
   buoy: { name: 'Mooring bell', sign: true }, cart: { name: 'Broken cart', sign: true },
   tally: { name: 'Scratched post', sign: true }, tally2: { name: 'Scratched stone', sign: true }, gauge: { name: 'Tide gauge', sign: true },
   wall: { name: "Keepers' wall", sign: true }, shelf: { name: 'Dry shelf', sign: true }, pot: { name: 'Cracked bell', sign: true },
@@ -198,6 +202,14 @@ const SCENES = {
   anvil: () => ({ lines: [[N, 'A warm brass anvil beside a low coal brazier. Spare gear can be dismantled, attuned or forged here.']], forgeBtn: true }),
   tally: () => ({ lines: [[N, 'Scratched into the dock post: W 1 · M 0'], [N, 'The second number has been left room to grow.']] }),
   tally2: s => ({ then: () => setFlag('tally2'), mark: !s.tally2, lines: [[N, 'Frost marks the ledge where a wolf pack fell. Scratched beside the gate: W 2 · M 1'], [N, 'And under it, smaller: you were busy']] }),
+  logbook: (s, map) => ({ lines: map === 'holds' ? [
+    [N, 'Forty clappers, wrapped in sailcloth. Beneath that, a list of names. One for every boat that missed the bar.'],
+    [N, 'The ink is still wet. I left you the rope above the middle mast. Bring a light. W']
+  ] : [
+    [N, 'Red boards give way underfoot. There is a sound road across the spars above them.'],
+    [N, 'An amber hatch hangs under the middle crossing. Ride its boards down to reach the Holds.'],
+    ['wick', 'Last one to the bow gives up the chart. Keep up, Meadow.']
+  ] }),
   cart: () => ({ lines: [
     [N, 'The axle snapped at the high water mark. Forty round dents line the bed of the cart.'],
     [N, 'A tide chart lies under the wheel. Someone has circled a cluster of wrecks and written two words in red.'],
@@ -418,6 +430,116 @@ const RITES = {
     },
   },
   // Wick: Hang and Swap. Snuff her flame and she stumbles. Let it burst and she trades places with it.
+  // Wick keeps her amber flame this time. She draws a line on the deck, then runs the marked lane.
+  chartwick: {
+    start(m) {
+      m.face = -1; m.seal = { rite:'chartwick', n:0 }; riteShut(m);
+      ritePhase(m,'watch',2.1,'Wick has the tide chart. Watch her lantern!');
+    },
+    update(m,dt) {
+      const q=m.seal, p=G.p;
+      q.left -= dt;
+      if (q.phase === 'dash') {
+        const f=clamp(1-q.left/q.duration,0,1);
+        m.x=q.from+(q.to-q.from)*f;
+        if (!safe(p) && Math.abs(p.x-m.x)<53 && p.y>GROUND-58) hurtPlayer(m.d.atk,m.face,true);
+      }
+      if (q.left>0) return;
+      if (q.phase === 'watch' || q.phase === 'open') {
+        riteShut(m); q.from=m.x;
+        m.face=Math.sign(p.x-m.x) || -1; m.bs='raise';
+        q.to=clamp(p.x+m.face*170,arenaLeft()+75,G.map.w-75);
+        ritePhase(m,'trace',1.14,'Amber line! Jump her dash or take a spar');
+        sfx('spit');
+      } else if (q.phase === 'trace') {
+        m.bs='walk'; m.moving=true; sfx('dash');
+        ritePhase(m,'dash',.22+Math.abs(q.to-q.from)/1350);
+      } else if (q.phase === 'dash') {
+        m.moving=false; m.bs='raise';
+        q.marks=[p.x]; if (enraged(m)) q.marks.push(p.x+(p.x<arenaCenter()?226:-226));
+        ritePhase(m,'flare',1.18,'Leave the lantern light before it flares!');
+      } else {
+        for (const x of q.marks) {
+          fx('pulse',x,GROUND-30,.41,{radius:98,color:'#ffbb59'});
+          if (!safe(p) && Math.abs(p.x-x)<98) hurtPlayer(m.d.atk,Math.sign(p.x-x)||1,true);
+        }
+        m.bs='daze'; sfx('boom'); riteOpen(m,2.85,'Wick dropped the chart. Strike!');
+      }
+    },
+    yield(m) {
+      setFlag('seaChart','The Sunk Light is open here and in Driftmoor.');
+      speak({then:()=>leave(m),lines:[
+        ['wick', 'You won. Take it. And stop looking at my feet.'],
+        [N, 'Wick has tied her boots together with a length of red cord.'],
+        ['wick', 'Forty ships followed that light, Meadow. All forty are under us.'],
+        ['wick', 'Take the chart to the tower. I will stay here and turn the next one back.']
+      ]});
+    }
+  },
+  kraken: {
+    start(m) {
+      m.seal={rite:'kraken', n:0, marks:[]}; riteShut(m);
+      ritePhase(m,'sound',1.9,'Watch the water under the boards');
+    },
+    update(m,dt) {
+      const q=m.seal, p=G.p;
+      m.face=Math.sign(p.x-m.x)||m.face;
+      if ((q.left-=dt)>0) return;
+      if (q.phase === 'sound' || q.phase === 'open' || (q.phase==='strike' && q.n< (enraged(m)?3:2))) {
+        if (q.phase!=='strike') { riteShut(m); q.n=0; }
+        q.n++; m.bs='tele'; q.marks=[p.x];
+        for (const d of [-1,1]) {
+          const x=p.x+d*(enraged(m)?238:295);
+          if (x>arenaLeft() && x<G.map.w) q.marks.push(x);
+        }
+        sfx('spit'); ritePhase(m,'coil',enraged(m)?.96:1.22,'Tentacles! Get between the red rings');
+      } else if (q.phase==='coil') {
+        for(const x of q.marks) {
+          fx('splash',x,GROUND,.4);
+          if (!safe(p) && Math.abs(p.x-x)<66) hurtPlayer(m.d.atk,Math.sign(p.x-x)||m.face,true);
+        }
+        sfx('boom'); G.shake=.27; ritePhase(m,'strike',.62,'Watch for the next ring');
+      } else if (q.phase==='strike') {
+        ritePhase(m,'swell',1.08,'Jump the swell or climb to a spar!');
+      } else {
+        for (const d of [-1,1]) G.haz.push({k:'wave',art:'tide',x:m.x,y:GROUND,vx:d*445,h:39,len:32,life:2.1,atk:m.d.atk});
+        m.bs='open'; sfx('dash'); riteOpen(m,3.6,'The eye is open. Strike!');
+      }
+    }
+  },
+  harbor: {
+    start(m) {
+      m.face=-1; m.seal={rite:'harbor', n:0}; riteShut(m);
+      ritePhase(m,'track',2.4,'Watch the lens. Follow its light');
+    },
+    update(m,dt) {
+      const q=m.seal,p=G.p, dx=p.x-m.x;
+      if(q.phase==='track') {
+        m.face=Math.sign(dx)||m.face;
+        if(Math.abs(dx)>175) m.x+=m.face*m.d.spd*dt;
+      }
+      if ((q.left-=dt)>0) return;
+      if(q.phase==='track') {
+        m.bs='tele'; q.high=!!(q.n++%2);
+        ritePhase(m,'sweep',1.55,q.high?'High beam! Stay on the floor':'Low beam! Jump or take a platform');
+      } else if(q.phase==='sweep') {
+        if(!safe(p) && (q.high ? p.y<GROUND-55 : p.y>GROUND-55)) hurtPlayer(m.d.atk,m.face,true);
+        sfx('boom'); G.shake=.2; ritePhase(m,'flash',.32,'Watch the falling light');
+      } else if(q.phase==='flash') {
+        q.marks=[p.x];
+        if(enraged(m)) q.marks.push(p.x-220,p.x+220);
+        ritePhase(m,'focus',1.12,'Step out of the columns of light!');
+      } else if(q.phase==='focus') {
+        for(const x of q.marks) {
+          if(!safe(p) && Math.abs(x-p.x)<63) hurtPlayer(m.d.atk,m.face,true);
+          fx('pulse',x,GROUND,.5,{radius:96,color:'#fff298'});
+        }
+        m.bs='open'; sfx('boom'); riteOpen(m,3.5,'Lens overheated. Strike the Warden!');
+      } else {
+        riteShut(m); m.bs='walk'; ritePhase(m,'track',1.6,'The lens turns again');
+      }
+    }
+  },
   wick: {
     start(m) { m.face = -1; m.seal = { rite: 'wick', n: 0, flames: [] }; riteShut(m); ritePhase(m, 'stalk', 2.4, 'Wick hangs her flame. Strike it out before it bursts!'); },
     update(m, dt) {

@@ -983,7 +983,7 @@ const coastArt = (() => {
   }
 
   function mapLabel(map,guide) {
-    const coast = map.theme === 'coast';
+    const coast = map.theme === 'coast' && !(map.arena && inArena());
     const w = Math.max(tw(map.name)+43+(coast?tw(COAST_NAME)+19:0),tw(guide)+44);
     enamel(5,5,w,30,6,'#15213df2','#e5ae67');
     oval(21,20,11.6,11.6,'#166273','#ffcf75',1);

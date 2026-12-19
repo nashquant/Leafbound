@@ -4,6 +4,13 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**The Wreckline, Blackwake Strait, The Holds, and The Sunk Light (`wreckline-art`)**
+
+- Added three new coastal maps (`wreckline` with sinking breakaway rafts `DECK` and an amber hatch drop into `holds`, `blackwake` boss arena, and vertical `holds`) plus the 4th dungeon *The Sunk Light* (`light1`–`light4`, Lv 55, entrances in Driftmoor and Wreckline).
+- Added five coastal monsters (`mimic`, `rustguard`, `saltwisp`, `stormjelly`, `tidemoth`), three bosses (`chartwick`, `kraken`, `harbor`), four named gear pieces (`blackwake_helm`, `chart_mantle`, `harbor_blade`, `lens_helm`), `wrecks.js`, three coastal tunes (`squall`, `bilge`, `lens`), and practice harness `tools/coast.html`.
+- Upgraded the Hunt Board (`ui.js`, `encounters.js`, `assets/menus.css`) to a symmetric 2×2 dungeon grid in ascending level order (Lv 15+ → 30+ → 50+ → 55+) with `door:light` rendering `wreckArt.door`.
+- Checks: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (61 maps, 5,490 frames, draw median 0.9 ms / p95 1.7 ms, frame p95 16.8 ms, zero frames > 25 ms, zero `slowDraws`) all passed.
+
 **Kelpwood integration (`main`)**
 
 - Merged `tidewell-quest` at `86cc058` into `main` at `4f11983` for the combined playtest. The base already contained `next` at `4fc4e20`. The shop and forge payment fix from `84e915c` survived unchanged.

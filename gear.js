@@ -92,6 +92,10 @@ const GEAR_CATALOG = {
   peal_bell:         { s: 'charm',  src: 'boss', boss: 'peal',     minLvl: 24, name: 'Belltongue Charm',     style: 'bell',         pal: ['#f5c445', '#874c24', '#fff5b8'], passive: 'fortune', mat: 'nectar', power: 1.10 },
   peal_tunic:        { s: 'armor',  src: 'boss', boss: 'peal',     minLvl: 24, name: 'Grovewarden Coat',     style: 'coat',         pal: ['#4ca862', '#265c42', '#ffd86b'], look: 10, passive: 'vamp', mat: 'nectar', power: 1.10 },
 
+  blackwake_helm:    { s: 'hat', src: 'boss', boss: 'kraken', minLvl: 55, name: 'Crown of the Deep', style: 'goggles', pal: ['#ac71fa', '#382455', '#77ffe2'], passive: 'ironWill', mat: 'chimebit', power: 1.13 },
+  chart_mantle:      { s: 'armor', src: 'boss', boss: 'chartwick', minLvl: 55, name: "Wick's Oilskin", style: 'robe', pal: ['#eb6358', '#342254', '#ffcb6e'], look: 11, passive: 'dodgeEdge', mat: 'chimebit', power: 1.11 },
+  harbor_blade:      { s: 'weapon', src: 'boss', boss: 'harbor', minLvl: 55, name: 'Breakwater', style: 'waveblade', pal: ['#f19a45', '#21506a', '#7df8f4'], passive: 'chillBane', mat: 'ore', power: 1.13 },
+  lens_helm:         { s: 'hat', src: 'dungeon', dungeon: 'light', minLvl: 55, name: 'Fresnel Visor', style: 'goggles', pal: ['#f0c16b', '#315591', '#70ffef'], mat: 'ore', power: 1.08 },
   wick_edge:         { s: 'weapon', src: 'boss', boss: 'wick',     minLvl: 32, name: "Lanternkeeper's Edge", style: 'flameblade',   pal: ['#ff9d42', '#2b3d78', '#92f4ff'], passive: 'firstStrike', mat: 'chimebit', power: 1.12 },
   wick_mantle:       { s: 'armor',  src: 'boss', boss: 'wick',     minLvl: 32, name: 'Wickfire Mantle',      style: 'robe',         pal: ['#3e4a8c', '#1c1d45', '#ffaa4a'], look: 11, passive: 'dodgeEdge', mat: 'chimebit', power: 1.11 },
 

@@ -194,6 +194,168 @@ const MONART = {
       }
     });
   },
+  mimic(f,pose) {
+    const a=pose==='brace', b=[0,1,0,-1][f], iron='#26244a', red=a?'#ff633a':'#cc3d56';
+    for (const s of [-1,1]) {
+      fill(E(10*s,-4+s*b,7,3),iron);
+      C(s*9,-16,s*26,-6+b,s*21,-20,iron,4);
+      fill(E(s*21,-21+b,4),'#c77a42');
+    }
+    at(0,b,a?.12*b:0,()=>{
+      fill(E(0,-36,6),GOLD); fill(E(0,-36,2.7),iron,off);
+      fill(P([-17,-13,-9,-34,10,-34,18,-13]),red);
+      fill(P([-13,-23,-10,-30,11,-30,14,-23]),'#fff1b4',off);
+      fill(R(-18,-22,36,14,5),iron);
+      for (const x of [-5,6]) {
+        fill(E(x,-16,4,3.5),a?'#ff8d32':'#88fff4',off);
+        eye(x,-18,4,pose,Math.sign(x));
+      }
+      fill(R(-21,-11,42,7,3),red); fill(R(-17,-10,34,2),GOLD,off);
+      for(const x of [-11,-4,4,11]) fill(P([x-2,-8,x+2,-8,x,-3]),'#fff6d9',off);
+      fill(E(0,-31,3.5),a?'#fff296':'#ff7859');
+    });
+  },
+  rustguard(f,pose) {
+    const rust='#bc573c', rim='#ffad55', iron='#343057', b=[0,1,0,-1][f], a=pose==='brace';
+    for(const d of [-1,1]) fill(R(d*10-7,-10,15,9+d*b,3),iron);
+    at(0,b,0,()=>{
+      fill(R(-19,-32,36,24,6),'#88403c');
+      for(let i=0;i<3;i++) fill(R(-15,-28+6*i,30,6,2),i===1?rust:iron);
+      fill(E(0,-39,14,13),rust);
+      fill(R(-8,-44,23,10,4),iron);
+      for(const x of [-2,8]) {
+        fill(E(x,-39,4),a?'#ff8141':'#ffec95',off);
+        eye(x,-42,5,pose,1);
+      }
+      fill(R(-15,-48,29,4,2),rim); fill(R(-1,-53,5,6,1),rim);
+      fill(E(-15,-26,10,9),rust); L(-23,-26,-9,-26,rim,2);
+      fill(R(-25,-21,14,12,4),iron); fill(R(-25,-18,14,3),rim,off);
+      const u=a?-19:b;
+      L(13,-11,25,-28+u,iron,6); L(13,-11,25,-28+u,rim,2);
+      fill(R(14,-35+u,21,15,3),iron); fill(R(17,-34+u,4,13),rust,off);
+      fill(R(27,-34+u,5,13),rim,off); fill(E(24,-28+u,2),a?'#fff7b5':'#ff815a',off);
+      fill(E(12,-16,6),rust);
+    });
+  },
+  saltwisp(f,pose) {
+    const b=[0,2,0,-2][f], a=pose==='brace';
+    for(const s of [-1,1]) {
+      fill(P([s*6,-24,s*22,-35+b*s,s*19,-17,s*13,-10]),'#568ee1');
+      L(s*10,-18,s*20,-31+b*s,'#b3fffe',2);
+    }
+    fill(P([0,-40,15,-20,0,-3,-14,-20]),a?'#ffba93':'#81f6ff');
+    fill(P([0,-39,3,-22,11,-21]),'#ffffff',off);
+    fill(E(1,-18,12,7),'#375099');
+    for(const x of [-4,5]) {fill(E(x,-18,3.7),'#fafdda',off);eye(x,-21,5,pose,1);}
+    fill(P([-5,-9,1,-1,6,-10]),'#fff4b4');
+    for (const s of [-1,1]) fill(E(15*s,-7+b*s,2.5),'#c4ffff');
+  },
+  stormjelly(f,pose) {
+    const a=pose==='brace', b=[0,2,0,-2][f];
+    for(let i=-2;i<=2;i++) {
+      const x=i*6, u=(i%2?-1:1)*b*2, end=-5-(i*i);
+      C(x,-24,x+u*2,-14,x-u,end,'#382477',4);
+      C(x,-24,x+u*2,-14,x-u,end,'#d67eff',2);
+      fill(E(x-u,end,2.3),'#79fffb');
+    }
+    fill(E(0,-29,20,15+b),'#905edd');
+    fill(E(-5,-36-b,9,4),'#cca4ff',off);
+    fill(E(-8,-37-b,3,2),'#fffaff',off);
+    fill(R(-21,-28,43,10,5),'#61399c');
+    for (const x of [-14,-7,0,7,14]) fill(E(x,-20,4,3),a?'#ffb163':'#98fafa');
+    fill(E(2,-29,13,7),'#322653');
+    for(const x of [-3,7]) {fill(E(x,-29,3.7),'#ffffff',off);eye(x,-32,5,pose,1);}
+    fill(P([-1,-46,7,-46,2,-40,6,-40,-2,-33,0,-39,-5,-39]),GOLD);
+  },
+  tidemoth(f,pose) {
+    const b=[0,4,0,-4][f], a=pose==='brace';
+    for(const s of [-1,1]) {
+      const x=s*(21+b);
+      fill(Q(s*3,-19,[x,-49,x+s*2,-37],[x+s*7,-23,s*5,-13]),a?'#ffe4a4':'#4edbad');
+      fill(E(s*14,-11,9,7),'#278d9e');
+      fill(E(x,-30,4,6),'#32829b'); fill(E(x,-30,2,3),'#fef6ba',off);
+      C(s*4,-27,s*4,-38,s*9,-38,'#262352',1.5); fill(E(s*9,-38,2),GOLD);
+      fill(E(s*15,-11,4,3),'#83f7c5',off);
+    }
+    fill(E(0,-13,6,11),'#ef8363'); fill(E(0,-12,6,3),GOLD);
+    fill(E(0,-21,11,10),'#fff1ac'); fill(E(2,-22,9,6),'#549e9d');
+    for (const x of [-2,5]) {fill(E(x,-22,3.2),'#fffbea',off);eye(x,-25,5,pose,1);}
+  },
+  harbor(f,pose) {
+    const iron='#182644', sea='#327687', brass='#d6853d', edge='#ffdd81';
+    const open=pose==='open', hot=pose==='tele', lamp=open?'#94ffc2':hot?'#fff699':'#60e7ff', b=[0,2,0,-2][f];
+    for(const s of [-1,1]) {
+      fill(R(s*16-11,-28,22,24,5),sea);
+      fill(R(s*16-12,-17,25,14,4),iron);
+      fill(R(s*16-12,-11,27,7,2),brass);
+    }
+    at(0,b+(open?8:0),open?.09:0,()=>{
+      for(const s of [-1,1]) {
+        C(0,-51,54*s,-98,21*s,-94,iron,8);
+        C(0,-51,54*s,-98,21*s,-94,brass,4);
+      }
+      fill(R(-26,-71,52,49,11),iron);
+      for(let i=0;i<4;i++) fill(R(-22,-47+6*i,44,6,2),i%2?sea:brass);
+      fill(R(-23,-98,46,38,13),brass); fill(R(-20,-93,40,30,8),iron);
+      for(let i=0;i<8;i++) fill(R(-17+i*4.6,-89,3,19,1),lamp,off);
+      fill(P([-29,-96,-7,-109,8,-109,29,-96]),'#2a556e');
+      fill(R(-29,-98,58,5,2),edge); fill(E(0,-111,5),lamp);
+      fill(R(-25,-68,50,8,3),brass); fill(E(4,-56,17),edge);
+      fill(E(4,-56,14),sea); fill(E(4,-56,10),lamp);
+      fill(E(5,-56,4,open?2:8),iron,off); fill(E(0,-61,3),'#fff9db',off);
+      for(const s of [-1,1]) {
+        const x=s*31, y=-57+(s===1&&hot?-15:0);
+        fill(R(x-10,y,21,33,6),iron); fill(E(x,y,14,12),brass);
+        fill(R(x-14,y-2,28,5,2),edge); fill(E(x,y,5),sea);
+        fill(R(x-11,y+16,22,17,5),sea);
+        for(let i=-1;i<=1;i++) fill(R(x+i*6-3,y+21,6,12,2),brass);
+      }
+      L(39,-80,39,-16,iron,7); L(39,-80,39,-16,edge,3);
+      fill(E(39,-83,9),brass); fill(E(39,-83,5),lamp);
+      C(24,-30,39,-8,52,-30,iron,7); C(24,-30,39,-8,52,-30,brass,4);
+    });
+  },
+  kraken(f,pose) {
+    const ink='#281744', dusk='#52337e', skin='#9e529d', coral='#ff9074', hot=pose==='tele', open=pose==='open';
+    const b=[0,3,0,-3][f];
+    for (const s of [-1,1]) for(let i=0;i<2;i++) {
+      const x=(60+i*11)*s, y=-12-i*26+s*b;
+      C(s*21,-71,107*s,-13-i*35,x,y,ink,24);
+      C(s*21,-71,107*s,-13-i*35,x,y,skin,19);
+      C(s*21,-71,99*s,-16-i*35,x,y,coral,7);
+      fill(E(x,y,8),dusk); fill(E(x,y,4),coral);
+    }
+    at(0,b+(open?5:0),0,()=>{
+      for (const s of [-1,1]) {
+        fill(P([s*25,-118,s*75,-143,s*57,-106,s*80,-116,s*62,-79,s*26,-71]),skin);
+        for(let i=0;i<4;i++) L(s*32,-94+i*6,s*(60+i*2),-127+i*11,coral,3);
+      }
+      fill(Q(-54,-73,[-73,-123,-4,-165],[61,-148,57,-77],[49,-38,0,-37],[-42,-37,-54,-73]),dusk);
+      fill(Q(-48,-89,[-48,-130,-3,-157],[47,-139,48,-98],[9,-126,-48,-89]),skin,off);
+      for(let i=-3;i<=3;i++) {
+        const x=i*12, y=-128+Math.abs(i)*7;
+        fill(E(x,y,6,7),dusk,off);fill(E(x,y,3,4),hot?'#ffb94f':'#78ebdc',off);
+      }
+      for (const s of [-1,1]) {
+        fill(P([s*6,-83,s*45,-108,s*64,-99,s*42,-66,s*11,-62]),ink);
+        fill(E(32*s,-83,19,14),hot?'#ff713b':'#ffba52');
+        fill(E(32*s+4,-83,4,12),ink,off);fill(E(32*s+1,-89,3),'#fffbe6',off);
+        L(s*12,-87,s*52,-98,dusk,7);
+      }
+      fill(E(0,-55,32,20),ink);
+      for(let i=-2;i<=2;i++) fill(P([i*10-4,-65,i*10+4,-65,i*10,-55+(i%2)*3]),'#ffe7b8');
+      fill(E(0,-103,20,hot?7:open?18:11),coral);
+      fill(E(0,-103,14,hot?4:open?14:8),open?'#a6ffe2':'#fbd55b',off);
+      fill(E(1,-103,open?8:4,hot?4:open?12:8),ink,off);
+      fill(E(-3,-107,3),'#fffdf4',off);
+      for(let i=-2;i<=2;i++) {
+        const x=i*17;
+        C(i*9,-49,x+b*3,-25,x,-17+Math.abs(i)*2,ink,14);
+        C(i*9,-49,x+b*3,-25,x,-17+Math.abs(i)*2,skin,10);
+        fill(E(x,-17+Math.abs(i)*2,4.2),coral);
+      }
+    });
+  },
   glowfin(f, pose) {
     const flick=[0,1,0,-1][f], orange='#ff7342', lemon='#ffe674', lagoon='#266196', teal='#42decf';
     const flare=pose==='brace';

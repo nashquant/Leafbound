@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leafbound · The Tidereach · Practice</title>
+<base href="../">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'">
+<script>
+  // All game scripts see only this page's disposable memory.
+  const localStorage = (() => {
+    const entries = new Map();
+    return { getItem: key => entries.get(key) ?? null,
+      setItem: (key, value) => entries.set(key, String(value)),
+      removeItem: key => entries.delete(key) };
+  })();
+</script>
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/menus.css">
+<style>
+  #help a { padding: 4px 8px; color: #bbcee8; font-weight: 650; text-decoration: none; border: 1px solid #4e4e72; border-radius: 5px; }
+  #help a:hover, #help a[aria-current] { color: #ffe19b; background: #3f3133; border-color: #e4a859; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game"></canvas><div id="ui" hidden></div></div>
+<nav id="help" aria-label="Practice scene">
+  <span>Practice · No saves</span>
+  <a href="#wreckline">Wreckline</a><a href="#holds">Holds</a><a href="#kraken">Kraken</a><a href="#wick">Wick</a>
+  <a href="#light">Sunk Light</a><a href="#gears">Gears</a><a href="#harbor">Warden</a>
+  <span>↑ Jump · E Enter · Space Attack · X C V B Skills</span>
+</nav>
+<script src="data.js"></script>
+<script src="gear.js"></script>
+<script src="game.js"></script>
+<script src="paths.js"></script>
+<script src="encounters.js"></script>
+<script src="builds.js"></script>
+<script src="story.js"></script>
+<script src="audio.js"></script>
+<script src="px.js"></script>
+<script src="dungeons/art.js"></script>
+<script src="dungeons/scenes.js"></script>
+<script src="heroes.js"></script>
+<script src="sprites.js"></script>
+<script src="scene.js"></script>
+<script src="effects.js"></script>
+<script src="monsters.js"></script>
+<script src="coast.js"></script>
+<script src="kelpwood.js"></script>
+<script src="wrecks.js"></script>
+<script src="draw.js"></script>
+<script src="preload.js"></script>
+<script>async function accountInit() {} function accountLine() { return ''; }</script>
+<script src="ui.js"></script>
+<script>
+  addEventListener('load', () => {
+    const stops = {
+      wreckline: ['wreckline',165], holds: ['holds',180], kraken: ['blackwake',3780],
+      wick: ['wreckline',8800], light: ['light1',130], gears: ['light3',130], harbor: ['light4',3450]
+    };
+    const page = location.hash.slice(1);
+    const key = Object.hasOwn(stops,page) ? page : 'wreckline';
+    const [id,x] = stops[key];
+    for(const link of document.querySelectorAll('#help a')) {
+      if(link.hash === '#'+key) link.setAttribute('aria-current','page');
+      link.onclick = e => { e.preventDefault(); location.hash=link.hash; location.reload(); };
+    }
+    const p = G.p = newPlayer('ranger');
+    G.slot = 0;
+    p.lvl = 60; p.sp = 59;
+    p.home = 'driftmoor'; p.bellVisited = true; p.q.i = QUESTS.length;
+    p.seen.push('bell', 'driftmoor', 'slackwater', 'buoyline', 'kelpwood', 'wreckline');
+    for (const flag of [...FLAGS, ...COAST_FLAGS]) p.story[flag] = true;
+    p.story.seaChart = MAPS[id].room === 'light';
+    p.story.branch = 'stair';
+    p.eq.weapon = { s:'weapon',t:5,r:2,ilvl:55 };
+    p.eq.armor = { s:'armor',t:5,r:2,ilvl:55 };
+    p.inv.hp = 30; p.inv.mp = 20; p.coins = 1000;
+    G.muted = true; advance('marksman'); chooseTrait('pierce'); G.muted = false;
+    for (const sk of CLASSES[p.cls].skills) {
+      const ranks = Math.min(p.sp, SKILL_MAX - p.skills[sk.id]);
+      p.skills[sk.id] += ranks; p.sp -= ranks;
+    }
+    calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
+    G.log = [];
+    if (MAPS[id].room) {
+      startRun('light');
+      G.hunt.room = G.hunt.spec.rooms.indexOf(id);
+      if(G.hunt.room) loadMap(id,x,GROUND,null,G.hunt);
+    } else loadMap(id,x);
+    G.ui = 'game'; closeUI();
+    say('Practice · No saves · Reload to restart', '#ffe99f');
+    draw();
+  });
+</script>
+</body>
+</html>

@@ -156,6 +156,7 @@ function drawClimb(id) {
 function drawBack(id, th) {
   if (['watch','steps','crags'].includes(G.mapId)) return drawClimb(G.mapId);
   const t = G.t, cam = G.cam * PXS;
+  if (G.map.sea) return wreckArt.back(cam);
   if (G.tide) return kelpArt.forest(cam);
   if (id === 'coast') return coastArt.estuary(cam);
   if (th.stage) return drawStage(th);
@@ -424,6 +425,7 @@ function tallyPost(x, y, marks) {
 const SIGNS = {
   tally(x,y) { tallyPost(x,y,1); },
   tally2(x,y) { blit(storyArt('stone'),x,y); },
+  logbook: wreckArt.logbook,
   cart: kelpArt.cart,
   gauge(x,y) {
     if (G.tide) return kelpArt.gauge(x,y);
@@ -618,7 +620,8 @@ function drawMineDoor(q,x,y,locked) {
     }
   } else {
     glow(()=>halo(x,y-35,50,locked?'249,96,23':'60,251,217',.26+phase*.05));
-    if ((q.dungeon || G.map.room) === 'roost') blit(locked ? portalArt(0,'hearthLocked') : portalArt(anim(8,6),'hearth'),x,y);
+    if ((q.dungeon || G.map.room) === 'light') wreckArt.door(x,y,locked);
+    else if ((q.dungeon || G.map.room) === 'roost') blit(locked ? portalArt(0,'hearthLocked') : portalArt(anim(8,6),'hearth'),x,y);
     else blit(mineDoor(locked),x,y);
     if (!locked) for (let i=0;i<6;i++) {
       const f=(i/6+G.t*.57)%1;
@@ -725,6 +728,7 @@ function drawRite(m) {
     for (let i = 0; i < 3; i++) ptxt('★', x + Math.round(Math.cos(t * 6 + i * 2.1) * 14), y - wpx(m.d.h) - 4 + Math.round(Math.sin(t * 6 + i * 2.1) * 3), '#ffd23f', 0.5);
     return;
   }
+  if (['chartwick','harbor','kraken'].includes(q.rite)) return wreckArt.rite(m,k);
   if (q.rite === 'twins') { // each twin's ward is held by the other: draw her sister's color and an arched rune tether
     const o = twinOf(m), ox = o ? X(o.x) : x, oy = o ? Y(o.y) - 34 : y - 34, cy = y - 34;
     if (q.phase === 'ward' && o) {
@@ -1070,6 +1074,7 @@ function drawTwin(m, x, y) { // her light, her name and live state: open, castin
 function drawMon(m) {
   const d = m.d, x = X(m.x), y = Y(m.y), top = y - wpx(d.h) - (d.boss ? 0 : 5);
   if (m.seal?.rite === 'twins') drawTwin(m, x, y);
+  if (m.type === 'kraken') wreckArt.arms(x,y);
   drawCreature(m,x,y);
   if (d.prop || m.lurk) return;
   if (m.markUntil > G.t) {
@@ -1755,6 +1760,7 @@ function drawBeacon(x,y,i,h) {
 }
 function drawHaz(h) {
   const x = X(h.x);
+  if (h.k === 'salt' || h.k === 'arc') return wreckArt.hazard(h);
   if (h.k === 'shot') {
     const y = Y(h.y);
     if (h.twin) { // Foundry Twins' ranged orbs in fire or frost
@@ -2124,6 +2130,7 @@ function drawMinimap(map, p) {
   for(const [a,b] of map.pits || []) rect(px(a),py(GROUND),px(b)-px(a),3,'#2a93a8');
   for(const [x,y,w] of map.plats) ledge(px(x),py(y),Math.max(2,Math.round(w*sx)));
   for(const [x,a,b] of map.ropes) rect(px(x),py(a),1,py(b)-py(a),'#f4c285');
+  if (G.rafts) for (const r of G.rafts) if (r.y<GROUND) rect(px(r.x),py(r.y),r.w*sx,2,'#ff8857');
   if (G.tide) for (const [x,w] of map.pads) rect(px(x),py(G.tide.y),w*sx,2,'#adff5d');
   if (arenaBoss()) {
     const x = px(map.arena), y = py(GROUND);
@@ -2405,14 +2412,16 @@ function draw() {
   if (sh) ctx.translate(Math.round((hash(G.t * 60) - 0.5) * sh), Math.round((hash(G.t * 60 + 5) - 0.5) * sh));
   if (id === 'town') drawTown();
   if (id === 'bell') drawBellhaven();
-  if (G.tide) kelpArt.banks();
+  if (G.map.sea) wreckArt.banks();
+  else if (G.tide) kelpArt.banks();
   else if (G.mapId === 'driftmoor') coastArt.harbor();
   else strip(groundArt(id), 1, GY - 8);
   if (G.mapId === 'slackwater') coastArt.wrecks();
   if (G.mapId === 'buoyline') coastArt.rigging();
   for (const [x,y,w] of G.map.plats) {
     if (x > G.cam + W + 20 || x + w < G.cam - 20) continue;
-    if (G.tide) kelpArt.ledge(X(x),Y(y),wpx(w));
+    if (G.map.sea) wreckArt.ledge(X(x),Y(y),wpx(w));
+    else if (G.tide) kelpArt.ledge(X(x),Y(y),wpx(w));
     else if (id === 'coast') coastArt.deck(X(x),Y(y),wpx(w));
     else blit(platArt(id,wpx(w)),X(x),Y(y));
     if (G.map.pits && w<=140) {
@@ -2455,6 +2464,7 @@ function draw() {
   if (flooded()) drawFlood();
   if (G.tide) kelpArt.surface();
   else if (G.map.pits) drawPits();
+  if (G.map.sea) wreckArt.front();
   for (const s of G.shots) drawShot(s);
   for (const h of G.haz) if (h.art !== 'fire') drawHaz(h);
   for (const o of G.fx) if (!behindHero(o)) drawFx(o);

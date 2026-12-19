@@ -1373,6 +1373,10 @@ function waveArt() {
 function shotArt(k, f) { // what ranged monsters fire, 2 frames
   return spr(`sh${k}${f}`, () => sprite(24, 24, 12, 12, () => {
     if (k === 'thorn') { fill(P([-7, -2, 3, -3, 9, 0, 3, 3, -7, 2]), '#e2ee9a', { sh: 1, ol: '#4a7a2f' }); D(-8 - f * 2, -1 + f, '#c9f7cb', 2, 1); }
+    else if (k === 'salt' || k === 'spark') {
+      fill(E(0,0,5+f), k === 'salt' ? '#63dfff' : '#a784ff', {ol:'#283784',sh:2});
+      fill(P([-1,-6, 4,-6, 1,-1, 4,-1, -3,6, -1,1, -5,1]), '#fffde7', off);
+    }
     else if (k === 'spore') { fill(E(0, 0, 5 + f), '#7fe3ff', { ol: '#3a6fb0', sh: 2 }); fill(E(-1, -2, 2), '#ffffff', off); for (const [x, y] of [[-7, 3], [6, -6], [7, 5]]) D(x + f, y - f, '#c9f7ff'); }
     else if (k === 'poison') { fill(E(0, 0, 5 + f), '#7ef248', { ol: '#2b581e', sh: 2 }); fill(E(-1.5, -1.5, 2), '#eeffc8', off); for (const [x, y] of [[-7, 3], [6, -5], [6, 5]]) D(x + f, y - f, '#b96eff', 2, 2); }
     else if (k === 'holy') { fill(P([0, -9 - f, 2.5, -2.5, 9 + f, 0, 2.5, 2.5, 0, 9 + f, -2.5, 2.5, -9 - f, 0, -2.5, -2.5]), '#ffe87a', { ol: '#b8761c', sh: 0 }); fill(E(0, 0, 2.5), '#ffffff', off); }

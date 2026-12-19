@@ -15,6 +15,7 @@ const sealRadius = 54;
 // 3-Phase Boss System: Phase 1 (100-70%), Phase 2 (70-35% or Deep Run), Phase 3 (<35%).
 // Every combat boss escalates speed/cadence across phases, recurrently spawns thematic adds, and punishes platform camping.
 const BOSS_ADDS = {
+  harbor: ['rustguard', 'stormjelly', 'tidemoth'],
   golem:       ['crag', 'moth', 'terracrag'],
   ram:         ['wisp', 'boar', 'dawnwisp'],
   diver:       ['brine', 'foam', 'mirebeetle'],
@@ -281,6 +282,7 @@ const DUNGEONS = {
   vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein6', 'vein4', 'vein7', 'vein5'], par: 600, sets: ['warden', 'tide'] },
   foundry: { name: 'The Bellfoundry', level: 30, rooms: ['forge1', 'forge2', 'forge3', 'forge4', 'forge5'], par: 600, sets: ['kiln', 'cold'] },
   roost: { name: 'The First Hearth', level: 50, rooms: ['roost1', 'roost2', 'roost3', 'roost4', 'roost5'], par: 600, sets: ['ash', 'gale'] },
+  light: { name: 'The Sunk Light', level: COAST_LVL, rooms: ['light1', 'light2', 'light3', 'light4'], par: 600, sets: ['tide', 'warden'] },
 };
 // A run is harder than the wild at the same level: every foe but the boss has this much more health and attack. boss: its health against a foe of its own level.
 // The numbers aim at a run of about ten minutes.
@@ -447,6 +449,7 @@ function allySkill(a, foe) {
 function updAlly(a, i, dt) {
   const p = G.p, h = G.hunt, ranged = !closeRange(a);
   for (const k of ['atkT', 'swing', 'chainT', 'landing', 'skillCd']) a[k] = (a[k] || 0) - dt;
+  if (a.shockT > 0) { a.shockT -= dt; return; }
   if (p.ground || !h.foot) h.foot = [p.x, p.ground ? p.y : GROUND];
   const [fx0, fy] = h.foot, [s0, s1] = spanAt(fx0, fy);
   // A blade needs a foe on this footing. A bow or a staff aims a little up or down.

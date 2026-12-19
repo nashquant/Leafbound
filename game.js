@@ -394,7 +394,8 @@ function movePlayer(p, ax, dt) {
     }
   } else if (p.hurtT < 0.75) {
     const wade = grounded && p.y === GROUND ? (G.tide ? .83 - .25 * G.tide.level : flooded() ? .72 : 1) : 1;
-    const thornSlow = grounded && p.y === GROUND && G.haz.some(h => h.k === 'bramble' && Math.abs(p.x - h.x) < h.r) ? 0.55 : 1;
+    const thornSlow = grounded && G.haz.some(h => ((h.k === 'bramble' && p.y === GROUND) ||
+      (h.k === 'salt' && p.y === h.y)) && Math.abs(p.x - h.x) < h.r) ? .55 : 1;
     const target = ax * p.spd * wade * thornSlow * (p.brace ? BRACE.slow : 1);
     const slip = p.slipT > 0 && grounded && p.y === GROUND ? 0.28 : 1;
     const rate = (p.spd / (!ax ? 0.04 : ax * p.vx < 0 ? 0.032 : 0.055)) * slip;
@@ -417,6 +418,9 @@ function movePlayer(p, ax, dt) {
     // A rising leaf may have crossed the hero's feet since the previous physics step.
     if (G.tide && p.dropT <= 0 && G.tide.y < land && (py <= G.tide.previous || py === G.tide.y) && padAt(p.x))
       land = G.tide.y;
+    if (G.rafts && p.dropT <= 0) for (const r of G.rafts) {
+      if (r.y < land && py <= r.y && aboard(r,p.x)) land = r.y;
+    }
     if (p.y >= land) {
       if (land > GROUND) return washed(p);
       if (p.vy > 380) {
@@ -752,6 +756,7 @@ function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire.
       const aim = m.aimX - o.x;
       if (sh.lob) { o.g = 900; o.vx = clamp(aim / 0.9, -430, 430); o.vy = (m.aimY - 10 - y) / 0.9 - 405; } // lands where the hero stood, 0.9 s later
       if (sh.aim) { const dy = m.aimY - 24 - y, n = Math.hypot(aim, dy) || 1; o.vx = aim / n * sh.v; o.vy = dy / n * sh.v; }
+      if (sh.k === 'salt') o.floor = floorAt(m.aimX,m.aimY);
       m.recoil = .21; G.haz.push(o); sfx('spit');
     }
     return true;
@@ -859,6 +864,34 @@ function breach(m, dt) {
   m.plan = null; m.recover = 1.1; m.rushT = 1.7;
   return false;
 }
+// A bell can summon one pair per life. Its shoal has no independent respawn timer.
+function deckAttack(m, dt) {
+  const call = m.d.call, p = G.p;
+  if (!m.plan) {
+    if (m.called || (m.rushT -= dt) > 0 || G.t < G.nextRush || Math.abs(p.y - m.y) > (call ? 150 : 52)
+        || Math.abs(p.x - m.x) > (call ? 330 : 143)) return false;
+    const windup = call ? 1.45 : 1.08;
+    m.moving = false; m.face = Math.sign(p.x-m.x) || m.face;
+    m.plan = { x:m.x, y:m.y, windup, warn:windup, progress:0 };
+    G.nextRush = G.t + windup; sfx('spit');
+  }
+  if ((m.plan.warn -= dt) > 0) return true;
+  m.plan = null; m.rushT = 3.8;
+  if (call) {
+    m.called = true; sfx('bellGold');
+    for (const side of [-1,1]) {
+      const x = m.x + side*86, add = spawnMon('gullet',x-42,x+42,m.y-103);
+      add.summoned = true;
+      fx('pulse', x, add.y-20, .45, {radius:43,color:'#ffd885'});
+    }
+  } else {
+    G.shake = .24; sfx('boom');
+    fx('pulse',m.x,m.y,.38,{radius:152,color:'#ff8d4b'});
+    if (!safe(p) && Math.abs(p.x-m.x) < 152 && p.y > m.y - 47 && p.y <= m.y + 5)
+      hurtPlayer(m.d.atk * 1.3, Math.sign(p.x-m.x) || 1, false, m);
+  }
+  return true;
+}
 function updMon(m, dt) {
   const d = m.d, p = G.p, dx = p.x - m.x, dist = Math.abs(dx);
   if (m.ice > 0 && m.ice <= dt) fx('thaw',m.x,m.y,.32,{ w:d.w, h:d.h });
@@ -906,7 +939,7 @@ function updMon(m, dt) {
   }
   if (d.boss) { tickBossEngine(m, dt); m.behavior(m, dt); if (m.seal) return; }
   else if (d.breach && G.tide) { if (!breach(m, dt)) return; }
-  else if (!(d.shot && monShot(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
+  else if (!((d.call || d.slam) && deckAttack(m, dt)) && !(d.shot && monShot(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
     if (dist < (d.shot ? d.shot.range : m.type === 'puff' || m.type === 'venompuff' ? 108 : 255) &&
         Math.abs(p.y - m.y) < (d.fly || d.shot?.lob ? 190 : 60)) m.aggro = Math.max(m.aggro, 1.4);
     const hot = m.aggro > 0;
@@ -1098,7 +1131,8 @@ function killMon(m) {
   if (d.boss) {
     for (const o of G.mons) if (o.bossAdd && o.owner === m) o.dead = true;
   }
-  if (!m.bossAdd && !runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, giant: tidewellGuardian(m), t: d.boss ? 60 : rnd(5, 9) });
+  if (m.type === 'kraken' || m.type === 'harbor') G.haz = [];
+  if (m.type !== 'kraken' && !m.summoned && !m.bossAdd && !runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, giant: tidewellGuardian(m), t: d.boss ? 60 : rnd(5, 9) });
   questEvent('kill', m.type); sideEvent('kill', m.type); gainXp(p, d.xp);
   tidewellPrize(m);
   if (d.boss) save();
@@ -1122,6 +1156,24 @@ function moveTide(dt) {
   if (p.ground && p.y === old && padAt(p.x)) p.y = G.tide.y;
 }
 
+// Red boards dip after a landing. A rider can jump until the planks go under.
+const aboard = (r,x) => x > r.x - 6 && x < r.x + r.w + 6;
+const DECK = { y: 383, hold: 1.12, fall: .55, reset: 3.65 };
+function moveRafts(dt) {
+  const p = G.p;
+  for (const r of G.rafts) {
+    const rider = p.ground && p.y === r.y && aboard(r,p.x);
+    if (rider || r.t) {
+      if (!r.t) sfx('pick');
+      r.t += dt;
+      if (r.t >= DECK.reset) r.t = 0;
+      const dive = clamp((r.t - DECK.hold) / DECK.fall, 0, 1);
+      r.y = DECK.y + 92 * dive * dive;
+      if (rider) p.y = r.y;
+    }
+  }
+}
+
 // ---------- world ----------
 function townPortal() {
   const p = G.p, trip = G.returnTrip;
@@ -1134,7 +1186,7 @@ function townPortal() {
     loadMap(trip.id, trip.x, trip.y, trip);
     p.hurtT = 0.7;
   } else {
-    const field = { id: G.mapId, x: p.x, y: p.y, ground: p.ground, entry: G.entry, bank: G.bank, tide: G.tide, hunt: G.hunt, mons: G.mons, drops: G.drops, respawns: G.respawns };
+    const field = { id: G.mapId, x: p.x, y: p.y, ground: p.ground, entry: G.entry, bank: G.bank, tide: G.tide, rafts: G.rafts, hunt: G.hunt, mons: G.mons, drops: G.drops, respawns: G.respawns };
     loadMap(p.home, MAPS[p.home].start);
     G.returnTrip = field;
     say('Press T to return to ' + MAPS[field.id].name + '.', '#ffdf8d');
@@ -1169,6 +1221,8 @@ function settle(p, x, y, ground = true) { // the hero at rest at a place, with t
 // Until they stand on one, that is the way in. The fall takes half of the health they have, so it never knocks them out.
 const pitAt = x => !!G.map.pits && G.map.pits.some(([a, b]) => x > a && x < b);
 function spanAt(x, y) { // the ends of the surface under a footing: a stone, or the floor between two waters
+  const raft = G.rafts?.find(r => r.y === y && aboard(r,x));
+  if (raft) return [raft.x,raft.x+raft.w];
   if (G.tide && y === G.tide.y) {
     const leaf = padAt(x);
     if (leaf) return [leaf[0], leaf[0] + leaf[1]];
@@ -1204,6 +1258,7 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.hunt = hunt; G.sleeping = null;
   G.mapId = id; G.map = MAPS[id];
   G.landedT = G.t; G.ferryT = -Infinity;
+  G.rafts = trip?.rafts || G.map.rafts?.map(([x,w]) => ({x,w,y:DECK.y,t:0}));
   G.tide = G.map.pads ? trip?.tide || tideAt(0) : null;
   G.nextShot = G.nextRush = G.freeze = G.shake = 0;
   G.returnTrip = null; G.pending = [];
@@ -1242,6 +1297,7 @@ function update(dt) {
   G.t += dt;
   if (runOf() && !G.hunt.done) G.hunt.t += dt;
   if (G.tide) moveTide(dt);
+  if (G.rafts) moveRafts(dt);
   updPlayer(dt);
   if (runOf()) tendBeacons(G.hunt, dt);
   if (G.paused) return; // a menu opened this frame
@@ -1284,8 +1340,17 @@ function update(dt) {
       const from = h.x;
       h.vy += h.g * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt;
       if (G.map.arena && (from < G.map.arena) !== (h.x < G.map.arena)) { h.life = 0; continue; }
-      if (h.y >= GROUND) h.life = 0;
-      if (!safe(p) && Math.abs(p.x - h.x) < 16 && h.y > p.y - 50 && h.y < p.y + 4) { hurtPlayer(h.atk, Math.sign(h.vx) || 1); h.life = 0; }
+      if (h.y >= GROUND || (h.art === 'salt' && h.vy > 0 && h.y >= h.floor)) h.life = 0;
+      if (!safe(p) && Math.abs(p.x - h.x) < 16 && h.y > p.y - 50 && h.y < p.y + 4) {
+        hurtPlayer(h.atk, Math.sign(h.vx) || 1); h.life = 0;
+        const ally = h.art === 'spark' && runOf()?.allies?.find(a => Math.hypot(a.x-h.x,a.y-24-h.y) < 210);
+        if (ally && G.mons === here) {
+          ally.shockT = .95;
+          G.haz.push({ k:'arc', x:h.x, y:h.y, ally, life:.42 });
+        }
+      }
+      if (h.art === 'salt' && h.life <= 0 && G.mons === here && !(h.floor === GROUND && pitAt(h.x)))
+        G.haz.push({ k:'salt', x:h.x, y:h.floor, r:93, life:3.2 });
       if (h.life <= 0) burst(h.x, h.y, 5, { k: 2, c: '255,255,255', v0: 20, v1: 70, g: 0, l0: 0.2, l1: 0.4, r0: 2, r1: 5 });
     } else if (h.k === 'wave') {
       h.x += h.vx * dt; h.life -= dt; // len and h widen a wave into a ring, a tide or a swell too long to jump
@@ -1324,7 +1389,7 @@ function update(dt) {
     } else if (h.k === 'crater') { // Auldcinder lingering Dive magma crater
       h.life -= dt;
       if (!safe(p) && p.y > GROUND - 16 && Math.abs(p.x - h.x) < h.r) hurtPlayer(h.atk, Math.sign(p.x - h.x) || 1, true);
-    } else if (h.k === 'bramble') { // Bramble Matriarch slowing thorn patch
+    } else if (h.k === 'salt' || h.k === 'arc' || h.k === 'bramble') {
       h.life -= dt;
     } else if (h.k === 'zone') { // a marked area that strikes once: hit(p) says whether the hero stands in it
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.3;

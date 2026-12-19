@@ -28,6 +28,7 @@ function monSprite(m) {
       frame = Math.floor(m.ph * speed) % (d.cast ? 8 : 4);
     }
   }
+  if (m.type === 'chartwick') pose += ':amber';
   return mon(m.type,frame,pose,d.elite);
 }
 
@@ -474,6 +475,7 @@ function physicalBurst(m,t,r) {
 // The warning follows the same locked destination and jump arc as the actual rush.
 function drawWarning(m,x,y,top) {
   if (m.d.breach && G.tide) return kelpArt.warning(m);
+  if (m.d.slam || m.d.call) return wreckArt.warning(m,x,y);
   const q=m.plan, tx=X(q?.x ?? m.aimX), ty=Y(q?.y ?? m.aimY);
   const t = q ? 1-q.warn/q.windup : 1-m.cast/MON_CAST_TIME;
   const color = t>.73 ? '#ff6854' : '#ffbe47';

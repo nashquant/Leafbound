@@ -86,7 +86,8 @@ fs.writeFileSync(page, html.replace('<script src="ui.js"></script>', '<script>('
 const child = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--enable-logging=stderr', '--window-size=1280,754',
    '--user-data-dir=' + path.join(dir, 'profile'), pathToFileURL(page).href]);
-const timeout = setTimeout(() => child.kill(), 90000);
+// The timed pass spends 90 real frames per map. Leave room for startup and slower displays as the coast grows.
+const timeout = setTimeout(() => child.kill(), 150000);
 let result;
 require('node:readline').createInterface({ input: child.stderr }).on('line', line => {
   const match = line.match(/LEAFBENCH (\{.*\})/);
