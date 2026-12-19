@@ -1579,30 +1579,113 @@ const MONART = {
     }
     fill(E(16, -12 + (pose === 'brace' ? -9 : [0,3,0,-3][f]), 4, 5), S1);
   },
-  golem(f, pose) {
-    const b = f & 1, up = pose === 'tele', S1 = '#9aa0ad', C1 = '#7fe3ff';
-    for (const [x, u] of [[-21, f === 1 ? 1 : 0], [6, f === 3 ? 1 : 0]]) fill(R(x, -17 - u, 15, 17, 3), dk(S1, 0.3), { sh: 3, in: () => { fill(R(x + 2, -15 - u, 11, 4, 2), dk(S1, 0.1), off); fill(R(x, -4 - u, 15, 1, 0), dk(S1, 0.5), off); } });
-    for (const p of [[-24, -56, -30, -76, -15, -62], [-10, -63, -7, -82, 2, -65], [12, -62, 19, -77, 23, -59]]) fill(P(p.map((v, i) => i & 1 ? v + b : v)), C1, { hi: 2 });
-    const arm = (s, col) => {
-      const fist = (x, y) => fill(E(x, y, 9, 9), lt(col, 0.1), { sh: 3, in: () => { fill(E(x - 3, y - 5, 3.4, 1.7), lt(col, 0.4), off); for (const k of [-3, 0, 3]) L(x + k, y + 3, x + k, y + 6, dk(col, 0.32), 0.6); } });
-      const rune = (x, y) => { fill(R(x - 2, y, 4, 10, 2), '#143848', off); fill(R(x - 1, y + 1, 2, 8, 1), C1, off); }; // a glowing seam on the forearm
-      fill(E(s * 27, -49 + b, 10, 10), col, { sh: 3, in: () => { fill(E(s * 27 - 3, -54 + b, 4.5, 2.2), lt(col, 0.4), off); if (s > 0) { fill(E(30, -57 + b, 6, 3), '#4f9a58', off); fill(E(28.5, -58 + b, 2.8, 1.3), '#86d68a', off); } } });
-      if (up) { fill(R(s * 27 - 5, -74 + b, 11, 24, 4), col, { sh: 2, in: () => rune(s * 27 + 0.5, -68 + b) }); fist(s * 28, -76 + b); }
-      else { fill(R(s * 28 - 5, -46 + b, 11, 22, 4), col, { sh: 2, in: () => rune(s * 28 + 0.5, -41 + b) }); fist(s * 30, -20 + b); }
+  golem(f, pose) { // Crystal Golem (Crystal Depths): a walking cairn grown around a geode heart
+    const ink = '#26203f', deep = '#454a76', stone = '#717ea6', lit = '#a6b8d0', sun = '#e4efec', snow = '#fffffa';
+    const moss = '#2b6b52', leafy = '#4fae5a', dew = '#a5e063';
+    const tele = pose === 'tele', step = [0,1,0,-1][f], lag = [-1,0,1,0][f];
+    const [glowDeep, glow, core] = tele ? ['#2a7fc0','#6ff0ff','#fffffa'] : ['#1d5f9e','#37c3f2','#b9fbff'];
+    const seam = (...p) => { for (let i = 0; i+3 < p.length; i += 2) L(p[i],p[i+1],p[i+2],p[i+3],ink,2.8); for (let i = 0; i+3 < p.length; i += 2) L(p[i],p[i+1],p[i+2],p[i+3],glow,1.3); }; // light leaking through a joint
+    const tuft = (x, y, w) => { // moss cushion with hanging tongues
+      cel(Q(x-w,y,[x-w*.9,y-w*.55,x-w*.2,y-w*.5],[x+w*.7,y-w*.6,x+w,y],[x+w*.8,y+w*.5,x+w*.5,y+w*.2],[x+w*.2,y+w*.75,x-w*.1,y+w*.25],[x-w*.5,y+w*.6,x-w,y]),moss,() => {
+        flat(Q(x-w*.9,y-w*.05,[x-w*.8,y-w*.5,x-w*.2,y-w*.45],[x+w*.6,y-w*.5,x+w*.8,y-w*.05],[x,y+w*.2,x-w*.9,y-w*.05]),leafy);
+        flat(E(x-w*.35,y-w*.25,w*.34,w*.13),dew);
+      },'#1c3b40');
     };
-    arm(-1, dk(S1, 0.2));
-    fill(BL([-24, -50 + b, -18, -62 + b, 0, -66 + b, 20, -62 + b, 26, -50 + b, 24, -28, 16, -14, -16, -14, -24, -28]), S1, { sh: 4, in: () => {
-      fill(P([-18, -62 + b, 0, -66 + b, 20, -62 + b, 12, -54 + b, -10, -53 + b]), lt(S1, 0.3), off);
-      L(-14, -44, -8, -34, dk(S1, 0.35)); L(-8, -34, -13, -24, dk(S1, 0.35)); L(16, -30, 20, -22, dk(S1, 0.35));
-      fill(E(-13, -58 + b, 8, 3.2), '#4f9a58', off); fill(E(-15, -59 + b, 3.6, 1.4), '#86d68a', off); // moss on the shoulder
-      C(-16, -22, 0, -18, 17, -23, dk(S1, 0.3), 0.7);
-      fill(E(4, -38 + b, 11, 11), dk(S1, 0.22), off); fill(E(4, -38 + b, 8, 8), '#143848', off); fill(E(4, -38 + b, 6, 6), C1, off); fill(E(4, -38 + b, 3.6), lt(C1, 0.5), off); fill(E(2.4, -40.4 + b, 2.2, 1.6), '#ffffff', off);
-      for (const a of [0.6, 2.2, 3.8, 5.4]) L(4 + Math.cos(a) * 9, -38 + b + Math.sin(a) * 9, 4 + Math.cos(a) * 12.5, -38 + b + Math.sin(a) * 12.5, C1, 0.8);
-    } });
-    fill(R(-5, -80 + b, 24, 19, 6), lt(S1, 0.12), { sh: 3, in: () => { fill(R(-5, -80 + b, 24, 4.5), lt(S1, 0.36), off); L(14, -64 + b, 17, -62.5 + b, dk(S1, 0.35), 0.6); } });
-    fill(R(1, -73 + b, 17, 7, 2), '#1b2434', { sh: 0, in: () => fill(R(1, -73 + b, 17, 1.6), '#33405c', off) });
-    for (const x of [6, 14]) { fill(E(x, -69.3 + b, 2.4, 1.8), up ? '#ffffff' : C1, off); fill(E(x - 0.8, -69.9 + b, 0.8, 0.6), '#ffffff', off); }
-    arm(1, S1);
+    // Legs: stacked stones on broad slab feet, always on the floor
+    const leg = (x, far, up) => {
+      const [a,b,c] = far ? ['#343862','#494f7e','#646f99'] : [deep,stone,lit];
+      cel(Q(x-9,-29,[x-13,-18,x-9,-8],[x+9,-8],[x+13,-18,x+9,-29]),a,() => { flat(Q(x-8,-28,[x-12,-18,x-8,-9],[x+3,-9],[x+5,-18,x+2,-28]),b); if (!far) flat(P([x-8,-27,x-2,-27,x-5,-12,x-10,-15]),c); },ink);
+      seam(x-9,-17,x-2,-15.4,x+9,-17.6);
+      cel(Q(x-13,-up,[x-15,-8-up,x-9,-11-up],[x+2,-13-up,x+11,-10-up],[x+16,-6-up,x+15,-up],[x,1-up,x-13,-up]),a,() => {
+        flat(Q(x-12,-3-up,[x-13,-8-up,x-8,-10-up],[x+2,-12-up,x+9,-9-up],[x+8,-4-up,x-12,-3-up]),b);
+        if (!far) { flat(Q(x-11,-6-up,[x-10,-9-up,x-6,-9.6-up],[x+1,-11-up,x+5,-9.4-up],[x-2,-7-up,x-11,-6-up]),c); C(x-9,-8-up,x-5,-10-up,x,-10-up,sun,1.1); }
+        L(x-2,-4-up,x-3,-up,ink,1.2); L(x+6,-5-up,x+6,-up,ink,1.2);
+      },ink);
+    };
+    leg(14,true,step > 0 ? 2 : 0); leg(-13,false,step < 0 ? 2 : 0);
+
+    at(0, tele ? -1 : -Math.abs(step)*.9, tele ? -.03 : step*.014, () => {
+      // Geode spines break through the back
+      for (const [x,y,a,k] of [[21,-72,.55,1],[-21,-69,-.66,1.4],[-9,-76,-.28,1.4]]) prism(x,y,a,k*(tele ? 1.08 : 1),ink);
+
+      const arm = far => {
+        const s = far ? 1 : -1, [a,b,c,d] = far ? ['#343862','#494f7e','#646f99','#8c9bbb'] : [deep,stone,lit,sun];
+        const sx = far ? 27 : -27, sy = -62;
+        // [elbow x, y, fist x, y]
+        const [ex,ey,hx,hy] = tele ? [s*38,-74,s*(far ? 30 : 33),-95+step] : [s*35,-42+lag*.6,s*(far ? 37 : 36),-20+lag];
+        cel(ribbon([sx,sy,sx+s*6,sy+6*(tele ? -1 : 1),ex,ey,ex,ey],8,7),a,() => flat(ribbon([sx,sy,sx+s*6,sy+6*(tele ? -1 : 1),ex,ey,ex,ey],8,7,-.8,.2),b),ink);
+        for (const [u,v,q,k] of tele ? [] : [[3.4,1,.42,.78]]) prism(ex+s*u,ey+v,s*q,k,ink); // growth along the forearm
+        // Forearm widens into a boulder fist
+        const dx = hx-ex, dy = hy-ey, n = Math.hypot(dx,dy), turn = Math.atan2(dy,dx)-Math.PI/2;
+        at(ex,ey,turn,() => {
+          cel(Q(-8,-5,[0,-9,8,-5],[12,n*.4,11,n-5],[0,n-1,-11,n-5],[-12,n*.4,-8,-5]),a,() => {
+            flat(Q(-7,-5,[0,-8,5,-5],[6,n*.4,5,n-4],[-10,n-4],[-11,n*.4,-7,-5]),b);
+            flat(tele ? P([7,-5,9,n*.5,6,n-6,3,n*.4]) : P([-7,-4,-1,-6,-4,n*.5,-9,n-6,-10,n*.4]),c);
+          },ink);
+          seam(0,0,0,n*.34,-3.4,n*.52,3,n*.62);
+        });
+        at(hx,hy,(tele ? Math.PI : 0)+s*.06,() => {
+          const m = tele ? -1 : 1; // keep the light above when the fist is turned over
+          cel(Q(-12,-3,[-11,-11,0,-11],[11,-11,12,-3],[13,7,6,10],[0,11.6,-6,10],[-13,7,-12,-3]),a,() => {
+            flat(Q(-11,-3*m,[-10,-10*m,0,-10*m],[8,-10*m,8,-3*m],[7,5*m,-2,7*m],[-11,5*m,-11,-3*m]),b);
+            flat(m > 0 ? P([-10,-4,-5,-10,4,-10,0,-3,-8,2]) : P([10,4,5,10,-4,10,0,3,8,-2]),c); if (!far) C(-8*m,-5*m,-5*m,-9*m,2*m,-9*m,d,1.3);
+            for (const u of [-5,1,7]) L(u,2,u-.6,10,ink,1.3);
+          },ink);
+        });
+        // Shoulder boulder
+        cel(Q(sx-13,sy+3,[sx-15,sy-8,sx-5,sy-14],[sx+6,sy-16,sx+12,sy-7],[sx+16,sy+4,sx+8,sy+11],[sx-3,sy+15,sx-13,sy+3]),a,() => {
+          flat(Q(sx-12,sy+2,[sx-14,sy-8,sx-5,sy-13],[sx+5,sy-15,sx+9,sy-7],[sx+9,sy+3,sx,sy+7],[sx-8,sy+9,sx-12,sy+2]),b);
+          flat(P([sx-12,sy-1,sx-5,sy-13,sx+5,sy-12,sx+1,sy-4,sx-6,sy+3]),c); flat(P([sx-10,sy-4,sx-5,sy-12,sx+1,sy-12,sx-3,sy-6]),d);
+          L(sx+3,sy-3,sx+6,sy+3,ink,1.2); L(sx+6,sy+3,sx+4,sy+8,ink,1.1);
+        },ink);
+      };
+      arm(true);
+
+      // Waist stones
+      cel(Q(-17,-34,[-19,-24,-12,-20],[0,-17,13,-20],[20,-24,18,-34]),deep,() => { flat(Q(-16,-33,[-17,-25,-11,-22],[0,-20,6,-22],[8,-28,6,-34]),stone); L(-4,-32,-5,-20,ink,1.3); L(8,-32,9,-20,ink,1.3); flat(P([-15,-32,-6,-32,-7,-24,-13,-25]),lit); },ink);
+      seam(-16,-33,-5,-30.6,6,-31,17,-33.6);
+      // Torso: one cracked boulder, cut in planes
+      cel(Q(-20,-35,[-29,-48,-27,-64],[-23,-76,-8,-78],[8,-81,21,-75],[30,-66,28,-52],[26,-40,19,-35],[0,-29,-20,-35]),deep,() => {
+        flat(Q(-19,-36,[-28,-48,-26,-63],[-22,-75,-8,-77],[8,-80,18,-74],[23,-64,19,-50],[14,-38,0,-34],[-10,-33,-19,-36]),stone);
+        flat(P([-27,-60,-22,-72,-8,-78,5,-78,-2,-66,-14,-60,-20,-46,-24,-46]),lit);
+        flat(P([-25,-62,-20,-72,-8,-77,0,-77,-7,-69,-17,-65]),sun);
+        flat(P([21,-74,28,-60,26,-46,20,-37,21,-54]),'#4c5584'); C(27,-60,27,-46,20,-37,'#7f8fc4',1.4);
+        for (const l of [[-22,-52,-16,-48],[-16,-48,-18,-41],[18,-70,15,-64],[15,-64,19,-58]]) L(...l,ink,1.3);
+        for (const l of [[-21,-51,-15,-47],[16,-70,13.6,-65]]) L(...l,sun,.8);
+      },ink);
+      // Geode heart: a broken rim, banded agate, crystals around a light
+      const hx = 5, hy = -53;
+      cel(P([hx-13,hy-3,hx-9,hy-11,hx-1,hy-14,hx+8,hy-11,hx+13,hy-3,hx+11,hy+7,hx+4,hy+13,hx-5,hy+12,hx-12,hy+6]),'#47406f',() => {
+        flat(P([hx-12,hy-3,hx-8,hy-10,hx-1,hy-13,hx+5,hy-11,hx-2,hy-9,hx-8,hy-2,hx-9,hy+5]),'#8b7fc0');
+      },ink);
+      flat(P([hx-10,hy-2,hx-7,hy-8.6,hx-.6,hy-11,hx+6.4,hy-8.6,hx+10,hy-2,hx+8.6,hy+5.4,hx+3,hy+10,hx-4,hy+9.4,hx-9.4,hy+4.4]),glowDeep);
+      flat(E(hx,hy,8.2),glow); flat(E(hx-.4,hy-.6,5.6),core);
+      for (let i = 0; i < 7; i++) at(hx,hy,i*.8976+.2,() => { flat(P([-2.6,-11,2.6,-11,.4,-5.4]),i%2 ? '#8ff3ff' : glowDeep); L(-.8,-10.6,.2,-6,snow,.8); });
+      flat(E(hx-2,hy-2.4,2.2,1.5),snow);
+      glint(hx+5,hy-6,tele ? 4.4 : 2.8); seam(hx-13,hy+2,hx-19,hy+5,hx-21,hy+11); seam(hx+11,hy+6,hx+15,hy+9,hx+14,hy+14); seam(hx-2,hy+12.6,hx-4,hy+17);
+      tuft(-15,-74.5,8.5); tuft(16,-75,6);
+
+      // Head: a capstone with a heavy brow, sunk between the shoulders
+      at(8,-80,(tele ? -.08 : 0)+lag*.015,() => {
+        prism(-6,-13,-.35,.8,ink); prism(7,-13,.35,.66,ink);
+        cel(Q(-12,1,[-14,-9,-9,-14],[0,-19,9,-15],[15,-10,14,0],[13,8,7,10],[0,12,-7,9],[-11,7,-12,1]),deep,() => {
+          flat(Q(-11,1,[-13,-9,-8,-13],[0,-18,7,-14],[11,-9,10,0],[8,8,0,9],[-9,8,-11,1]),stone);
+          flat(P([-12,-4,-8,-13,1,-17,8,-14,2,-10,-6,-8]),lit); flat(P([-10,-7,-7,-13,0,-16,3,-15,-3,-11]),sun);
+        },ink);
+        flat(Q(-7.6,-4,[2,-6,13,-4],[13.4,2,11,3.4],[2,4.6,-6,3],[-8.4,1,-7.6,-4]),'#1a1634');
+        for (const [x,s] of [[-1.8,1],[8,-1]]) {
+          flat(Q(x-s*3.6,-2.8,[x+s*1,-2.2,x+s*3,.2],[x+s*2,2.8,x-s*1,2.4],[x-s*3.8,1.6,x-s*3.6,-2.8]),glow);
+          flat(Q(x-s*2.6,0,[x,.2,x+s*2.4,.4],[x+s*1.4,2.2,x-s*1,1.8],[x-s*2.8,1.4,x-s*2.6,0]),core); flat(E(x-.9,-1,.9),snow);
+        }
+        // Brow slab splits into a V over the nose
+        cel(Q(-13,-7,[-6,-9.6,3.4,-2.6],[10,-8,15,-6.4],[15,-3.4,13.4,-2.6],[8,-3.6,3.6,.6],[-4,-4.4,-12.4,-3]),lit,() => flat(Q(-12,-7,[-6,-9,2,-3.4],[-5,-6,-12,-5]),sun),ink);
+        cel(Q(-6,5,[2,3.6,10.6,5],[11,10,7,12],[1,13.6,-4,11.4],[-7,9,-6,5]),stone,() => { flat(Q(-5.4,5.6,[0,4.6,5,5],[4,9,-4,9.6]),lit); L(-1,8.4,-1.6,12,ink,1.1); L(5,8,5.4,11.6,ink,1.1); },ink); // jaw block
+        tuft(-8,-11.6,4.4);
+      });
+      arm(false);
+      frond(-27,-76,.2+lag*.08,.66,'#8ed65a'); frond(-28,-75,-1.5+lag*.08,.58,leafy);
+    });
+    if (tele) for (const [x,y,r] of [[-46,-62,2],[46,-58,2.2],[-20,-12,1.6]]) glint(x,y+step*2,r,'#b9fbff');
   },
   wisp(f, pose) {
     const k = [0, 1, 2, 1][f], W1 = '#7fe9e0';
@@ -1633,22 +1716,95 @@ const MONART = {
       eye(14, -18, 3, exp ? 'hurt' : pose, -1); L(12, -21, 17, -19, EYE);
     });
   },
-  ram(f, pose) {
-    const s = f & 1, low = pose === 'charge' ? 7 : pose === 'tele' ? 3 : 0, N1 = '#3b4466', W1 = '#f6eedd', H1 = '#e8b93a';
-    [-27, -15, 8, 20].forEach((x, i) => { const u = (i ^ s) & 1; fill(R(x, -15 - u, 7, 15, 2), i & 1 ? N1 : dk(N1, 0.2), { sh: 2, in: () => { fill(R(x, -3.2 - u, 7, 3.4), '#1b2030', off); fill(R(x, -4 - u, 7, 0.8), lt(N1, 0.3), off); } }); });
-    fill(E(-37, -27, 5.5, 5), W1, { sh: 2, shc: '#7a6a9a', shf: 0.3 });
-    fill(U(E(-23, -31, 14), E(-8, -40, 16), E(10, -40, 15), E(23, -30, 13), E(0, -24, 23, 14), E(-27, -21, 10), E(24, -20, 9)), W1, { sh: 5, shc: '#7a6a9a', shf: 0.3, in: () => {
-      for (const [x, y] of [[-20, -35], [-4, -45], [14, -43], [-28, -21], [6, -25], [-12, -23], [22, -25]]) C(x - 4, y, x, y - 5, x + 4, y, dk(W1, 0.25));
-      for (const [x, y, r] of [[-23, -31, 14], [-8, -40, 16], [10, -40, 15], [23, -30, 13]]) fill(DZ(E(x - r * 0.3, y - r * 0.42, r * 0.5, r * 0.3), 0.75), '#ffffff', off); // light on the top of each tuft
-      fill(P([-5, -42, -14, -29, -8, -29, -12, -18, 1, -33, -5, -33, 0, -42]), '#ffd23f', { sh: 0, ol: '#b58a2a', in: () => fill(P([-5, -42, -14, -29, -11.5, -29, -3, -41]), '#fff3a8', off) });
-    } });
-    at(33, -30 + low, low * 0.04, () => {
-      fill(R(-8, -13, 19, 24, 7), N1, { sh: 3, in: () => fill(E(3, -10.5, 6, 2.6), lt(N1, 0.16), off) });
-      fill(R(3, 2, 10, 9, 3), lt(N1, 0.22), { sh: 1, in: () => fill(R(3, 2, 10, 2), lt(N1, 0.4), off) }); fill(E(10.4, 5.6, 0.8, 1.2), '#1b2030', off); L(6.5, 8.6, 10.5, 8.6, '#1b2030', 0.6);
-      fill(E(5.4, -3.8, 2.6, 2.3), pose ? '#ffffff' : '#ffd23f', { ol: '#1b2030', sh: 0 }); fill(E(5.9, -3.8, 0.9, 1.9), '#1b2030', off); fill(E(4.6, -4.8, 0.7), '#ffffff', off); L(1.6, -8.2, 9, -6.4, '#1b2030', 1); // a slit pupil under a heavy brow
-      fill(ARC(-7, -8, 4, 12, -2.3, 2.9), H1, { sh: 2, hi: 1, in: () => { fill(ARC(-7, -8, 10, 11.2, -2.1, 1.4), lt(H1, 0.5), off); for (let a = -2.0; a < 2.8; a += 0.55) L(-7 + Math.sin(a) * 5, -8 - Math.cos(a) * 5, -7 + Math.sin(a) * 12, -8 - Math.cos(a) * 12, dk(H1, 0.3), 0.6); } });
-      fill(P([-4, 3, 1, 1, 3, 6]), lt(H1, 0.2));
-      if (pose === 'tele') for (const [x, y, u, v] of [[-18, -20, -23, -26], [8, -22, 12, -29], [-22, -2, -29, 0], [-6, -24, -5, -31]]) L(x, y, u, v, '#fff7c2', 2);
+  ram(f, pose) { // Thunder Ram (Thunder Peak): a thunderhead for a fleece, with the storm wound into its horns
+    const ink = '#262046', hideDeep = '#2a2c5c', hide = '#3f4a86', lit = '#6478b4', pale = '#9db4dc', snow = '#fffef4';
+    const storm = '#5d589c', haze = '#9790d2', wool = '#d3cdf2', bright = '#f6f2ff', cream = '#fffef0';
+    const hornDeep = '#9a5230', horn = '#dc9436', hornLit = '#ffd063', gold = '#ffd23f', bolt = '#fff7b0', spark = '#8fe9ff';
+    const tele = pose === 'tele', charge = pose === 'charge', step = [0,1,0,-1][f], lag = [-1,0,1,0][f];
+    const zap = (x, y, a, k, c = gold) => at(x,y,a,() => { // one forked bolt
+      sc(k);
+      cel(P([1,-12,-6,1,-1.4,0,-4,11,6,-3,1.2,-2.4,6,-11]),c,() => flat(P([1.4,-11,-4,0,0,-1,-2,6,2,-3.6,-1,-3.4,3,-11]),snow),'#a4562c');
+    });
+    const leg = (x, ph, far, hind) => {
+      const paw = tele && !hind && !far, dx = charge ? (hind ? -10 : 12)+step*3*(far ? -1 : 1) : paw ? 4 : ph*step*2.6, up = paw ? 9+step*2 : charge ? (hind ? 4 : 7) : Math.max(0,ph*step)*2;
+      const fx = x+dx, fy = -up, kx = x+dx*.45+(hind ? -3 : 2), ky = -14-up*.5;
+      cel(Q(x-(hind ? 9 : 7),-30,[kx-(hind ? 8 : 6),ky-5,kx-4,ky],[fx-4,fy-5],[fx+4,fy-5],[fx+3.6,fy-9,kx+4.4,ky],[x+10,-22,x+(hind ? 9 : 7),-30]),far ? hideDeep : hide,() => {
+        if (far) return;
+        flat(Q(x-(hind ? 9 : 7),-30,[kx-(hind ? 8 : 6),ky-5,kx-4,ky],[fx-4,fy-5],[fx-.6,fy-5],[kx+1,ky,x+2,-30]),lit); C(kx-3.4,ky-6,kx-3,ky,fx-2.8,fy-7,pale,1.2);
+      },ink);
+      // Woolly cuff and a cloven hoof of storm-gold
+      cel(U(E(fx-3.4,fy-7.4,3,2.6),E(fx+.4,fy-8,3.2,2.8),E(fx+3.8,fy-7.2,2.8,2.5)),far ? haze : wool,() => { if (!far) flat(U(E(fx-4,fy-8.6,2.2,1.4),E(fx,fy-9.4,2.4,1.4)),cream); },ink);
+      cel(Q(fx-5,fy-5,[fx-7,fy-2,fx-6.4,fy],[fx+7,fy],[fx+7.6,fy-3,fx+5,fy-5],[fx,fy-3.6,fx-5,fy-5]),far ? hornDeep : horn,() => { if (!far) { flat(Q(fx-5,fy-4.4,[fx-6,fy-2,fx-5.6,fy-1],[fx,fy-1],[fx-1,fy-3.6,fx-5,fy-4.4]),hornLit); } L(fx+1.6,fy-4,fx+2,fy,ink,1.1); },ink);
+      if (charge || paw) glint(fx-7,fy-1,2.4,spark);
+    };
+    if (charge) for (const [x,y,l] of [[-55,-16,16],[-56,-62,15],[-52,-71,14]]) { L(x,y,x+l,y,spark,1.8); L(x+4,y+2,x+l-2,y+2,haze,1); }
+    leg(-19,-1,true,true); leg(19,1,true,false); leg(-26,1,false,true); leg(11,-1,false,false); // the fleece hangs over every thigh
+    at(charge ? -1 : 0, tele ? 2 : charge ? -3+step : -Math.abs(step)*1.1, tele ? -.05 : charge ? .07 : step*.01, () => {
+      // Bolt tail
+      at(-43,-44,-.9+lag*.12,() => { zap(0,-5,0,.78); });
+      // The thunderhead: dark anvil below, sunlit towers above. Each lobe carries its own light.
+      const puff = lag*.5;
+      const lobes = [[-30,-33,11,9],[-14,-29,13,9],[4,-28,13,9],[19,-31,11,9],[-37,-42,10,11],[24,-39,12,12],[-27,-53,14,13],[17,-55,14,13],[-9,-61+puff,17,14],[6,-64-puff*.6,13,11],[-14,-42,17,14],[7,-43,16,14]];
+      cel(U(...lobes.map(l => E(...l))),storm,() => {
+        lobes.forEach(([x,y,rx,ry],i) => {
+          const low = i < 4;
+          flat(E(x,y,rx,ry),low ? storm : haze);
+          flat(E(x-rx*.1,y-ry*.13,rx*.88,ry*.86),low ? haze : wool);
+          if (low) return flat(E(x-rx*.2,y-ry*.4,rx*.56,ry*.4),wool);
+          flat(E(x-rx*.2,y-ry*.3,rx*.68,ry*.62),bright);
+          flat(E(x-rx*.32,y-ry*.5,rx*.36,ry*.28),cream);
+        });
+        // Wool curls
+        for (const [x,y,k] of [[-31,-48,1],[-15,-38,1.15],[8,-39,1.05],[-11,-59,1.1],[15,-56,.95],[-21,-31,.8],[6,-29,.8]]) { C(x-4*k,y+2*k,x-3*k,y-5*k,x+2*k,y-3*k,haze,1.3); C(x+2*k,y-3*k,x+5*k,y+1*k,x+.6*k,y+1.4*k,haze,1.3); }
+        // Lightning crawling inside the cloud
+        const lines = [[[-34,-34,-27,-40],[-27,-40,-29,-44],[-29,-44,-20,-50]],[[2,-30,9,-35],[9,-35,6,-40],[6,-40,17,-47]],[[-12,-52,-5,-56],[-5,-56,-7,-61],[-7,-61,3,-69]],[[-18,-22,-11,-28],[-11,-28,-13,-32],[-13,-32,-4,-37]]];
+        const lit2 = tele ? lines : charge ? [lines[f%4],lines[(f+2)%4]] : [lines[f]];
+        for (const l of lit2) { for (const s of l) L(...s,gold,3); for (const s of l) L(...s,snow,1.3); }
+      },ink);
+      zap(-10,-44,.1,1.02);
+
+      at(charge ? 27 : 30, -52+(charge ? 10 : tele ? -2 : 0), (charge ? .42 : tele ? -.12 : 0)+lag*.022, () => {
+        // Horns grow ring by ring, tip first, so every ridge overlaps the last
+        const curl = (x, y, k, far) => at(x,y,0,() => {
+          sc(k);
+          for (let i = 0; i <= 17; i++) {
+            const t = i/17, a = 5.5-5.9*t, r = 5.4+8.6*Math.pow(t,1.15), w = 1.5+5.2*Math.pow(t,.8);
+            const X = -Math.sin(a)*r, Y = -Math.cos(a)*r*.96;
+            cel(E(X,Y,w,w),far ? hornDeep : horn,() => {
+              if (far) return flat(E(X-w*.3,Y-w*.3,w*.6),'#bd7432');
+              flat(E(X-w*.24,Y-w*.28,w*.74),hornLit); flat(E(X-w*.42,Y-w*.46,w*.34),cream); if (Y > 3) flat(E(X+w*.4,Y+w*.5,w*.5),hornDeep);
+            },ink);
+          }
+        });
+        at(11,-8,0,() => { sc(-.6,.74); curl(0,0,1,true); });
+        // Far ear, then a long noble face
+        cel(Q(8,-7,[17,-13,20,-7],[16,-2,8,-2]),hideDeep,undefined,ink);
+        cel(Q(-9,-8,[-6,-17,4,-16],[13,-15,14,-5],[15,0,21,4],[25,8,22,14],[18,19,11,17],[3,15,-2,9],[-10,4,-9,-8]),hide,() => {
+          flat(Q(-8,-8,[-5,-16,4,-15],[11,-14,11,-5],[12,1,18,5],[21,8,16,10],[6,7,0,5],[-8,2,-8,-8]),lit);
+          flat(Q(-1,-13,[5,-15,9,-10],[9,-3,14,3],[16,6,12,5],[4,-1,-1,-13]),pale);
+          C(1,10,8,16,16,16,hideDeep,1.6);
+        },ink);
+        // Pale muzzle, flared nostrils, a mouth set hard
+        flat(Q(10,8,[13,2,20,4],[25,7,22.6,13],[18,18,12,16],[7,13,10,8]),lit); flat(Q(12,6,[16,3,20.4,5],[23,8,21,9.6],[16,10,12,6]),pale);
+        flat(Q(18.4,6.4,[21.6,6,21.6,9],[19.4,9.4,18.4,6.4]),ink); flat(Q(14,7.4,[16.6,7,16.8,10],[14.4,10,14,7.4]),ink);
+        C(9,14.4,13,11.6,17.4,13,ink,1.5); C(17.4,13,20,12.6,22,11.2,ink,1.5); L(17.4,10.6,17.4,13,ink,1);
+        // Beard of wool, forelock of cloud
+        cel(Q(5,14,[4,20,7,26],[10,23,11,20],[13,23,16,22],[16,18,15,16],[10,17,5,14]),wool,() => flat(Q(5,14,[5,19,7.4,24],[10,19,10,16]),bright),ink);
+        // Eye: storm light under a straight, hard brow
+        flat(Q(2,-7.6,[9,-7.4,12.4,-2.6],[10,2,5.4,1.2],[1.6,-1,2,-7.6]),ink);
+        flat(Q(3.2,-5.8,[8.4,-5.6,11,-2.4],[9.4,.8,5.8,.2],[3,-1.4,3.2,-5.8]),tele || charge ? spark : '#ffae2e');
+        flat(Q(3.8,-2.6,[7,-1.6,10.6,-2.4],[9,.6,5.8,.2],[4,-.8,3.8,-2.6]),tele || charge ? snow : '#fff0a0');
+        if (!tele && !charge) flat(E(7.6,-2.8,1,2.3),ink);
+        flat(E(5,-4.2,1.2),snow);
+        cel(Q(-.6,-10.6,[7,-10.6,14.4,-4],[12.4,-3,11,-3.8],[6,-7.6,-.6,-7.4]),hideDeep,undefined,ink);
+        curl(-9,-2,1.04,false);
+        cel(U(E(-7,-14.6,6.4,5.6),E(1,-17,7,6),E(8.6,-13.6,5,4.4)),haze,() => { for (const [x,y,r] of [[-8,-16,5],[0,-18.6,5.6],[8,-14.8,3.6]]) flat(E(x,y,r,r*.8),bright); for (const [x,y] of [[-9,-17.6],[-1,-20.6]]) flat(E(x,y,2.2,1.2),cream); },ink);
+        glint(-20,-11,3.2,tele ? spark : snow);
+        // A near ear pokes through the coil
+        cel(Q(-8,1,[-15,3,-17,9],[-10,10,-5,5]),hide,() => flat(Q(-8,3,[-13,4,-15,8],[-10,8,-7,5]),'#b56a8c'),ink);
+        if (tele) for (const l of [[-12,-19,-6,-25,-9,-27,-1,-34],[10,-18,13,-25,10,-27,17,-34]]) for (const [c,w] of [['#4b8fd8',3.2],[snow,1.4]]) { L(l[0],l[1],l[2],l[3],c,w); L(l[2],l[3],l[4],l[5],c,w); L(l[4],l[5],l[6],l[7],c,w); }
+        if (charge) for (const s of [[17,-11,23,-7,21,-2],[15,20,20,22,24,18]]) { L(s[0],s[1],s[2],s[3],spark,2); L(s[2],s[3],s[4],s[5],spark,2); }
+      });
     });
   },
   // Auldcinder. The neck, folded wing and jaw settle at different rates as the guardian lies down.

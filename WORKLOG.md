@@ -4,6 +4,16 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Tier-S boss art, batch 3: Thunder Ram and Crystal Golem (`main`)**
+
+- Repainted `MONART.ram` with a thunderhead fleece, ring-by-ring coiled horns, golden hooves, a bolt tail and lightning crawling through the wool. `tele` lights every bolt and paws the ground; `charge` drops the horns into a gallop.
+- Repainted `MONART.golem` as a walking cairn around a geode heart: cut stone planes, lit seams, crystal spines, moss and a V-browed capstone head. `tele` lifts both boulder fists.
+- The six bosses of the handoff are done. Sizes, hitboxes, stats and rules are unchanged.
+- Two or more visual passes, with arena captures in headless Chrome. Every frame, pose and elite size clears the sprite border.
+- Checks: `git diff --check`, game, dungeon, server, accounts, menus and story passed. Full benchmark: 61 maps, 5,490 frames, draw median 1.1 ms / p95 1.9 ms / max 11.2 ms, frame p95 16.7 ms / max 16.8 ms, no frame over 25 ms, no slow draws.
+- The game never asks for a Golem `open` pose, so the sheet shows its idle there.
+- Not checked: manual play, Safari, mobile.
+
 **Tier-S boss art, batch 2: Ironback and Frostclaw (`main`)**
 
 - Repainted `MONART.ironback` as a furnace-hearted war boar: shaggy iron-shod legs, a long tusked snout with a brass nose ring, and three riveted dorsal plates. Each lost plate bares cracked, burning rock; `tele` paws sparks while fire leaks between the plates.
