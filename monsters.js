@@ -145,6 +145,31 @@ function chargeShot(m,x,y) {
 
 function bossMotion(m) {
   const q = m.seal;
+  const calm = q?.phase === 'calm' || q?.phase === 'down' || m.bs === 'sleep';
+  const ph = bossPhase(m);
+  if (!calm) {
+    // Universal subtle breathing anchored at y = 0 (stronger cadence in Phases II/III)
+    const br = Math.sin(m.ph * (2.6 + ph * 0.6)) * (0.016 + ph * 0.005);
+    ctx.scale(1 - br * 0.6, 1 + br);
+    // Phase III enraged heat shimmer & rising crimson-gold sparks (deterministic G.t)
+    if (ph >= 3 && q?.phase !== 'open') {
+      const bw = wpx(m.d.w), bh = wpx(m.d.h);
+      glow(() => halo(0, -bh * 0.45, bw * 0.6, '255,105,65', 0.14 + 0.05 * Math.sin(G.t * 6)));
+      for (let i = 0; i < 4; i++) {
+        const u = (G.t * 1.4 + i / 4) % 1;
+        const sx = Math.sin(G.t * 3 + i * 2.2) * bw * 0.34, sy = -8 - u * bh * 0.92;
+        flashPoint(sx, sy, 2.6 * (1 - u * 0.6), i % 2 ? '#ff6f48' : '#ffd87a');
+      }
+    }
+    // Tactile boss hit recoil so strikes feel weighty without breaking telegraphs
+    if (m.hitT > 0) {
+      const f = 1 - m.hitT / MON_HIT_TIME;
+      const kick = Math.sin(Math.PI * Math.sqrt(f)) * (m.heavyHit ? 1.35 : 0.9);
+      const sq = Math.cos(3 * Math.PI * f) * (1 - f) ** 2 * 0.055;
+      ctx.translate(m.hitDir * m.face * kick * 1.6, 0);
+      ctx.scale(1 + sq, 1 - sq * 1.1);
+    }
+  }
   if (q?.rite === 'diver') {
     if (q.phase === 'open') { // tangled in chain / gasping air bubbles out of his brass helmet
       ctx.translate(Math.sin(G.t * 18) * 1.1, 0);
@@ -171,6 +196,123 @@ function bossMotion(m) {
       }
     } else if (q.casting) {
       ctx.translate(0, -2 + Math.sin(G.t * 14) * 1.4);
+    }
+    return;
+  }
+  if (q?.rite === 'kraken') {
+    const k = q.duration ? clamp(1 - q.left / q.duration, 0, 1) : 0;
+    if (q.phase === 'coil') {
+      ctx.scale(1 + 0.045 * k, 1 - 0.06 * k);
+      for (let i = 0; i < 5; i++) {
+        const u = (G.t * 1.8 + i / 5) % 1;
+        flashPoint((i - 2) * 22 + Math.sin(G.t * 4 + i) * 6, -14 - u * 90, 3 * (1 - u * 0.5), i % 2 ? '#cf82db' : '#ffba52');
+      }
+    } else if (q.phase === 'strike') {
+      ctx.scale(0.95, 1.07);
+    } else if (q.phase === 'swell') {
+      ctx.scale(1 + 0.05 * Math.sin(k * Math.PI), 1 - 0.055 * Math.sin(k * Math.PI));
+      for (let i = 0; i < 6; i++) {
+        const a = G.t * 4 + i * 1.047, r = 56 + 14 * Math.sin(G.t * 3 + i);
+        flashPoint(Math.cos(a) * r, -54 + Math.sin(a) * 16, 2.8, i % 2 ? '#80fff3' : '#d8ffff');
+      }
+    } else if (q.phase === 'open') {
+      ctx.translate(Math.sin(G.t * 24) * 1.4, 0);
+      glow(() => halo(20, -108, 28, '105,255,232', 0.34 + 0.12 * Math.sin(G.t * 10)));
+    }
+    return;
+  }
+  if (q?.rite === 'harbor') {
+    if (q.phase === 'sweep' || q.phase === 'focus') {
+      glow(() => halo(4, -84, 28, '255,216,110', 0.35 + 0.1 * Math.sin(G.t * 12)));
+      ctx.rotate(0.035);
+    } else if (q.phase === 'open') {
+      ctx.translate(Math.sin(G.t * 26) * 1.1, 0);
+      for (let i = 0; i < 4; i++) {
+        const u = (G.t * 1.45 + i / 4) % 1;
+        const sx = -12 + i * 8 + Math.sin(G.t * 4 + i * 1.7) * 5, sy = -96 - u * 40;
+        ctx.save(); ctx.globalAlpha = 0.72 * (1 - u);
+        ctx.beginPath(); ctx.arc(sx, sy, 3.2 + u * 3.8, 0, 6.284);
+        ctx.fillStyle = '#e0fff4'; ctx.fill();
+        ctx.strokeStyle = '#6ed4c5'; ctx.lineWidth = 0.8; ctx.stroke();
+        ctx.restore();
+      }
+    }
+    return;
+  }
+  if (q?.rite === 'chartwick') {
+    if (q.phase === 'trace') {
+      ctx.rotate(-0.07);
+      for (let i = 0; i < 3; i++) {
+        const u = (G.t * 2.2 + i / 3) % 1;
+        flashPoint(18 + Math.sin(i * 2.1 + G.t * 5) * 8, -40 - u * 26, 2.4 * (1 - u), '#ffcf66');
+      }
+    } else if (q.phase === 'dash') {
+      ctx.rotate(0.14);
+      for (let i = 0; i < 4; i++) {
+        const t = (G.t * 5.5 + hash(i)) % 1;
+        pline(-18 - 44 * t, -10 - i * 11, -8 - 14 * t, -10 - i * 11, i % 2 ? '#ffd26b' : '#fff7c4', 1.4);
+      }
+    } else if (q.phase === 'open' || m.bs === 'daze') {
+      ctx.translate(Math.sin(G.t * 16) * 1.0, 0);
+    }
+    return;
+  }
+  if (m.type === 'matriarch') {
+    if (m.bs === 'tele') {
+      ctx.scale(0.95, 1.06);
+      for (let i = 0; i < 4; i++) {
+        const a = G.t * 3.5 + i * 1.57;
+        flashPoint(Math.cos(a) * 34, -46 + Math.sin(a) * 20, 2.8, i % 2 ? '#ff6b8b' : '#8ef26e');
+      }
+    } else if (q?.phase === 'open') {
+      ctx.rotate(Math.sin(G.t * 8) * 0.05);
+      glow(() => halo(3, -36, 16, '255,180,70', 0.25 + 0.14 * Math.sin(G.t * 15)));
+    }
+    return;
+  }
+  if (m.type === 'broodmother') {
+    ctx.translate(Math.sin(G.t * 2.4) * 2.5, Math.sin(G.t * 4.8) * 2.2);
+    for (let i = 0; i < 3; i++) {
+      const u = (G.t * 0.9 + i / 3) % 1;
+      flashPoint(Math.sin(G.t * 2.1 + i * 2.4) * 30, -14 - u * 52, 2.2 * Math.sin(u * Math.PI), i % 2 ? '#7fe8ff' : '#d9b8ff');
+    }
+    if (m.bs === 'tele') {
+      ctx.translate(0, -3);
+      glow(() => halo(-2, -22, 22, '127,232,255', 0.34 + 0.12 * Math.sin(G.t * 14)));
+    } else if (q?.phase === 'open') {
+      ctx.rotate(Math.sin(G.t * 14) * 0.07);
+    }
+    return;
+  }
+  if (m.type === 'ironback') {
+    if (m.bs === 'tele') {
+      ctx.scale(1.07, 0.91);
+      for (let i = 0; i < 4; i++) {
+        const u = (G.t * 3.8 + i / 4) % 1;
+        flashPoint(-28 - u * 22, -4 - u * 10, 2.8 * (1 - u), i % 2 ? '#ff944d' : '#ffe88a');
+      }
+    }
+    if (m.plates < 3) {
+      for (let i = 0; i < 3 - m.plates; i++) {
+        const u = (G.t * 2.1 + i * 0.37) % 1;
+        flashPoint(-10 + i * 10 + Math.sin(G.t * 5 + i) * 5, -42 - u * 28, 2.4 * (1 - u), i % 2 ? '#ff7634' : '#ffe478');
+      }
+    }
+    return;
+  }
+  if (m.type === 'frostclaw') {
+    if (m.bs === 'tele') {
+      ctx.scale(1.08, 0.89);
+      for (let i = 0; i < 4; i++) {
+        const u = (G.t * 2.6 + i / 4) % 1;
+        flashPoint(32 + u * 20, -38 + Math.sin(G.t * 6 + i) * 4, 2.8 * (1 - u), i % 2 ? '#a8f8ff' : '#ffffff');
+      }
+    } else if (m.bs === 'charge') {
+      ctx.rotate(0.1);
+      for (let i = 0; i < 5; i++) {
+        const t = (G.t * 6 + hash(i + 3)) % 1;
+        pline(-22 - 52 * t, -8 - i * 9, -12 - 14 * t, -8 - i * 9, i % 2 ? '#98f2ff' : '#ffffff', 1.6);
+      }
     }
     return;
   }

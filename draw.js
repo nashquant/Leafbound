@@ -1226,6 +1226,9 @@ function drawHero(p) {
   if (p.ground && p.landing > 0) {
     const squash = Math.sin(Math.PI * p.landing / 0.12) * 0.075;
     ctx.scale(1 + squash * 0.6, 1 - squash);
+  } else if (!p.ground && !p.rope && p.vy < -140) {
+    const stretch = clamp(-p.vy / 650, 0, 1) * 0.065;
+    ctx.scale(1 - stretch * 0.55, 1 + stretch);
   }
   if (mastery(p) && !p.look) {
     glow(() => halo(0, -22, 44, '255,202,83', 0.23));
