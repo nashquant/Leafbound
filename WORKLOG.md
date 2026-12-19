@@ -16,7 +16,7 @@ Newest first, one entry per day.
 - `tools/shot.sh` has `quest:<id>:<step>:<n>:<frames>`, and `render_menus.mjs` knows the journal, the question and the reward.
 - Checked: diff, test (plays all seven from the first talk to the pay), dungeons, server, accounts, menus (one quest by hand, every journal page and scene fits), story, duels (same results as before; only the quest EXP line moved), the four skill audits, and captures of the HUD, the marks, the journal and the reward.
 - Bench: 5,490 frames, draw p95 1.0 to 1.3 ms. Two of three runs had five slow draws in `town` while other sessions loaded the machine; `fb413d9` had ten in the same conditions, and the clean run had none.
-- Timed runs with live monsters, by a bot that only presses keys, never dodges and pauses 0.1 to 0.4 s before each move (24 runs per class and route): lanterns 24, 16 and 13 (Knight, Ranger, Mage), Penn's route 8, 8 and 13. The limits stay.
+- Timed runs with live monsters, by a bot that only presses keys, never dodges and pauses 0.1 to 0.4 s before each move (24 runs per class and route): lanterns 24, 15 and 13 (Knight, Ranger, Mage), Penn's route 8, 8 and 13. The limits stay.
 - Dimmerel was too hard for the Mage (1 win in 16): attack 1.15 to 1.0, health 14 to 13, one moth instead of two. Now the dodging bot wins 16, 8 and 4 of 16.
 - `test.js` proves every kind of blow through the real fight: third strike, back, Cinderpuff blast, air, stunned Bulwark, interrupt.
 - Not checked: a person playing a quest from start to finish, Safari, mobile.
