@@ -140,7 +140,7 @@ const QUESTS = {
         note: 'The mould marks draw one shape with a lip and a crown. The last stone was warm, and somebody had swept it.' },
       { foe: { mon: 'boar', name: 'Slagjaw, Eater of Carts', map: 'thicket', at: [7300, 7700, 430], hp: 15, atk: 1.15, shell: 0.2, with: [['cinder', 3]] }, goal: 'Defeat Slagjaw', hint: 'It roams below the last marked stone. Its hide is slag: break the charge, strike its back, or use the Cinderpuffs around it.',
         note: 'Slagjaw had a cart plate in its teeth. The plate says: for the low belfry, one bell, to be tuned on arrival.' },
-      { clear: 'vein', map: 'cave', goal: 'Clear The Drowned Vein', hint: 'The door that you opened above the lower gallery of Glowcave. Bring companions if you like. The metal for the order is still down there.',
+      { clear: 'vein', map: 'cave', goal: 'Clear The Drowned Vein', hint: 'The door that you opened above the lower gallery of Glowcave. The first time, its seal asks for a Glassprism Core and 3 '+ITEMS.dust.name+': the Craglings and Sporecaps there drop them. Bring companions if you like. The metal for the order is still down there.',
         tale: [['', 'In the last room stands a cart, loaded and ready. On the tag: Last of the metal. Tell the twins to pour without me.']],
         note: 'The last cart never left the mine. Its tag says: Last of the metal. Tell the twins to pour without me.' },
       { talk: 'flint', map: 'town', goal: 'Tell Flint about the order', hint: 'He is at the forge in Hearthvale, and also on the first ledge of Glowcave. Read your notes in the journal first.', any: true,

@@ -12,7 +12,7 @@ const rolls = Object.create(Math);
 let seed;
 rolls.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 const game = makeGame(rolls, { setItem() {} });
-const { G, MAPS, MON, CLASSES, SLOTS, QUESTS, MAX_LVL, keys, pressed, advanceFrame, xpNeed } = game;
+const { G, MAPS, MON, CLASSES, SLOTS, QUESTS, MAX_LVL, GROUND, keys, pressed, advanceFrame, xpNeed } = game;
 const trials = 30, hz = 60;
 const round = n => +n.toFixed(1);
 function median(list) {
@@ -113,6 +113,23 @@ function duel(cls, n, diff, mode = 'original', el = null) {
         pressed.Space = keys.KeyC = keys.ArrowUp = false;
         keys.ArrowRight = dx > 70; keys.ArrowLeft = dx < -70;
         if (s.left < 0.12) { keys.ArrowRight = keys.ArrowLeft = false; pressed[key] = p.evadeT <= 0; }
+      } else if (ram.intermission) { // Clear intermission adds to shatter the boss barrier
+        pressed.Space = keys.KeyC = false;
+        const adds = G.mons.filter(o => o.bossAdd && !o.dead && o.owner === ram)
+          .sort((a, b) => (!!a.d.fly - !!b.d.fly) || Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+        const add = adds[0];
+        if (add) {
+          const adx = add.x - p.x, melee = cls === 'knight', keep = melee ? 55 : 135;
+          keys.ArrowRight = adx > keep || (adx > 0 && p.face < 0);
+          keys.ArrowLeft = adx < -keep || (adx < 0 && p.face > 0);
+          const fly = add.y < GROUND - 30;
+          const jumpNow = fly && Math.abs(adx) < (melee ? 160 : 290) && (p.ground || p.vy < 0);
+          if (jumpNow && p.ground && !keys.ArrowUp) pressed.ArrowUp = true;
+          keys.ArrowUp = jumpNow;
+          const aligned = !fly || Math.abs((p.y - 26) - (add.y - add.d.h / 2)) < (melee ? 85 : 38);
+          keys.KeyC = aligned && Math.abs(adx) < (melee ? 115 : 260) && p.cdT[c.id] <= 0 && p.mp >= c.mp;
+          if (!keys.KeyC && aligned && Math.abs(adx) < (melee ? 115 : 290) && p.atkT <= 0) pressed.Space = true;
+        }
       } else if (q.phase !== 'open' && !(ram.staggerT > 0)) {
         keys.Space = keys.KeyC = pressed.Space = false;
         keys.ArrowRight = q.x > p.x + 15; keys.ArrowLeft = q.x < p.x - 15;

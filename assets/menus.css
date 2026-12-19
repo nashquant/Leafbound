@@ -380,6 +380,14 @@
   .doorWrap.deep .mode.party {border-color:#9b56a6;background:linear-gradient(#2c214a,#1a1939)}
   .doorWrap.deep .mode .stage {--sky:#9e3c68; --edge:#421b46; --hill:#29143c; --ground:#5b244e}
   .doorWrap.deep .compRoster {background:#1d142c;border-color:#783c6b}
+  .sealBox {margin:.45em auto .2em;padding:1em 1.2em;max-width:34em;border-radius:.85em;
+    background:linear-gradient(145deg,#2a1d44,#181933);border:1px solid #8a64c2;
+    box-shadow:inset 0 0 1.2em #9c62e82e,0 .2em .6em #0d0f2488;text-align:center}
+  .sealBox h3 {margin:0 0 .28em;color:#f0cfff;font:bold 1.25em Georgia,serif}
+  .sealBox .sub {margin:.15em 0 .65em;color:#d8d0ec}
+  .sealBox .materials {justify-content:center;gap:.3em .85em;margin:.4em 0 .35em}
+  .sealBox .dropHint {margin:.3em 0 .65em;text-align:center}
+  .sealBox .btns {justify-content:center;margin-top:.55em}
   .compRoster {margin:.2em 0 .1em;padding:.45em .6em;border-radius:.72em;background:#151b35;border:1px solid #3f5578}
   .compHead {display:block;font-size:.86em;color:#a8d9eb;margin-bottom:.38em;text-align:left}
   .compGrid {display:grid;grid-template-columns:repeat(3,1fr);gap:.38em}

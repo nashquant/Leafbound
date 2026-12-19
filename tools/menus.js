@@ -120,6 +120,9 @@ module.exports = async function () {
     click('[onclick*="startHunt(1)"]');
     check(G.hunt && G.mapId === 'moon', 'Hunt field');
     hitMon(G.mons.find(m=>m.d.elite),1000);
+    for (const d of G.drops) if (d.k === 'relic') collect(d);
+    p.x = G.hunt.spec.altarX; p.y = GROUND; p.ground = true; press('KeyE'); await frame();
+    check(G.hunt.ritualDone, 'Hunt Ritual Altar unlocked');
     press('KeyM'); checkMenu('world'); click('[onclick*="enterArena()"]'); await frame();
     check(G.mapId === 'peak' && G.hunt.stage === 0,'Hunt arena');
     press('KeyT'); await frame();

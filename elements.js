@@ -71,6 +71,8 @@ function eatAway(m, kind, perTick, dt) {
     m[tick] += 0.5;
     let n = Math.max(1, Math.round(perTick * elementFactor(el, m)));
     if (m.seal && m.seal.phase !== 'open') n = Math.max(0, Math.min(n, m.hp - m.seal.floor));
+    const inter = m.intermission || m.seal?.lead?.intermission; // the barrier between two phases
+    if (inter) n = Math.max(0, Math.min(n, m.hp - inter.floor));
     n = held(m, n);
     if (n <= 0) continue;
     m.hp -= n;
