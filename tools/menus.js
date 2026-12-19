@@ -56,13 +56,14 @@ module.exports = async function () {
     click('[onclick*="buy,"]'); check(p.inv.hp === 6,'Tonic purchase');
     press('Escape'); p.x = 1070; press('KeyE'); await frame(); check(G.ui === 'talk','Elder');
     click('[onclick="paths()"]'); checkMenu('paths'); press('Escape');
-    p.x = 336; p.crystals = 3; p.coins = 8500; press('KeyE'); await frame();
+    p.x = 336; p.crystals = 2; p.coins = 3400; press('KeyE'); await frame();
     checkMenu('market');
-    click('.tide button'); check(p.look === 'tide' && !p.crystals && p.coins === 0,'Buy outfit');
-    press('KeyI'); click('[onclick="market()"]'); click('.tide button'); check(p.look === null,'Remove');
-    click('.tide button'); check(p.look === 'tide','Reequip');
+    for (const tab of ['wings','relics','living','look','sets']) { click(`[onclick="market('${tab}')"]`); checkMenu('market'); if (tab === 'living') check(document.querySelectorAll('canvas[data-live]').length === 3,'Living wings must be painted'); }
+    click('.tide button'); check(p.look.head === 'tide' && !p.crystals && p.coins === 0,'Buy a piece');
+    press('KeyI'); click('[onclick="market()"]'); click('.tide button'); check(!p.look.head,'Take off');
+    click('.tide button'); check(p.look.head === 'tide','Reequip');
     press('Escape'); await frame(); await frame();
-    check(currentOutfit.endsWith('/6/'),'Sprite worker');
+    check(/\.6\.0\.0\/$/.test(currentOutfit),'Sprite worker');
     press('KeyK'); click('[onclick="talents()"]'); checkMenu('talents');
     click('.branch button'); click('.branch button'); click('.branch .talent:nth-child(3)');
     check(p.sp === 56 && p.talents.running === 1,'Talent ranks');
@@ -113,7 +114,7 @@ module.exports = async function () {
     check(runOf().allies.every(a => Math.abs(a.x - p.x) < 400), 'Companions keep up');
     press('KeyT'); await frame(); check(!G.hunt, 'T leaves the party run');
     title(); click('.slot:nth-child(' + (n+1) + ') .play');
-    check(G.p !== p && G.p.look === 'tide' && G.p.form === 2 && G.p.cards.weapon === 'fox' && G.p.forks.C.length === 2 && G.p.forks.D.length === 2 && G.p.trait === p.trait && G.p.home === 'bell' && G.mapId === 'bell','Load saved hero');
+    check(G.p !== p && G.p.look.head === 'tide' && G.p.form === 2 && G.p.cards.weapon === 'fox' && G.p.forks.C.length === 2 && G.p.forks.D.length === 2 && G.p.trait === p.trait && G.p.home === 'bell' && G.mapId === 'bell','Load saved hero');
     await frame();
   }
   console.log('LEAFBENCH ' + JSON.stringify({observed, slots: HEROES}));

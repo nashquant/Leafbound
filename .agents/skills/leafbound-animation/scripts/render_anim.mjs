@@ -51,7 +51,7 @@ addEventListener('load', () => {
       const pathId = parts[3] || '';
       const armor = parts[4] !== undefined && parts[4] !== '' ? +parts[4] : 0;
       const n = HERO_FRAMES[state] || 6;
-      const adv = Boolean(pathId);
+      const adv = pathId || Boolean(pathId);
       return {
         label: raw + ' (' + n + 'f)',
         frames: Array.from({ length: n }, (_, f) => ({ f, s: hero(cls, state, f, 3, adv, armor) })),

@@ -263,11 +263,33 @@
   .monsterCard.missing .scene {filter:saturate(.4)}
   .monsterCard b,.look b {font-size:1.1em}
   .monsterCard span,.look .desc {padding:0 .44em;min-height:2.5em;font-size:.93em}
-  .look {--accent:#80f4e0;--light:#409796;--shade:#123954;gap:.2em;border-color:var(--light)}
-  .look.ember {--accent:#ffcb7c;--light:#dd7159;--shade:#68243f}
-  .look.eclipse {--accent:#f8a3ff;--light:#8748cf;--shade:#30195c}
+  .look {--accent:color-mix(in srgb,var(--hue) 68%,white);--light:color-mix(in srgb,var(--hue) 58%,#3a3f78);--shade:color-mix(in srgb,var(--hue) 22%,#1b1a40);gap:.2em;border-color:var(--light)}
   .look b {color:var(--accent);font:bold 1.3em Georgia,serif}
   .look .quality {color:#9bc7ff;font-size:.94em}
+  .look .desc {min-height:0}
+  #ui[data-screen=market] .collection {margin:.4em 0}
+  #ui[data-screen=market] .marketTip {font-size:.8em;margin:.2em 0 0}
+  #ui[data-screen=market] .wallet {margin:.1em 0 .3em} #ui[data-screen=market] .body button {padding:.3em .7em .42em}
+  #ui[data-screen=market] .setTabs {margin-top:.3em} .setTabs button {font-size:.9em}
+  .look .piece {display:flex;align-items:center;justify-content:space-between;gap:.4em;width:100%;box-sizing:border-box;padding:0 .7em;text-align:left}
+  .look .piece em {display:block;font-weight:700;line-height:1.1} .look .piece small,.look .wing small {font-size:.82em;line-height:1.15}
+  .look .piece button,.look .wing button {margin:0;font-size:.86em;flex:none}
+  .look .coin {width:calc(var(--u)*8) !important;height:calc(var(--u)*8) !important}
+  .panel .collection.wingGrid {grid-template-columns:repeat(7,1fr);gap:.32em} .wingGrid .look,.relics .look {padding-bottom:.35em}
+  .wingGrid .showcase canvas {width:calc(var(--u)*71) !important;height:calc(var(--u)*53.9) !important} .wingGrid .wing {padding:0} .wingGrid .wing small,.wingGrid .wing button {font-size:.74em !important} .wingGrid .wing button {white-space:nowrap}
+  .wing {display:flex;flex-direction:column;align-items:center;gap:.14em;flex:1;width:100%;box-sizing:border-box;padding:0 .3em}
+  .wing .pay {display:flex;flex-direction:column;align-items:center;gap:.14em;margin-top:auto} .wingGrid .wing b {font-size:1em}
+  .panel .collection.relics {grid-template-columns:repeat(4,1fr);gap:.36em} .relics .look {gap:0}
+  .relics .showcase {height:calc(var(--u)*50);overflow:hidden;margin-bottom:.15em} .relics .showcase canvas {display:block;margin:calc(var(--u)*-27) auto 0;width:calc(var(--u)*112) !important;height:calc(var(--u)*85) !important}
+  .panel .collection.living {grid-template-columns:repeat(3,1fr);gap:.6em} .living .showcase {height:calc(var(--u)*122)} .living .showcase canvas {margin:calc(var(--u)*-4) auto 0;width:calc(var(--u)*166) !important;height:calc(var(--u)*126) !important}
+  .living .look {box-shadow:0 0 .9em color-mix(in srgb,var(--hue) 55%,transparent)} .living .wing b {font-size:1.35em} .living .power {font-size:.95em !important}
+  .relics .wing {line-height:1.12;gap:.1em} .relics .wing b {font-size:1.1em} .relics .power {color:#ffe292;font-size:.84em;font-weight:700}
+  .relics .wing .pay {flex-direction:row;justify-content:space-between;width:100%;box-sizing:border-box;padding:0 .3em;text-align:left;gap:.4em}
+  .myLook {display:grid;grid-template-columns:1fr 2fr;gap:.7em;margin:.4em 0;align-items:start} .myLook section {text-align:left}
+  .slots button {flex:1;display:flex;flex-direction:column;align-items:center} .slots small {opacity:.85;font-size:.8em;white-space:nowrap}
+  .slotRow {padding:.5em .6em;margin-top:.4em;background:#1c203d;border-radius:.65em} .slotRow .btns {flex-wrap:wrap;gap:.3em} .slotRow button {font-size:.86em}
+  .versus,.source {display:block;margin-top:.14em} .versus {color:#d5def2} .source {color:#ffb9c3;font-size:.82em !important}
+  .forgeKinds {margin:.3em 0} .forgeKinds button {font-size:.92em}
   #ui[data-screen=world] .panel {width:calc(510*var(--u))} #ui[data-screen=places] .panel {width:calc(604*var(--u))}
   #atlas {width:100%;border-radius:.8em;box-shadow:0 0 0 1px #8885b0}
   #atlas.go {cursor:pointer}

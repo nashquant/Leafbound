@@ -8,10 +8,10 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
 const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
-    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
+    buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
 Math.random = () => 0.5; // deterministic rolls: no crit, coin drops, no rare drops
@@ -225,17 +225,17 @@ for (const cls of Object.keys(g.CLASSES)) {
   const base=hit(false), boosted=hit(true);
   assert(base>0 && Math.abs(boosted-base*1.5)<=1, cls+' dodge bonus');
   const h=G.p=g.newPlayer(cls); g.loadMap('town',640);
-  keys.Space=true; step(g.CLASSES[cls].cd+.06);
-  assert.strictEqual(h.motion,'follow', 'held attacks alternate poses'); release();
+  tap('Space'); step(g.CLASSES[cls].cd+.06); tap('Space');
+  assert.strictEqual(h.motion,'follow', 'tapped attacks alternate poses'); release();
   h.lvl=15; g.calcStats(h); h.mp=h.maxMp; h.atkT=h.chainT=0; // a fresh chain: a finisher recovers longer and would outlast this window
-  dash(1); keys.Space=true; step(.17); tap('KeyX'); step(.52); release();
-  assert(h.motion==='finisher' && h.cdT[sk.id]>0 && h.linkT<=0, 'X takes priority over a held attack after a dodge');
+  dash(1); tap('Space'); step(.17); tap('KeyX'); step(.62); release();
+  assert(h.motion==='finisher' && h.cdT[sk.id]>0 && h.linkT<=0, 'X takes priority over a queued attack after a dodge');
 }
 {
   const p = G.p = g.newPlayer('mage');
   g.loadMap('town', 580);
   p.lvl = 15; p.form = 2; g.calcStats(p); p.mp = p.maxMp;
-  dash(1); step(.2); tap('Space'); step(.4); tap('KeyX'); step(.38);
+  dash(1); step(.2); tap('Space'); step(.4); tap('KeyX'); step(.58);
   assert(G.fx.some(o => o.k === 'link'), 'a timely X keeps its bonus through a heavy attack');
   step(1.5); p.cdT.frostseal = 0;
   dash(1); step(.8); tap('KeyX');
@@ -290,7 +290,7 @@ let p = G.p = g.newPlayer('knight');
 g.loadMap('meadow', 870);
 G.mons.length = 0;
 const m = g.spawnMon('puff', 900, 900, GROUND);
-keys.Space = true; step(2); release();
+for (let i = 0; i < 4 && !m.dead; i++) { tap('Space'); step(0.6); } release();
 assert(m.dead, 'two sword hits kill a Bumblepuff');
 assert.strictEqual(p.xp, 6);
 const coin = G.drops.find(d => d.k === 'coin');
@@ -338,7 +338,7 @@ p.bag.push({ s: 'armor', t: 5, r: 3 }); assert.strictEqual(g.equip(0), false, 't
 
 // quests: accept, progress on kills, reward on completion; collect quests hand items in
 assert.strictEqual(g.questReady(p), false); g.questAccept();
-for (let i = 0; i < 5; i++) { const x = g.spawnMon('puff', 900, 900, GROUND); x.hp = 1; p.x = 880; p.y = GROUND; p.vy = 0; p.face = 1; keys.Space = true; step(0.6); release(); }
+for (let i = 0; i < 5; i++) { const x = g.spawnMon('puff', 900, 900, GROUND); x.hp = 1; p.x = 880; p.y = GROUND; p.vy = 0; p.face = 1; p.atkT = 0; tap('Space'); step(0.2); release(); }
 assert(g.questReady(p), 'five kills finish First Steps');
 const tonics = p.inv.hp; assert.strictEqual(g.questComplete().name, 'First Steps');
 assert.deepStrictEqual([p.q.i, p.q.st, p.inv.hp], [1, 'new', tonics + 3]);
@@ -381,7 +381,7 @@ for (const [map, boss] of [['depths', 'golem'], ['peak', 'ram']]) {
     if (jump && !keys.ArrowUp) { pressed.ArrowUp = true; jumps++; }
     keys.ArrowUp = jump;
     keys.KeyC = open && p.cdT.cleave <= 0 && p.mp >= 6;
-    keys.Space = open && !keys.KeyC;
+    if (open && !keys.KeyC && p.atkT <= 0) pressed.Space = true;
     step(1/60);
     if (!open && b.seal.phase === 'open') breaks++;
     if (!(i % 15)) g.draw();
@@ -424,11 +424,11 @@ assert(p.x > 560 && (dummy.dead || dummy.hp < hpD), 'Lion Charge dashes through 
 p = G.p = g.newPlayer('knight'); g.loadMap('wood', 400); G.mons.length = 0; G.haz.length = 0;
 const th = g.spawnMon('thorn', 600, 600); th.y = th.baseY = GROUND; th.shotT = 0; p.x = 400; p.y = GROUND;
 step(0.3); assert(th.cast > 0 && !G.haz.length, 'Thornling winds up first');
-const hp1 = p.hp; step(1.5); assert(p.hp < hp1, 'the thorn hit the hero');
+const hp1 = p.hp; step(2.2); assert(p.hp < hp1, 'the thorn hit the hero');
 for (const [type, map] of [['spore', 'cave'], ['wisp', 'ridge']]) {
   p = G.p = g.newPlayer('mage'); p.lvl = 30; g.calcStats(p); p.hp = p.maxHp; g.loadMap(map, 400); G.mons.length = 0;
   const sm = g.spawnMon(type, 650, 650); sm.shotT = 0; if (!sm.d.fly) sm.y = sm.baseY = GROUND; p.x = 400; p.y = GROUND;
-  let shot = false; for (let i = 0; i < 90 && !shot; i++) { step(1 / 60); g.draw(); shot = G.haz.some(h => h.k === 'shot'); }
+  let shot = false; for (let i = 0; i < 110 && !shot; i++) { step(1 / 60); g.draw(); shot = G.haz.some(h => h.k === 'shot'); }
   assert(shot, `${type} fires`);
 }
 
@@ -437,7 +437,7 @@ p = G.p = g.newPlayer('knight'); p.lvl = 30; g.calcStats(p); g.loadMap('meadow',
 Math.random = () => 0.01; const el = g.spawnMon('puff', 500, 500), second = g.spawnMon('puff', 500, 500); Math.random = () => 0.5;
 assert(el.d.elite && !second.d.elite, 'one elite at a time'); assert.deepStrictEqual([el.d.name, el.hp, el.d.w], ['Giant Bumblepuff', 18 * g.ELITE.hp, 56]);
 G.mons.length = 0; G.mons.push(el); el.y = el.baseY = GROUND; el.x = 450; p.x = 400; p.y = GROUND; p.face = 1; p.hurtT = 9;
-keys.Space = true; step(2); g.draw(); release();
+for (let i = 0; i < 8 && !el.dead; i++) { if (p.atkT <= 0) tap('Space'); step(0.3); } g.draw(); release();
 assert(el.dead && G.drops.some(d => d.k === 'gear' && d.it.r >= 1), 'elite drops gear'); assert.strictEqual(g.MON.puff.hp, 18, 'the base monster is untouched');
 
 // save round trip, tampered and corrupt saves
@@ -526,14 +526,14 @@ function portal(to) {
   beetle.y = beetle.baseY = GROUND; beetle.rushT = 0;
   step(0.1); assert(beetle.plan?.warn > 0); const dest = beetle.plan.x;
   assert.strictEqual(g.monSprite(beetle),g.mon('beetle',0,'brace')); g.draw();
-  h.x = 770; step(0.95);
+  h.x = 770; step(1.3);
   assert(beetle.recover > 0 && beetle.x === dest && h.hp === h.maxHp);
   const owl = g.spawnMon('owl', 620, 620); owl.rushT = G.nextRush = 0;
   step(0.1); assert(owl.plan); owl.stun = 1; step(0.1); assert(!owl.plan);
   const shooter = g.spawnMon('shade', 510, 510); shooter.shotT = 0;
   step(0.1); assert(shooter.cast > 0);
   assert.strictEqual(g.monSprite(shooter),g.mon('shade',0,'brace')); g.draw();
-  h.x = 370; step(0.5); assert(shooter.recoil>0); g.draw();
+  h.x = 370; step(1.15); assert(shooter.recoil>0); g.draw();
   assert(G.haz[0].vx > 0, 'moving behind the shooter dodges the shot');
   const thorn = g.spawnMon('thorn', 442, 442); thorn.baseY = thorn.y = GROUND; thorn.face = -1; // it already faces the hero: no turn to wait for
   step(0.1); assert(thorn.x > 442 && thorn.face < 0);
@@ -723,7 +723,7 @@ function exercise(path, trait, key, dx = 65) {
   store[g.SAVE_KEY]=JSON.stringify({cls:'knight',lvl:4,legacy:false,adv:true,sp:99,attrs:{might:99,luck:99},
     talents:{air:8,heart:8},forks:{C:['force','arc']},cards:{weapon:'ram'},defeats:{fox:99},look:'ember',wardrobe:['ember']});
   const bad = g.loadSave();
-  assert.deepStrictEqual([bad.attrs.might,bad.attrs.luck,bad.sp,bad.talents.air,bad.forks.C.length,bad.look],[3,0,3,0,0,null]);
+  assert.deepStrictEqual([bad.attrs.might,bad.attrs.luck,bad.sp,bad.talents.air,bad.forks.C.length,bad.look],[3,0,3,0,0,{}]);
   assert(!bad.cards.weapon && !bad.adv && bad.defeats.fox === 8);
 }
 
@@ -802,32 +802,66 @@ for (const [i,spec] of g.HUNTS.entries()) {
     assert.deepStrictEqual(g.loadSave().bag.at(-1),item);
   }
   assert(hunt.done && !g.enterArena());
-  assert.strictEqual(h.crystals+h.horns,spec.bosses.length);
+  assert.deepStrictEqual([h.crystals,h.horns],spec.token === 'Horn' ? [0,1] : [1,0], spec.name + ' pays the token its board card shows');
   assert((h.defeats[spec.card] || 0) >= prevCards + 5 && h.inv[spec.mat] >= prevMat + 2, spec.name + ' awards Monster Card progress and Forge essences');
   g.loadMap(spec.field,130); assert(!G.hunt);
 }
 
-// The shop never sells Epic gear. Outfits persist separately from equipped armor and the bag.
+// Market pieces: each is bought and worn alone, pieces of different outfits mix, and none touches equipped armor or the bag.
 {
-  const h = runner(); h.lvl = 60; h.coins = 80000; h.crystals = h.horns = 10;
-  assert(!g.buyLook('ember') && !g.wearLook('ember'));
+  const h = runner(); h.lvl = 60; h.coins = 1e7; h.crystals = h.horns = 900;
+  assert(!g.buyPiece('ember','head') && !g.wearPiece('head','ember'), 'pieces are sold in Bellhaven only');
   g.loadMap('bell', 336);
-  assert(!g.buyLook('toString'));
+  assert(!g.buyPiece('toString','head') && !g.buyPiece('tide','toString') && !g.buyPiece('tide','tail') && !g.wearPiece('toString'));
   const before = JSON.stringify(h.eq);
-  for (const it of g.MARKET) {
-    h.lvl = it.lvl - 1; assert(!g.buyLook(it.id)); h.lvl++;
-    const coins = h.coins, crystals = h.crystals, horns = h.horns;
-    h.coins = it.coins-1; assert(!g.buyLook(it.id)); h.coins = coins;
-    h.crystals = h.horns = 0; assert(!g.buyLook(it.id)); h.crystals = crystals; h.horns = horns;
-    assert(g.buyLook(it.id) && !g.buyLook(it.id));
-    assert.deepStrictEqual([h.coins,h.crystals,h.horns],[coins-it.coins,crystals-it.crystals,horns-it.horns]);
-    assert.strictEqual(g.visibleArmor(g.loadSave()),it.look);
-    assert.strictEqual(JSON.stringify(h.eq),before); assert.strictEqual(h.bag.length,0);
+  for (const it of g.MARKET) for (const part of it.parts) {
+    const c = g.piecePrice(it,part), name = it.id + ' ' + part;
+    h.runs = {}; if (c.need) assert(!g.buyPiece(it.id,part), name + ' asks for its Deep runs');
+    for (const id of c.need || []) h.runs[g.deepKey(id)] = { clears: 1, best: 100, rank: 'B' };
+    if (c.rank) assert(!g.buyPiece(it.id,part), name + ' asks for its rank');
+    for (const id of c.need || []) h.runs[g.deepKey(id)].rank = 'S';
+    h.lvl = c.lvl - 1; assert(!g.buyPiece(it.id,part), name + ' asks for its level'); h.lvl = 60;
+    const { coins, crystals, horns } = h;
+    h.coins = c.coins - 1; assert(!g.buyPiece(it.id,part)); h.coins = coins;
+    if (c.crystals || c.horns) { h.crystals = h.horns = 0; assert(!g.buyPiece(it.id,part)); Object.assign(h,{ crystals, horns }); }
+    assert(g.buyPiece(it.id,part) && !g.buyPiece(it.id,part) && h.look[part] === it.id, name);
+    assert.deepStrictEqual([h.coins,h.crystals,h.horns],[coins-c.coins,crystals-c.crystals,horns-c.horns]);
+    assert(JSON.stringify(h.eq) === before && !h.bag.length);
   }
   g.loadMap('wood',300);
-  assert(g.wearLook(null) && g.visibleArmor(h) === 0 && g.wearLook('ember'));
+  assert(g.wearNothing() && g.visibleArmor(h) === 0, 'everything comes off');
+  assert(g.wearPiece('wings','drake') && g.wearPiece('tail','honeybee') && g.visibleArmor(h) === '0.0.27.35', 'dragon wings with a bee tail');
   const loaded = g.loadSave();
-  assert.strictEqual(loaded.look,'ember'); assert.strictEqual(loaded.wardrobe.length,3);
+  assert.deepStrictEqual([loaded.look.wings,loaded.look.tail,loaded.wardrobe.length],['drake','honeybee',h.wardrobe.length]);
+  assert(g.wearPiece('wings') && g.visibleArmor(h) === '0.0.0.35', 'one piece comes off alone');
+  // Relic wings are the only pieces with a power, and only while worn.
+  const bare = { atk: h.atk, maxHp: h.maxHp, maxMp: h.maxMp, crit: h.crit };
+  for (const it of g.MARKET) for (const part of it.parts) { // a piece that is not a relic changes no stat
+    if (part === 'wings' && g.RELICS[it.id]) continue;
+    g.wearPiece(part,it.id); assert.deepStrictEqual({ atk: h.atk, maxHp: h.maxHp, maxMp: h.maxMp, crit: h.crit }, bare, it.id + ' ' + part + ' is for looks');
+  }
+  g.wearPiece('wings','phoenix'); assert(h.atk > bare.atk * 1.04 && h.maxHp > bare.maxHp * 1.04);
+  g.wearPiece('wings','fallen'); assert(h.atk > bare.atk * 1.07 && h.maxHp < bare.maxHp * .96, 'Fallen wings trade health for attack');
+  g.wearPiece('wings'); const quick = h.aspd; g.wearPiece('wings','thunder'); assert(h.aspd > quick, 'Thunderborn wings strike faster');
+  const mend = () => { g.loadMap('meadow',600); G.mons.length = 0; h.hp = 1; step(1); return h.hp - 1; }; g.wearPiece('wings'); const slow = mend(); g.wearPiece('wings','triton'); assert(mend() > slow * 2, 'Triton wings heal');
+  g.wearPiece('wings'); const pace = h.spd; g.wearPiece('wings','rainbow'); assert(h.spd > pace * 1.05 && h.atk === bare.atk);
+  g.wearPiece('wings','eclipse'); assert(h.crit === bare.crit + 5 && h.maxMp > bare.maxMp && h.atk === bare.atk);
+  const top = () => { g.loadMap('meadow',600); G.mons.length = 0; keys.ArrowUp = pressed.ArrowUp = true; let y = h.y; for (let i = 0; i < 40; i++) { step(1/60); y = Math.min(y,h.y); } release(); return GROUND - y; };
+  const slide = () => { g.loadMap('meadow',600); G.mons.length = 0; h.vx = 0; const x = h.x; dash(1); step(.17); release(); return h.x - x; };
+  const fall = () => { g.loadMap('meadow',600); G.mons.length = 0; h.y = GROUND - 200; h.ground = false; h.vy = 0; keys.ArrowUp = true; step(.4); const v = h.vy; release(); return v; };
+  g.wearPiece('wings'); const low = top(), near = slide(), fast = fall();
+  g.wearPiece('wings','seraph'); assert(Math.abs(top() / low - 1.25) < .03, 'Seraph wings jump 25% higher');
+  g.wearPiece('wings','drake'); assert(slide() > near * 1.15, 'Drakeheart wings dash farther');
+  g.wearPiece('wings','raven'); assert(fast > 400 && fall() <= g.RELICS.raven.glide, 'Ravenlord wings glide');
+  const hit = () => { h.hp = h.maxHp; h.hurtT = 0; g.hurtPlayer(1000,1); return h.maxHp - h.hp; };
+  h.maxHp = 1e5; g.wearPiece('wings'); h.maxHp = 1e5; const full = hit(); g.wearPiece('wings','winter'); h.maxHp = 1e5; assert(hit() < full * .94, 'Winter wings soften a blow');
+  // A save from before the pieces keeps whole outfits, and a forged one gets nothing.
+  store[g.SAVE_KEY] = JSON.stringify({ cls: 'knight', lvl: 50, look: 'ember', wardrobe: ['ember','eclipse'] });
+  const old = g.loadSave();
+  assert.deepStrictEqual(old.look,{ head: 'ember', tail: 'ember', suit: 'ember' });
+  assert(g.ownsPiece(old,'eclipse','wings') && old.wardrobe.length === 6);
+  store[g.SAVE_KEY] = JSON.stringify({ cls: 'knight', lvl: 50, look: { head: 'seraph', wings: 'tide', nope: 'tide' }, wardrobe: ['phoenix:wings','tide:tail','tide:wings'] });
+  assert.deepStrictEqual([g.loadSave().look,g.loadSave().wardrobe],[{ wings: 'tide' },['tide:wings']]);
 }
 
 
@@ -891,9 +925,11 @@ for (const cls of Object.keys(g.CLASSES)) {
   }
 }
 
+const whole = it => [it.look, ...['head','wings','tail'].map(part => it.parts.includes(part) ? it.look : 0)].join('.');
+assert.strictEqual(new Set(g.MARKET.map(it => fingerprint(g.hero('ranger','idle',0,0,false,whole(it))))).size, g.MARKET.length, 'every outfit has its own art');
 for (const [id, spec] of Object.entries(g.PATHS)) {
   for (const it of g.MARKET) for (const [state,frame] of [['idle',0],['run',5],['cast',4],['jump',1]]) {
-    withinBounds(g.hero(spec.cls,state,frame,5,id,it.look));
+    withinBounds(g.hero(spec.cls,state,frame,5,id,whole(it)));
   }
   // Exercise the same layered sprites as drawPose, including wide cosmetic wings.
   const special = id === 'lord' ? 'ride' : 'signature';
@@ -901,7 +937,7 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
     const poses = new Set(), n = state === 'ride' ? 8 : 6;
     for (let f=0; f<n; f++) {
       const upper = state !== special || spec.cls !== 'knight';
-      const body = g.hero(spec.cls,state,f,5,id,8,upper);
+      const body = g.hero(spec.cls,state,f,5,id,'8.8.8',upper);
       withinBounds(body);
       poses.add(fingerprint(body));
     }
@@ -914,6 +950,11 @@ for (const [id, spec] of Object.entries(g.PATHS)) {
   }
 }
 for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
+for (const it of g.MARKET.filter(o => g.RELICS[o.id]?.live)) { // living wings: every frame fits, and the loop moves
+  const frames = Array.from({ length: g.actors.LIVE_F }, (_,f) => g.actors.liveWings(it.look,f)); frames.forEach(withinBounds);
+  assert.strictEqual(new Set(frames.map(fingerprint)).size, frames.length, it.id + ' never repeats a frame');
+}
+assert(!g.actors.liveWings(6,0) && !g.actors.liveWings(0,0));
 
 // ---------- Beyond Bellhaven ----------
 {
@@ -1182,7 +1223,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   step(.2); assert(guard.plan); g.draw();
   g.heavy(true,()=>g.hitMon(guard,.01)); assert(!guard.plan && guard.stun>0);
   g.loadMap('light2',130); G.mons=[]; p.hp=p.maxHp=1e6;
-  const salt=g.spawnMon('saltwisp',415,415,300); salt.shotT=0; step(1.7);
+  const salt=g.spawnMon('saltwisp',415,415,300); salt.shotT=0; step(2.3);
   assert(G.haz.some(h=>h.k==='salt' && h.y===GROUND)); g.draw();
   g.startRun('light',true);
   const ally=G.hunt.allies[0];
@@ -1257,12 +1298,12 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   const bird = g.spawnMon('gullet', p.x, p.x, y - 100);
   bird.rushT = 0; step(.1);
   assert(bird.plan?.x === p.x && bird.plan.y === y && bird.face, 'a Gullet can dive straight down');
-  g.draw(); const mark = p.x; p.x += 95; step(1.2);
+  g.draw(); const mark = p.x; p.x += 95; step(1.45);
   assert(bird.x === mark && bird.y === y && bird.recover > 1 && !p.hurtN, 'the bird misses and stays down');
   p.x = mark; step(.4); assert(!p.hurtN, 'a grounded Gullet is safe to approach');
   p = prepare();
   const hit = g.spawnMon('gullet', x - 130, x - 130, y - 100);
-  hit.rushT = 0; G.landedT = G.t; step(1.35);
+  hit.rushT = 0; G.landedT = G.t; step(1.6);
   assert(p.hurtN === 1 && hit.recover > 0, 'ignoring the dive costs a hit');
 }
 
@@ -1547,7 +1588,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(G.fx.some(o => o.k === 'shieldHit')); g.draw();
   assert.strictEqual(p.maxHp - p.hp, Math.round(full * (1 - BRACE.cut)), 'a braced hit from the front loses most of its damage');
   assert(p.ground && p.vy === 0 && p.hurtT < 0.75, 'and it does not push the Knight');
-  keys.ArrowRight = true; keys.Space = true; step(0.5);
+  keys.ArrowRight = true; keys.Space = pressed.Space = true; step(0.5);
   assert(p.vx > 0 && p.vx <= p.spd * BRACE.slow + 1 && !G.shots.length && p.swing <= 0, 'a braced Knight walks slowly and does not attack');
   keys.ArrowRight = keys.Space = false; step(0.3); hp = p.hp; g.hurtPlayer(blow, 1);
   assert(hp - p.hp === full && !p.ground, 'the shield does not cover the back');
@@ -1661,8 +1702,8 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p.eq.hat.set = 'warden'; g.calcStats(p); assert(p.maxHp === hp && g.setCount(p, 'warden') === 1, 'one piece of a set gives nothing');
   p.eq.armor.set = 'warden'; g.calcStats(p); assert(Math.abs(p.maxHp / hp - 1.15) < 0.01 && p.spd === spd && !g.setFull(p, 'warden'), 'two pieces give the stat of the set');
   const stand = (x, y = GROUND) => { const m = g.spawnMon('crag', x, x, y); m.hp = 1e6; m.stun = 99; return m; };
-  const strikes = () => { g.loadMap('meadow', 600); G.mons.length = 0; p.face = 1; p.atkT = p.chainT = 0; const front = stand(650), back = stand(520); keys.Space = true;
-    for (let i = 0; i < 300 && p.motion !== 'third'; i++) { frame(1 / 60); if (p.motion !== 'third') assert(back.hp === 1e6, 'a strike reaches the front only'); }
+  const strikes = () => { g.loadMap('meadow', 600); G.mons.length = 0; p.face = 1; p.atkT = p.chainT = 0; const front = stand(650), back = stand(520);
+    for (let i = 0; i < 300 && p.motion !== 'third'; i++) { if (p.atkT <= 0) pressed.Space = true; frame(1 / 60); if (p.motion !== 'third') assert(back.hp === 1e6, 'a strike reaches the front only'); }
     release(); p.motion = null; return [front, back]; };
   assert(strikes()[1].hp === 1e6, 'the third strike alone does not reach behind');
   wear('warden'); assert(g.setFull(p, 'warden') && Math.abs(p.maxHp / hp - 1.15) < 0.01);
@@ -1749,13 +1790,19 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   const dummy = (type, x, y = GROUND) => { const m = g.spawnMon(type, x, x, y); m.hp = 1e6; m.face = -1; m.stun = 99; return m; };
   const dealt = (m, act) => { const hp = m.hp; act(); return hp - m.hp; };
   let p = hero('knight'), foe = dummy('crag', 650);
-  const hits = []; let hp = foe.hp, rest = 0; keys.Space = true;
-  for (let i = 0; i < 300 && hits.length < 4; i++) { frame(1 / 60); if (foe.hp < hp) { hits.push([hp - foe.hp, p.motion]); hp = foe.hp; if (hits.length === 3) rest = p.atkT; } }
+  // Holding Space never auto-fires a second swing.
+  keys.Space = true; pressed.Space = true; frame(1 / 60);
+  const firstHit = foe.hp; assert(firstHit < 1e6, 'first tap strikes');
+  step(1.1); assert.strictEqual(foe.hp, firstHit, 'holding Space does not auto-fire repeated attacks'); release();
+  p.atkT = p.chainT = 0; foe.hp = 1e6; G.fx.length = 0;
+  const hits = []; let hp = foe.hp, rest = 0, burst = false;
+  for (let i = 0; i < 300 && hits.length < 4; i++) { if (p.atkT <= 0) pressed.Space = true; frame(1 / 60); if (foe.hp < hp) { hits.push([hp - foe.hp, p.motion]); hp = foe.hp; if (hits.length === 3) { rest = p.atkT; burst = G.fx.some(o => o.k === 'thirdBurst'); } } }
   release();
-  assert.deepStrictEqual(hits.map(h => h[1]), ['atk', 'follow', 'third', 'atk'], 'a held attack is a chain of three strikes');
-  assert(Math.abs(hits[2][0] - hits[0][0] * FINISH.mult) <= 1 && hits[1][0] === hits[0][0], 'the third strike hits harder');
+  assert.deepStrictEqual(hits.map(h => h[1]), ['atk', 'follow', 'third', 'atk'], 'tapped attacks chain into three strikes');
+  assert(burst, 'the third strike triggers signature thirdBurst VFX');
+  assert(Math.abs(hits[2][0] - hits[0][0] * FINISH.mult) <= 1 && hits[1][0] === hits[0][0], 'the third strike hits much harder');
   assert(Math.abs(rest - g.CLASSES.knight.cd * FINISH.rest) < 0.03, 'and takes longer to recover from');
-  step(1.2); keys.Space = true; step(0.1); release(); assert.strictEqual(p.motion, 'atk', 'a pause starts the chain again');
+  step(1.4); tap('Space'); step(0.1); release(); assert.strictEqual(p.motion, 'atk', 'a pause starts the chain again');
 
   // A heavy hit on a wind-up interrupts. A plain hit does not.
   const windup = () => ({ x: 600, y: GROUND, fromX: 660, fromY: GROUND, warn: 0.5, windup: 0.6, progress: 0 });
@@ -1832,7 +1879,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     if (!d.cast) poses.push('blink');
     if (d.shell) poses.push('exposed');
     if (type === 'kelpling') poses.push('root');
-    if (d.shot || d.breach || d.call || d.slam || g.RUSH[type]) poses.push('brace');
+    if (d.shot || d.breach || d.call || d.slam || d.castSkill || g.RUSH[type]) poses.push('brace');
     for (const elite of [false,true]) for (const pose of poses) {
       const s=g.mon(type,0,pose,elite);
       withinBounds(s);
@@ -2301,5 +2348,49 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   Object.assign(tScald.seal, { step: 'cast', caster: tScald, left: 0.01 }); tScald.seal.casting = true; tScald.seal.broken = false;
   step(0.1);
   assert(G.haz.some(h => h.art === 'firewalk' && h.y === GROUND) && G.haz.some(h => h.art === 'firewalk' && h.y === fLedge[1]), 'Foundry Twins Firewalk sweeps both ground and elevated hero tier');
+
+  // Lote A Tactical Combat checks:
+  // 7. Selective interrupts (Slam interrupts, Cleave does not) + interrupt MP refund & +25% bonus dmg.
+  {
+    const th = G.p = g.newPlayer('knight'); th.lvl = 20; th.skills.cleave = 1; th.skills.slam = 1; g.calcStats(th); th.mp = th.maxMp - 40;
+    g.loadMap('meadow', 600); G.mons.length = 0; G.haz.length = 0; th.face = 1;
+    const caster = g.spawnMon('thorn', 660, 660, GROUND); caster.hp = 1e6; caster.cast = 1.0; caster.castMax = 1.15; caster.castName = 'THORN'; caster.castKind = 'interrupt';
+    g.cast(g.CLASSES.knight.skills.find(s => s.id === 'cleave'));
+    assert(caster.cast > 0 && !(caster.stun > 0), 'Cleave does not interrupt a casting foe');
+    th.atkT = 0; th.mp = th.maxMp - 40; const mp0 = th.mp, slam = g.CLASSES.knight.skills.find(s => s.id === 'slam');
+    g.cast(slam);
+    assert(caster.cast === 0 && caster.stun >= g.INTERRUPT.stun && caster.brokenT > 0 && th.mp === mp0 - g.skillCost(th, slam) + Math.max(2, Math.round(th.maxMp * g.INTERRUPT.mpPct)), 'Slam interrupts casting foes, applies brokenT and restores MP');
+    g.draw();
+  }
+  // 8. Perfect Dodge through a mob projectile grants Counter buff, MP and FX.
+  {
+    const d = G.p = g.newPlayer('ranger'); d.lvl = 1; g.calcStats(d); d.mp = d.maxMp - 15;
+    g.loadMap('meadow', 500); G.mons.length = 0; G.haz.length = 0; G.fx.length = 0;
+    d.evadeT = g.EVADE.time; d.hurtT = 0; d.cdT.perfectDodge = 0;
+    G.haz.push({ k: 'shot', art: 'thorn', x: d.x, y: d.y - 24, vx: -100, vy: 0, g: 0, life: 1, atk: 10 });
+    frame(1 / 60);
+    assert(d.perfectT > 0 && d.mp > d.maxMp - 15 && G.fx.some(o => o.k === 'perfectDodge'), 'dashing through a shot triggers Perfect Dodge!');
+  }
+  // 9. Attack Speed scales with Agility, intrinsic weapon speed and aspdPct affix, clamped <= 2.2.
+  {
+    const a = G.p = g.newPlayer('knight'); a.lvl = 40; a.attrs.agility = 0; a.eq.weapon = { s: 'weapon', t: 2, r: 0 }; g.calcStats(a);
+    const baseAspd = a.aspd;
+    a.attrs.agility = 20; a.eq.weapon = g.makeGear('meadow_edge', { r: 2, ilvl: 20, noAffix: true });
+    a.eq.weapon.aff = [['aspdPct', 10]]; g.calcStats(a);
+    assert(a.aspd > baseAspd + 0.5 && g.weaponAspd(a.eq.weapon) === 12, 'Agility, Fast weapon and aspdPct raise Attack Speed');
+    a.eq.weapon.aff = [['aspdPct', 200]]; g.calcStats(a);
+    assert.strictEqual(a.aspd, 2.2, 'Attack Speed is clamped at 2.2x');
+  }
+  // 10. Newly telegraphed passive mob castSkill (Bumblepuff POP) charges and is interruptible by 3rd hit.
+  {
+    const k = G.p = g.newPlayer('knight'); k.lvl = 10; g.calcStats(k);
+    g.loadMap('meadow', 600); G.mons.length = 0; G.haz.length = 0; k.face = 1;
+    const puff = g.spawnMon('puff', 640, 640, GROUND); puff.hp = 1e6; puff.shotT = 0.01;
+    step(0.1);
+    assert(puff.cast > 0 && puff.castName === 'POP', 'Bumblepuff charges telegraphed POP castSkill');
+    g.draw();
+    k.chain = 1; k.chainT = 1; k.atkT = 0; tap('Space');
+    assert(puff.cast === 0 && puff.stun >= g.INTERRUPT.stun - 0.05, 'third strike interrupts Bumblepuff POP cast');
+  }
 }
 console.log('ok');

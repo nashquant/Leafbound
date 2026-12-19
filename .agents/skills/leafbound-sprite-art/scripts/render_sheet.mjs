@@ -61,7 +61,7 @@ addEventListener('load', () => {
       label: 'TIER-S BENCHMARKS (heroes.js · dragon · dungeons/art.js)',
       cells: [
         { label: 'hero:knight', get: () => hero('knight', 'idle', 0, 3, true, 4) },
-        { label: 'hero:ranger', get: () => hero('ranger', 'idle', 0, 3, true, 6) },
+        { label: 'hero:ranger', get: () => hero('ranger', 'idle', 0, 3, true, '6.6.6') },
         { label: 'mon:dragon', get: () => mon('dragon', 0, '') },
         { label: 'cast:hoarfang', get: () => bellroot.frame('hoarfang', 0, '') },
         { label: 'cast:peal', get: () => bellroot.frame('peal', 0, '') },

@@ -4,6 +4,34 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Tactical combat overhaul — Lote A (`main`).**
+- Tap-only `Space` basic attacks with a `0.14s` tap buffer; holding `Space` no longer auto-fires repeated swings, while skill cast recovery stays snappy (`CLASSES[p.cls].cd * 0.75`).
+- Real Attack Speed (`p.aspd`, clamped `[0.75, 2.2]`) driven by Agility (`+2.5%/pt`), intrinsic weapon speed (`WEAPON_SPEED` / `weaponAspd` in `gear.js`), and the new `aspdPct` affix (`+3%..+12%`), surfaced in `attributeMenu()` and `gearRow()`.
+- Stronger 3rd-hit finisher (`FINISH = { mult: 2.15, reach: 1.4, rest: 1.35, push: 2.1 }`) with bespoke 6-frame `third` animations (`heroes.js`, frame-0 coil kept inside winged `look8` buffer bounds) and signature `thirdBurst` VFX (`effects.js`, `draw.js`) for all 6 paths (`paladin`, `lord`, `marksman`, `assassin`, `archmage`, `warlock`), visually verified via `render_anim.mjs`.
+- Selective `interrupt: true` skills only (`slam`, `sunwheel`, `crosswind`, `comet`, `frostseal`, `meteor`), badged inline in `skills()`; 3rd-hit basic finishers always interrupt.
+- Readable color-coded `44x6px` enamel Cast Bars (`monsters.js`, `draw.js`) with ASCII bitmap labels, `MON_CAST_TIME = 1.15s`, longer rush windups (`1.05 / 0.78 / 0.95s`), `knothop` rush, and telegraphed `castSkill` casts on `puff`/`snowpuff`/`cinder`/`foam`/`venompuff` (`POP`, interruptible) and `crag`/`terracrag`/`glasscrag` (`TREMOR`, dodgeable). Added distinct `brace` poses for `knothop` (`dungeons/art.js`) and `cinder` (`sprites.js`), preloaded `castSkill` `brace` poses (`preload.js`), guarded `chargeShot` behind `m.d.shot` (`monsters.js:86`), and preserved `2.0s` interrupt stun inside `SKILLFX.slam` (`game.js:261`).
+- Boosted `INTERRUPT` (`2.0s` stun, `+25%` dmg via `m.brokenT`, `+15%` max MP refund) and added universal `Perfect Dodge!` (`p.perfectT = 3.0` guaranteed crit + `+35%` `Counter!` dmg, `+10%` max MP, golden `perfectDodge` FX without `G.freeze`).
+- Fixed `ui.js:831` `ReferenceError: $ is not defined` in the Night Market live-wings loop (`document.getElementById('ui')`).
+- Updated `tools/balance.js`, `.agents/skills/leafbound-balance/scripts/audit_balance.mjs`, `.agents/skills/leafbound-animation/scripts/render_anim.mjs`, and `test.js` (including 4 new Lote A regression tests) to match.
+- Combined checks on `main` (Lote A + Night Market/Wardrobe + Forge): `git diff --check`, `node test.js` (`ok`), `node dungeons/test.js`, `node server/test.js` (`ok`), `node tools/accounts.js` (`ok`), `node tools/bench.js --menus` (all 13 traits, 3 slots, zero overflows, zero console errors), `node tools/bench.js --story` (`story: ok`), `node tools/bench.js` (5,490 frames, `townReadyMs: 1021.6`, draw median `0.5 ms` / p95 `0.8 ms` / max `14.3 ms`, frame median `16.7 ms` / p95 `16.7 ms` / max `16.8 ms`, `over25ms: []`, `slowDraws: []`), `audit_balance.mjs` (0 `!` flags, 0 gear anomalies), `audit_bosses.mjs` (0 advisories, 0 bitmap `FONT` issues), and `node tools/balance.js --duels` (`ignore: 0/30`, `react: 30/30`, `hard: 0/30`, `normal: 30/26/13`).
+- Not checked: manual play, Safari, mobile.
+
+**Night Market: 27 outfits sold in pieces, three kinds of wings, and clear sources for Horns and Crystals.**
+- Bug: the market said that Crystal Golem gives Crystals and Thunder Ram gives Horns. Neither has been a hunt boss since `c514524`. Each hunt in `HUNTS` now has a `token` field; the reward, the hunt board and the market text all read it. What each hunt pays did not change.
+- The hunt board shows the Crystal or Horn of each hunt and how to reach the boss arena. Its map button says `M`, not `N`.
+- `MARKET` has 27 outfits in 9 collections (looks 6 to 8 and 20 to 43). Each is sold in pieces: Head, Wings, Tail and Colors. Pieces of different outfits mix, and each comes off alone. `My look` has one slot per piece and a button that takes everything off.
+- Wings have their own tabs: 14 plain, 7 relic and 3 living. Only relic and living wings (`RELICS`) change stats. They cost 60,000 to 150,000 coins and 14 to 30 tokens, and ask for Deep runs.
+- Living wings (Phoenix, Thunderborn, Triton) are animated. `liveWings` in `heroes.js` paints 16 frames in a layer of their own, so they move in every pose and in the market. A Thunderborn frame takes 35 ms to paint, so `preload.js` paints them in the worker on demand and the first frame stands still until the rest arrive.
+- Art: the first wings shared one template in different colors, and the user rejected that. Each set now has its own silhouette. The far wing is painted in shadow.
+- Save data: `wardrobe` now holds `id:piece` and `look` is an object. A save that names whole outfits keeps every piece, wings included, without the new requirement.
+
+**Forge: comparison with worn gear, hidden sets and new recipes.**
+- Bug: Venomweave, Terraplate and Sunwarden had 12 recipes that the Forge never showed. Each set now has a tab, and the number on a tab says how many pieces can be forged now.
+- Each recipe shows the change against the worn piece, what the hero loses, and where the missing materials come from.
+- 10 new recipes: 4 Epic masterworks that need no Horn, and 6 Mythics. Each slot has one Mythic for Crystals and one for Horns. Astral Crown now asks only for Crystals, Eternity Pendulum only for Horns, and Glacierguard a Crystal in place of its Horn.
+- Checked: see the final line of this entry.
+- Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.
+
 **The white whale and three Underworld studies (`wreckline-art`)**
 
 - Picked up the integrated coast (`d9ed777`) and the updated creature art by fast-forwarding this checkout to `fb413d9`.
