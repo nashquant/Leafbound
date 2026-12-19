@@ -2,7 +2,7 @@
 // Run from Node. Use the game's actual 60 Hz input loop with deterministic rolls and no persistent saves.
 const fs = require('node:fs');
 const path = require('node:path');
-const source = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'story', 'quests', 'tools/seals'].map(file =>
+const source = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'story', 'quests', 'combat', 'tools/seals'].map(file =>
   fs.readFileSync(path.join(__dirname, '..', file + '.js'), 'utf8')).join('\n');
 const makeGame = new Function('Math', 'localStorage', source + `
 return { G, MAPS, MON, CLASSES, PATHS, SLOTS, QUESTS, ADV_LVL, MAX_LVL, GROUND, keys, pressed, clearInput, newPlayer, loadMap,
@@ -73,7 +73,7 @@ function patrol(cls, n, build) {
     const near = G.mons.some(m => Math.abs(p.y - m.y) < 90 && (m.x-p.x)*(dir || p.face) >= -10 && (m.x-p.x)*(dir || p.face) < reach);
     const c = CLASSES[cls].skills[0];
     keys.KeyC = near && p.cdT[c.id] <= 0 && p.mp >= c.mp;
-    keys.Space = !keys.KeyC && !G.map.hub;
+    if (!keys.KeyC && !G.map.hub && p.atkT <= 0) pressed.Space = true;
     if (!build?.noTonics) {
       if (p.hp < .5*p.maxHp && p.inv.hp) pressed.Digit1 = true;
       if (p.mp < .25*p.maxMp && p.inv.mp) pressed.Digit2 = true;
@@ -103,11 +103,16 @@ function duel(cls, n, diff, mode = 'original') {
     keys.ArrowLeft = dx < -75 || (dx < 0 && p.face > 0);
     const c = CLASSES[cls].skills[0];
     keys.KeyC = Math.abs(dx) < 120 && p.cdT[c.id] <= 0 && p.mp >= c.mp;
-    keys.Space = !keys.KeyC && Math.abs(dx) < (cls === 'knight' ? 118 : 305);
+    if (!keys.KeyC && Math.abs(dx) < (cls === 'knight' ? 118 : 305) && p.atkT <= 0) pressed.Space = true;
     if (mode === 'react') {
       const q = ram.seal;
-      if (q.phase !== 'open') {
-        keys.Space = keys.KeyC = false;
+      if (ram.sign) { // Storm Brand: carry the mark to him, then leave with two taps
+        const s = ram.sign, dir = Math.sign(dx) || 1, key = dir > 0 ? 'ArrowRight' : 'ArrowLeft';
+        pressed.Space = keys.KeyC = keys.ArrowUp = false;
+        keys.ArrowRight = dx > 70; keys.ArrowLeft = dx < -70;
+        if (s.left < 0.12) { keys.ArrowRight = keys.ArrowLeft = false; pressed[key] = p.evadeT <= 0; }
+      } else if (q.phase !== 'open' && !(ram.staggerT > 0)) {
+        keys.Space = keys.KeyC = pressed.Space = false;
         keys.ArrowRight = q.x > p.x + 15; keys.ArrowLeft = q.x < p.x - 15;
         const jumpNow = q.phase === 'charge' || (q.phase === 'aim' && q.left < 0.08);
         if (jumpNow && !keys.ArrowUp) pressed.ArrowUp = true;

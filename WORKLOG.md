@@ -20,7 +20,47 @@ Newest first, one entry per day.
 - Dimmerel was too hard for the Mage (1 win in 16): attack 1.15 to 1.0, health 14 to 13, one moth instead of two. Now the dodging bot wins 16, 8 and 4 of 16.
 - `test.js` proves every kind of blow through the real fight: third strike, back, Cinderpuff blast, air, stunned Bulwark, interrupt.
 - Not checked: a person playing a quest from start to finish, Safari, mobile.
-- Not merged: `main` holds uncommitted work of another session in `game.js`, `ui.js`, `draw.js`, `data.js` and `test.js`.
+- Merged `combat-depth` into `quests` and calibrated again, because blows are stronger and Space now strikes once per press: Dimmerel, Gloam, Slagjaw and Rustmane have 1.3 to 1.8 times the health they had. A bot that dodges wins with every class; one that only strikes loses to three of them every time. Old Grindle did not change. Both timed runs can still be finished.
+- The help bar has shorter labels, so that the new keys of both branches fit one line.
+- Not on `main` yet: its checkout holds unfinished Night Market and forge work of another session.
+
+**Combat depth: place, flow, blooms, champions, poise and boss signatures (`combat-depth`, new files `combat.js` and `combatart.js`).**
+- Why: fights were won by walking up and pressing keys. Nothing asked where to stand, what to press next or what to save.
+- Place: `SPOT` gives each class and path one distance that deals 20% more. Plunge (↓ + Space in the air) is a heavy landing that grows with the fall.
+- Next move: `FLOW` rewards a move that is not one of the last two (up to 25% damage). A blow removes 22%. Full flow makes the X power 60% stronger and spends the bar.
+- Temporary power: five `BLOOMS` drop in the middle of a fight, wait in a flask of two and are drunk with `3`. Not saved.
+- Field: `CHAMPS` (Warding, Rallying, Storming) change how a pack is fought. Open world only, never in a Hunt or a run.
+- Bosses: a poise bar leads to a Stagger. Each of the 11 combat fights has a signature from phase II on. The rite of the boss waits while it runs. Spared story bosses are unchanged.
+- Data: combat boss HP is 1.4 times what it was (`data.js`), because a good player now deals far more.
+- `tools/balance.js --duels`: the `react` script learned the Storm Brand. `ignore` 0/30 and `react` 30/30 for every class. The `normal` and `hard` columns use the old practice Ram; `normal` fell from 30/26/13 to 30/6/0 with the added HP.
+- `test.js` plays every signature in phases II and III: a script that follows the cue wins without a hit, and a hero who stands still never wins.
+- Built on top of the uncommitted tactical batch of the Leafbound creative thread (attack speed, cast bars, perfect dodge, interrupts), so it lands after that batch.
+- Leveling pace (`tools/balance.js`, level 30): 4 to 10% faster than before, with fewer knockouts.
+- Checked: diff, test, dungeons, server, accounts, menus, story, boss, balance and map audits; bench 5,490 frames, draw p95 1.1 ms, no slow draws, one 33.3 ms frame at the first frame of `town`; in-game captures of all signatures.
+- Played with real key events in a real Chrome, in real time, by a script that reads the screen state with a 200 ms delay: the title screen, four fields and all 11 bosses. It found what the unit checks had missed, now fixed:
+  - Flow hardly ever left zero in normal play. A blow costs 22% instead of 40%, a finished combo and a fallen foe pay a little, and the meter holds for 5 s.
+  - One opening carried a boss from phase I to III, so a fight showed one signature. `SIGN.gate` holds the boss at 36% and at 13% until the signature of that phase has begun (6 s at most, so nothing can lock).
+  - The Maelstrom of the Kraken never began in a real fight: it waited for a move that the rite plays once. The test now waits 20 s before the first hit, and fails without the fix.
+  - Either foundry twin now opens the next phase for both. The ticks on the Flow bar read as letters, so they are gone.
+- After these fixes the script beat all 11 bosses. A fight lasts 24 to 80 s and shows every signature twice (the twins: once).
+- Not checked: a human player, Safari, mobile.
+
+**Night Market: 21 outfits in 7 collections, and clear sources for Horns and Crystals.**
+- Bug: the market said that Crystal Golem gives Crystals and Thunder Ram gives Horns. Neither has been a hunt boss since `c514524`, so the text sent the player to the wrong place. Each hunt in `HUNTS` now has a `token` field; the reward, the hunt board and the market text all read it. What each hunt pays did not change.
+- The hunt board shows the Crystal or Horn of each hunt and how to reach the boss arena. Its map button says `M`, not `N`.
+- 18 new outfits (`MARKET`, looks 20 to 37), for a total of 21: Classics, Grove, Moonlit, Storm, Frost, Sky and Festival, 3 each, one tab per collection. They change the look only, never a stat. Levels 20 to 60, 4,000 to 45,000 coins, 2 to 12 tokens.
+- A locked outfit says what is missing (`Need 3 Horns`). The market shows how many outfits the hero owns.
+- Art: each new look has its own back piece, headpiece and palette in `heroes.js` (`OUTFITS`). `MARKET` also holds the card color and the place of the light, so `draw.js` and the CSS have no rule per outfit.
+- Checked: all 21 outfits in every pose, for the 6 paths and the 3 base classes, stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; all 7 tabs fit at 1280x754; in-game capture in `bell`.
+- Bench: two runs, both with another session using the machine, so the frame times do not count. A clean run is pending.
+- Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.
+
+**Tactical combat batch (Leafbound creative thread, committed as found in the main checkout).**
+- The third strike of a combo hits for 2.15 times (it was 1.5), reaches farther and has its own burst of light per path. Basic attacks are slower, and attack speed is a stat now: agility, weapon family and the new `aspdPct` affix.
+- Perfect dodge: a dash through a blow gives MP back and a critical counter. An interrupt stuns for 2 s, exposes the foe to 25% more damage and returns MP.
+- Skills that interrupt are marked `interrupt` in `data.js`. Puffs and craglings wind up a named skill with a cast bar (`castSkill`): break one, leave the other.
+- The thread stopped at its quota before it wrote this entry. The combat session wrote it from the diff.
+- Checked together with the combat depth batch below.
 
 ## 2026-12-18
 

@@ -35,7 +35,7 @@ function monSprite(m) {
 function drawCreature(m,x,y) {
   const d = m.d, s = monSprite(m), w = wpx(d.w), h = wpx(d.h);
   const rise = (m.lift > 0 || m.plan?.progress || m.bs === 'fly') && !d.fly ? wpx(m.baseY - m.y) : 0;
-  shadow(x, (d.fly ? GY : y + rise) + 1, w * (d.fly ? .3 : .42) / (1+rise/80));
+  if (!m.decoy) shadow(x, (d.fly ? GY : y + rise) + 1, w * (d.fly ? .3 : .42) / (1+rise/80));
   if (d.elite) glow(() => halo(x,y-h/2,w,'255,200,90',.24+.08*Math.sin(G.t*4)));
   ctx.save(); ctx.translate(x,y); ctx.scale(m.face,1);
   if ((m.lurk && m.type !== 'kelpling') || m.emerge > 0) {
@@ -44,7 +44,7 @@ function drawCreature(m,x,y) {
     ctx.translate(0,19*(1-ease(q))-5*Math.sin(Math.PI*q));
   }
   if (d.boss || d.prop) {
-    if (d.boss) bossMotion(m);
+    if (d.boss || m.decoy) bossMotion(m.decoy ? m.owner : m); // a mask moves like the one it copies
   } else if (!m.lurk && m.ice <= 0 && m.listen <= 0) {
     if (m.lift > 0) {
       const arc = Math.sin(Math.PI*m.lift/.55);
@@ -83,7 +83,7 @@ function drawCreature(m,x,y) {
     }
   }
   ctx.restore();
-  if (m.cast > 0) chargeShot(m,x,y);
+  if (m.cast > 0 && m.d.shot) chargeShot(m,x,y);
   if (!d.boss && !d.prop && m.hitT > 0 && m.ice <= 0) hitAccent(m,x,y-h*.48,w);
 }
 
@@ -618,9 +618,14 @@ function physicalBurst(m,t,r) {
 function drawWarning(m,x,y,top) {
   if (m.d.breach && G.tide) return kelpArt.warning(m);
   if (m.d.slam || m.d.call) return wreckArt.warning(m,x,y);
-  const q=m.plan, tx=X(q?.x ?? m.aimX), ty=Y(q?.y ?? m.aimY);
-  const t = q ? 1-q.warn/q.windup : 1-m.cast/MON_CAST_TIME;
-  const color = t>.73 ? '#ff6854' : '#ffbe47';
+  const q=m.plan, healing=!q && m.mendT>0 && m.d.mend;
+  const maxT=q ? q.windup : healing ? m.d.mend.time : (m.castMax || MON_CAST_TIME);
+  const t=clamp(q ? 1-q.warn/maxT : healing ? 1-m.mendT/maxT : 1-m.cast/maxT,0,1);
+  const kind=q ? (m.d.slam ? 'dodge' : 'block') : (m.castKind || 'interrupt');
+  const label=q ? (m.d.slam ? 'SLAM' : m.d.call ? 'CALL' : 'RUSH') : healing ? 'HEAL' : (m.castName || 'CAST');
+  const pal={ interrupt:['#6ef0ff',t>.7?'#ffe375':'#9ef6ff'], block:['#ffb84d','#fff0a8'], dodge:['#ff5a5f','#ffbd97'] }[kind];
+  const color=pal[0], rim=pal[1];
+  const tx=X(q?.x ?? m.aimX), ty=Y(q?.y ?? m.aimY);
   if (q) {
     const count = Math.max(4,Math.round(Math.hypot(tx-x,ty-y)/9));
     for (let j=1;j<count;j++) {
@@ -629,16 +634,23 @@ function drawWarning(m,x,y,top) {
       rect(dx-2,dy-1.5,4,3,'#602341'); rect(dx-1.5,dy-1,3,2,color);
     }
   }
-  if (q || m.d.shot.lob || m.d.shot.aim) {
+  if (q || m.d.shot?.lob || m.d.shot?.aim) {
     ctx.beginPath(); ctx.ellipse(tx,ty-1,12,3,0,0,Math.PI*2);
     ctx.lineWidth=3; ctx.strokeStyle='#602341'; ctx.stroke();
     ctx.lineWidth=1.5; ctx.strokeStyle=color; ctx.stroke();
   }
+  if (m.cast > 0 && m.d.castSkill) {
+    const rr = wpx(m.d.castSkill.r);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(x, y - 4, rr, rr * 0.24, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y - 4, rr * t, rr * 0.24 * t, 0, 0, Math.PI * 2);
+    ctx.fillStyle = kind === 'dodge' ? 'rgba(255,90,95,.22)' : 'rgba(110,240,255,.22)'; ctx.fill();
+    ctx.restore();
+  }
   const tagged = m.hp < m.d.hp || m.d.elite;
-  const dx = x + (tagged ? (m.d.elite ? 28 : 21) : 0);
-  const dy = top - 8 - (m.d.fly ? 4 : 0);
-  ctx.beginPath(); ctx.arc(dx,dy,8,0,2*Math.PI); finishShape('#482036','#ffe0ac');
-  ctx.beginPath(); ctx.arc(dx,dy,8,-Math.PI/2,Math.PI*(2*t-.5));
-  ctx.strokeStyle=color; ctx.lineWidth=2.8; ctx.stroke();
-  ptxt('!',dx,dy+4,color,.5,null,1.5);
+  const bw = 44, bh = 6, bx = Math.round(x - bw / 2), by = Math.round(top - (tagged ? 28 : 16));
+  panel(bx - 1, by - 1, bw + 2, bh + 2, '#1c1830');
+  rect(bx, by, Math.max(1, Math.round(bw * t)), bh, color);
+  rect(bx, by, Math.max(1, Math.round(bw * t)), 2, rim);
+  ptxt(label, x, by - 3, rim, 0.5, '#1c1830', 1);
 }

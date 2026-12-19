@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const repoRoot = process.cwd();
-const files = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'story', 'quests'];
+const files = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'story', 'quests', 'combat'];
 for (const f of files) {
   if (!fs.existsSync(path.join(repoRoot, `${f}.js`))) {
     console.error(`Expected Leafbound ${f}.js in cwd (${repoRoot})`);

@@ -50,7 +50,7 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       const wcol = skin && COMPANIONS[skin] ? COMPANIONS[skin].wcol : '';
       const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0, false, wcol, skin || '') : heroOf(G.p, 'idle', 0);
       const a = id ? +armor || 0 : (G.p ? visibleArmor(G.p) : 0);
-      w = a >= 6 && a <= 8 ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
+      w = a >= 6 && a <= 8 || a >= 20 ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
     } else {
       const s = kind === 'gear' ? gearArt(id, +variant || 0, tier || null) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
       w = h = kind === 'coin' ? 12 : 22; cv.width = cv.height = w * s.k; g.drawImage(s.cv, ((w - s.w) >> 1) * s.k, ((h - s.h) >> 1) * s.k);
@@ -156,7 +156,7 @@ function gearRow(it, button = '') {
   const pasObj = gearPassive(it);
   const pasLine = pasObj ? `<small class="pasLine">✦ <b>${pasObj.name}</b>: ${pasObj.desc}</small>` : '';
   return `<div class="row gearRow r${r}" style="--rc:${RARITY[r].color}">${gearIconBadge(it, p)}<span><span class="gearTitle"><span style="--tone:${RARITY[r].color}">${gearName(it, p)}</span> <em>Lv ${itemLevel(it)}</em>${srcTag}</span>
-    <small>${it.set ? `<b style="--tone:${SETS[it.set].color}">${SETS[it.set].name}</b> · ` : ''}${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small>${affLine}${pasLine}</span>${button}</div>`;
+    <small>${it.set ? `<b style="--tone:${SETS[it.set].color}">${SETS[it.set].name}</b> · ` : ''}${cur === it && p.cards[it.s] ? '◆ ' + MON[p.cards[it.s]].name + ' · ' : ''}+${gearStat(it)} ${GEAR[it.s].label}${weaponAspd(it) ? ` · ${weaponAspd(it) > 0 ? 'Fast +' : 'Heavy '}${weaponAspd(it)}%` : ''}${diff ? ` <b class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</b>` : ''}${low ? ` · level too low` : ''}</small>${affLine}${pasLine}</span>${button}</div>`;
 }
 const btn = (label, act, ok = true, cls = '') => `<button class="${cls}" ${ok ? '' : 'disabled'} onclick="${act}">${label}</button>`;
 const row = (label, note, button, icon = '') => `<div class="row">${icon}<span>${label}<small>${note}</small></span><div class="btns">${button}</div></div>`;
@@ -317,7 +317,7 @@ function skills() {
     const factor = path?.power?.[sk.key] || 1;
     const repeat = factor === 1 ? '' : p.path === 'assassin' ? ' per pass' : ' per pulse';
     const now = sk.key ? Math.round(skillPower(p, sk, Math.max(1,lv))*factor*100) + '% damage' + repeat +
-      ' · ' + skillCost(p,sk) + ' MP · ' + (+skillCooldown(p,sk).toFixed(2)) + 's' : 'Passive';
+      ' · ' + skillCost(p,sk) + ' MP · ' + (+skillCooldown(p,sk).toFixed(2)) + 's' + (sk.interrupt ? ' · Interrupt' : '') : 'Passive';
     const lock = sk.adv ? 'Choose a path at level ' + sk.lvl : 'Unlocks at level ' + sk.lvl;
     const bonus = trait?.[sk.key] ? '<small class="up">' + traitName(p.trait) + ' · ' + trait[sk.key] + '</small>' : '';
     const marks = Array.from({length:SKILL_MAX}, (_,i) => '<i' + (i<lv?' class="lit"':'') + '></i>').join('');
@@ -400,7 +400,7 @@ function attributeMenu() {
     return row(`<b>${name}</b> · ${rank} / ${ATTR_MAX}`, note, amounts, pic('icon:' + icon));
   }).join('');
   show(`<h2>Attributes</h2><p>${left} points left · Earn one per level · Bonuses per point</p>
-    <div class="statline">ATK ${Math.round(p.atk)} · HP ${p.maxHp} · MP ${p.maxMp} · SPD ${Math.round(p.spd)} · CRIT ${p.crit}%</div>
+    <div class="statline">ATK ${Math.round(p.atk)} · HP ${p.maxHp} · MP ${p.maxMp} · SPD ${Math.round(p.spd)} · ASPD ${(1 / formCooldown(p, FORM_STATS[p.form])).toFixed(2)}/s · CRIT ${p.crit}%</div>
     ${rows}<p class="sub">Attribute points are separate from skill points.</p>`,
     'attributes', 'Close', btn('Skills (K)', 'skills()') + btn(G.map.hub ? 'Reset attributes' : 'Reset in town', 'resetMenu(true)', G.map.hub && left < p.lvl - 1));
 }
@@ -449,25 +449,38 @@ function album(slot = 'weapon') {
     <p class="sub">Changing gear keeps the card. Swap or remove it for free.</p>`, 'album', 'Close', btn('Bag (I)', 'bag()'));
 }
 
-function market() {
+let marketTab;
+function market(tab) {
   const p = G.p, here = G.mapId === 'bell';
-  const cards = MARKET.map(it => {
+  if (tab) marketTab = tab;
+  else if (G.ui !== 'market') marketTab = (MARKET.find(it => it.id === p.look) || MARKET[0]).set;
+  const tabs = [...new Set(MARKET.map(it => it.set))].map(set => {
+    const all = MARKET.filter(it => it.set === set), n = all.filter(it => p.wardrobe.includes(it.id)).length;
+    return btn(`${set} ${n}/${all.length}`, `market('${set}')`, set !== marketTab, set === marketTab ? 'active' : '');
+  }).join('');
+  const short = it => { // what is still missing, so that the button says what to collect
+    const need = [['crystals', 'Crystal'], ['horns', 'Horn']].map(([k, name]) => [it[k] - p[k], name]).filter(([n]) => n > 0);
+    return 'Need ' + (need.map(([n, name]) => `${n} ${name}${n > 1 ? 's' : ''}`).join(' + ') || it.coins - p.coins + ' coins');
+  };
+  const from = token => HUNTS.filter(h => h.token === token).map(h => `${h.name} (Lv ${h.level})`).join(' or ');
+  const cards = MARKET.filter(it => it.set === marketTab).map(it => {
     const owned = p.wardrobe.includes(it.id), wearing = p.look === it.id;
     const cost = [it.crystals && it.crystals + ' Crystals', it.horns && it.horns + ' Horns'].filter(Boolean).join(' + ');
     const buy = canBuyLook(p,it);
     const button = owned
       ? btn(wearing ? 'Remove' : 'Wear', `act(wearLook,${wearing ? 'null' : "'" + it.id + "'"})`, true, wearing ? 'active' : 'go')
-      : btn(p.lvl < it.lvl ? 'Requires Lv ' + it.lvl : buy ? 'Buy and wear' : here ? 'Collect more' : 'Visit Bellhaven', `act(buyLook,'${it.id}')`, buy, buy ? 'go' : '');
-    return `<div class="look ${it.id}">
+      : btn(p.lvl < it.lvl ? 'Requires Lv ' + it.lvl : buy ? 'Buy and wear' : here ? short(it) : 'Visit Bellhaven', `act(buyLook,'${it.id}')`, buy, buy ? 'go' : '');
+    return `<div class="look ${it.id}" style="--hue:${it.color}">
       <div class="showcase"><canvas data-pic="look:${p.cls}:${p.path || ''}:${p.eq.weapon.t}:${it.look}"></canvas></div>
-      <b>${it.name}</b><span class="quality">Rare · Item Lv ${it.lvl}</span>
+      <b>${it.name}</b><span class="quality">Outfit · Lv ${it.lvl}</span>
       <span class="desc">${it.note}</span>
       <span class="cost">${owned ? (wearing ? 'Equipped' : 'In wardrobe') : price(it.coins) + '<br>' + cost}</span>${button}</div>`;
   }).join('');
   show(`<h2>${here ? 'Night Market' : 'Wardrobe'}</h2>
-    <p class="wallet">Lv ${p.lvl} · ${price(p.coins)} · ${p.crystals} Crystals · ${p.horns} Horns</p>
+    <p class="wallet">Lv ${p.lvl} · ${price(p.coins)} · ${p.crystals} Crystals · ${p.horns} Horns · ${p.wardrobe.length} / ${MARKET.length} outfits</p>
+    <div class="btns mid">${tabs}</div>
     <div class="collection">${cards}</div>
-    <p>Hunt bosses drop materials. Crystal Golem gives Crystals. Thunder Ram gives Horns.</p>
+    <p><b>Horns:</b> hunt ${from('Horn')}.<br><b>Crystals:</b> hunt ${from('Crystal')}, or clear a dungeon.</p>
     <p class="marketTip">${here ? 'Permanent outfits for this hero. Your equipment stats stay the same.' : 'Buy outfits at the Night Market in Bellhaven. Wear them anywhere.'}</p>`,
     'market', 'Close', btn('Bag (I)', 'bag()') + (G.map.hub ? btn('Hunt board', 'hunts()') : ''));
 }
@@ -496,7 +509,7 @@ function hunts() {
   const cards = HUNTS.map((h,i) => {
     const ready = p.lvl >= h.level && G.map.hub;
     const stars = Math.min(3, STAR_LVL.filter(l => l <= h.level).length);
-    const reward = `${stars ? '★'.repeat(stars) : 'Rare+'} · +5 ${MON[h.card].name} Card`;
+    const reward = `+1 ${h.token} · ${stars ? '★'.repeat(stars) : 'Rare+'} · +5 ${MON[h.card].name} Card`;
     return `<div class="bounty alpha"><div class="scene hunt${i}">${h.bosses.map(id => '<canvas data-pic="boss:' + id + '"></canvas>').join('')}</div>
       <div class="contract"><b>${h.name}</b> · Lv ${h.level}<br>
       ${MAPS[h.field].name} · ${h.elite ? 'Giant' : h.goal + ' foes'}<br>
@@ -512,10 +525,10 @@ function hunts() {
       <small>${d.rooms.length} rooms · door in ${m.name}</small><br>
       <strong class="${locked ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div></div>`;
   }).join('');
-  show(`<h2>Hunt board</h2><p>Biome Alpha Hunts grant Monster Cards, Forge essences, and ★–★★★ gear.</p>
+  show(`<h2>Hunt board</h2><p>Finish the field goal, open the map (M) and enter the boss arena. The boss gives the reward shown.</p>
     <div class="huntGrid">${cards}</div><div class="dungeonGrid">${doors}</div>
     <p class="sub">Sets, ★★★★, and Mythic gear stay exclusive to Dungeons and the Forge. ${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'T lets you pause a hunt.'}</p>`,
-    'hunts', 'Close', btn('Map (N)', 'world()'));
+    'hunts', 'Close', btn('Map (M)', 'world()'));
 }
 
 // Navigation uses the playable portals as its source of truth.
