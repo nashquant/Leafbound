@@ -4,16 +4,20 @@
 
 Read and follow the matching skill before starting work (canonical files live under `.agents/skills/`, symlinked under `.claude/skills/` for Claude Code discovery):
 
-| Skill | Path | When to Use |
-| --- | --- | --- |
-| `leafbound-sprite-art` | `.claude/skills/leafbound-sprite-art/SKILL.md` | Creating, reworking, or polishing any monster, boss, NPC, familiar, or character sprite (`sprites.js`, `heroes.js`, `dungeons/art.js`, `wrecks.js`). Includes `render_sheet.mjs` and the mandatory 2-pass visual loop. |
-| `leafbound-balance` | `.claude/skills/leafbound-balance/SKILL.md` | Adjusting class stats, skills, traits, XP curves, monster/boss HP or ATK, difficulty multipliers, loot/forge costs, or progression pacing (`data.js`, `game.js`, `builds.js`, `paths.js`, `gear.js`, `encounters.js`). Includes `audit_balance.mjs`. |
-| `leafbound-animation` | `.claude/skills/leafbound-animation/SKILL.md` | Authoring or polishing frame cycles, attack arcs, telegraphs, hit-stop, screen shake, trails, or skill/ambient VFX (`heroes.js`, `dungeons/art.js`, `sprites.js`, `effects.js`, `draw.js`, `game.js`). Includes `render_anim.mjs`. |
+| Skill | Path | Bundled Script | When to Use |
+| --- | --- | --- | --- |
+| `leafbound-sprite-art` | `.claude/skills/leafbound-sprite-art/SKILL.md` | `render_sheet.mjs` | Creating, reworking, or polishing any monster, boss, NPC, familiar, or character sprite (`sprites.js`, `heroes.js`, `dungeons/art.js`, `wrecks.js`). Mandatory 2-pass visual loop. |
+| `leafbound-balance` | `.claude/skills/leafbound-balance/SKILL.md` | `audit_balance.mjs` | Adjusting class stats, skills, traits, XP curves, boss/mob HP or ATK, difficulty multipliers, loot/forge costs, or progression pacing (`data.js`, `game.js`, `builds.js`, `paths.js`, `gear.js`, `encounters.js`). |
+| `leafbound-animation` | `.claude/skills/leafbound-animation/SKILL.md` | `render_anim.mjs` | Authoring or polishing frame cycles, attack arcs, telegraphs, hit-stop, screen shake, trails, or skill/ambient VFX (`heroes.js`, `dungeons/art.js`, `sprites.js`, `effects.js`, `draw.js`, `game.js`). |
+| `leafbound-level-design` | `.claude/skills/leafbound-level-design/SKILL.md` | `audit_maps.mjs` | Creating, editing, or auditing maps, platforms, ropes, pits, rafts, tides, hidden sinks, chests, dungeon rooms, or world atlas placement (`data.js`, `game.js`, `ui.js`). |
+| `leafbound-boss-design` | `.claude/skills/leafbound-boss-design/SKILL.md` | `audit_bosses.mjs` | Creating, reworking, or auditing boss encounters, `RITES`, `BOSS_ADDS`, phase transitions, `FONT`-safe cues, preload wiring, or signature drops (`encounters.js`, `story.js`, `monsters.js`, `gear.js`, `preload.js`). |
+| `leafbound-ui-menus` | `.claude/skills/leafbound-ui-menus/SKILL.md` | `render_menus.mjs` | Adding, editing, or auditing DOM menus, enamel HUD, `data-pic` sprite badges, keyboard navigation, or overflow checks (`ui.js`, `assets/menus.css`, `draw.js`, `coast.js`). |
+| `leafbound-audio` | `.claude/skills/leafbound-audio/SKILL.md` | `audit_audio.mjs` | Composing or auditing procedural WebAudio tunes, scales, map bindings, ambient beds, or `SFX` synthesis (`audio.js`, `game.js`). |
 
 ## Core Project Constraints
 
 - Dependency-free classic browser JS loaded directly from `index.html` — no build step, frameworks, or npm packages.
-- All art is original and painted procedurally with `px.js` (no external assets or MCPs).
+- All art and audio are original and synthesized in code (`px.js`, `audio.js`, `SFX`) — no external assets or MCPs.
 - Code, comments, commit messages, and `WORKLOG.md` are strictly in English.
 - **Never reveal story plot spoilers in chat.** Keep plot twists and dialogue inside `LORE.md` and `story.js`.
 - **Never run `git reset --hard` or delete untracked files.** Preserve uncommitted work in every worktree.

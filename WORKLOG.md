@@ -4,6 +4,19 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**7-skill studio suite (`level`, `boss`, `UI`, `audio`) + `bossMotion` & jump-stretch animations (`skills-suite`)**
+
+- Added four more canonical cross-agent skills under `.agents/skills/` with `.claude/skills/` symlinks and updated `CLAUDE.md` to index all 7 skills (built in `maple-story-dragon` on `skills-suite`, zero edits to `sprites.js` or `main`):
+  - **`leafbound-level-design`**: `SKILL.md`, `references/geometry-rules.md`, `scripts/audit_maps.mjs` (61 maps audited, 0 errors, 7 advisory warnings for arena maps lacking explicit `retry`).
+  - **`leafbound-boss-design`**: `SKILL.md`, `references/boss-architecture.md`, `scripts/audit_bosses.mjs` (0 unsupported bitmap `FONT` glyphs in cue literals; 1 advisory noting `kraken` is missing from `BOSS_ADDS`).
+  - **`leafbound-ui-menus`**: `SKILL.md`, `references/menu-rules.md`, `scripts/render_menus.mjs` (`hunts`, `world`, and `forge` verified with zero overflow: `388/388`, `505/505`, `372/372`).
+  - **`leafbound-audio`**: `SKILL.md`, `references/audio-grammar.md`, `scripts/audit_audio.mjs` (10 tunes, 22 ambient themes, 21 defined SFX, 20 static calls — 0 errors, 0 warnings).
+- Upgraded procedural animation & combat feel in `monsters.js` and `draw.js` using `leafbound-animation`:
+  - `bossMotion(m)` adds universal subtle breathing, Phase III crimson-gold heat shimmer & rising sparks, tactile boss hit recoil, and signature deterministic motion cues for `kraken`, `harbor`, `chartwick`, `matriarch`, `broodmother`, `ironback`, and `frostclaw` (preserving `diver`, `twins`, `golem`, and `ram`).
+  - `drawHero(p)` adds subtle volume-preserving airborne jump takeoff stretch (`vy < -140`).
+- Checks: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus`, `node tools/bench.js --story`, and `node tools/bench.js` (61 maps, 5,490 frames, draw median 1.1 ms / p95 1.9 ms / max 12.7 ms, frame median 16.7 ms / p95 16.7 ms / max 16.8 ms, zero frames > 25 ms, zero `slowDraws`; `blackwake` first draw 1.8 ms, `light4` first draw 1.6 ms) all passed.
+- Captures inspected in headless Chrome: `menu_hunts.png`, `anim_boss_harbor_open.png`, `anim_boss_kraken_open.png`, `anim_boss_frostclaw_charge.png`.
+
 **Cross-agent `leafbound-balance` and `leafbound-animation` skills (`skills-suite`)**
 
 - Added canonical workspace skills under `.agents/skills/` with `.claude/skills/` symlinks and updated the `CLAUDE.md` skill index (built in `maple-story-dragon` on `skills-suite` from `796b19c` to avoid conflicting with ongoing sprite work on `main`):
