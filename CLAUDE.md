@@ -6,6 +6,7 @@ Read and follow the matching skill before starting work (canonical files live un
 
 | Skill | Path | Bundled Script | When to Use |
 | --- | --- | --- | --- |
+| `leafbound-multi-agent` | `.claude/skills/leafbound-multi-agent/SKILL.md` | — | Every change to this repo. Worktrees, owners of pending edits, waiting for other T3 threads, conflicts, and landing on `main`. |
 | `leafbound-sprite-art` | `.claude/skills/leafbound-sprite-art/SKILL.md` | `render_sheet.mjs` | Creating, reworking, or polishing any monster, boss, NPC, familiar, or character sprite (`sprites.js`, `heroes.js`, `dungeons/art.js`, `wrecks.js`). Mandatory 2-pass visual loop. |
 | `leafbound-balance` | `.claude/skills/leafbound-balance/SKILL.md` | `audit_balance.mjs` | Adjusting class stats, skills, traits, XP curves, boss/mob HP or ATK, difficulty multipliers, loot/forge costs, or progression pacing (`data.js`, `game.js`, `builds.js`, `paths.js`, `gear.js`, `encounters.js`). |
 | `leafbound-animation` | `.claude/skills/leafbound-animation/SKILL.md` | `render_anim.mjs` | Authoring or polishing frame cycles, attack arcs, telegraphs, hit-stop, screen shake, trails, or skill/ambient VFX (`heroes.js`, `dungeons/art.js`, `sprites.js`, `effects.js`, `draw.js`, `game.js`). |

@@ -4,6 +4,12 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Skill for multi-agent development (`.agents/skills/leafbound-multi-agent`).**
+- Owner: several agents always develop this game at the same time, in T3 Code.
+- The skill says how to find who owns pending edits, wait for another thread, resolve conflicts and land on `main`. `CLAUDE.md` lists it for every change.
+- Decision: the main checkout only receives finished work. An agent that edited there blocked four branches today.
+- Why threads come first: `ListAgents` shows only Claude sessions, so nobody could see that the pending edits belonged to an Antigravity thread.
+
 **World map rebuilt as an atlas in two levels (branch `atlas`, merged into `main`).**
 - Cause (player report): the old map drew roads that do not exist, drew one-way roads as plain roads, and crossed its lines. In Moonfall it suggested many ways out; the map has three gates.
 - Roads now come from `MAPS` portals and sinks only (`atlasRoads`, `ui.js`). `REGIONS` holds layout alone: the sheet of each place, its spot, its emblem, and the signposts to other regions. No connection is listed by hand.
