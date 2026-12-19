@@ -717,25 +717,24 @@ const regionOf = id => Object.keys(REGIONS).find(r => REGIONS[r].places[doorMap(
 // The gates of a place that the hero can know of. A hidden place gives its gate away only to a hero who has been there.
 const gates = id => [...MAPS[id].portals, ...(MAPS[id].sinks || [])].filter(q => !q.dungeon && !q.door && shown(q) && (!MAPS[q.to].hidden || seen(q.to)));
 const charted = id => !MAPS[id].hidden || seen(id); // a hidden place has no mark until the hero has been there
-// A place of the story has a name once the hero has entered it, or has stood in a place with a gate to it. Until then it is a "?".
-const known = id => seen(id) || (!MAPS[id].zone && !MAPS[id].hidden) || Object.keys(MAPS).some(k => seen(k) && gates(k).some(q => q.to === id));
-const found = r => Object.keys(REGIONS[r].places).some(seen), listed = r => Object.keys(REGIONS[r].places).some(charted);
+// The map opens as the hero walks: a place has a name once the hero has entered it, or has stood in a place with a gate to it. Until then it is a "?".
+const known = id => seen(id) || Object.keys(MAPS).some(k => seen(k) && gates(k).some(q => q.to === id));
+const found = r => Object.keys(REGIONS[r].places).some(seen), listed = r => Object.keys(REGIONS[r].places).some(known);
 const regionLow = r => Math.min(...Object.keys(REGIONS[r].places).map(k => parseInt(levelBand(MAPS[k]).slice(3))).filter(Boolean)); // the level of its easiest field
 function levelBand(m) { // where a hero of this level belongs, or '' for a place with no monsters
   const l = m.spawns.map(([type]) => MON[type]).filter(d => !d.prop).map(d => d.lvl), a = Math.min(...l), b = Math.max(...l);
   return m.wild ? 'Lv ' + m.wild + '+' : l.length ? 'Lv ' + a + (b > a ? '-' + b : '') : '';
 }
-// Every road the hero can know of, once. both: it has a gate at each end. lock: why a gate on it will not open. level: the level that opens it.
+// Every road that leaves a place the hero has entered, once. both: it has a gate at each end. lock: why a gate on it will not open. level: the level that opens it.
 function atlasRoads() {
   const roads = {};
   for (const a of Object.keys(MAPS)) if (!MAPS[a].room && charted(a)) for (const q of gates(a)) {
-    if (!known(a) && known(q.to)) continue; // a gate the hero has never seen is no road into a place they know
     const b = q.to, r = roads[a < b ? a + ' ' + b : b + ' ' + a] ||= { a, b, both: false, lock: null, level: 0 };
     if (r.a !== a) r.both = true;
     r.lock ||= portalLock(q);
     if (G.p.lvl < q.level) r.level = q.level;
   }
-  return Object.values(roads);
+  return Object.values(roads).filter(r => seen(r.a) || (r.both && seen(r.b))); // a one-way gate shows only to a hero who has stood by it
 }
 // The shortest way on foot, gate by gate: { path, lock }. Open gates come first. When they do not reach, the way through closed gates, with the reason the first one gives.
 function routeTo(to, from = doorMap(G.mapId)) {
@@ -820,7 +819,7 @@ function world(view) {
   const zoom = !was || was === view ? '' : view === 'world' ? ['out', ...REGIONS[was].at] : ['in', ...(was === 'world' ? REGIONS[view].at : [240, 105])];
   show(`<h2>World map</h2><div class="btns mid atlasTabs">${tabs}</div>
     <div class="atlasBox"><canvas id="atlas" width="960" height="420" aria-label="${view === 'world' ? 'World map' : 'Map of ' + REGIONS[view].name}"${zoom ? ` class="zoom ${zoom[0]}" style="transform-origin:${zoom[1] / 4.8}% ${zoom[2] / 2.1}%"` : ''}></canvas></div>
-    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : quest ? `◆ ${quest.title}: ${quest.goal}` : coastTip || 'Climb the ropes in Amberwood for a shortcut to Moonfall.'}</p>
+    <p>${p.lvl < WEST_LVL ? 'Both west gates open at level ' + WEST_LVL + '.' : quest ? `◆ ${quest.title}: ${quest.goal}` : coastTip || (seen('amber') ? 'Climb the ropes in Amberwood for a shortcut to Moonfall.' : 'The map opens as you walk.')}</p>
     <p id="atlasTip">${hunt ? huntGoal(hunt) : hint}</p>`, 'world', 'Close', board + (G.mapId === 'bell' ? btn('Night Market', 'market()') : ''));
   const atlas = document.getElementById('atlas'), main = ctx, sheet = atlasLayout(view);
   const repaint = to => { ctx = atlas.getContext('2d'); try { ctx.setTransform(2, 0, 0, 2, 0, 0); paintAtlas(view, sheet, to, goal); } finally { ctx = main; } };
@@ -863,10 +862,10 @@ function atlasNote(n) {
 // Where the gate of a place stands: the first map with a road there.
 const gateOf = id => Object.values(MAPS).find(m => m.portals.some(q => q.to === id) || m.sinks?.some(q => q.to === id)).name;
 // Every place the hero has entered, rooms of a region too: towns first, then the order of the map table. The band tells where a hero of this level belongs.
-// A field not entered yet is listed after them with the map that holds its gate. The story's own places stay out until the hero finds them.
+// A field not entered yet, but whose gate the hero has seen, is listed after them with the map that holds its gate. The story's own places stay out until the hero finds them.
 function places() {
   const open = seen;
-  const list = Object.keys(MAPS).filter(id => id !== G.mapId && !MAPS[id].room && (open(id) || !(MAPS[id].zone || MAPS[id].hidden))).sort((a, b) => open(b) - open(a) || !!MAPS[b].hub - !!MAPS[a].hub);
+  const list = Object.keys(MAPS).filter(id => id !== G.mapId && !MAPS[id].room && (open(id) || (known(id) && !(MAPS[id].zone || MAPS[id].hidden)))).sort((a, b) => open(b) - open(a) || !!MAPS[b].hub - !!MAPS[a].hub);
   const note = id => !open(id) ? 'via ' + gateOf(id) : MAPS[id].hub ? 'Town' : levelBand(MAPS[id]) || 'Explore';
   show(`<h2>Travel</h2><p>${G.map.hub ? 'Travel to any place you have entered.' : 'Travel leaves from a town.'} A place you have not entered shows where its gate is.</p>
     <div class="btns places">${list.map(id => btn('<span>' + MAPS[id].name + '</span><small>' + note(id) + '</small>', `if (travel('${id}')) closeUI()`, G.map.hub && open(id), MAPS[id].hub && open(id) ? 'go' : '')).join('')}</div>`, 'places', 'Close', btn('World map', 'world()'));

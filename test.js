@@ -2607,6 +2607,12 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   for (const [r, R] of Object.entries(g.REGIONS)) for (const id of [...Object.keys(R.places), ...Object.keys(R.exits)]) assert(g.MAPS[id] && !g.MAPS[id].room && (R.places[id] || g.regionOf(id) !== r), `${r}: ${id}`);
   for (const id of Object.keys(g.MAPS)) assert(g.REGIONS[g.regionOf(id)], `${id}: a dungeon room stands under the place that holds its door`);
 
+  // The map opens as the hero walks: a new hero reads the names behind the gates of Hearthvale, and nothing further.
+  { const p = hero('town'); p.seen = ['town']; const { nodes, roads } = g.atlasLayout('valley'), next = new Set(g.MAPS.town.portals.map(q => q.to));
+    for (const n of nodes) assert.strictEqual(n.kind === 'unknown', n.id !== 'town' && !next.has(n.id), `${n.id}: named only behind a gate the hero has seen`);
+    assert(nodes.some(n => n.kind === 'unknown') && roads.every(o => o.a === 'town' || o.b === 'town'), 'a road shows only from a place the hero has entered');
+    assert.strictEqual(g.atlasLayout('world').nodes.find(n => n.id === 'heights').name, '?', 'a region no gate leads to yet has no name'); }
+
   // The player's report: Moonfall has three gates, so the map shows three roads out of it and nothing else.
   let p = hero('moon'); p.seen = open(g.MAPS).filter(id => !g.MAPS[id].zone && !g.MAPS[id].hidden);
   let west = g.atlasLayout('west'), out = o => o.a === 'moon' ? o.b : o.b === 'moon' && o.both ? o.a : null;
