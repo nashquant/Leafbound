@@ -90,10 +90,10 @@ const freeRank = (p, sk) => sk.key === 'C' || (sk.adv && p.adv) || (sk.key === '
 const safe = p => p.hurtT > 0 || p.dash > 0 || p.evadeT > 0; // nothing can hurt the hero right now
 
 function newPlayer(cls) {
-  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, bagUp: 0, crystals: 0, horns: 0, runs: {}, wardrobe: [], look: {}, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
+  const p = { cls, diff: 1, lvl: 1, xp: 0, coins: 0, bagUp: 0, crystals: 0, horns: 0, runs: {}, unsealed: [], wardrobe: [], look: {}, codex: [], quests: {}, track: null, oldDoor: false, party: null, fam: null, sp: 0, adv: false, path: null, trait: null, home: 'town', bellVisited: false, seen: ['town'], story: { branch: null }, hurtN: 0, echoT: 0, hop: false, guardT: 0, skills: {}, talents: {}, attrs: {}, defeats: {}, cards: {}, forks: {C:[], V:[], B:[], D:[]}, form: 0, elem: null, legacy: false, inv: {}, bag: [], chests: [], q: { i: 0, st: 'new', n: 0 },
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
-    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0, holy: 0, perfectDodge: 0 }, scrap: 0,
-    brace: false, deflectT: 0, riposteT: 0, perfectT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
+    x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, warcry: 0, riptide: 0, resonance: 0, holy: 0, perfectDodge: 0 }, scrap: 0,
+    brace: false, deflectT: 0, riposteT: 0, perfectT: 0, combatT: 0, streakN: 0, streakT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
     grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0,
     flow: 0, flowT: 0, move: null, moves: [], plunge: null, flask: [], blooms: {}, bloomBag: [], wardN: 0 }; // combat.js: none of this is saved
   for (const id in ATTRS) p.attrs[id] = 0;
@@ -190,6 +190,7 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
   p.landPulse = 0; p.jumping = false; p.grace = p.jumpBuffer = 0; p.hurtN++; // rites read hurtN to tell a clean dodge
   p.evadeT = p.linkT = 0; p.downT = p.action = p.plunge = null; p.flow = Math.max(0, p.flow - FLOW.hurt); questHurt();
   p.hp -= dmg; p.hurtT = braced ? 0.55 : 1; p.dash = 0; p.rope = null; G.shake = 0.15; sfx(braced ? 'hit' : 'hurt');
+  if (!G.map.hub) p.combatT = PORTAL_COMBAT_CD;
   if (!braced && p.cards.armor !== 'knothop') { p.vx = dir * 220; p.vy = -260; p.ground = false; }
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
   if (p.hp <= 0 && setFull(p, 'ash') && !(p.cdT.ember > 0)) { // Last Ember
@@ -479,7 +480,21 @@ function updPlayer(dt) {
   // The class key works on the ground. A Knight braces behind the shield. A Mage who stands still gathers mana and, after a full charge, a Surge.
   const hold = keys[CLASS_KEY] && p.ground && !p.rope && p.dash <= 0 && p.evadeT <= 0 && p.hurtT < 0.75;
   const brace = hold && p.cls === 'knight';
-  if (brace && !p.brace) { teach(p); if (p.cdT.brace <= 0) p.deflectT = BRACE.deflect; }
+  if (brace && !p.brace) {
+    teach(p);
+    if (p.cdT.brace <= 0) p.deflectT = BRACE.deflect;
+    if (!(p.cdT.warcry > 0)) { // Warcry: pull nearby foes toward the Knight to set up cleaves and blocks
+      p.cdT.warcry = 4.0;
+      let pulled = 0;
+      for (const m of G.mons) {
+        if (!m.dead && !m.d.prop && Math.abs(m.x - p.x) <= 360 && Math.abs(m.y - p.y) <= 190) {
+          m.lurk = false; m.aggro = Math.max(m.aggro, 6.5); m.face = Math.sign(p.x - m.x) || m.face; pulled++;
+        }
+      }
+      fx('warcry', p.x, p.y - 26, 0.45, { radius: 360 });
+      if (pulled) { sfx('bellGold'); floatText(p.x, p.y - 72, 'Warcry!', '#ffe98a', '#c96f28'); }
+    }
+  }
   if (!brace && p.brace) { p.cdT.brace = BRACE.rest; p.deflectT = 0; }
   p.brace = brace;
   p.gather = hold && p.cls === 'mage' && !ax;
@@ -555,6 +570,7 @@ function updPlayer(dt) {
     const portal = map.portals.find(q => shown(q) && Math.abs(q.x - p.x) < 40 && Math.abs((q.y || GROUND) - p.y) < 4);
     const npc = (map.npcs || []).find(n => shown(n) && Math.abs(n.x - p.x) < (FOLK[n.id]?.sign ? 42 : 60) && p.y === (n.y || GROUND));
     const chest = (map.chests || []).find(c => !p.chests.includes(c.id) && Math.abs(c.x - p.x) < 34 && c.y === p.y);
+    const huntAltar = G.hunt && !G.hunt.spec.rooms && G.hunt.stage < 0 && G.mapId === G.hunt.spec.field && Math.abs(p.x - G.hunt.spec.altarX) < 52 && Math.abs(p.y - GROUND) < 20;
     const lock = portal && portalLock(portal);
     if (lock) say(lock, '#ffd583');
     else if (portal?.ferry) {
@@ -563,6 +579,11 @@ function updPlayer(dt) {
     }
     else if (portal) { sfx('portal'); if (portal.dungeon) runDoor(portal.dungeon); else if (portal.door && runOf() && MAPS[portal.to].room) nextRoom(portal); else loadMap(portal.to, portal.tx, portal.ty); }
     else if (G.returnTrip && Math.abs(p.x - map.start) < 42 && p.y === GROUND) townPortal();
+    else if (huntAltar) {
+      if (huntRitualOpen(G.hunt)) enterArena();
+      else if (huntReadyForRitual(G.hunt)) performHuntRitual();
+      else say('Finish the hunt kills and gather all relics first.', '#ffcf8a');
+    }
     else if (chest) openChest(chest);
     else if (npc) (npc.id === 'market' ? market : npc.id === 'shop' ? shop : npc.id === 'elder' ? talk : npc.id === 'anvil' ? forge : npc.id === 'banker' ? bank : npc.id === 'dealer' ? wheel : () => talkTo(npc))(); // menus live in ui.js
   }
@@ -578,9 +599,21 @@ const dust = (x, y, n) => burst(x, y - 2, n, { k: 2, c: '255,250,235', dir: -1.5
 function collect(d) {
   const p = G.p; // d.prize: like a chest, the gear of a Hunt or run boss may overflow the bag, as far as a save keeps it
   if (d.k === 'bloom') return takeBloom(d);
+  if (d.k === 'relic') {
+    if (G.hunt && !G.hunt.spec.rooms) {
+      G.hunt.relics = Math.min(G.hunt.spec.relics, (G.hunt.relics || 0) + 1);
+      say(`${d.name} (${G.hunt.relics}/${G.hunt.spec.relics})`, '#e6b8ff');
+      sfx('quest');
+      if (huntReadyForRitual(G.hunt)) say(huntGoal(G.hunt), '#e6b8ff');
+    }
+    d.got = 0.2;
+    return;
+  }
   if (d.k === 'coin') { p.coins += d.n; say(`+${d.n} coins`, '#ffd23f'); sfx('coin'); }
   else if (d.k === 'item') {
-    p.inv[d.id]++; say(`Picked up ${ITEMS[d.id].name}`); sfx('pick');
+    p.inv[d.id]++;
+    if (ITEMS[d.id]?.rare) { say(`Rare reagent: ${ITEMS[d.id].name}!`, '#ffe47a'); sfx('quest'); }
+    else { say(`Picked up ${ITEMS[d.id].name}`); sfx('pick'); }
   } else {
     if (p.bag.length >= bagMax(p) + (d.prize ? BAG_SPARE : 0)) return say('Bag is full. Sell, salvage or store gear in town.', '#ff9a9a');
     const it = d.it, name = gearName(it, p), cur = p.eq[it.s];
@@ -649,7 +682,7 @@ function mobCastSkill(m, dt) {
   }
   if (Math.abs(dx) < cs.r * 1.15 && Math.abs(p.y - m.y) < 60 && (m.shotT -= dt) <= 0 && G.t >= G.nextShot) {
     m.face = Math.sign(dx) || m.face; m.aimX = m.x; m.aimY = m.y; m.moving = false;
-    m.cast = m.castMax = cs.time; m.castName = cs.name; m.castKind = cs.kind; G.nextShot = G.t + 0.7;
+    m.cast = m.castMax = cs.time; m.castName = cs.name; m.castKind = cs.kind; G.nextShot = G.t + 0.35;
     return true;
   }
   return false;
@@ -672,7 +705,7 @@ function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire.
   const see = Math.abs(dx) < sh.range && Math.abs(dx) > 40 && Math.abs(p.y - m.y) < (sh.lob || sh.aim ? 190 : 46);
   if (see && (m.shotT -= dt) <= 0 && G.t >= G.nextShot) {
     m.aimX = p.x; m.aimY = p.y; m.face = Math.sign(dx); m.moving = false;
-    m.cast = m.castMax = MON_CAST_TIME; m.castName = sh.k.toUpperCase(); m.castKind = 'interrupt'; m.shotT = sh.cd * rnd(0.8, 1.3); G.nextShot = G.t + 0.9;
+    m.cast = m.castMax = MON_CAST_TIME; m.castName = sh.k.toUpperCase(); m.castKind = 'interrupt'; m.shotT = sh.cd * rnd(0.8, 1.3); G.nextShot = G.t + 0.45;
     return true;
   }
   return false;
@@ -715,7 +748,7 @@ function rush(m, dt) {
     const windup = dive ? 1.05 : m.type === 'fox' || m.type === 'rime' ? 0.78 : 0.95;
     m.plan = { x, y: dive ? p.y : fly ? p.y - 6 : m.y, fromX: m.x, fromY: m.y, warn: windup, windup, progress: 0 };
     m.face = Math.sign(dx) || m.face; m.moving = false; m.kbv = 0;
-    G.nextRush = G.t + 1.12;
+    G.nextRush = G.t + 0.55;
   }
   const q = m.plan;
   if ((q.warn -= dt) > 0) return true;
@@ -813,8 +846,10 @@ function updMon(m, dt) {
     while (m.poisonTick <= 0 && m.poisonStacks > 0 && !m.dead) {
       m.poisonTick += 0.5;
       const shield = m.seal && m.seal.phase !== 'open';
+      const inter = m.intermission || m.seal?.lead?.intermission;
       let tick = Math.max(1, Math.round((m.poisonDps || 2) * m.poisonStacks * 0.5));
       if (shield) tick = Math.max(0, Math.min(tick, m.hp - m.seal.floor));
+      if (inter) tick = Math.max(0, Math.min(tick, m.hp - inter.floor));
       tick = held(m, tick);
       if (tick > 0) {
         m.hp -= tick;
@@ -832,7 +867,8 @@ function updMon(m, dt) {
   if (m.listen > 0) { m.listen -= dt; m.moving = false; m.cast = 0; m.plan = null; return; } // the dusk ring: the whole valley listens
   if (m.lurk) {
     if ((dist > 150 || (m.type === 'kelpling' && Math.abs(p.y - m.y) > 78)) && m.hp === d.hp) return;
-    m.lurk = false; m.emerge = .28; m.aggro = 3; dust(m.x, m.y, 6); sfx('spit');
+    if (!G.by && !m.d.prop && !G.map.hub) p.combatT = PORTAL_COMBAT_CD;
+  m.lurk = false; m.emerge = .28; m.aggro = 3; dust(m.x, m.y, 6); sfx('spit');
   }
   if (m.stun > 0 || m.lift > 0) {
     m.cast = m.mendT = 0; m.plan = null; m.moving = false;
@@ -850,11 +886,19 @@ function updMon(m, dt) {
   }
   if (rallied(m)) dt *= CHAMP.haste;
   tickChamp(m, dt);
-  if (d.boss) { if (!signature(m, dt)) { tickBossEngine(m, dt); m.behavior(m, dt); } if (m.seal) return; }
+  if (!G.map.hub && (m.plan || m.cast > 0 || (m.aggro > 0 && dist < 160 && Math.abs(p.y - m.y) < 90)))
+    p.combatT = Math.max(p.combatT, PORTAL_COMBAT_CD);
+  if (d.boss) {
+    tickBossEngine(m, dt);
+    if (m.intermission || m.seal?.lead?.intermission) { m.moving = false; m.bs = 'tele'; return; }
+    if (!signature(m, dt)) m.behavior(m, dt);
+    if (m.seal) return;
+  }
   else if (d.breach && G.tide) { if (!breach(m, dt)) return; }
   else if (!((d.call || d.slam) && deckAttack(m, dt)) && !(d.shot && monShot(m, dt)) && !(d.castSkill && mobCastSkill(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
-    if (dist < (d.shot ? d.shot.range : m.type === 'puff' || m.type === 'venompuff' ? 108 : 255) &&
-        Math.abs(p.y - m.y) < (d.fly || d.shot?.lob ? 190 : 60)) m.aggro = Math.max(m.aggro, 1.4);
+    const sightX = d.shot ? Math.max(d.shot.range, 380) : m.type === 'puff' || m.type === 'venompuff' ? 220 : 380;
+    const sightY = d.fly || d.shot?.lob ? 220 : 125;
+    if (dist < sightX && Math.abs(p.y - m.y) < sightY) m.aggro = Math.max(m.aggro, d.shot ? 5.0 : 6.0);
     const hot = m.aggro > 0;
     let dir;
     if (hot) {
@@ -873,11 +917,25 @@ function updMon(m, dt) {
     m.moving = !!dir;
     if (!hot && (m.x <= m.lo && dir < 0 || m.x >= m.hi && dir > 0)) m.dir = -dir;
     if (m.hopCd > 0) m.hopCd -= dt;
-    if (hot && !d.fly && !d.shot && !d.mend && !G.map.pits && !(m.hopCd > 0) && p.ground && p.y < m.y - 30 && p.y >= m.y - 110 && dist < 135) {
-      const plat = G.map.plats.find(q => q[1] === p.y && m.x > q[0] + 10 && m.x < q[0] + q[2] - 10);
-      if (plat) { // Aggroed walker hops onto the ledge above to chase a platform camper
-        m.y = m.baseY = plat[1]; m.lo = plat[0] + d.w / 2; m.hi = plat[0] + plat[2] - d.w / 2;
-        m.hopCd = 3.5; dust(m.x, m.y, 5);
+    if (hot && !d.fly && !d.shot && !d.mend && !G.map.pits && !(m.hopCd > 0) && p.ground) {
+      if (p.y < m.y - 24 && p.y >= m.y - 135 && dist < 185) {
+        const plat = G.map.plats.find(q => q[1] === p.y && m.x > q[0] + 10 && m.x < q[0] + q[2] - 10)
+          || G.map.plats.filter(q => q[1] < m.y - 24 && q[1] >= p.y && m.x > q[0] + 10 && m.x < q[0] + q[2] - 10).sort((a, b) => b[1] - a[1])[0];
+        if (plat) { // Aggroed walker hops onto the ledge above to chase a platform camper
+          m.y = m.baseY = plat[1]; m.lo = plat[0] + d.w / 2; m.hi = plat[0] + plat[2] - d.w / 2;
+          m.hopCd = 2.4; dust(m.x, m.y, 5);
+        }
+      } else if (p.y > m.y + 24 && m.y < GROUND && dist < 240) {
+        const below = floorAt(m.x, m.y + 8);
+        if (below > m.y && below <= p.y + 10) { // Aggroed walker drops down to pursue a hero below
+          m.y = m.baseY = below;
+          if (below === GROUND) { m.lo = 30; m.hi = G.map.w - 30; }
+          else {
+            const plat = G.map.plats.find(q => q[1] === below && m.x > q[0] && m.x < q[0] + q[2]);
+            if (plat) { m.lo = plat[0] + d.w / 2; m.hi = plat[0] + plat[2] - d.w / 2; }
+          }
+          m.hopCd = 2.0; dust(m.x, m.y, 5);
+        }
       }
     }
     if (d.fly) { const vSpd = hot ? 125 : 80; m.hov += clamp((hot ? p.y - (d.shot || d.dive ? 92 : 4) : m.baseY) - m.hov, -vSpd * dt, vSpd * dt); m.y = m.hov + Math.sin(m.ph * 2.2) * 8; }
@@ -897,7 +955,16 @@ function hitMon(m, mult, element = null, dir = 0) {
     floatText(p.x, p.y - 68, 'Counter!', '#fff399', '#e58e26');
   }
   if (m.brokenT > 0) mult *= 1 + INTERRUPT.bonus;
+  if (!G.by && !m.d.prop && !G.map.hub) p.combatT = PORTAL_COMBAT_CD;
   m.lurk = false;
+  const inter = m.intermission || m.seal?.lead?.intermission;
+  if (inter) {
+    mult *= 0.1;
+    if (m.hp <= inter.floor) {
+      if (G.t >= (G.barrierT || 0)) { G.barrierT = G.t + 0.9; floatText(m.x, m.y - m.d.h - 24, 'Barrier!', '#e6b8ff', '#582c8a'); }
+      return;
+    }
+  }
   const shield = m.seal && m.seal.phase !== 'open' && !m.seal.alwaysDamageable && !(m.staggerT > 0);
   if (G.heavy && m.seal?.casting && !m.seal.broken && !G.by) cleanAnswer(p, m);
   if (G.heavy && m.seal?.casting) m.seal.broken = true; // a heavy hit breaks the spell of a boss that can be interrupted, through any ward
@@ -947,6 +1014,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (p.surgeT > 0) mult *= 1 + GATHER.bonus;
   let dmg = Math.max(1, Math.round(p.atk * mult * rnd(0.85, 1.15) * (crit ? 1.5 + a.power * 0.1 : 1)));
   if (shield) dmg = Math.min(dmg, m.hp - m.seal.floor);
+  if (inter) dmg = Math.max(0, Math.min(dmg, m.hp - inter.floor));
   dmg = held(m, dmg);
   m.hitDir = dir || Math.sign(m.x - p.x) || p.face;
   m.heavyHit = crit || back;
@@ -1031,6 +1099,7 @@ function killMon(m) {
   const coinMult = (p.cards.charm === 'shade' ? 1.25 : 1) + (gearAffixSum(p, 'coinPct') + 25 * hasGearPassive(p, 'fortune')) / 100;
   if (d.boss || Math.random() < 0.7) drop({ k: 'coin', n: Math.round(ri(d.coin[0], d.coin[1]) * coinMult) });
   if (d.mat && Math.random() < 0.45) drop({ k: 'item', id: d.mat });
+  if (d.rareMat && Math.random() < (d.elite ? 0.85 : 0.2)) drop({ k: 'item', id: d.rareMat });
   if (Math.random() < 0.08) drop({ k: 'item', id: 'hp' });
   if (Math.random() < 0.05) drop({ k: 'item', id: 'mp' });
   if (d.boss) {
@@ -1063,12 +1132,30 @@ function killMon(m) {
   if (leech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * leech / 100);
   if (d.boss || d.elite) { say(d.spare ? `${d.name} yields!` : `${d.name} defeated!`, '#ffd23f'); G.shake = 0.4; }
   huntKill(m);
+  if (m.bossAdd && m.owner && !m.owner.dead && m.owner.intermission) {
+    fx('orbDeflect', m.x, m.y - 24, 0.32, { face: Math.sign(m.owner.x - m.x) || 1 });
+    sfx('pick');
+  }
   if (d.boss) {
     for (const o of G.mons) if (o.bossAdd && o.owner === m) o.dead = true;
   }
   if (m.type === 'kraken' || m.type === 'harbor') G.haz = [];
   if (m.type !== 'kraken' && !m.summoned && !m.bossAdd && !runOf() && (!G.hunt || !d.boss) && !d.spare) G.respawns.push({ type: m.type, zone: m.zone, giant: tidewellGuardian(m), t: d.boss ? 60 : rnd(5, 9) });
-  gainXp(p, d.xp); questKill(m);
+  let xpGain = d.xp;
+  if (!d.boss && !d.prop) {
+    p.streakN = (p.streakT > 0 ? p.streakN : 0) + 1;
+    p.streakT = 2.4;
+    if (p.streakN >= 3) {
+      xpGain += Math.max(1, Math.round(d.xp * 0.2));
+      p.mp = Math.min(p.maxMp, p.mp + Math.max(2, Math.round(p.maxMp * 0.08)));
+      if (G.t >= (G.packFxT || 0)) {
+        G.packFxT = G.t + 0.35;
+        fx('packClear', p.x, p.y - 28, 0.45);
+        floatText(p.x, p.y - 84, `Pack Clear! x${p.streakN}`, '#fff199', '#e58e26');
+      }
+    }
+  }
+  gainXp(p, xpGain); questKill(m);
   tidewellPrize(m);
   if (d.boss) save();
   if (d.spare) spare(m);
@@ -1121,10 +1208,15 @@ function townPortal() {
     loadMap(trip.id, trip.x, trip.y, trip);
     p.hurtT = 0.7;
   } else {
-    const field = { id: G.mapId, x: p.x, y: p.y, ground: p.ground, entry: G.entry, bank: G.bank, tide: G.tide, rafts: G.rafts, hunt: G.hunt, mons: G.mons, drops: G.drops, respawns: G.respawns };
+    if (p.combatT > 0) {
+      sfx('hit');
+      say(`In combat! Wait ${Math.ceil(p.combatT)}s out of combat to open a portal.`, '#ff9e8a');
+      return false;
+    }
+    const field = { id: G.mapId, x: p.x, y: p.y, ground: p.ground, entry: G.entry, bank: G.bank, tide: G.tide, rafts: G.rafts, hunt: G.hunt, mons: G.mons, drops: G.drops, respawns: G.respawns, ttl: PORTAL_TTL, maxTtl: PORTAL_TTL };
     loadMap(p.home, MAPS[p.home].start);
     G.returnTrip = field;
-    say('Press T to return to ' + MAPS[field.id].name + '.', '#ffdf8d');
+    say(`Return portal to ${MAPS[field.id].name} stays open for ${PORTAL_TTL}s. Press T to return.`, '#ffdf8d');
   }
   sfx('portal');
 }
@@ -1201,6 +1293,7 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.shots = []; G.haz = []; G.fx = []; G.parts = []; G.texts = [];
   if (!trip) for (const [type, n, x0, x1, retired, at, giant] of G.map.spawns) if (!flag(retired)) for (let i = 0; i < n; i++) crown(spawnMon(type, x0, x1, at, giant));
   const p = G.p;
+  if (p) p.combatT = 0;
   if (G.map.hub) { p.home = id; if (id === 'bell') p.bellVisited = true; }
   if (!G.map.room && !p.seen.includes(id)) p.seen.push(id);
   G.entry = trip?.entry || [x, y]; // a return portal is no new way in
@@ -1228,6 +1321,17 @@ function update(dt) {
   const p = G.p;
   G.shake -= dt;
   if (G.washT > 0) G.washT = Math.max(0, G.washT - dt);
+  if (p.combatT > 0) p.combatT = Math.max(0, p.combatT - dt);
+  if (p.streakT > 0) { p.streakT = Math.max(0, p.streakT - dt); if (p.streakT <= 0) p.streakN = 0; }
+  if (G.map.hub && G.returnTrip && G.returnTrip.ttl > 0) {
+    G.returnTrip.ttl -= dt;
+    if (G.returnTrip.ttl <= 0) {
+      fx('portalClose', G.map.start, GROUND - 36, 0.72);
+      sfx('portal');
+      say('Your return portal faded away.', '#b9c8e6');
+      G.returnTrip = null;
+    }
+  }
   if (G.freeze > 0) { const slow = Math.min(dt, G.freeze); G.freeze -= slow; dt -= slow * 0.88; } // hit-stop: a short slow motion, so key presses are not lost
   G.t += dt;
   if (runOf() && !G.hunt.done) G.hunt.t += dt;
@@ -1392,12 +1496,14 @@ const scrapOf = it => Math.round((it.t + 1) * FORGE.scrap[it.r] * (1 + (it.stars
 const refineCost = it => it.r >= 3 ? null : { scrap: (it.t + 1) * FORGE.refine[it.r], coins: Math.round(gearPrice(it.s, it.t) * FORGE.coins[it.r]), crystals: it.r === 2 ? 1 : 0 };
 const craftTier = p => TIER_LVL.findLastIndex(l => l <= p.lvl);
 const craftCost = (p, set) => set ? { scrap: (craftTier(p) + 1) * FORGE.set.scrap, crystals: FORGE.set.crystals } : { scrap: (craftTier(p) + 1) * FORGE.craft };
-const canPay = (p, c) => !!c && G.map.hub && p.scrap >= c.scrap && p.coins >= (c.coins || 0) && p.crystals >= (c.crystals || 0);
+// Forge work needs an anvil in reach: Flint in Hearthvale, the Town Forges elsewhere. Anywhere else the menu is a preview.
+const atForge = () => !!G.map.hub && G.map.npcs.some(n => (n.id === 'anvil' || n.id === 'flint') && Math.abs(n.x - G.p.x) < 110 && (n.y || GROUND) === G.p.y);
+const canPay = (p, c) => !!c && atForge() && p.scrap >= c.scrap && p.coins >= (c.coins || 0) && p.crystals >= (c.crystals || 0);
 function pay(p, c) { p.scrap -= c.scrap; p.coins -= c.coins || 0; p.crystals -= c.crystals || 0; sfx('quest'); }
 const ownsSet = (p, id) => [...SLOTS.map(s => p.eq[s]), ...p.bag].some(it => it?.set === id);
 function salvage(i) {
   const p = G.p, it = p.bag[i];
-  if (!G.map.hub || !it) return false;
+  if (!atForge() || !it) return false;
   applySalvageYield(p, salvageYield(it)); p.bag.splice(i, 1); sfx('coin'); save();
   return true;
 }
@@ -1456,7 +1562,7 @@ function save() { // true when the browser kept it
       cls: p.cls, diff: p.diff, lvl: p.lvl, xp: p.xp, coins: p.coins, bagUp: p.bagUp, sp: p.sp,
       adv: p.adv, path: p.path, trait: p.trait, legacy: p.legacy, form: p.form, elem: p.elem,
       skills: p.skills, talents: p.talents, attrs: p.attrs, forks: p.forks,
-      defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, codex: p.codex,
+      defeats: p.defeats, cards: p.cards, crystals: p.crystals, horns: p.horns, scrap: p.scrap, runs: p.runs, unsealed: p.unsealed, codex: p.codex,
       quests: p.quests, track: p.track, oldDoor: p.oldDoor, party: p.party, fam: p.fam,
       wardrobe: p.wardrobe, look: p.look, home: p.home, bellVisited: p.bellVisited, seen: p.seen,
       inv: p.inv, eq: p.eq, bag: p.bag, chests: p.chests, story: p.story, muted: G.muted, noMusic: G.noMusic,
@@ -1475,6 +1581,10 @@ function loadSave(i = G.slot) { // saved data is untrusted: rebuild every field 
     p.lvl = int(s.lvl, 1, MAX_LVL); p.xp = int(s.xp, 0, xpNeed(p.lvl) - 1); p.coins = int(s.coins, 0, 1e9); p.bagUp = int(s.bagUp, 0, BAG_UP.cost.length);
     p.crystals = int(s.crystals, 0, 9999); p.horns = int(s.horns, 0, 9999); p.scrap = int(s.scrap, 0, 1e6);
     for (const id of Object.keys(DUNGEONS).flatMap(id => [id, deepKey(id)])) { const r = s.runs?.[id]; if (r?.clears > 0) p.runs[id] = { clears: int(r.clears, 1, 1e6), best: int(r.best, 1, 1e6), rank: ['S', 'A', 'B'].includes(r.rank) ? r.rank : 'B' }; }
+    p.unsealed = [...new Set([
+      ...(Array.isArray(s.unsealed) ? s.unsealed : []).filter(id => Object.hasOwn(DUNGEONS, id)),
+      ...Object.keys(DUNGEONS).filter(id => !!p.runs[id]),
+    ])];
     loadWardrobe(p, s);
     for (const id in ITEMS) p.inv[id] = int(s.inv && s.inv[id], 0, 9999);
     for (const slot of SLOTS) { const it = item(s.eq && s.eq[slot]); p.eq[slot] = it && it.s === slot && itemLevel(it) <= p.lvl ? it : p.eq[slot]; }

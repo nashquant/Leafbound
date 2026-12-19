@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 function usage() {
   console.error('Usage: node .agents/skills/leafbound-ui-menus/scripts/render_menus.mjs --out-dir <dir> <screen1> [screen2 ...]');
-  console.error('Screens: hunts world places bag forge shop skills paths talents skillTree market album armory journal notes offer truth talk ask reward bank wheel wheelgold bigbag');
+  console.error('Screens: hunts world places bag forge shop skills paths talents skillTree market album armory journal notes offer truth talk ask reward bank wheel wheelgold bigbag forgeaway');
   process.exit(1);
 }
 
@@ -33,12 +33,13 @@ const OPENS = {
   world: 'world();',
   places: 'places();',
   bag: 'bag();',
-  forge: 'forge();',
+  forge: "loadMap('bell', 4040, 260); forge();",
+  forgeaway: 'forge();',
   shop: 'shop();',
   bank: "for (const t of [0, 1, 2, 3, 4, 5]) p.bag.push({ s: 'weapon', t, r: t % 4 }); growVault(); growBag(); moveCoins(12000); for (let i = 0; i < 4; i++) storeGear(0); bank();",
   wheel: 'SPIN.won = WHEEL[0].prizes[0]; G.ui = "wheel"; wheel();',
   wheelgold: 'wheel(2);',
-  bigbag: "p.bagUp = 4; while (p.bag.length < bagMax(p) + 4) p.bag.push({ s: 'hat', t: 3, r: p.bag.length % 4 }); forge();",
+  bigbag: "p.bagUp = 4; while (p.bag.length < bagMax(p) + 4) p.bag.push({ s: 'hat', t: 3, r: p.bag.length % 4 }); loadMap('bell', 4040, 260); forge();",
   skills: 'skills();',
   paths: 'paths();',
   talents: 'talents();',

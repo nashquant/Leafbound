@@ -298,7 +298,7 @@ Elder Mira gives three. Clover (Sunny Meadow), Sorrel (Whisperwood), Smith Flint
 - **J** opens the journal. It names the task, the place, the gates on the way and the people: who they are, what they do and where they stand. The story beyond Bellhaven has its page there too.
 - The screen shows one quest at a time with its place. A gold mark shows the spot, or the gate that leads to it, in the field, on the minimap and on the world map.
 
-Flint's anvil in Hearthvale and the Town Forges in Bellhaven and Driftmoor open the forge.
+Flint's anvil in Hearthvale and the Town Forges in Bellhaven and Driftmoor open the forge. Salvage, refine, attune and craft work only there.
 
 ### Town services
 
@@ -411,7 +411,7 @@ The gold line on an item describes its own passive effect.
 | Terraplate | **Craft Only** | +12% max HP | **Quakeplate** adds 35% damage against armor and wards. Heavy and critical hits trigger Stone Tremor. |
 | Sunwarden | **Craft Only** | +10% skill damage | **Solaris** applies Solar Brand on hit. Detonating the brand restores 3% of max HP. |
 
-In town, press **I** and choose **Open Forge**. Outside town, you can inspect gear and preview costs.
+Stand at an anvil in a town and press **E**. Anywhere else, **I → Preview Forge** shows gear and costs, and changes nothing.
 The wallet shows what you have. Each action lists its materials and highlights shortages.
 Closing the menu saves your gear. **I → Codex** shows where to find each named piece.
 

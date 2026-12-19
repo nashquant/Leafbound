@@ -628,9 +628,14 @@ function drawPortal(q) {
   const x = X(q.x), y = Y(q.y || GROUND);
   if (x < -32 || x > LW+32) return;
   const oneWay = !q.returning && !MAPS[q.to].portals.some(r => r.to === G.mapId);
-  const name = (q.returning ? 'T · ' : '') + (G.p && G.p.lvl < q.level ? 'Lv ' + q.level + ' · ' : '') + MAPS[q.to].name, w = tw(name) + 10;
-  if (!locked) glow(() => halo(x, y - 33, 45, '108,145,255', .28 + .06 * Math.sin(G.t*3)));
+  const rem = q.returning && G.returnTrip ? Math.max(0, Math.ceil(G.returnTrip.ttl)) : null;
+  const fading = rem !== null && G.returnTrip.ttl <= 10;
+  const name = (q.returning ? 'T · ' : '') + (G.p && G.p.lvl < q.level ? 'Lv ' + q.level + ' · ' : '') + MAPS[q.to].name + (rem !== null ? ` (${rem}s)` : ''), w = tw(name) + 10;
+  const pAlpha = fading ? 0.55 + 0.35 * Math.sin(G.t * 10) : 1;
+  if (!locked) glow(() => halo(x, y - 33, 45, fading ? '255,168,108' : '108,145,255', (0.28 + 0.06 * Math.sin(G.t * 3)) * pAlpha));
+  ctx.save(); ctx.globalAlpha = pAlpha;
   blit(locked ? portalArt(0,'roadLocked') : portalArt(anim(8,6)), x, y);
+  ctx.restore();
   if (!locked) for (let i=0;i<5;i++) {
     const k = (G.t*.52+i/5)%1;
     flashPoint(x+Math.cos(i*4+k*3)*16,y-4-k*54,2.5*Math.sin(k*Math.PI),'#d2ffff');
@@ -659,8 +664,8 @@ function drawPortal(q) {
     enamel(lx-22,ly+13,44,11,3,'#462545','#df8658');
     ptxt('One way',lx,ly+21,'#ffe995',.5,null);
   }
-  enamel(lx-half,ly,w,13,4,'#201b39',locked ? '#f08a69' : '#8adbea');
-  ptxt(name,lx,ly+9,locked ? '#ffbd90' : '#ecffff',.5,null);
+  enamel(lx-half,ly,w,13,4,'#201b39',locked || fading ? '#f08a69' : '#8adbea');
+  ptxt(name,lx,ly+9,locked ? '#ffbd90' : fading ? '#ffd29c' : '#ecffff',.5,null);
   if (G.p && Math.abs(G.p.x - q.x) < 40 && Math.abs(G.p.y - (q.y || GROUND)) < 4) hint(locked ? 'Locked' : 'E Enter', lx, high ? ly + (oneWay ? 40 : 30) : ly - 6);
 }
 function drawChest(c) {
@@ -675,6 +680,26 @@ function drawDrop(d) {
   const still = d.vy === 0 && !d.got, x = X(d.x), y = Y(d.y) - (still ? 2 + Math.round(Math.sin(G.t * 4 + d.x) * 1.5) : 0);
   if (still) shadow(x, Y(d.y) + 1, 5);
   if (d.k === 'bloom') drawBloom(d, x, y, still);
+  else if (d.k === 'relic') {
+    const t = G.t, bob = Math.sin(t * 4.5 + d.x * 0.05) * 3;
+    glow(() => {
+      if (still) {
+        rect(x - 3, y - 68, 6, 62, 'rgba(206,142,255,0.22)');
+        rect(x - 1, y - 68, 2, 62, 'rgba(255,232,148,0.52)');
+      }
+      halo(x, y - 8 + bob, 16, '214,152,255', 0.54 + 0.2 * Math.sin(t * 6 + d.x));
+    });
+    ctx.save(); ctx.translate(x, y - 9 + bob);
+    ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 0); ctx.lineTo(0, 8); ctx.lineTo(-6, 0); ctx.closePath();
+    finishShape('#d898ff', '#fff0a8', 1.4);
+    ctx.beginPath(); ctx.moveTo(0, -4.5); ctx.lineTo(3, 0); ctx.lineTo(0, 4.5); ctx.lineTo(-3, 0); ctx.closePath();
+    finishShape('#fff5cc');
+    ctx.restore();
+    if (still) {
+      const k = (t * 0.9 + (Math.abs(d.x) % 13) / 13) % 1;
+      flashPoint(x + Math.sin(t * 3 + d.x) * 5, y - 10 - k * 42, 3.6 * Math.sin(k * Math.PI), '#ffe99e');
+    }
+  }
   else if (d.k === 'coin') blit(coinArt(anim(8, 4, d.x)), x, y);
   else if (d.k === 'gear') {
     const r = d.it.r || 0, rgb = RARITY[r]?.rgb || '210,215,225', t = G.t;
@@ -700,7 +725,23 @@ function drawDrop(d) {
     if (d.it.stars) ptxt('★'.repeat(d.it.stars), x, y - 21, '#fff195', 0.5);
     if (still && r >= 4) ptxt('MYTHIC', x, y - (d.it.stars ? 31 : 22), '#ffe17a', 0.5, INK);
     else if (d.it.set) ptxt('◆', x, y - (d.it.stars ? 30 : 21), SETS[d.it.set].color, .5); // a piece of a set
-  } else blit(itemArt(d.id), x, y);
+  } else {
+    if (ITEMS[d.id]?.rare) {
+      const t = G.t;
+      glow(() => {
+        if (still) {
+          rect(x - 2, y - 72, 4, 68, 'rgba(255,224,122,0.22)');
+          rect(x - 1, y - 72, 2, 68, 'rgba(255,236,156,0.45)');
+        }
+        halo(x, y - 6, 16, '255,224,122', 0.45 + 0.18 * Math.sin(t * 5 + d.x));
+      });
+      if (still) {
+        const k = (t * 0.8 + (d.x % 17) / 17) % 1;
+        flashPoint(x + Math.sin(t * 3 + d.x) * 4, y - 10 - k * 46, 3.2 * Math.sin(k * Math.PI), '#fff6bd');
+      }
+    }
+    blit(itemArt(d.id), x, y);
+  }
 }
 // What a rite shows on the floor and in the air: every warning has a shape, so nothing depends on sound.
 function drawRite(m) {
@@ -922,7 +963,107 @@ function drawRite(m) {
     if (q.phase === 'glaze') { rect(0, GY - 2, LW, 4, anim(10, 2) ? '#ffffff' : '#9fe6ff'); glow(() => rect(0, GY - 10 - 8 * k, LW, 12 + 8 * k, `rgba(200,240,255,${0.25 + 0.35 * k})`)); }
   } else if (q.rite === 'dragon') dragonCue(m,x,y,k);
 }
+function drawHuntAltar(h) {
+  const x = X(h.spec.altarX), y = GY, t = G.t, pulse = 0.5 + 0.5 * Math.sin(t * 5);
+  const ready = huntReadyForRitual(h), open = huntRitualOpen(h);
+  const dist = G.p ? Math.abs(G.p.x - h.spec.altarX) : 999;
+  shadow(x, y + 1, 22);
+  if (ready || open) {
+    glow(() => {
+      rect(x - 10, y - 120, 20, 114, `rgba(${open ? '186,120,255' : '255,212,96'},${0.16 + 0.1 * pulse})`);
+      rect(x - 3, y - 120, 6, 114, `rgba(255,244,186,${0.26 + 0.14 * pulse})`);
+      halo(x, y - 34, open ? 38 : 30 + pulse * 8, open ? '194,122,255' : '255,216,102', 0.45 + 0.2 * pulse);
+    });
+  } else {
+    glow(() => halo(x, y - 30, 18, '156,124,224', 0.24 + 0.1 * pulse));
+  }
+  // Carved stone plinth and steps
+  panel(x - 20, y - 7, 40, 7, '#4f4a66', INK, '#8c86aa');
+  panel(x - 14, y - 22, 28, 16, '#5f5a78', INK, '#a6a0c4');
+  rect(x - 9, y - 18, 18, 8, '#28223d');
+  rect(x - 2, y - 18, 4, 8, open ? '#d898ff' : ready ? '#ffe07d' : '#6c5a98');
+  panel(x - 17, y - 26, 34, 5, '#767092', INK, '#c8c2e0');
+  if (open) { // Swirling boss arena rift above the activated altar
+    ctx.save(); ctx.translate(x, y - 48);
+    ctx.beginPath(); ctx.ellipse(0, 0, 14 + pulse * 2, 20 + pulse * 2, 0, 0, 6.284);
+    ctx.fillStyle = '#241038'; ctx.fill();
+    ctx.strokeStyle = '#d898ff'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 8 + pulse, 13 + pulse, t * 1.4, 0, 6.284);
+    ctx.strokeStyle = '#ffe58f'; ctx.lineWidth = 1.6; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = t * 2.8 + i * 1.047;
+      flashPoint(Math.cos(a) * 14, Math.sin(a) * 19, 3.1, i % 2 ? '#ffe99e' : '#e6b8ff');
+    }
+    ctx.restore();
+  } else { // Floating rune crystal
+    const cy = y - 39 + Math.sin(t * 3.5) * 3;
+    ctx.save(); ctx.translate(x, cy);
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 0); ctx.lineTo(0, 10); ctx.lineTo(-7, 0); ctx.closePath();
+    finishShape(ready ? '#ffe07d' : '#8a74be', ready ? '#fff9d0' : '#cab8f2', 1.4);
+    ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(3.5, 0); ctx.lineTo(0, 5); ctx.lineTo(-3.5, 0); ctx.closePath();
+    finishShape(ready ? '#ffffff' : '#dfd4ff');
+    ctx.restore();
+    if (ready) for (let i = 0; i < 4; i++) {
+      const a = t * 2.6 + i * 1.571;
+      flashPoint(x + Math.cos(a) * 14, cy + Math.sin(a) * 9, 2.8, i % 2 ? '#ffe888' : '#e4b4ff');
+    }
+  }
+  if (open && dist < 80) hint('E Enter Boss Arena', x, y - 74);
+  else if (ready && dist < 80) hint('E Perform Ritual', x, y - 60);
+  else if (!ready && !open && dist < 70) hint('Altar · Gather relics', x, y - 54);
+}
+function drawIntermissionTethers(m) {
+  const adds = G.mons.filter(o => o.bossAdd && !o.dead && o.owner === m);
+  if (!adds.length) return;
+  const x = X(m.x), y = Y(m.y) - wpx(m.d.h) * 0.5, t = G.t;
+  ctx.save();
+  for (const [i, a] of adds.entries()) {
+    const ax = X(a.x), ay = Y(a.y) - wpx(a.d.h) * 0.5;
+    const mx = (ax + x) / 2, my = Math.min(ay, y) - 24 - (i % 2) * 14;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, x, y);
+    ctx.strokeStyle = 'rgba(202,126,255,0.42)'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = '#f0d4ff'; ctx.lineWidth = 1.4;
+    ctx.setLineDash([6, 4]); ctx.lineDashOffset = -t * 48; ctx.stroke(); ctx.setLineDash([]);
+    const u = (t * 0.72 + i * 0.31) % 1, inv = 1 - u;
+    const px = inv * inv * ax + 2 * inv * u * mx + u * u * x;
+    const py = inv * inv * ay + 2 * inv * u * my + u * u * y;
+    flashPoint(px, py, 3.8 * Math.sin(u * Math.PI) + 1, i % 2 ? '#ffe99e' : '#e6b8ff');
+  }
+  ctx.restore();
+}
+function drawIntermissionDome(m) {
+  const inter = m.intermission || m.seal?.lead?.intermission;
+  if (!inter) return;
+  const x = X(m.x), cy = Y(m.y) - wpx(m.d.h) * 0.5;
+  const r = Math.max(wpx(m.d.w), wpx(m.d.h)) * 0.62 + 12, t = G.t, pulse = 0.5 + 0.5 * Math.sin(t * 7);
+  glow(() => halo(x, cy, r * 1.25, '198,120,255', 0.28 + 0.14 * pulse));
+  ctx.save(); ctx.translate(x, cy);
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.047 + t * 0.65, rad = r + Math.sin(t * 10 + i) * 1.4;
+    if (i) ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); else ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(182,110,255,0.16)'; ctx.fill();
+  ctx.strokeStyle = '#e2b0ff'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.047 - t * 0.45, rad = r * 0.78;
+    if (i) ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); else ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = 'rgba(255,232,148,0.65)'; ctx.lineWidth = 1.2; ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.047 + t * 0.65;
+    flashPoint(Math.cos(a) * r, Math.sin(a) * r, 2.8 + pulse * 1.2, i % 2 ? '#ffe99e' : '#f2d4ff');
+  }
+  ctx.restore();
+}
 function drawSeal(m) {
+  if (m.intermission || m.seal?.lead?.intermission) {
+    if (m.intermission) drawIntermissionTethers(m);
+    return;
+  }
   if (m.sign) return drawSign(m); // the rite waits while a signature runs
   if (m.staggerT > 0) return; // no ward and no threat to show
   if (m.seal.rite) return drawRite(m);
@@ -990,7 +1131,15 @@ function cue(q) {
   if (q.phase === 'charge' || q.left < 0.2) return 'Hold ↑ to jump now!';
   return q.locked ? 'Locked! Wait for the jump cue' : 'Missed! Dodge the impact';
 }
-const bossCue = m => m.staggerT > 0 ? { rite: 'stagger', phase: 'open', cue: 'Staggered! Spend everything now', left: m.staggerT, duration: POISE.time } : m.sign || m.seal;
+const bossCue = m => {
+  const inter = m?.intermission || m?.seal?.lead?.intermission;
+  if (inter) {
+    const owner = m.intermission ? m : m.seal.lead;
+    const left = G.mons.filter(o => o.bossAdd && !o.dead && o.owner === owner).length;
+    return { rite: 'intermission', phase: 'ward', cue: `Phase ${inter.phase} Barrier! Defeat ${left} ${left === 1 ? 'add' : 'adds'}`, left: Math.max(0, inter.maxT - inter.t), duration: inter.maxT };
+  }
+  return m.staggerT > 0 ? { rite: 'stagger', phase: 'open', cue: 'Staggered! Spend everything now', left: m.staggerT, duration: POISE.time } : m.sign || m.seal;
+};
 function drawBossCue(q, cx = LW / 2) {
   const text = cue(q), w = Math.max(206, tw(text)+24);
   if (!text) return;
@@ -2213,6 +2362,13 @@ function drawMinimap(map, p) {
     const b = quest ? 4 : m.d.boss ? 3 : 1.5;
     rect(px(m.x)-b/2,py(m.y)-b-1,b,b,quest ? '#ffcd43' : '#ff7880');
   }
+  if (G.hunt && !G.hunt.spec.rooms && G.hunt.stage < 0 && G.mapId === G.hunt.spec.field) {
+    const ax = px(G.hunt.spec.altarX), ay = py(GROUND) - 5, ar = 3.8 + Math.sin(G.t * 6) * 0.8;
+    glow(() => halo(ax, ay, 8, '214,148,255', 0.72));
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(ax, ay - ar - 1); ctx.lineTo(ax + ar + 1, ay); ctx.lineTo(ax, ay + ar + 1); ctx.lineTo(ax - ar - 1, ay); ctx.fill();
+    ctx.fillStyle = huntRitualOpen(G.hunt) || huntReadyForRitual(G.hunt) ? '#ffe48a' : '#d898ff';
+    ctx.beginPath(); ctx.moveTo(ax, ay - ar); ctx.lineTo(ax + ar, ay); ctx.lineTo(ax, ay + ar); ctx.lineTo(ax - ar, ay); ctx.fill();
+  }
   const g = !G.hunt && guide(p), mark = g && (g.map === G.mapId ? [g.x, g.y] : g.way?.gate && [g.way.gate.x, g.way.gate.y || GROUND]);
   if (mark?.[0] !== undefined && mark) { // where the tracked goal is, or the gate that leads there
     const gx = px(mark[0]), gy = py(mark[1]) - 5, r = 4 + Math.sin(G.t * 6);
@@ -2248,8 +2404,9 @@ function abilitySlot(p, own, x, y, w) {
 }
 function drawMapLabel(p,map) {
   const destination = G.returnTrip?.id || (!map.hub && p.home);
-  const guide = (map.hub && p.lvl >= ADV_LVL ? 'M Map / Hunts' : 'M Map') +
-    (destination ? '   T ' + MAPS[destination].name : '') + (map.top ? '   Hold ▼ to look' : '');
+  const tCue = !map.hub && p.combatT > 0 ? '   T ' + Math.ceil(p.combatT) + 's'
+    : destination ? '   T ' + MAPS[destination].name + (map.hub && G.returnTrip ? ' ' + Math.ceil(G.returnTrip.ttl) + 's' : '') : '';
+  const guide = (map.hub && p.lvl >= ADV_LVL ? 'M Map / Hunts' : 'M Map') + tCue + (map.top ? '   Hold ▼ to look' : '');
   if (map.theme === 'coast' || map.theme === 'tidewell') return coastArt.mapLabel(map,guide);
   const nw = Math.max(tw(map.name)+29,tw(guide)+14);
   enamel(5,5,nw,29,5,'#1c213dea','#f8cf8b');
@@ -2424,7 +2581,9 @@ function drawHud() {
       drawPoise(b, bx, 27, bw);
       if (ph) {
         for (const frac of [0.35, 0.7]) rect(bx + Math.round(bw * frac), 16, 1, 10, '#fff4cc');
-        const tag = ['PHASE I', 'PHASE II', 'PHASE III'][ph - 1], tcol = ['#c8d8f8', '#ffbe5c', '#ff7a8a'][ph - 1];
+        const liveAdds = b.intermission ? G.mons.filter(o => o.bossAdd && !o.dead && o.owner === b).length : 0;
+        const tag = b.intermission ? `BARRIER ${liveAdds}` : ['PHASE I', 'PHASE II', 'PHASE III'][ph - 1];
+        const tcol = b.intermission ? '#d8a6ff' : ['#c8d8f8', '#ffbe5c', '#ff7a8a'][ph - 1];
         const pw = tw(tag) + 10;
         enamel(bx + bw + 4, 15, pw, 12, 4, '#181a34e6', tcol);
         ptxt(tag, bx + bw + 4 + pw / 2, 23.5, tcol, 0.5, null);
@@ -2496,6 +2655,7 @@ function draw() {
   if (G.map.arena && visible(G.map.arena,140)) arenaStandard();
   for (const q of G.map.portals) if (shown(q) && visible(q.x, q.ferry ? 400 : 146)) drawPortal(q);
   if (G.returnTrip) drawPortal({ x: G.map.start, returning: true, to: G.returnTrip.id });
+  if (G.hunt && !G.hunt.spec.rooms && G.hunt.stage < 0 && G.mapId === G.hunt.spec.field && visible(G.hunt.spec.altarX, 120)) drawHuntAltar(G.hunt);
   if (p && !G.hunt) drawQuestMarks(p);
   for (const n of G.map.npcs || []) if (shown(n) && (visible(n.x, 110) || n.id === 'cinder')) drawNpc(n);
   for (const c of G.map.chests || []) if (visible(c.x, 50)) drawChest(c);
@@ -2511,6 +2671,7 @@ function draw() {
   for (const d of G.drops) if (visible(d.x, 28)) drawDrop(d);
   for (const m of G.mons) if (m.seal && inArena()) drawSeal(m);
   for (const m of G.mons) if (visible(m.x, 114)) drawMon(m);
+  for (const m of G.mons) if ((m.intermission || m.seal?.lead?.intermission) && inArena()) drawIntermissionDome(m);
   // Keep the hero and companions visible as they dash through the wall.
   for (const h of G.haz) if (h.art === 'fire') breathWall(X(h.x),h);
   for (const o of G.fx) if (behindHero(o)) drawFx(o);

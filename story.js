@@ -95,7 +95,7 @@ function tidewellPrize(m) {
 
 // ---------- residents ----------
 // sign: a thing to read, not a person. k: sprite scale.
-// Places on the world map: [name, the creature drawn there]. A place appears once the hero has been there.
+// The lands of the story: [name, its creature]. A place in one of them is a "?" on the world map until the hero has been there or has stood at a gate to it (known, ui.js).
 const ZONES = { grove: ['Bellroot Grove', 'pip'], belfry: ['Sunken Belfry', 'chime'], rise: ['Foxstep Rise', 'rime'], pass: ['Glass Pass', 'floe'] };
 const seenFlag = zone => 'seen' + zone[0].toUpperCase() + zone.slice(1);
 const FOLK = {
@@ -705,7 +705,7 @@ function twinStep(q, step, seconds, cue) { q.step = step; q.left = q.duration = 
 function twinFalls(m) { // true: she kneels and the fight goes on. false: the other is down already, so both fall for good
   const o = twinOf(m);
   if (o.seal.phase === 'down') { killMon(o); return false; }
-  m.hp = 0; m.seal.phase = 'down'; m.seal.floor = 0; m.seal.casting = false; m.seal.downT = TWINS.down;
+  m.hp = 0; m.phase = 3; m.intermission = null; m.seal.phase = 'down'; m.seal.floor = 0; m.seal.casting = false; m.seal.downT = TWINS.down;
   floatText(m.x, m.y - m.d.h - 20, 'Down!', '#ffd23f'); sfx('slam'); G.shake = 0.3;
   say(`${m.d.name} is down. Bring ${o.d.name} down before she stands up again!`, '#ffd23f');
   return true;

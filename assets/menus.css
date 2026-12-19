@@ -289,8 +289,13 @@
   .versus,.source {display:block;margin-top:.14em} .versus {color:#d5def2} .source {color:#ffb9c3;font-size:.82em !important}
   .forgeKinds {margin:.3em 0} .forgeKinds button {font-size:.92em}
   #ui[data-screen=world] .panel {width:calc(510*var(--u))} #ui[data-screen=places] .panel {width:calc(604*var(--u))}
-  #atlas {width:100%;border-radius:.8em;box-shadow:0 0 0 1px #8885b0}
-  #atlas.go {cursor:pointer}
+  .atlasBox {overflow:hidden;border-radius:.8em;box-shadow:0 0 0 1px #8885b0;line-height:0}
+  #atlas {width:100%} #atlas.go {cursor:pointer}
+  #atlas.zoom {animation:atlasIn .34s cubic-bezier(.2,.8,.2,1)} #atlas.zoom.out {animation-name:atlasOut}
+  @keyframes atlasIn {from {transform:scale(.22);opacity:0}} @keyframes atlasOut {from {transform:scale(2.6);opacity:0}}
+  @media (prefers-reduced-motion:reduce) { #atlas.zoom {animation:none} }
+  .panel .atlasTabs {gap:.3em;margin:.1em 0 .5em} .atlasTabs button {padding:.3em .75em .42em;font-size:.92em}
+  #atlasTip {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .panel .places {display:grid; grid-template-columns:repeat(4,1fr); gap:.42em; margin-top:.8em}
   .panel .places button:not(.card) { display:flex; align-items:center; justify-content:space-between; gap:.28em;padding:.69em .62em .81em; font-size:.95em; }
   .panel .places:has(> :nth-child(37)) button:not(.card) {padding-block:.48em .58em}
@@ -373,6 +378,14 @@
   .doorWrap.deep .mode.party {border-color:#9b56a6;background:linear-gradient(#2c214a,#1a1939)}
   .doorWrap.deep .mode .stage {--sky:#9e3c68; --edge:#421b46; --hill:#29143c; --ground:#5b244e}
   .doorWrap.deep .compRoster {background:#1d142c;border-color:#783c6b}
+  .sealBox {margin:.45em auto .2em;padding:1em 1.2em;max-width:34em;border-radius:.85em;
+    background:linear-gradient(145deg,#2a1d44,#181933);border:1px solid #8a64c2;
+    box-shadow:inset 0 0 1.2em #9c62e82e,0 .2em .6em #0d0f2488;text-align:center}
+  .sealBox h3 {margin:0 0 .28em;color:#f0cfff;font:bold 1.25em Georgia,serif}
+  .sealBox .sub {margin:.15em 0 .65em;color:#d8d0ec}
+  .sealBox .materials {justify-content:center;gap:.3em .85em;margin:.4em 0 .35em}
+  .sealBox .dropHint {margin:.3em 0 .65em;text-align:center}
+  .sealBox .btns {justify-content:center;margin-top:.55em}
   .compRoster {margin:.2em 0 .1em;padding:.45em .6em;border-radius:.72em;background:#151b35;border:1px solid #3f5578}
   .compHead {display:block;font-size:.86em;color:#a8d9eb;margin-bottom:.38em;text-align:left}
   .compGrid {display:grid;grid-template-columns:repeat(3,1fr);gap:.38em}
@@ -436,6 +449,9 @@
   .materials canvas[data-pic^=coin] {width:1.22em!important;height:1.22em!important}
   .materials b {color:white}
   .materials .short,.materials .short b {color:#ffadad}
+  .resource.rareMat {padding:.04em .32em;border:1px solid #d7a64f88;border-radius:.45em;background:#3a281988}
+  .chip.rareMat {border-color:#e8be62;background:#2f2422}
+  .dropHint {display:block;font-size:.82em;color:#ffdca0;margin-top:.18em;line-height:1.2}
   .short strong {font-weight:550}
   .row>.gearIcon,.row>.insignia,.row>.starGear {flex:none}
   .workbench h3 {margin:.05em 0 .38em;font-size:1.05em}
@@ -494,6 +510,7 @@
   .recipePane {grid-column:1/-1;padding:.1em .3em}
   .recipe {display:block;padding:.48em}
   .recipe .gearRow {margin:0 0 .4em;font-size:.93em}
+  .trade {display:block;margin:0 .3em .34em;color:#c9d3ee;font-size:.82em;line-height:1.25}
   .recipe>div:last-child {display:flex;justify-content:space-between;align-items:center}
   #ui[data-screen=salvage] .panel {width:calc(440*var(--u))}
   #ui[data-screen=salvage] .stock {max-height:15em}
