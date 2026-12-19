@@ -14,9 +14,10 @@ Newest first, one entry per day.
 - Data: combat boss HP is 1.4 times what it was (`data.js`), because a good player now deals far more.
 - `tools/balance.js --duels`: the `react` script learned the Storm Brand. `ignore` 0/30 and `react` 30/30 for every class. The `normal` and `hard` columns use the old practice Ram; `normal` fell from 30/26/13 to 30/6/0 with the added HP.
 - `test.js` plays every signature in phases II and III: a script that follows the cue wins without a hit, and a hero who stands still never wins.
-- Built on top of the uncommitted tactical batch of the Leafbound creative thread (attack speed, cast bars, perfect dodge, interrupts), so it lands after that batch.
+- Built on the tactical batch below (attack speed, cast bars, perfect dodge, interrupts).
 - Leveling pace (`tools/balance.js`, level 30): 4 to 10% faster than before, with fewer knockouts.
-- Checked: diff, test, dungeons, server, accounts, menus, story, boss, balance and map audits; bench 5,490 frames, draw p95 1.1 ms, no slow draws, one 33.3 ms frame at the first frame of `town`; in-game captures of all signatures.
+- Checked: diff, test, dungeons, server, accounts, menus, story, boss, balance, map and audio audits, all rerun with the three entries of this day merged; in-game captures of all signatures.
+- Bench, merged, 5,490 frames, three runs while other sessions used the machine: draw p95 0.7 to 1.2 ms, frame p95 16.7 ms. The first run had six slow draws in `town` (26 to 31 ms at load 18); the next two had none. One or two long frames fell in a different map each time (`forge1`, `perch`).
 - Played with real key events in a real Chrome, in real time, by a script that reads the screen state with a 200 ms delay: the title screen, four fields and all 11 bosses. It found what the unit checks had missed, now fixed:
   - Flow hardly ever left zero in normal play. A blow costs 22% instead of 40%, a finished combo and a fallen foe pay a little, and the meter holds for 5 s.
   - One opening carried a boss from phase I to III, so a fight showed one signature. `SIGN.gate` holds the boss at 36% and at 13% until the signature of that phase has begun (6 s at most, so nothing can lock).
@@ -32,7 +33,7 @@ Newest first, one entry per day.
 - A locked outfit says what is missing (`Need 3 Horns`). The market shows how many outfits the hero owns.
 - Art: each new look has its own back piece, headpiece and palette in `heroes.js` (`OUTFITS`). `MARKET` also holds the card color and the place of the light, so `draw.js` and the CSS have no rule per outfit.
 - Checked: all 21 outfits in every pose, for the 6 paths and the 3 base classes, stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; all 7 tabs fit at 1280x754; in-game capture in `bell`.
-- Bench: two runs, both with another session using the machine, so the frame times do not count. A clean run is pending.
+- Bench: see the combat depth entry above; it measured both together.
 - Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.
 
 **Tactical combat batch (Leafbound creative thread, committed as found in the main checkout).**
