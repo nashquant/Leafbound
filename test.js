@@ -2231,5 +2231,17 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   p.x = plat[0] + 160; p.y = plat[1]; p.ground = true; p.vx = p.vy = 0;
   step(0.15);
   assert.strictEqual(walker.y, plat[1], 'aggroed ground mob hops onto the platform above to chase a camper');
+
+  // Kraken 3-Phase Boss Engine: valid flying add pool, Phase 2 transition spawns adds, defeat cleans them up.
+  assert(Array.isArray(g.BOSS_ADDS.kraken) && g.BOSS_ADDS.kraken.length > 0 && g.BOSS_ADDS.kraken.every(id => g.MON[id]?.fly), 'BOSS_ADDS.kraken uses valid flying Wreckline/Blackwake monsters');
+  g.loadMap('blackwake', g.MAPS.blackwake.arena + 240);
+  const kraken = G.mons.find(m => m.type === 'kraken');
+  assert(kraken && g.bossPhase(kraken) === 1, 'Kraken starts in Phase 1 at full HP');
+  step(0.1);
+  kraken.hp = Math.floor(kraken.d.hp * 0.65); step(0.1);
+  assert.strictEqual(kraken.phase, 2, 'Kraken transitions to Phase 2 below 70% HP');
+  assert(G.mons.some(m => m.bossAdd && m.owner === kraken), 'Kraken Phase 2 transition spawns boss adds');
+  kraken.seal.phase = 'open'; kraken.hp = 1; g.hitMon(kraken, 1e6); step(0.05);
+  assert(kraken.dead && !G.mons.some(m => m.bossAdd && m.owner === kraken), 'killing Kraken cleans up its remaining adds');
 }
 console.log('ok');

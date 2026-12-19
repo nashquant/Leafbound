@@ -4,6 +4,18 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Class/path parity, mid-to-late boss threat tuning, and Kraken 3-Phase Boss Engine (`main`)**
+
+- Fixed a multi-hit double-multiplication bug in `.agents/skills/leafbound-balance/scripts/audit_balance.mjs` where Assassin kept Ranger's base `volley` ID on `C` (causing `2.2x * 2.0x = 4.4x`), and modeled Moon Shuriken's outgoing+returning hit (`V: 2.0x`) and Twin Fang's average Star Mark proc (`C: 2.32x`) with mutually exclusive branches. True baseline outliers were Warlock (`+28.0%` Lv 45, `+28.2%` Lv 60) and Paladin/Lord (`-21.6%` Lv 45, `-21.4%` Lv 60), while Assassin was healthy (`+11.4%` / `+2.6%` / `+2.7%`).
+- Tuned class/path rotation parity without touching `atk` slopes or Lv 1–25 early game:
+  - `paths.js`: `PATHS.warlock.power` adjusted from `{ C: 0.6, B: 0.45 }` to `{ C: 0.52, B: 0.35 }`.
+  - `data.js`: Knight skill scaling raised modestly (`cleave.per: 0.12 -> 0.16`, `slam.per: 0.18 -> 0.22`, `charge: 3.0/0.2 -> 3.3/0.25`, `sunwheel.per: 0.17 -> 0.22`).
+  - Result: 0 `!` outlier flags across Lv 15, 30, 45, and 60 (Lv 45: `-15.0%` to `+13.7%`; Lv 60: `-14.8%` to `+13.9%`); 0 gear anomalies.
+- Raised soft mid-to-late combat boss HP and ATK in `data.js` (`matriarch` 4200/76, `broodmother` 10500/130, `scald` & `quench` 2800/96, `ironback` 16000/155, `frostclaw` 24000/195, `harbor` 9600/190, `kraken` 38000/240), bringing peer `hitsToKo` to `9.1–13.4` and solo TTK to `5.4–8.7s` (leaving `diver`, `golem`, `ram`, `dragon`, and story bosses untouched).
+- Added `kraken: ['gullet', 'stormjelly', 'saltwisp']` to `BOSS_ADDS` in `encounters.js` (all flying Wreckline/Blackwake mobs, clearing the last advisory in `audit_bosses.mjs`: **0 advisories, 0 bitmap `FONT` issues**), and added a regression test in `test.js` covering valid flying add pool, Phase 2 transition add spawn, and cleanup on defeat (with `seal.phase = 'open'` so `riteShut`'s shield floor doesn't clamp lethal damage).
+- Checks: `audit_balance.mjs` (0 outliers, 0 gear anomalies), `audit_bosses.mjs` (0 advisories, 0 FONT issues), `node tools/balance.js --duels` (`ignore: 0/30`, `react: 30/30`, `hard: 0/30` across Knight/Ranger/Mage; `normal`: 30/28/11), `git diff --check`, `node test.js`, `node dungeons/test.js`, `node server/test.js`, `node tools/accounts.js`, `node tools/bench.js --menus` (all 13 traits, 3 slots), `node tools/bench.js --story`, and `node tools/bench.js` (61 maps, 5,490 frames, draw median 1.1 ms / p95 1.6 ms / max 12.6 ms, frame median 16.7 ms / p95 16.7 ms / max 33.3 ms, 1 transient frame over 25 ms in `chamber`, zero `slowDraws`; `blackwake` first draw 1.8 ms, `light4` first draw 2.2 ms) all passed.
+- Not checked: manual play, Safari, mobile.
+
 **7-skill studio suite (`level`, `boss`, `UI`, `audio`) + `bossMotion` & jump-stretch animations (`skills-suite`)**
 
 - Added four more canonical cross-agent skills under `.agents/skills/` with `.claude/skills/` symlinks and updated `CLAUDE.md` to index all 7 skills (built in `maple-story-dragon` on `skills-suite`, zero edits to `sprites.js` or `main`):

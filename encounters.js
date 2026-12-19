@@ -15,6 +15,7 @@ const sealRadius = 54;
 // 3-Phase Boss System: Phase 1 (100-70%), Phase 2 (70-35% or Deep Run), Phase 3 (<35%).
 // Every combat boss escalates speed/cadence across phases, recurrently spawns thematic adds, and punishes platform camping.
 const BOSS_ADDS = {
+  kraken: ['gullet', 'stormjelly', 'saltwisp'],
   harbor: ['rustguard', 'stormjelly', 'tidemoth'],
   golem:       ['crag', 'moth', 'terracrag'],
   ram:         ['wisp', 'boar', 'dawnwisp'],
