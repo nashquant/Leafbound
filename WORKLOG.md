@@ -4,7 +4,7 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
-**World map rebuilt as an atlas in two levels (branch `atlas`, merged into `main`).**
+**World map rebuilt as an atlas in two levels (branch `atlas`, worktree `~/projects/maple-story-atlas`).**
 - Cause (player report): the old map drew roads that do not exist, drew one-way roads as plain roads, and crossed its lines. In Moonfall it suggested many ways out; the map has three gates.
 - Roads now come from `MAPS` portals and sinks only (`atlasRoads`, `ui.js`). `REGIONS` holds layout alone: the sheet of each place, its spot, its emblem, and the signposts to other regions. No connection is listed by hand.
 - Two levels: a world sheet with five islands, and one sheet per region (Hearth Valley, The West Road, Storm Heights, Beyond Bellhaven, The Tidereach). `M` opens the region the hero stands in; a click on an island, a tab or a signpost changes sheet, with a zoom from the island's spot.
@@ -18,6 +18,7 @@ Newest first, one entry per day.
 - Level-design skill rule 5 now describes `REGIONS`.
 - Checked: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `--story` and the full bench (5,490 frames, draw p95 0.9 ms, no slow draws, one 33.3 ms frame at the first frame of `perch`), `audit_maps.mjs` (only its known arena retry warnings); headless captures of all six sheets at 1280x754 for four hero states, no overflow.
 - Merged with `main` twice (`0e66530`: gear studio, tactical combat Lote A, Night Market; `aeba6af`: quests, journal and combat depth) and rechecked together; `server/test.js` and `tools/accounts.js` pass too. The quests branch brought its own `storyStep`; the atlas uses that one.
+- Not on `main` yet (02:25): the main checkout holds another session's uncommitted edits in `ui.js`, `scene.js`, `test.js` and `assets/menus.css`, which this branch also changes. `atlas` already contains `main` at `aeba6af`; once main is clean, `git merge atlas` there.
 - Not checked: manual play, Safari, mobile, the zoom animation by eye. Playable portals are unchanged: the map now reports them, it does not add roads.
 
 **Seven long quests and a journal instead of twenty errands (branch `quests`).**
