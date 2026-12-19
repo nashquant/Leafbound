@@ -93,7 +93,7 @@ function paintWorker() {
             if (type === 'kelpling') frames(4, i => actors.mon(type,i,'root',elite));
             if (d.shell) actors.mon(type,0,'exposed',elite);
             if (!d.cast) actors.mon(type,0,'blink',elite);
-            if (d.shot || d.mend || d.breach || d.call || d.slam || rushes[type]) actors.mon(type,0,'brace',elite);
+            if (d.shot || d.mend || d.breach || d.call || d.slam || d.castSkill || rushes[type]) actors.mon(type,0,'brace',elite);
           }
           if (d.shot) frames(2, i => scene.shotArt(d.shot.k,i));
         }

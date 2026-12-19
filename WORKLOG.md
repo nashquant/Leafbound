@@ -2,6 +2,15 @@
 
 Newest first, one entry per day.
 
+## 2026-12-19
+
+**Tactical combat batch (Leafbound creative thread, committed as found in the main checkout).**
+- The third strike of a combo hits for 2.15 times (it was 1.5), reaches farther and has its own burst of light per path. Basic attacks are slower, and attack speed is a stat now: agility, weapon family and the new `aspdPct` affix.
+- Perfect dodge: a dash through a blow gives MP back and a critical counter. An interrupt stuns for 2 s, exposes the foe to 25% more damage and returns MP.
+- Skills that interrupt are marked `interrupt` in `data.js`. Puffs and craglings wind up a named skill with a cast bar (`castSkill`): break one, leave the other.
+- The thread stopped at its quota before it wrote this entry. The combat session wrote it from the diff.
+- Checked together with the combat depth batch below.
+
 ## 2026-12-18
 
 **Regular mobs, round 6 (Ember Fox, Gullet, Bulwark Beetle, Dune Crab, Glowfin, Kelpling).**

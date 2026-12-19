@@ -270,10 +270,10 @@ function updateSeal(m, dt) {
 // Option A Open-World Biome Alpha Hunts (Lv 20, 30, 40, 50): distinct Alpha bosses with no invulnerable shields,
 // rewarding accelerated Monster Card progress, Forge essences, and 1-3 star transition gear.
 const HUNTS = [
-  { level: 20, name: 'Bramble Alpha', field: 'wood', arena: 'depths', bosses: ['matriarch'], goal: 8, hp: 220, atk: 44, xp: 180, reward: 2400, card: 'thorn', mat: 'emberdust' },
-  { level: 30, name: 'Gloom Alpha', field: 'moon', arena: 'peak', bosses: ['broodmother'], goal: 1, elite: true, hp: 380, atk: 74, xp: 380, reward: 5200, card: 'moth', mat: 'runespark' },
-  { level: 40, name: 'Ironback Alpha', field: 'ridge', arena: 'peak', bosses: ['ironback'], goal: 10, hp: 520, atk: 96, xp: 560, reward: 8200, card: 'boar', mat: 'runespark' },
-  { level: 50, name: 'Rimepack Alpha', field: 'crags', arena: 'peak', bosses: ['frostclaw'], goal: 12, hp: 660, atk: 118, xp: 760, reward: 11200, card: 'rime', mat: 'voidcore' },
+  { level: 20, name: 'Bramble Alpha', field: 'wood', arena: 'depths', bosses: ['matriarch'], goal: 8, hp: 220, atk: 44, xp: 180, reward: 2400, card: 'thorn', mat: 'emberdust', token: 'Crystal' },
+  { level: 30, name: 'Gloom Alpha', field: 'moon', arena: 'peak', bosses: ['broodmother'], goal: 1, elite: true, hp: 380, atk: 74, xp: 380, reward: 5200, card: 'moth', mat: 'runespark', token: 'Crystal' },
+  { level: 40, name: 'Ironback Alpha', field: 'ridge', arena: 'peak', bosses: ['ironback'], goal: 10, hp: 520, atk: 96, xp: 560, reward: 8200, card: 'boar', mat: 'runespark', token: 'Horn' },
+  { level: 50, name: 'Rimepack Alpha', field: 'crags', arena: 'peak', bosses: ['frostclaw'], goal: 12, hp: 660, atk: 118, xp: 760, reward: 11200, card: 'rime', mat: 'voidcore', token: 'Horn' },
 ];
 function startHunt(i) {
   const spec = HUNTS[i];
@@ -568,12 +568,11 @@ function huntKill(m) {
   if (h.stage < 0) {
     if (!h.spec.elite || m.d.elite) h.n++;
   } else if (m.d.boss) {
-    const crystal = h.spec.level <= 30 || m.type === 'golem';
-    G.p[crystal ? 'crystals' : 'horns']++;
+    G.p[h.spec.token === 'Horn' ? 'horns' : 'crystals']++;
     if (h.spec.card) for (let k = 0; k < 5; k++) recordCard(G.p, h.spec.card);
     if (h.spec.mat && G.p.inv[h.spec.mat] != null) G.p.inv[h.spec.mat] += 2;
     const bonus = [h.spec.mat ? `+2 ${ITEMS[h.spec.mat].name}` : '', h.spec.card ? `+5 ${MON[h.spec.card].name} card progress` : ''].filter(Boolean).join(' · ');
-    say('+1 ' + (crystal ? 'Crystal' : 'Horn') + (bonus ? ' · ' + bonus : '') + '!', '#ffd38a');
+    say('+1 ' + h.spec.token + (bonus ? ' · ' + bonus : '') + '!', '#ffd38a');
     if (h.stage + 1 === h.spec.bosses.length) h.done = true;
     else h.n = h.spec.goal;
   }

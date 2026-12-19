@@ -1117,7 +1117,7 @@ function drawMon(m) {
     ctx.restore();
   }
   if (m.ice > 0) drawIceShell(x,y,wpx(d.w),wpx(d.h),Math.min(1,m.ice*5));
-  if (m.plan?.warn > 0 || m.cast > 0) drawWarning(m,x,y,top);
+  if (m.plan?.warn > 0 || m.cast > 0 || m.mendT > 0) drawWarning(m,x,y,top);
   if (m.mendT > 0) gatherSalve(x,y-wpx(d.h)/2,1-m.mendT/d.mend.time);
   if (m.stun > 0 && m.ice <= 0) drawDizzy(x,top+1);
   if ((m.hp < d.hp || d.elite) && !d.boss) {
@@ -1558,8 +1558,17 @@ function drawShot(s) {
     drawArrowTrail(x,y,dir,false);
     blit(arrowArt(0), x, y, dir < 0);
   }
-  else if (s.k === 'arrow') { for (let k = 1; k < 5; k++) rect(x - dir * (10 + k * 5) - 2, y, 4, 1, `rgba(${s.mult > 1 ? '170,255,170' : '255,255,255'},${0.6 - k * 0.12})`); blit(arrowArt(0), x, y, dir < 0); }
-  else { glow(() => halo(x, y, 16, '190,150,255', 0.6)); for (let k = 1; k < 5; k++) rect(x - dir * k * 6 - 1, y - 1 + Math.round(Math.sin(G.t * 30 + k) * 2), 3 - (k >> 1), 3 - (k >> 1), k < 3 ? '#d9c2ff' : '#8a63c9'); blit(orbArt(anim(14, 2)), x, y); }
+  else if (s.k === 'arrow') {
+    if (s.finisher) glow(() => halo(x, y, 22, '110,255,196', 0.65));
+    for (let k = 1; k < (s.finisher ? 8 : 5); k++) rect(x - dir * (10 + k * 5) - 2, y - (s.finisher ? 1 : 0), s.finisher ? 6 : 4, s.finisher ? 2.5 : 1, `rgba(${s.finisher ? '140,255,212' : s.mult > 1 ? '170,255,170' : '255,255,255'},${0.75 - k * 0.09})`);
+    blit(arrowArt(0), x, y, dir < 0);
+    if (s.finisher) flashPoint(x + dir * 6, y, 7, '#fff7a8');
+  }
+  else {
+    glow(() => halo(x, y, s.finisher ? 28 : 16, s.finisher ? (s.style === 'warlock' ? '210,120,255' : '115,215,255') : '190,150,255', s.finisher ? 0.85 : 0.6));
+    for (let k = 1; k < (s.finisher ? 7 : 5); k++) rect(x - dir * k * 6 - 1, y - 1 + Math.round(Math.sin(G.t * 30 + k) * 2), (s.finisher ? 4 : 3) - (k >> 1), (s.finisher ? 4 : 3) - (k >> 1), s.finisher ? '#fff6b8' : k < 3 ? '#d9c2ff' : '#8a63c9');
+    blit(orbArt(anim(14, 2)), x, y);
+  }
 }
 function catchMark(x, y, r, k) { // unmistakable green safe-zone ("stand here"): inward chevrons + sanctuary beam + filling disc
   const t = G.t, pulse = 0.5 + 0.5 * Math.sin(t * 8);

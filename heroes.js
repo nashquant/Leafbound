@@ -819,32 +819,38 @@ function hero(cls, st, f = 0, tier = 0, adv = false, armor = 0, upper = false, w
     // The last basic swing lands low. X retains its rising cut or overhead release.
     if (third) {
       const q = f*3/(SWING_F-1), key = (...values) => lerpA(values,q);
-      bob = key(1.4,-1,2.1,.4); dx = key(-1,-.5,3,0);
-      lean = key(-.09,-.13,.21,.02); wav = key(1,4,6,.5); eye = 3;
+      bob = key(1.8,-3.5,2.4,.3); dx = key(-.9,-.5,3.6,.2);
+      lean = key(-.09,-.13,.25,.03); wav = key(1.5,5,7,.6); eye = 3;
       if (path === 'lord') {
-        fa = key(.2,.67,1.69,.77); th = key(.42,.99,1.37,.72);
-        dx = key(0,-.5,1,0); lean = key(-.09,-.08,.1,.02);
+        // Braced lance coil back into an explosive forward lunge thrust.
+        fa = key(.1,.55,1.82,.85); ba = key(-.6,.2,-1.35,-.25);
+        th = key(.25,.85,1.48,.72); bob = key(1.6,.5,2.0,.3);
+        dx = key(-.9,-.5,3.6,.3); lean = key(-.09,-.09,.22,.02);
         trail = null;
       } else if (cls === 'knight') {
-        const swing = path === 'paladin' ? [-.64,-.09,1.42,1.07] : [-.96,-.32,1.81,1.23];
-        fa = key(3.07,2.52,1.36,.97); ba = key(.41,.73,-1.45,-.43);
-        th = lerpA(swing,q); trail = f>1 && f<5 ? [lerpA(swing,q-.88),th] : null;
+        // Deep crouch raise into a massive overhead cleave arc.
+        const swing = path === 'paladin' ? [-1.15,-.45,1.62,1.15] : [-1.35,-.62,1.92,1.28];
+        fa = key(3.15,2.62,1.32,.95); ba = key(.48,.82,-1.55,-.45);
+        th = lerpA(swing,q); trail = f>=1 && f<5 ? [lerpA(swing,Math.max(0,q-.95)),th] : null;
       } else if (path === 'assassin') {
-        fa = key(2.52,2.13,.35,1.08); ba = key(-.81,.16,2.04,-.14);
-        bob = key(.8,-2,3.4,.5); lean = key(-.09,.08,.31,.05);
+        // Coiled leaping cross-slash across the torso.
+        fa = key(2.75,2.25,.22,1.08); ba = key(-1.05,.25,2.22,-.14);
+        bob = key(1.2,-3.5,3.2,.4); lean = key(-.09,.12,.34,.05);
       } else if (cls === 'ranger') {
-        // Hold the drawn string, then snap the elbow back as the bow recoils.
-        fa = key(1.14,1.75,1.61,1.28); ba = key(1.09,.37,-1.84,.28);
-        th = key(-.45,-.12,.28,.11); arrow = f<3; pull = arrow ? 6+f*1.8 : 0;
-        lean = key(.05,.1,-.16,0); dx = key(1,1,-2,0);
-        if (path === 'marksman') th -= .21;
+        // Taut power-draw lean back, snapping the bow cleanly on release.
+        fa = key(1.16,1.82,1.64,1.28); ba = key(1.2,.45,-2.0,.28);
+        th = key(-.48,-.14,.32,.11); arrow = f<3; pull = arrow ? 7+f*2.2 : 0;
+        lean = key(.08,.16,-.22,0); dx = key(1.2,1.4,-2.4,0);
+        if (path === 'marksman') th -= .22;
       } else {
-        fa = key(2.3,2.68,1.16,1.05); ba = key(-.29,1.25,-1.17,-.38);
-        th = path === 'warlock' ? key(-.8,-1.1,1.2,.5) : key(-.31,.12,1.29,.56);
-        flare = key(.6,2.6,3.7,.5); bob = key(1,-2.5,1.6,0);
+        // Dramatic levitating staff channel or Warlock tome ritual release.
+        fa = key(2.38,2.78,1.12,1.04); ba = key(-.35,1.35,-1.28,-.38);
+        th = path === 'warlock' ? key(-1.05,-1.32,1.32,.52) : key(-.45,.08,1.38,.55);
+        flare = key(1.1,3.2,4.4,.7); bob = key(.5,-5.2,-1.8,0);
+        if (path === 'warlock') { bob = key(1.2,-3.2,1.6,0); flare = key(1.0,3.0,4.2,.6); }
         if (path === 'archmage') {
-          bob = key(.1,-5,-3,0); ba = key(-.6,-2.7,-1.8,-.2);
-          th = key(.4,.63,1.07,.37);
+          bob = key(.1,-5.5,-3.2,0); ba = key(-.65,-2.85,-1.95,-.2);
+          th = key(.4,.68,1.12,.37);
         }
       }
     }

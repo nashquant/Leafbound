@@ -70,7 +70,7 @@ const FORM_STATS = [
   { label: 'Swift', delay: 0.6, damage: 0.7, reach: 0.8, life: 0.4, icon: 'fleet' },
   { label: 'Heavy', delay: 1.5, damage: 1.45, reach: 1.3, life: 0.9, icon: 'slam' },
 ];
-const formCooldown = (p, form) => (p.path === 'assassin' ? 0.24 : CLASSES[p.cls].cd) * form.delay / (1 + p.attrs.agility / 100);
+const formCooldown = (p, form) => (p.path === 'assassin' ? 0.32 : CLASSES[p.cls].cd) * form.delay / (p.aspd || 1);
 function basicAttack(p, finish = false) {
   const fists = p.path === 'assassin', reach = p.path === 'lord' ? 126 : fists ? 80 : 78;
   const fast = p.form === 1, heavy = p.form === 2;
@@ -83,13 +83,20 @@ function basicAttack(p, finish = false) {
       fx(fists ? 'talons' : 'thrust', p.x, p.y - 28, Math.min(p.atkT, 0.22),
         { face: p.face, reach: reach * form.reach, reverse: p.motion === 'follow' });
     } else fx('slash', p.x + p.face * 40, p.y - 34, 0.2, { face: p.face, big: heavy || finish, reverse: p.motion === 'follow' });
-    sfx('swing');
+    sfx(finish ? 'slam' : 'swing');
   } else {
     shoot(p, p.cls === 'ranger' ? 'arrow' : 'bolt', 1, mult, (heavy ? 5 : 1) + (finish ? 2 : 0));
-    G.shots.at(-1).life = form.life;
+    const shot = G.shots.at(-1);
+    shot.life = form.life;
+    if (finish) { shot.finisher = true; shot.style = p.path || p.cls; }
     fx(p.cls === 'ranger' ? 'loose' : 'sigil', p.x + p.face * 32, p.y - 28, 0.24,
       { face: p.face, reverse: p.motion === 'follow' });
-    sfx('shoot');
+    sfx(finish ? 'skill' : 'shoot');
+  }
+  if (finish) {
+    fx('thirdBurst', p.x + p.face * (closeRange(p) ? 48 : 34), p.y - 30, 0.36,
+      { face: p.face, style: p.path || p.cls, reach: reach * form.reach * FINISH.reach });
+    if (p === G.p) G.shake = Math.max(G.shake, 0.12);
   }
 }
 const mastery = p => p.path && p.lvl >= MAX_LVL ? PATHS[p.path].mastery : null;
@@ -124,7 +131,7 @@ function wearLook(id) {
 const ATTRS = {
   might: ['Might', 'cleave', '+1 attack before bonuses'],
   vitality: ['Vitality', 'vigor', '+8 HP before bonuses'],
-  agility: ['Agility', 'fleet', '+0.5% speed and 1% faster X'],
+  agility: ['Agility', 'fleet', '+0.5% speed and +2.5% attack speed'],
   insight: ['Insight', 'well', '+5 MP and +1% skill damage'],
   luck: ['Luck', 'eagle', '+1% critical chance'],
 };

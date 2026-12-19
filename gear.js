@@ -41,6 +41,7 @@ const AFFIXES = {
   crit:     { label: 'Crit',       fmt: v => `+${v}% Crit`,         base: 2,  per: 0.14, slots: ['weapon', 'charm', 'hat'] },
   spdPct:   { label: 'Speed',      fmt: v => `+${v}% Speed`,        base: 2,  per: 0.12, slots: ['armor', 'charm', 'hat'] },
   dmgPct:   { label: 'Damage',     fmt: v => `+${v}% Damage`,       base: 2,  per: 0.16, slots: ['weapon', 'charm'] },
+  aspdPct:  { label: 'Atk Speed',  fmt: v => `+${v}% Atk Speed`,    base: 3,  per: 0.16, slots: ['weapon', 'charm'] },
   backPct:  { label: 'Back Atk',   fmt: v => `+${v}% Back Atk`,     base: 4,  per: 0.28, slots: ['weapon', 'charm', 'hat'] },
   skillPct: { label: 'Skill Dmg',  fmt: v => `+${v}% Skill Dmg`,    base: 3,  per: 0.20, slots: ['weapon', 'hat', 'charm'] },
   coinPct:  { label: 'Coins',      fmt: v => `+${v}% Coins`,        base: 5,  per: 0.35, slots: ['charm', 'hat', 'armor'] },
@@ -269,6 +270,12 @@ function gearCatalogId(it) {
 }
 const gearSource = it => gearMeta(it)?.src || (it?.set ? 'dungeon' : 'shop');
 const gearPassive = it => { const m = gearMeta(it); return m?.passive ? GEAR_PASSIVES[m.passive] : null; };
+// Intrinsic weapon Attack Speed modifier (in percent) by weapon silhouette family.
+const WEAPON_SPEED = {
+  leafblade: 12, thornblade: 12, waveblade: 12, flameblade: 12,
+  crystalblade: -10, stormblade: -10,
+};
+const weaponAspd = it => it?.s === 'weapon' ? (WEAPON_SPEED[gearMeta(it)?.style] || 0) : 0;
 
 // Compute the value of a secondary affix for a given item level and rarity.
 function affixValue(key, ilvl, r) {
