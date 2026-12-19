@@ -154,9 +154,9 @@ Fire → Frost → Wind → Poison → Earth → Storm → Fire      Holy ⇄ Sh
 An arrow means "beats". An element also resists itself.
 
 - **Your weapon** has an element or is Normal. Against a monster with an element, the right one deals 50% more and the wrong one 40% less.
-  A boss is stricter: the right element deals 60% more, any other or a Normal weapon 15% less, and the wrong one 50% less.
+  A boss is stricter: the right element deals 60% more, any other or a Normal weapon 10% less, and the wrong one 50% less.
 - **Your armor** works the same way. The right element or the same one takes 40% less from an elemental blow, the wrong one 40% more.
-  Elemental blows of a boss hit 8% harder. The Elemental Resist affix on armor, hats and charms cuts up to 40% of them.
+  Elemental blows of a boss hit 5% harder. The Elemental Resist affix on armor, hats and charms cuts up to 40% of them.
 - **Look before you go.** The Hunt board, the door of a dungeon, the nameplate of a monster and the bar of a boss show the element and what beats it.
 - **I → Elements** opens the forge tab that infuses the weapon and the armor you wear, in either town. The look and the stats stay.
   A change costs four motes, some scrap and some coins. Going back to Normal is free.

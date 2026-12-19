@@ -69,8 +69,8 @@ Because `p.def` is subtracted **before** multipliers, raising `p.def` slightly c
 - **`FORGE`:** salvage `[1, 2, 4, 8, 16] * (tier + 1)`, refine `[10, 30, 80] * (tier + 1)` scrap + `[0.5, 1, 2] * price` coins, set piece `50 scrap + 2 crystals`.
 - **Elements (`elements.js`, all numbers in `ELEM`):**
   - Chart: Fire → Frost (`water`) → Wind → Poison → Earth → Storm (`spark`) → Fire; Holy ⇄ Shadow. `matchup(att, def)` is `1`, `0` or `-1` (an element resists itself). Normal is `null` and always `0`.
-  - Dealing: `mult *= elementFactor(el, m)`, resisted / plain / strong: field `0.6 / 1 / 1.5`, boss `0.5 / 0.85 / 1.6`. A Normal foe is always `1`. A move with its own element also carries the weapon's, and the better one counts (`hitElement`).
-  - Taking: `reduction *= guard[k] * (1 - resist%) * bossHit`, guard `0.6 / 1 / 1.4`, `bossHit 1.08`, affix `resist` capped at `40%`. A Normal blow ignores all of it. `G.foeEl` holds the element of the foe or hazard that is acting.
+  - Dealing: `mult *= elementFactor(el, m)`, resisted / plain / strong: field `0.6 / 1 / 1.5`, boss `0.5 / 0.9 / 1.6`. A Normal foe is always `1`. A move with its own element also carries the weapon's, and the better one counts (`hitElement`).
+  - Taking: `reduction *= guard[k] * (1 - resist%) * bossHit`, guard `0.6 / 1 / 1.4`, `bossHit 1.05`, affix `resist` capped at `40%`. A Normal blow ignores all of it. `G.foeEl` holds the element of the foe or hazard that is acting.
   - Marks: burn `40%` ATK/s for 3 s, chill (foes at `0.65` speed, boss damage `0.9`), tailwind (`+12%` pace, `+15%` haste), storm arc `35%` or `1.1×` alone, shadow `1.2×` below half health, Venom, Stone Tremor `+35%` vs shells and wards, Solar Brand `+22%` and `2%` heal.
   - Infusion: 4 motes, `3 * (tier + 1)` scrap, `10%` of the tier price. Cleansing is free.
   - Arts (N, level 20): `ARTS` and `ART`. Base 300% + 20% per rank, 18 MP, 8 s. The cloud ticks 5 times at `26%`.

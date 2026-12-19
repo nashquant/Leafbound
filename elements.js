@@ -16,7 +16,7 @@ const ELEMENTS = {
 const ELEMENT_IDS = Object.keys(ELEMENTS);
 // strong / plain / resisted. A boss with an element asks for the right one: anything else works badly, and its own element hits harder.
 const ELEM = {
-  field: [0.6, 1, 1.5], boss: [0.5, 0.85, 1.6], guard: [0.6, 1, 1.4], bossHit: 1.08, resistCap: 40,
+  field: [0.6, 1, 1.5], boss: [0.5, 0.9, 1.6], guard: [0.6, 1, 1.4], bossHit: 1.05, resistCap: 40,
   motes: 4, scrap: 3, coins: 0.1, moteDrop: 0.25, gearDrop: 0.35,
   burn: { time: 3, share: 0.4 }, chill: { time: 3, slow: 0.65, soft: 0.9 }, tail: { time: 3, pace: 0.12, haste: 0.15 }, arc: { share: 0.35, r: 170, lone: 1.1 }, gloom: 1.2,
 };
