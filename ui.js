@@ -302,6 +302,28 @@ function reviewSalvage(maxR) {
     <div class="foot">${btn('Cancel (Esc)',"forge('gear',forgePick)",true,'go')}${btn('Confirm salvage',action,!!G.map.hub,'salvage')}</div>`, 'salvage','');
 }
 
+// What the hero gives up by wearing a new piece in place of the current one.
+function tradeLoss(p,it) {
+  const cur=p.eq[it.s];
+  if (!cur) return '';
+  const n=cur.set && cur.set!==it.set ? setCount(p,cur.set) : 0, passive=gearPassive(cur), loses=(cur.aff||[]).map(describeAffix);
+  if (passive && passive!==gearPassive(it)) loses.unshift(passive.name);
+  if (n===2 || n===4) loses.unshift(`${SETS[cur.set].name} ${n}-piece bonus`);
+  return `<small class="trade">Replaces ${gearName(cur,p)} (+${statLabel(cur,gearStat(cur))})${loses.length?` · <b class="down">You lose</b> ${loses.join(' · ')}`:''}</small>`;
+}
+// Where the hero finds what a recipe still lacks.
+function shortSources(p,cost) {
+  const essence={emberdust:'salvage Fine gear or better',runespark:'salvage Rare gear or better',voidcore:'salvage Epic gear',mythicshard:'salvage Mythic or ★★★ Epic gear'};
+  const find=id=>{
+    for(const map of Object.values(MAPS)) for(const [type] of map.spawns||[]) if(MON[type].mat===id && !MON[type].boss) return `${MON[type].name} in ${map.name}`;
+    return 'monsters';
+  };
+  const list=Object.entries(cost.items||{}).filter(([id,n])=>(p.inv[id]||0)<n).map(([id])=>`<b>${ITEMS[id].name}</b> ${essence[id]||find(id)}`);
+  if(p.crystals<(cost.crystals||0)) list.push(`<b>Crystal</b> hunt ${tokenHunts('Crystal')}, or clear a dungeon`);
+  if(p.horns<(cost.horns||0)) list.push(`<b>Horn</b> hunt ${tokenHunts('Horn')}`);
+  return list.length?`<small class="trade">Find: ${list.join(' · ')}</small>`:'';
+}
+
 // The set book covers dungeon blueprints and every craft-only set in the catalog.
 function setBook(p,id) {
   const entries = Object.entries(SETS).sort(([a],[b])=>setCount(p,b)-setCount(p,a) || +ownsSet(p,b)-ownsSet(p,a));
@@ -318,8 +340,10 @@ function setBook(p,id) {
     const unlocked=crafted||owned, full=p.bag.length>=BAG_MAX;
     const action = crafted?`act(craftExclusive,'${key}')`:`act(craft,'${s}','${id}')`;
     const ok = crafted?canCraftExclusive(p,key):unlocked&&!full&&canPayRecipe(p,cost);
+    const made=crafted?{id:key,s,t:tierForLevel(Math.max(p.lvl,d.minLvl)),ilvl:Math.max(p.lvl,d.minLvl),r:d.craftR??2,set:id}:craftPiece(p,s,id);
+    const diff=p.eq[s]?gearStat(made)-gearStat(p.eq[s]):0, delta=diff?` · <b class="${diff>0?'up':'down'}">${diff>0?'▲':'▼'} ${Math.abs(diff)}</b>`:'';
     return `<div class="piece">${pic(`gear:${s}:0:${key}`)}<span><b>${d.name}</b> · <em class="${pieces[i]!=='Missing'?'up':''}">${pieces[i]}</em>
-      <small>${traitName(s)} · ${RARITY[d.craftR??2].name}${crafted?' · Lv '+Math.max(p.lvl,d.minLvl):''}</small>
+      <small>${traitName(s)} · ${RARITY[d.craftR??2].name}${crafted?' · Lv '+Math.max(p.lvl,d.minLvl):''}${delta}</small>
       ${unlocked?materials(cost):''}</span>${btn(!unlocked?'Locked':full?'Bag full':'Craft',action,ok,ok?'upgrade':'')}</div>`;
   });
   return `<div class="setMenu"><h3>Gear sets <small>Only equipped pieces activate bonuses</small></h3>
@@ -329,16 +353,16 @@ function setBook(p,id) {
 function craftBook(p) {
   const tier = craftTier(p), full = p.bag.length>=BAG_MAX;
   function recipe(it,cost,action,ok) {
-    return `<div class="recipe">${gearRow(it)}<div>${materials(cost)}${btn(full?'Bag full':'Craft',action,!full&&ok,ok?'upgrade':'')}</div></div>`;
+    return `<div class="recipe">${gearRow(it)}${tradeLoss(p,it)}${shortSources(p,cost)}<div>${materials(cost)}${btn(full?'Bag full':'Craft',action,!full&&ok,ok?'upgrade':'')}</div></div>`;
   }
   const basics = SLOTS.map(s=>recipe({s,t:tier,r:0},craftCost(p),`act(craft,'${s}')`,canPayRecipe(p,craftCost(p))));
-  const unique = CRAFT_RECIPES.filter(id=>!GEAR_CATALOG[id].set).map(id=>{
+  const unique = r => CRAFT_RECIPES.filter(id=>!GEAR_CATALOG[id].set && (GEAR_CATALOG[id].craftR??2)===r).map(id=>{
     const d=GEAR_CATALOG[id], lvl=Math.max(d.minLvl,p.lvl);
     const it={id,s:d.s,t:tierForLevel(lvl),ilvl:lvl,r:d.craftR??2};
     return recipe(it,d.recipe,`act(craftExclusive,'${id}')`,canCraftExclusive(p,id));
   });
-  return `<section class="recipePane" tabindex="0"><h3>Craft exclusives <small>New pieces go into your bag</small></h3>
-    <div class="recipeGrid">${unique.join('')}</div><h3>Common gear · Tier ${tier+1}</h3>
+  return `<section class="recipePane" tabindex="0">${[4,3,2].map(r=>`<h3>${RARITY[r].name} <small>Craft only · ${RARITY[r].affixes} random bonuses · goes into your bag</small></h3>
+    <div class="recipeGrid">${unique(r).join('')}</div>`).join('')}<h3>Common gear · Tier ${tier+1}</h3>
     <div class="recipeGrid">${basics.join('')}</div></section>`;
 }
 // The Elements tab: what the hero strikes and stands with on the left, the chart and the motes on the right.

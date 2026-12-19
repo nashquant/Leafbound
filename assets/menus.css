@@ -496,6 +496,7 @@
   .recipePane {grid-column:1/-1;padding:.1em .3em}
   .recipe {display:block;padding:.48em}
   .recipe .gearRow {margin:0 0 .4em;font-size:.93em}
+  .trade {display:block;margin:0 .3em .34em;color:#c9d3ee;font-size:.82em;line-height:1.25}
   .recipe>div:last-child {display:flex;justify-content:space-between;align-items:center}
   #ui[data-screen=salvage] .panel {width:calc(440*var(--u))}
   #ui[data-screen=salvage] .stock {max-height:15em}
