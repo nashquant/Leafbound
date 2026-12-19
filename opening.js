@@ -63,9 +63,9 @@ const SPOTS = [.2, .5, .8], FLOORS = { title: 236, create: 206 }; // the new-her
 const LIGHTS = { knight: ['255,196,96', '#ffcf6e'], ranger: ['110,240,170', '#86f2b4'], mage: ['190,140,255', '#c8a2ff'] };
 // What each class shows: a pose, its effect and how long it takes. x and y are art pixels from the soles.
 const SHOW = {
-  knight: [['atk', .42, [['slash', 27, -23, .2, {}]]], ['follow', .42, [['slash', 27, -23, .2, { reverse: true }]]], ['third', .6, [['slash', 35, -23, .28, { big: true }]]]],
+  knight: [['atk', .42, [['slash', 20, -20, .2, { size: .7 }]]], ['follow', .42, [['slash', 20, -20, .2, { size: .7, reverse: true }]]], ['third', .6, [['slash', 20, -20, .28, { size: .5, big: true }]]]],
   ranger: [['atk', .42, [['arrows', 0, 0, .5, { n: 1 }]]], ['follow', .42, [['arrows', 0, 0, .5, { n: 1 }]]], ['cast', .62, [['arrows', 0, 0, .6, { n: 3 }]]]],
-  mage: [['atk', .46, [['orb', 0, 0, .55, {}]]], ['follow', .46, [['orb', 0, 0, .55, {}]]], ['cast', .7, [['nova', 0, -20, .6, {}]]]],
+  mage: [['atk', .46, [['orb', 0, 0, .55, {}]]], ['follow', .46, [['orb', 0, 0, .55, {}]]], ['cast', .7, [['nova', 0, -20, .6, { size: .3 }]]]],
 };
 let stage = null; // { kind, looks, empty, chosen, last, at }
 function setStage(kind, looks, empty, chosen) {
@@ -82,8 +82,7 @@ function showEffect([kind, x, y, time, o], k) {
   const f = k / time; if (f >= 1) return;
   if (kind === 'arrows') for (let i = 0; i < o.n; i++) { const a = (i - (o.n - 1) / 2) * .2, d = 14 + f * 30; ctx.save(); ctx.globalAlpha = 1 - f ** 3; ctx.translate(4, -21); ctx.rotate(a); drawArrowTrail(d, 0, 1); blit(arrowArt(0), d, 0); ctx.restore(); }
   else if (kind === 'orb') { const d = 18 + f * 56; ctx.save(); ctx.globalAlpha = 1 - f ** 3; glow(() => halo(d, -25, 26, '176,130,255', .7)); blit(orbArt(anim(10, 2)), d, -25 + Math.sin(f * 9) * 2); ctx.restore(); }
-  else if (kind === 'nova') { ctx.save(); ctx.translate(x, y); ctx.scale(.3, .3); drawFx({ k: kind, x: 0, y: 0, t: time - k, t0: time, face: 1 }); ctx.restore(); } // smaller than in a fight, so it stays on its own stage
-  else drawFx({ k: kind, x: x / PXS, y: y / PXS, t: time - k, t0: time, face: 1, ...o });
+  else { ctx.save(); ctx.translate(x, y); ctx.scale(o.size, o.size); drawFx({ k: kind, x: 0, y: 0, t: time - k, t0: time, face: 1, ...o }); ctx.restore(); } // smaller than in a fight, so it stays on its own stage
 }
 function drawLineup() {
   const { looks, empty, chosen, last, at } = stage, q = ease(clamp((G.t - at) / .26, 0, 1));

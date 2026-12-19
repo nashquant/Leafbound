@@ -95,7 +95,7 @@ function tidewellPrize(m) {
 
 // ---------- residents ----------
 // sign: a thing to read, not a person. k: sprite scale.
-// Places on the world map: [name, the creature drawn there]. A place appears once the hero has been there.
+// The lands of the story: [name, its creature]. A place in one of them is a "?" on the world map until the hero has been there or has stood at a gate to it (known, ui.js).
 const ZONES = { grove: ['Bellroot Grove', 'pip'], belfry: ['Sunken Belfry', 'chime'], rise: ['Foxstep Rise', 'rime'], pass: ['Glass Pass', 'floe'] };
 const seenFlag = zone => 'seen' + zone[0].toUpperCase() + zone.slice(1);
 const FOLK = {

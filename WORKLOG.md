@@ -13,6 +13,10 @@ Newest first, one entry per day.
 - Day and night: themes marked `day` (Hearthvale, the meadows and the woods) have an eight-minute day. The night has its own sky (`THEMES.night`), a tint over the land, lit windows and lamps, and fireflies. A new hero starts in the morning; otherwise the hour comes from the clock. It is only visual. The minimap shows a sun or a moon.
 - Sight: `dark` maps (Glimmer Shafts and Sunken Gallery) show a circle around the hero; gates, shots, Lantern Moths and bosses shine by themselves (`drawVeil`). A hit from a Blightspore blinds for 4 s. Any victory, a new map or time ends it, a second hit adds no time, and a raised shield keeps it out.
 - Gloom Broodmother: from phase II she marks a cloud on the hero (1.1 s to leave it) that blinds for 7 s. Killing one of her brood brings sight back.
+- Fixed while checking: the stage placed effects with the camera of the last map, so they appeared beside the hero after leaving a game (`drawOpening` sets the camera to 0). The veil is prepared in the opening, because its first use stopped the game for half a second at the mouth of a cave.
+- Merged `main` (`c9ee751`: atlas, Lote B, forge comparison). The atlas replaces this branch's world map. The fight lock and the time left on the return portal show as `T 8s` in a corner of the minimap.
+- Checked after the merge: diff, test, dungeons, server, duels, accounts, menus, story; full bench with 5,490 frames, draw p95 1.0 ms, frame median 16.7 ms, one slow draw in `town` (17.8 ms) and one 33.4 ms frame on entering `perch`; captures of the opening, both hero stages and the HUD.
+- Not checked: a person playing, Safari, mobile. `origin/main` (`a7eea68`) is ahead of the local `main` and is not merged here.
 
 **A clean screen: full window, short HUD, names under the feet and a local minimap (`hud`)**
 
@@ -20,8 +24,33 @@ Newest first, one entry per day.
 - HUD: a small plate with face, level, coins, health and magic; nine equal slots with an icon and a key, no words; experience along the foot of the screen. The `K` cap lights up when there are points or a path to choose.
 - Names: residents have a gold plate under the feet, the hero and companions a dark one. A hero now has a name (letters and digits, up to 12), typed at creation or changed with the pencil on the title. `heroName` cleans it on save load, because it reaches the menus as HTML.
 - Minimap: shows about one and a half screens around the hero and fades at the edges. Chests, signs and common monsters are not on it. A gate shows its name only when the hero is near.
-- World map: a place never entered, with no gate in a place already entered, is a `?` with no name. The `atlas` branch rewrites this screen; on merge, its version wins.
+- World map: a place never entered, with no gate in a place already entered, is a `?` with no name. Replaced by the atlas below when `main` came in.
 - Goals are one short line each. The name of a map appears for a moment on arrival.
+
+**World map rebuilt as an atlas in two levels (branch `atlas`, merged into `main`).**
+- Cause (player report): the old map drew roads that do not exist, drew one-way roads as plain roads, and crossed its lines. In Moonfall it suggested many ways out; the map has three gates.
+- Roads now come from `MAPS` portals and sinks only (`atlasRoads`, `ui.js`). `REGIONS` holds layout alone: the sheet of each place, its spot, its emblem, and the signposts to other regions. No connection is listed by hand.
+- Two levels: a world sheet with five islands, and one sheet per region (Hearth Valley, The West Road, Storm Heights, Beyond Bellhaven, The Tidereach). `M` opens the region the hero stands in; a click on an island, a tab or a signpost changes sheet, with a zoom from the island's spot.
+- One-way roads carry arrows. A gate behind a level shows a padlock and the level. A story gate has no mark until the game shows it; a story place is a "?" until the hero has been there or has stood at a gate to it.
+- The next goal: the atlas marks the place of the journal's tracked quest (`goalOf`, `quests.js`) with a gem and lights the road to it (`routeTo`, breadth-first, open gates first); a goal inside a dungeon is marked at its door. Pointing at any place lights the road to it and names the gates on the way.
+- A dungeon room stands under the place that holds its door (`doorMap`); the old code sent every room to Glowcave.
+- Art (`atlasArt`, `scene.js`): each region is painted once as a land with everything on it (coast with cliffs and surf, biome ground, woods, peaks, buildings, wrecks). The region sheet shows it whole; the world sheet shows the same painting as a small island, lit, in shade (not entered) or under fog (not on any chart). On land a road is a paved ribbon; at sea a line of stones.
+- A local scanline `blob()` replaces `BL()` for land-sized shapes: `BL` tests every pixel against every edge, and a sheet took 2 s. A sheet now paints in about 220 ms, once, on first open.
+- Layout moves for a clean sheet: Tidewell, Sunken Gallery, Tidewater Flats and Bellhaven on the west sheet; the north row of Beyond Bellhaven.
+- Tests (`test.js`, atlas block): every open map in exactly one region; the Moonfall report; story goal and route; locks; dungeon doors; and geometry for all six sheets (marks on the sheet, no two marks touching, no mark on the sheet title, no road crossing another, no road under a foreign mark, every road drawn once). `tools/menus.js` clicks through signpost, island, place and label.
+- Level-design skill rule 5 now describes `REGIONS`.
+- Checked: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `--story` and the full bench (5,490 frames, draw p95 0.9 ms, no slow draws, one 33.3 ms frame at the first frame of `perch`), `audit_maps.mjs` (only its known arena retry warnings); headless captures of all six sheets at 1280x754 for four hero states, no overflow.
+- Merged with `main` three times as it moved (`0e66530`: gear studio, tactical combat Lote A, Night Market; `aeba6af`: quests, journal and combat depth; `7d3e9e5`: Lote B) and rechecked together each time; `server/test.js` and `tools/accounts.js` pass too. The quests branch brought its own `storyStep`; the atlas uses that one.
+- Not checked: manual play, Safari, mobile, the zoom animation by eye. Playable portals are unchanged: the map now reports them, it does not add roads.
+
+**Lote B: lively mobbing loop, timed out-of-combat return portals, and mob-exclusive rare forge reagents (`main`).**
+- **Lively mobbing loop (`data.js`, `game.js`, `encounters.js`, `effects.js`):** widened and lengthened monster aggro (`380px / 125px / 5-6s`; `puff`/`venompuff` `220px`), added vertical chasing both UP (`135px`) and DOWN (`240px`, non-pit maps) platforms, halved global `nextShot`/`nextRush` bottlenecks (`0.35 / 0.45 / 0.55s`), added Knight `Z` Brace Warcry taunt (`360x190px`, `4.0s` cd, `warcry` VFX + `sfx('bellGold')`) and companion pack pulls on `bryn`/`vespa` (`260x160px`), added `Pack Clear!` AoE multi-kill streak bonus (`3+` kills within `2.4s`: `+20%` EXP, `+8%` max MP, `packClear` VFX), and modestly denser ground/field pockets on `meadow`, `wood`, `cave`, `ridge`, `amber`, and `moon`.
+- **Return Portal (`T`) timer & combat lock (`data.js`, `game.js`, `draw.js`, `effects.js`):** added `PORTAL_TTL = 60` and `PORTAL_COMBAT_CD = 10`; attacking, taking damage, or being engaged by a nearby/casting/rushing mob locks field `T` recall for `10s` (shown on the map HUD label). Town return portals count down on the gate and HUD, pulse amber during the last `10s`, and dissipate with deterministic `portalClose` VFX and sound.
+- **Mob-exclusive rare forge reagents (`data.js`, `gear.js`, `game.js`, `scene.js`, `draw.js`, `ui.js`, `assets/menus.css`):** added 8 `forge: true, rare: true` reagents (`venom_gland`, `bark_core`, `ember_heart`, `storm_pinion`, `prism_core`, `brass_gear`, `glacier_shard`, `abyss_pearl`) with bespoke `18x18` icons, golden ground loot beacons, `20%` normal / `85%` Giant drop rates, `sellMats()` protection, integration across craft-only sets, masterworks, and all 8 Mythic recipes, plus `matSource()`/`rareHint()` drop-source hints in the Forge and Bag tooltips.
+- Added 6 deterministic regression tests in `test.js` (combat lock & TTL expiry, platform drop-down pursuit, Knight Warcry taunt, `Pack Clear!` bonus, rare reagents drop/`sellMats`/icon bounds, and Sir Bryn pack pull). Updated 3 post-combat `KeyT` assertions in `test.js` (`692`, `694`, `827`).
+- Fixed `sfx('bell')` -> `sfx('bellGold')` in `game.js:495` caught by `audit_audio.mjs`.
+- Checks: `git diff --check`, `node test.js` (`ok`), `node dungeons/test.js`, `node server/test.js` (`ok`), `node tools/accounts.js` (`ok`), `node tools/bench.js --menus` (13 traits, 3 slots, zero overflows, zero console errors), `node tools/bench.js --story` (`story: ok`), `node tools/bench.js` (5,490 frames, draw median `0.6 ms` / p95 `1.1 ms` / max `31.9 ms`, frame median `16.7 ms` / p95 `16.7 ms` / max `33.3 ms`, 3 transient `town` slow draws / 1 `glass` entry frame under concurrent machine load), `audit_balance.mjs` (0 `!` flags, 0 gear anomalies), `audit_bosses.mjs` (0 advisories, 0 bitmap `FONT` issues), `audit_maps.mjs` (0 errors, 7 standard arena retry warnings), `audit_audio.mjs` (0 errors, 0 warnings), and `node tools/balance.js --duels` (`ignore: 0/30`, `react: 30/30`, `hard: 0/30`, `normal: 30/4/1`).
+- Not checked: manual play, Safari, mobile.
 
 **Seven long quests and a journal instead of twenty errands (branch `quests`).**
 - Owner: few quests, long and hard, that teach the game or its past and pay very well. The HUD said "Return to Penn" and nothing said who or where Penn is.
@@ -88,10 +117,11 @@ Newest first, one entry per day.
 - Save data: `wardrobe` now holds `id:piece` and `look` is an object. A save that names whole outfits keeps every piece, wings included, without the new requirement.
 
 **Forge: comparison with worn gear, hidden sets and new recipes.**
-- Bug: Venomweave, Terraplate and Sunwarden had 12 recipes that the Forge never showed. Each set now has a tab, and the number on a tab says how many pieces can be forged now.
-- Each recipe shows the change against the worn piece, what the hero loses, and where the missing materials come from.
+- Bug: Venomweave, Terraplate and Sunwarden had 12 recipes that the Forge never showed. The set book now lists them.
+- `Craft gear` lists Mythic, then Epic, then Rare. Each recipe shows the change against the worn piece, what the hero loses, and where to find what is short. The set book shows the same change for each piece. The merge with `gear-studio` had dropped this; it is back in the new layout.
+- Rebased on Lote B: a recipe names its sources once, through `matSource`, so rare reagents are covered too. The set book keeps the rare-drop hint.
 - 10 new recipes: 4 Epic masterworks that need no Horn, and 6 Mythics. Each slot has one Mythic for Crystals and one for Horns. Astral Crown now asks only for Crystals, Eternity Pendulum only for Horns, and Glacierguard a Crystal in place of its Horn.
-- Checked: merged with `gear-studio` (`583535f`), see below.
+- Checked: every outfit in every pose stays off the canvas edge; duels at 0/30 (`ignore`) and 30/30 (`react`); balance and map audits pass; the worker delivers all 48 living-wing frames in the real page; full bench before the merge: no frame over 25 ms.
 - Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.
 
 **Equipment art, the forge and set progress.**

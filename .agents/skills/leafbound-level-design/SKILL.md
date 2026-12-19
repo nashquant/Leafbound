@@ -22,7 +22,7 @@ Use this skill whenever adding, changing, or auditing maps, platforms, ropes, pi
 4. **Dungeon Room Contract**
    Dungeon rooms set `room: '<dungeonId>'`, chain via `door: true` portals, and seal the exit until `waves` and/or `beacons` clear (unless `clear: false`).
 5. **World Atlas Sync**
-   Open-world maps belong in `paintAtlas()` (`ui.js`); hidden maps stay absent from the atlas and travel list until the hero discovers them (`p.seen`).
+   Every open-world map has one entry in `REGIONS` (`ui.js`): its sheet, its spot and its emblem; a gate into another region also needs that region's `exits` entry. The atlas draws its roads from `MAPS` portals, so never list a connection by hand. Hidden maps stay absent from the atlas and travel list until the hero discovers them (`p.seen`). The layout test in `test.js` fails when two marks touch or two roads cross.
 
 ## Verification Workflow
 
