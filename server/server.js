@@ -7,7 +7,8 @@ const { promisify } = require('node:util');
 const scrypt = promisify(crypto.scrypt);
 
 const ROOT = path.join(__dirname, '..');
-const SLOTS = 3, MAX_BODY = 128 * 1024, SESSION_DAYS = 30;
+const SLOTS = 4, // three heroes and their vault
+  MAX_BODY = 128 * 1024, SESSION_DAYS = 30;
 const NAME = /^[a-z0-9_]{3,20}$/;
 // Only what index.html loads. Everything else in the repo, the account data above all, stays out of reach.
 const PUBLIC = /^\/(index\.html|[a-z]+\.js|assets\/[a-z]+\.(css|svg)|dungeons\/(art|scenes)\.js)$/;

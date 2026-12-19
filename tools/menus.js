@@ -11,6 +11,7 @@ module.exports = async function () {
     btn.click();
   };
   const frame = () => new Promise(requestAnimationFrame);
+  const visit = async id => { const n = G.map.npcs.find(n => n.id === id), q = G.p; q.x = n.x; q.y = n.y || GROUND; q.ground = true; q.vx = q.vy = 0; press('KeyE'); await frame(); };
   const checkMenu = type => {
     const b = document.querySelector('#ui .body');
     check(G.ui === type && G.paused, type + ' must be open');
@@ -56,11 +57,11 @@ module.exports = async function () {
     press('Escape');
     p.x = 75; press('KeyE'); await frame(); check(G.mapId === 'amber','West gate');
     p.x = 75; press('KeyE'); await frame(); check(G.mapId === 'bell','Bellhaven gate');
-    p.coins = 250; p.x = 602; press('KeyE'); await frame(); check(G.ui === 'shop','Bellhaven shop');
+    p.coins = 250; await visit('shop'); check(G.ui === 'shop','Bellhaven shop');
     click('[onclick*="buy,"]'); check(p.inv.hp === 6,'Tonic purchase');
-    press('Escape'); p.x = 1070; press('KeyE'); await frame(); check(G.ui === 'talk','Elder');
+    press('Escape'); await visit('elder'); check(G.ui === 'talk','Elder');
     click('[onclick="paths()"]'); checkMenu('paths'); press('Escape');
-    p.x = 336; p.crystals = 2; p.coins = 3400; press('KeyE'); await frame();
+    p.crystals = 2; p.coins = 3400; await visit('market');
     checkMenu('market');
     for (const tab of ['wings','relics','living','look','sets']) { click(`[onclick="market('${tab}')"]`); checkMenu('market'); if (tab === 'living') check(document.querySelectorAll('canvas[data-live]').length === 3,'Living wings must be painted'); }
     click('.tide button'); check(p.look.head === 'tide' && !p.crystals && p.coins === 0,'Buy a piece');
@@ -93,7 +94,7 @@ module.exports = async function () {
     checkMenu('forge'); click('button.salvage'); checkMenu('salvage');
     check(p.bag.length === 1 && !p.scrap && document.activeElement.textContent === 'Cancel (Esc)', 'Review before destruction');
     click('.go'); checkMenu('forge'); click('button.salvage'); click('[onclick*="salvage"]'); check(p.scrap === 1 && G.ui === 'forge', 'Salvage'); press('KeyI'); check(G.ui === 'bag', 'I returns to the bag'); press('Escape');
-    p.x = 80; press('KeyE'); await frame(); check(G.mapId === 'moon','West exit');
+    p.x = 80; p.y = GROUND; p.ground = true; press('KeyE'); await frame(); check(G.mapId === 'moon','West exit');
     press('KeyT'); await frame(); check(G.mapId === 'bell' && G.returnTrip?.id === 'moon','T recall');
     press('KeyM'); checkMenu('world'); press('KeyM');
     press('KeyT'); await frame(); check(G.mapId === 'moon', 'T return');
@@ -166,6 +167,21 @@ module.exports = async function () {
   }
   click('[onclick*="craft_sun_hat"]'); check(p.bag.at(-1).id==='craft_sun_hat', 'Craft-only set recipe');
   codex(); checkMenu('codex'); shop(); checkMenu('shop'); press('Escape');
+  // The bank and the wheel, reached through their residents.
+  localStorage.removeItem(vaultKey());
+  loadMap('town', 680); p.bagUp = 0; p.coins = 50000; p.bag.length = Math.min(p.bag.length, 20); await visit('banker'); checkMenu('bank');
+  const stored = p.bag[0]; click('[onclick="act(storeGear,0)"]'); check(loadVault().gear.length === 1 && !p.bag.includes(stored), 'Store a piece');
+  click('[onclick="act(takeGear,0)"]'); check(!loadVault().gear.length && p.bag.at(-1).t === stored.t, 'Take it back');
+  click('[onclick="act(moveCoins,10000)"]'); check(p.coins === 40000 && loadVault().coins === 10000, 'Deposit'); click('[onclick="act(moveCoins,-10000)"]'); check(p.coins === 50000, 'Withdraw');
+  click('[onclick="act(growBag)"]'); click('[onclick="act(growVault)"]'); check(bagMax(p) === BAG_MAX + BAG_UP.step && vaultMax(loadVault()) === VAULT.size + VAULT.step, 'More room'); checkMenu('bank'); press('Escape');
+  p.bagUp = BAG_UP.cost.length; while (p.bag.length < bagMax(p) + 4) p.bag.push({ s: 'hat', t: 3, r: 0 }); forge(); checkMenu('forge'); bag(); checkMenu('bag'); press('Escape');
+  await visit('dealer'); checkMenu('wheel');
+  for (const i of [1, 2, 0]) { click(`[onclick="wheel(${i})"]`); checkMenu('wheel'); }
+  const purse = p.coins, random = Math.random; Math.random = () => .02; click('[onclick="startSpin()"]'); Math.random = random;
+  check(p.coins === purse - WHEEL[0].stake && (SPIN.run || matchMedia('(prefers-reduced-motion: reduce)').matches), 'The wheel turns');
+  if (SPIN.run) { check(!document.querySelector('#ui section button:enabled'), 'One spin at a time'); SPIN.run.t0 -= 9000; for (let i = 0; i < 9 && SPIN.run; i++) await frame(); }
+  check(!SPIN.run && document.querySelector('.won').textContent.includes('Arcane Essence'), 'The wheel tells the prize'); checkMenu('wheel');
+  click('[onclick="startSpin()"]'); press('Escape'); for (let i = 0; i < 3; i++) await frame(); check(!G.ui && !G.paused && !SPIN.run, 'Leaving in mid-spin ends it');
   loadMap('meadow',400); forge('gear',0); checkMenu('forge');
   check(!document.querySelector('.operations button:enabled,.bulkBar button:enabled'), 'Field forge is preview only');
   console.log('LEAFBENCH ' + JSON.stringify({observed, slots: HEROES}));

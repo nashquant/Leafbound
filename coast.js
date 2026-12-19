@@ -617,10 +617,10 @@ const coastArt = (() => {
     }
   }
   function harbor() {
-    for (const [a,b,y] of [[705,995,123],[995,1430,123],[1880,2260,129],[2440,2820,153],[3370,3780,139],[3780,4035,139]]) {
+    for (const [a,b,y] of [[430,760,123],[760,1000,123],[1960,2100,150],[2100,2470,150],[2800,3330,150],[4800,5000,139]]) {
       garland(X(a)-4,y,X(b)-4,26);
     }
-    for (const pos of [995,2440,4035]) if (visible(pos,64)) {
+    for (const pos of [430,1000,4800]) if (visible(pos,64)) {
       const x=X(pos);
       beam(x-4,GY,x-4,112,5);
       windFlag(x-4,110,.82,'#d54f40',G.t+pos);
@@ -628,7 +628,7 @@ const coastArt = (() => {
       lantern(x+10,164,1.3,pos);
       beam(x-3,155,x+14,155,3);
     }
-    for (const [pos, style] of [[705,0],[1430,1],[1880,0],[2260,1],[2820,0],[3370,1],[3780,0]]) if(visible(pos,195)) {
+    for (const [pos, style] of [[760,0],[2100,1],[2470,0],[2800,1],[3330,0],[3700,1],[4980,0]]) if(visible(pos,195)) {
       const x=X(pos);
       line(x-4,122,x-4,146,ink,2.4);
       oval(x-4,122,2.5,2.5,brass,ink);
@@ -639,13 +639,13 @@ const coastArt = (() => {
         oval(x+38-29*k+Math.sin(G.t*2+i)*4,GY-148-56*k,4+k*8,4+k*6,`rgba(255,219,197,${.27*(1-k)})`);
       }
     }
-    for(const pos of [2060,3165]) if(visible(pos,148)) {
+    for(const pos of [2285,3060]) if(visible(pos,148)) {
       const x=X(pos);
       stamp('stall',x-90,GY-95,180,96,()=>at(90,95,stall));
       for (const dx of [-68,68]) lantern(x+dx,GY-47,1.04,pos+dx);
     }
-    for (const pos of [1350, 3000, 4090]) if (visible(pos,64)) mooring(X(pos),GY);
-    for (const pos of [940,1555,1750,2580,3240,3990]) if (visible(pos,85)) {
+    for (const pos of [1880, 3000, 4800]) if (visible(pos,64)) mooring(X(pos),GY);
+    for (const pos of [560,1580,1780,2640,3500,4120]) if (visible(pos,85)) {
       grass(X(pos),GY,.9); barrel(X(pos+29),GY,1);
     }
     deck(X(0),GY,wpx(G.map.w),true);

@@ -6,11 +6,12 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'quests.js', 'combat.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'combatart.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'services.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'quests.js', 'combat.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'towns.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'combatart.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, attack, tw, SPOT, FLOW, PLUNGE, BLOOMS, BLOOM, CHAMPS, CHAMP, POISE, SIGN, SIGNATURES, SIGNART, NEUTRAL, spotOf, inSpot, flowRank, gainFlow, plunge, dropBloom, bloomOn, nextBloom, crown, press, stagger, neutral, signature, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
-    itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
+    itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, makeTowns, paintWorker].join('\\n'), ITEMS,
+    BAG_UP, VAULT, WHEEL, bagMax, vaultMax, vaultKey, loadVault, storeGear, takeGear, moveCoins, growVault, growBag, spinWheel, towns, PXS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questOpen, questOn, questDone, questStep, questScene, questAnswer, questClear, questAct, questPay, killMon, questTick, questFinish, questNotes, goalOf, guide, wayTo, nextSpot, tracked, growKeepsakes, PEOPLE, QUEST_IDS, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
 
@@ -2596,4 +2597,71 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   release(); g.clearInput();
 }
 
+// Town services: the shared vault, paid room and the wheel.
+{
+  release(); for (const k in store) delete store[k];
+  G.slot = 0; const p = G.p = g.newPlayer('knight'); p.lvl = 20; g.calcStats(p); g.loadMap('town', 680);
+  const sword = () => ({ s: 'weapon', t: 2, r: 1 });
+  p.bag = [sword(), { s: 'hat', t: 3, r: 2 }]; p.coins = 5000;
+  assert(g.storeGear(0) && p.bag.length === 1 && g.loadVault().gear[0].t === 2 && !g.storeGear(5), 'a piece moves to the vault');
+  assert(g.moveCoins(3000) && p.coins === 2000 && g.loadVault().coins === 3000);
+  for (const n of [2001, -3001, 0, .5, NaN, Infinity]) assert(!g.moveCoins(n), 'no coins from nothing: ' + n);
+  assert(p.coins === 2000 && g.loadVault().coins === 3000);
+  g.loadMap('meadow', 400); assert(!g.storeGear(0) && !g.takeGear(0) && !g.moveCoins(1) && !g.growBag() && !g.growVault() && g.spinWheel(0) === -1, 'the services are in the towns');
+  g.loadMap('town', 680); g.save();
+  // Another hero of the same player finds it all.
+  G.slot = 1; const q = G.p = g.newPlayer('mage'); g.loadMap('bell', 850);
+  assert(g.takeGear(0) && q.bag[0].t === 2 && !g.loadVault().gear.length && g.moveCoins(-3000) && q.coins === 3000);
+  q.bag = Array.from({ length: g.bagMax(q) }, sword); assert(g.storeGear(0)); q.bag.push(sword()); assert(!g.takeGear(0) && g.loadVault().gear.length === 1, 'a full bag takes nothing');
+  // Paid room: each step costs its price once, and the save keeps it.
+  q.coins = g.BAG_UP.cost[0] - 1; assert(!g.growBag());
+  q.coins = 1e6; const start = g.bagMax(q); let paid = 0;
+  for (const c of g.BAG_UP.cost) { assert(g.growBag()); paid += c; }
+  assert(!g.growBag() && q.coins === 1e6 - paid && g.bagMax(q) === start + g.BAG_UP.step * g.BAG_UP.cost.length);
+  for (const c of g.VAULT.cost) { assert(g.growVault()); paid += c; }
+  assert(!g.growVault() && q.coins === 1e6 - paid && g.loadVault().up === g.VAULT.cost.length);
+  q.bag = Array.from({ length: g.bagMax(q) }, sword); g.save(); assert(g.loadSave(1).bag.length === g.bagMax(q) && g.loadSave(1).bagUp === g.BAG_UP.cost.length, 'a bigger bag survives a reload');
+  let stored = 0; do { q.bag = [sword()]; } while (g.storeGear(0) && stored++ < 99);
+  assert(g.loadVault().gear.length === g.vaultMax(g.loadVault()) && q.bag.length === 1, 'the vault has an end');
+  q.bag = []; g.save();
+  // The browser refuses one of the two saves: nothing moves, nothing doubles.
+  for (const refuse of [g.vaultKey(), g.SAVE_KEY + '-1']) {
+    const before = { ...store }, coins = q.coins, bag = q.bag.length, set = localStorage.setItem;
+    localStorage.setItem = (k, v) => { if (k === refuse) throw Error('full'); set(k, v); };
+    assert(!g.moveCoins(100) && !g.takeGear(0) && q.coins === coins && q.bag.length === bag);
+    localStorage.setItem = set; assert.deepStrictEqual(store, before);
+  }
+  store[g.vaultKey()] = '{"up":99,"coins":-5,"gear":[{"s":"weapon","t":999,"r":-4},null,"x"]}';
+  const bad = g.loadVault(); assert(bad.up === g.VAULT.cost.length && bad.coins === 0 && bad.gear.length <= 1); store[g.vaultKey()] = 'nope'; assert.deepStrictEqual(g.loadVault(), { up: 0, coins: 0, gear: [] });
+  // The wheel: the stake is paid, the prize on the wedge is granted, and over time the coins alone never pay for it.
+  const random = Math.random;
+  for (const [tier, w] of g.WHEEL.entries()) {
+    const back = w.prizes.reduce((sum, z) => sum + (z?.[0] === 'coins' ? z[1] : 0), 0) / w.prizes.length;
+    assert(back < w.stake * .6 && w.prizes[0] && w.prizes.filter(z => !z).length * 2 < w.prizes.length, w.name + ' keeps a share and pays often');
+    for (const [i, z] of w.prizes.entries()) {
+      Math.random = () => (i + .5) / w.prizes.length; q.coins = w.stake;
+      const held = k => k in g.ITEMS ? q.inv[k] : q[k], was = z && z[0] !== 'coins' ? held(z[0]) : 0;
+      assert(g.spinWheel(tier) === i); assert(q.coins === (z?.[0] === 'coins' ? z[1] : 0) && (!z || z[0] === 'coins' || held(z[0]) === was + z[1]), `${w.name} wedge ${i}`);
+      assert(g.loadSave(1).coins === q.coins, 'a spin is saved at once');
+    }
+    q.coins = w.stake - 1; assert(g.spinWheel(tier) === -1 && q.coins === w.stake - 1);
+  }
+  Math.random = random; assert(g.spinWheel(9) === -1); G.slot = 0;
+}
+// The streets: everything stands on a floor, no ledge cuts through a building, and nothing hides a resident or a gate.
+for (const [id, q] of Object.entries(g.towns.PLAN)) {
+  const m = g.MAPS[id], things = [...q.build, ...q.props, ...q.lamps.map(l => ['lamp', ...l]), ...q.signs.map(([, x, y]) => ['sign', x, y])];
+  for (const [x, y, w] of q.under) assert(m.plats.some(l => l[0] === x && l[1] === y && l[2] === w), `${id}: a support without its ledge at ${x},${y}`);
+  for (const [kind, x, y] of things) {
+    const [half, high] = g.towns.SIZE[kind].map(v => v / g.PXS), at = `${id}: ${kind} at ${x},${y}`, small = g.towns.SIZE[kind][0] < 55 && !['lamp', 'sign', 'arch', 'tall'].includes(kind);
+    assert(!m.plats.some(([a, b, w]) => b < y && b > y - high && a < x + half && a + w > x - half), at + ' is cut by a ledge');
+    assert(y === GROUND || m.plats.some(([a, b, w]) => b === y && a <= x - half * .6 && a + w >= x + half * .6), at + ' hangs in the air');
+    if (small) assert(!m.npcs.some(n => (n.y || GROUND) === y && Math.abs(n.x - x) < half + 30), at + ' covers a resident');
+    if (kind !== 'arch') assert(!m.portals.some(n => (n.y || GROUND) === y && Math.abs(n.x - x) < half + 45), at + ' covers a gate');
+  }
+  // Shop, forge, bank and wheel are apart from each other, and all but the first need a climb.
+  const services = m.npcs.filter(n => ['shop', 'flint', 'anvil', 'banker', 'dealer'].includes(n.id));
+  for (const a of services) { assert(a.y < GROUND, `${id}: ${a.id} stands on the street`); for (const b of services) assert(a === b || Math.abs(a.x - b.x) > 900, `${id}: ${a.id} and ${b.id} are neighbours`); }
+  assert(services.length >= 3 && m.w > 5000);
+}
 console.log('ok');

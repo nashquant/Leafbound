@@ -411,8 +411,8 @@
   .pips i {width:.56em;height:.56em;border-radius:.16em;background:#141730;border:1px solid #565d85}
   .pips i.lit {background:var(--set);border-color:#eaffff;box-shadow:0 0 .3em var(--set)}
   /* A fixed work surface keeps the wallet and the selected item in view. */
-  #ui:is([data-screen=forge],[data-screen=codex],[data-screen=shop],[data-screen=bag]) .panel {width:calc(608*var(--u))}
-  #ui:is([data-screen=forge],[data-screen=codex],[data-screen=shop],[data-screen=bag],[data-screen=salvage]) .body {display:flex;flex-direction:column}
+  #ui:is([data-screen=forge],[data-screen=codex],[data-screen=shop],[data-screen=bag],[data-screen=bank],[data-screen=wheel]) .panel {width:calc(608*var(--u))}
+  #ui:is([data-screen=forge],[data-screen=codex],[data-screen=shop],[data-screen=bag],[data-screen=salvage],[data-screen=bank],[data-screen=wheel]) .body {display:flex;flex-direction:column}
   .workbench,.shopStock {display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:1.05em;height:25.25em;grid-template-rows:minmax(0,1fr);min-height:0}
   .forgeDetail,.recipePane,.stock,.codexGrid,.shopStock section,.rack,.setChoices,.equipped {
     min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#aa93c7 #191e3b;overscroll-behavior:contain}
@@ -443,7 +443,7 @@
   .setHead button:not(.card):not(.play) {font-size:.84em;padding:.26em .75em .4em;order:1}
   .rack {display:flex;flex-direction:column;padding:0 .25em}
   .wornTiles,.bagTiles {display:grid;gap:.38em;grid-template-columns:repeat(4,1fr);padding:.12em .15em .15em}
-  .bagTiles {grid-template-columns:repeat(8,1fr);gap:.38em}
+  .bagTiles {grid-template-columns:repeat(8,1fr);gap:.38em;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#aa93c7 #191e3b}
   .wornTiles {margin-bottom:.62em}
   .vacant {border:1px solid #464c71;border-radius:.58em;background:#181c37;box-shadow:inset 0 .15em .35em #10132c;color:#9ca4c5;
     display:grid;place-content:center;font-size:.85em}
@@ -516,7 +516,7 @@
   .equipped .gearTitle .srcTag {display:none}
   .shopStock {height:28em;grid-template-columns:1fr 1fr}
   .shopStock section {padding:0 .2em}
-  #ui[data-screen=shop] .shopStock .row {margin:.25em 0;gap:.5em;padding:.27em .5em}
+  #ui:is([data-screen=shop],[data-screen=bank]) .shopStock .row {margin:.25em 0;gap:.5em;padding:.27em .5em}
   .shopStock .row>span {font-size:.92em}
   .shopStock button {white-space:nowrap}
   .shopStock h3 {position:sticky;top:0;padding:.2em 0;background:#282b50;z-index:2}
@@ -571,3 +571,20 @@
   .codexItem.found.r4 {background:linear-gradient(105deg,#4d3626,#241e42);border-color:#f5b830}
   .codexInfo {flex:1;min-width:0}
   .codexInfo small {display:block;font-size:.86em;line-height:1.22}
+  /* town services */
+  .panel .pitch {display:flex;align-items:center;gap:.7em;margin:0 0 .5em;text-align:left;font-size:1em}
+  .pitch .por {width:3.1em!important;height:3.4em!important;object-fit:contain;flex:none}
+  .pitch b {color:#ffe0a0}
+  #ui[data-screen=bank] .shopStock {height:24.4em}
+  .luck {display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.3em;align-items:center;min-height:0}
+  .luck canvas#wheel {width:calc(230*var(--u));height:calc(238.6*var(--u))}
+  .luck section {display:flex;flex-direction:column;gap:.5em;min-width:0}
+  .odds {display:grid;grid-template-columns:1fr 1fr;gap:.2em .6em;text-align:left;font-size:.9em}
+  .odds span {display:flex;align-items:center;gap:.35em;padding:.1em .45em;border-radius:.5em;background:#1b2040}
+  .odds canvas,.odds i {width:1.6em!important;height:1.6em!important;flex:none}
+  .odds b {flex:1;font-weight:600;color:#f3ecff}
+  .odds em {font-style:normal;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .odds .none b {color:var(--muted)}
+  .panel .won {min-height:1.5em;margin:.1em 0;font-size:1.2em;text-align:center}
+  .spinBar {display:flex;align-items:center;justify-content:space-between;gap:1em}
+  .panel .spinBar .go {font-size:1.15em;padding:.45em 1.5em .58em}

@@ -231,5 +231,4 @@ Not done:
 ## Parked earlier
 
 - Mirror Arena. `LORE.md` holds an optional seed for it.
-- A bank and a paid bag expansion.
 - More classes.

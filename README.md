@@ -194,7 +194,7 @@ Use T to pause a hunt in town. Leaving through a regular gate, starting another 
 Gear from hunt bosses has one to three stars. Each star adds 15% to the gear stat.
 A hunt Golem always grants one Crystal. A hunt Ram always grants one Horn.
 
-Open **I → Wardrobe** anywhere to preview outfits. Buy them at **Bellhaven → N → Night Market** or the stall west of the shop.
+Open **I → Wardrobe** anywhere to preview outfits. Buy them at **Bellhaven → N → Night Market** or the stall on the first terrace above the shop.
 Each Rare outfit stays with its hero and leaves combat stats unchanged.
 
 | Outfit | Item level | Coins | Crystals | Horns |
@@ -298,7 +298,18 @@ Elder Mira gives three. Clover (Sunny Meadow), Sorrel (Whisperwood), Smith Flint
 - **J** opens the journal. It names the task, the place, the gates on the way and the people: who they are, what they do and where they stand. The story beyond Bellhaven has its page there too.
 - The screen shows one quest at a time with its place. A gold mark shows the spot, or the gate that leads to it, in the field, on the minimap and on the world map.
 
-Flint's anvil in Hearthvale and the Town Forge in Bellhaven open the forge.
+Flint's anvil in Hearthvale and the Town Forges in Bellhaven and Driftmoor open the forge.
+
+### Town services
+
+The street leads from gate to gate. The services stand on terraces above it, and each one needs jumps and a rope. Signs on the street point to them.
+
+- **Counting House** (Tilda, all three towns): a vault that your heroes share. It holds 24 pieces of gear, and up to 60 after three payments of 2,500, 10,000 and 30,000 coins.
+  Coins in the vault are safe from a knockout. With an account, the vault follows you to other browsers.
+- **Bigger bag**, also at the Counting House: 6 more places for 1,500, 6,000, 18,000 and 45,000 coins, for this hero only. The bag grows from 24 to 48.
+- **The Lucky Bell** (Jinks, in Hearthvale and Bellhaven): a wheel with 20 wedges of one size, for 100, 500 or 2,500 coins. It pays coins, forge materials, tonics or nothing (6 wedges in 20).
+  Only game coins go in. The menu shows the odds of every prize. The coins that come back are 54% of the stake on average; the rest buys the chance at a rare material.
+  The prize is saved when the wheel starts, so leaving early loses nothing.
 
 ## Familiars
 
@@ -438,7 +449,7 @@ The Giant Tide Jelly guards its last dry bank. Defeating it records the clapper 
 Take it back to Mira, then bring the repaired bell to Odo at the Bellroot Grove dock.
 The new ferry runs both ways. Driftmoor becomes your home when you arrive.
 
-Driftmoor is a safe raft town with a shop. The east gate leads to the Slackwater, a field with two deep-water crossings, three dry banks and a chest on the last deck. Its monsters scale from level 55, and the level cap remains 60.
+Driftmoor is a safe raft town with a shop, a bank and a forge on its upper decks. The east gate leads to the Slackwater, a field with two deep-water crossings, three dry banks and a chest on the last deck. Its monsters scale from level 55, and the level cap remains 60.
 
 ### The Tidereach
 
@@ -511,7 +522,8 @@ Keep movement, sprite scale and camera zoom consistent across regions.
 
 | Route | Reference width | Layout |
 | --- | ---: | --- |
-| Town or rest stop | 3,600–5,100 | Keep services together. Use the outer platforms for gates and landmarks. Keep the ground safe. |
+| Town | 5,200–7,400 | Keep services apart: at least 900 units between shop, forge, bank and wheel, each on its own terrace with a climb. Keep the street a clear way from gate to gate. |
+| Rest stop | 3,600–5,100 | Keep the keeper and the gates together. Keep the ground safe. |
 | Main field | 6,480–9,000 | Connect a continuous ground route with broad upper paths. Put a branch or treasure above the road. |
 | Side road or climb | 4,500–12,000 | Teach a traversal skill, then combine it with a pack, a climb or a crossing. |
 | Dungeon room | 4,200–7,200 | Move waves toward the exit. Give long water crossings dry banks and timed routes reachable intermediate goals. |
@@ -523,7 +535,7 @@ Keep movement, sprite scale and camera zoom consistent across regions.
 - Set `arena` to the flag's world coordinate. Base attacks on `arenaLeft()`, `arenaCenter()` and `arenaWidth()`.
 - Keep treasure IDs stable. Check inbound landings, exits, monster patrols and the required dash level with `node test.js`.
 
-Driftmoor uses Hearthvale as its size reference. The Slackwater uses the dry banks in Millrace Stones.
+Hearthvale is the size reference for a town. `towns.js` holds its buildings, props and the supports under each terrace; `test.js` checks that no ledge cuts through them. The Slackwater uses the dry banks in Millrace Stones.
 Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 
 ## What is in the game
@@ -552,6 +564,7 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 | `data.js` | Content tables: classes, skills, gear, monsters, maps. Tune the game here. |
 | `gear.js` | Equipment catalog (121 named pieces), snapshot item-level scaling, affixes, passives, source-gated loot, multi-material salvage, attuning, masterwork crafting and Codex. |
 | `game.js` | Logic: player, combat, monsters, loot, shop, save. No DOM. |
+| `services.js` | The shared vault, bag and vault upgrades, and the wheel: prices, prizes and odds. Rules only. |
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |
 | `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
@@ -565,6 +578,7 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 | `heroes.js` | Animated heroes, clothing, armor icons and equipment palettes. |
 | `sprites.js` | Town sprite lookup, monsters, regional details and bosses. |
 | `scene.js` | Scenery and objects: sky, parallax layers, ground, platforms, trees, town, portals, loot, skill-effect frames, HUD icons. |
+| `towns.js` | The streets of the three towns: buildings, terraces, props, lanterns, and the wheel in the menu. |
 | `effects.js` | Animates class skills, projectiles, auras and trails in sync with combat. |
 | `monsters.js` | Monster movement, attack cues, hit reactions and defeat animations. |
 | `coast.js` | Odo’s ferry, the floating harbor, shipwrecks, coastal parallax and arrival titles. |

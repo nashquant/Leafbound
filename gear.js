@@ -564,7 +564,7 @@ const CRAFT_RECIPES = GEAR_IDS.filter(id => GEAR_CATALOG[id].src === 'craft');
 function craftRecipeCost(id) { return GEAR_CATALOG[id]?.recipe || null; }
 function canCraftExclusive(p, id) {
   const d = GEAR_CATALOG[id];
-  if (!d || d.src !== 'craft' || !d.recipe || p.bag.length >= BAG_MAX) return false;
+  if (!d || d.src !== 'craft' || !d.recipe || p.bag.length >= bagMax(p)) return false;
   return canPayRecipe(p, d.recipe);
 }
 function craftExclusive(id) {

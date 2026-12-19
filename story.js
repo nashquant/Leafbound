@@ -102,6 +102,7 @@ const FOLK = {
   neri: { name: 'Neri', k: 1.05 }, odo: { name: 'Odo', k: 1.12 }, wick: { name: 'Wick', k: 1.08 }, cinder: { name: 'Cinder' },
   clover: { name: 'Clover', k: 1.05 }, sorrel: { name: 'Sorrel', k: 1.08 }, flint: { name: 'Smith Flint', k: 1.08 }, penn: { name: 'Penn', k: 1.08 },
   sable: { name: 'Sable', comp: 'sable' }, bryn: { name: 'Sir Bryn', comp: 'bryn' },
+  banker: { name: 'Tilda', k: 1.08 }, dealer: { name: 'Jinks', k: 1.1 }, baker: { name: 'Dilly', k: 1.05 }, fiddler: { name: 'Reed', k: 1.05 }, tot: { name: 'Button', k: 0.8 },
   anvil: { name: 'Town Forge', sign: true },
   logbook: { name: "Ship's log", sign: true },
   buoy: { name: 'Mooring bell', sign: true }, cart: { name: 'Broken cart', sign: true },
@@ -195,6 +196,14 @@ const SCENES = {
   sorrel: () => ({ lines: [['sorrel', 'Quiet steps in Whisperwood. The high branches hide chests, and Lantern Hollow waits past the north rope.']] }),
   flint: (s, map) => ({ forgeBtn: map === 'town', lines: [['flint', map === 'town' ? 'Bring me spare gear and I will melt it into scrap, essences and masterworks. A good blade earns its keep.' : 'Fine crystal ore down here. The forge in Hearthvale takes all you can carry.']] }),
   penn: () => ({ lines: [['penn', 'Letters still climb Stormridge, storm or shine. Watch the gusts on the high steps and keep your footing.']] }),
+  banker: () => ({ lines: [['banker', 'Every hero of yours shares one vault. Coins in here stay here when a Giant sits on you.']] }), // the menus open with these two lines
+  dealer: () => ({ lines: [['dealer', 'Twenty wedges, all the same size. I painted them myself, so I know who wins. Mostly me.']] }),
+  baker: (s, map) => ({ lines: map === 'bell' ? [['baker', 'I bake here at dusk and in Hearthvale at dawn. The ridge is uphill both ways, I have checked.'], ['baker', 'The Night Market took the good corner, so the smell has to climb. It manages.']]
+    : [['baker', 'Forge upstairs, vault across town, wheel at the very top. Somebody built this place to sell buns.'], ['baker', 'Nobody climbs to the Lucky Bell on an empty stomach. Nobody walks back down with a full purse.']] }),
+  fiddler: (s, map) => ({ lines: map === 'driftmoor' ? [['fiddler', 'Boards up here are warped just right. Stamp on the third one and you get a drum.'], ['fiddler', 'The tide keeps bad time. I have told it so.']]
+    : [['fiddler', 'Up here you only hear the lanterns. Down there you only hear the prices.'], ['fiddler', 'I know one tune about a smith, one about a miner and forty about the rain.']] }),
+  tot: (s, map) => ({ lines: map === 'bell' ? [['tot', 'I ran the whole way from Hearthvale! Do not tell Dilly. She thinks I am at the fountain.'], ['tot', 'I am at a fountain. So it is not a lie.']]
+    : [['tot', 'Bet you cannot get from the mill to the Lucky Bell without touching the street!'], ['tot', 'I did it once. Nobody saw. It counts.']] }),
   sable: () => ({ lines: [
     ['sable', 'Need a fast blade for a dungeon run? Call on me at any dungeon door.'],
     ['sable', 'My Moon Shuriken marks targets on the way out and back, and my pace keeps the whole party moving quick.'],
