@@ -4,10 +4,11 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
-**Duskbell: a name, an opening, day and night, and the dark (`hud`)**
+**Tasogare: a name, an opening, a hero stage, day and night, and the dark (`hud`)**
 
-- Name: the game is now called Duskbell on the page, the title and the ending line (user request: a name from the lore, with an anime behind it). It comes from the bell rung every dusk in the rhyme "One for the town and one for the deep", and from *Sora no Woto* (Sound of the Sky), about a small town, its legend and music that carries across the valley. The save key, the repository, the skills and the docs keep "Leafbound", so saves are safe and the change is easy to undo.
-- Opening (`opening.js`): a dusk valley, three heroes on a hill and a tower whose bell swings and sends rings of light. "Press any key" opens the hero slots. The logo is painted in code; `bellArt` is now separate from `bellTowerArt`, and the favicon is a bell.
+- Name: the game is now called Tasogare on the page and the title. It is the Japanese word for twilight, from a question, "who is that?", asked when faces can no longer be seen. The anime is *Kimi no Na wa* (Your Name), where twilight is the hour when two worlds meet. A first name, Duskbell, was dropped the same day: the user did not like it and wants no bells on the opening. The save key, the repository, the skills and the docs keep "Leafbound", so saves are safe and the name is one word in `title()` and one in `index.html`.
+- Opening (`opening.js`): one sky, with the last sun on the left and the night on the right, a comet, a lake and the three heroes on a hill. "Press any key" opens the heroes. The logo is painted in code over a disc that is half sun and half moon; the favicon is the same disc.
+- Heroes: the cards are gone. Saved heroes stand on a stage, in their own gear and wings. The chosen one steps into a shaft of light and plays its combo with the real effects; the others breathe and wait. An empty place shows a shadow. Arrow keys or a click choose, Enter plays. The new-hero screen uses the same stage, with the powers, the name and the difficulty in one sheet.
 - The opening plays while the worker paints the town; only the game itself waits for the worker.
 - Day and night: themes marked `day` (Hearthvale, the meadows and the woods) have an eight-minute day. The night has its own sky (`THEMES.night`), a tint over the land, lit windows and lamps, and fireflies. A new hero starts in the morning; otherwise the hour comes from the clock. It is only visual. The minimap shows a sun or a moon.
 - Sight: `dark` maps (Glimmer Shafts and Sunken Gallery) show a circle around the hero; gates, shots, Lantern Moths and bosses shine by themselves (`drawVeil`). A hit from a Blightspore blinds for 4 s. Any victory, a new map or time ends it, a second hit adds no time, and a raised shield keeps it out.

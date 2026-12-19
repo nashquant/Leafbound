@@ -66,7 +66,7 @@ function show(html, kind, close = 'Close', extra = '') { // close: label of the 
   const list = scroll && u.querySelector('.stock,.recipePane,.shopStock section:last-child');
   if (list && scrollTop && list.dataset.list === scroll.dataset.list) list.scrollTop = scrollTop;
   const all = [...u.querySelectorAll('button')], next = was < 0 ? null : all.slice(was).find(b => !b.disabled);
-  (next || u.querySelector('.forgeBar .active,.cards:not(.roster) button') || u.querySelector('.go:not(:disabled)') || u.querySelector('.card') || all.at(-1)).focus({ preventScroll: true });
+  (next || u.querySelector('.forgeBar .active,.cards button') || u.querySelector('.go:not(:disabled)') || u.querySelector('.card') || all.at(-1)).focus({ preventScroll: true });
 }
 function closeUI() {
   if (!G.ui || G.ui === 'title') return;
@@ -97,39 +97,38 @@ function speak(scene, i = 0) {
 }
 
 
-const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')}</i>
-  <span class="innate"><canvas data-pic="icon:${ABILITY[id].icon}"></canvas>${ABILITY[id].name}<kbd>${ABILITY[id].key}</kbd></span></button>`).join('')}</div>`;
 let opened = false; // the page starts on the opening scene alone; the first key or click brings the heroes
-function openRoster() {
-  opened = true; sfx('bellGold');
-  const u = document.getElementById('ui'); u.classList.remove('splash'); u.querySelector('.start')?.remove();
-  (u.querySelector('.go') || u.querySelector('.card')).focus({ preventScroll: true });
-}
-function title() {
-  const saves = Array.from({ length: HEROES }, (_, i) => loadSave(i));
-  const slots = saves.map((s, i) => {
-    const cls = s?.cls || Object.keys(CLASSES)[i];
-    const portrait = `<span class="stage"><canvas data-pic="hero:${cls}:${s?.path || ''}:${s?.eq.weapon?.t || 0}:${s ? visibleArmor(s) : 0}"></canvas></span>`;
-    if (!s) return `<button class="card slot empty" onclick="create(${i})">
-      <small>Slot ${i + 1}</small>${portrait}<b>New hero</b><span class="play">Create</span></button>`;
-    return `<div class="card slot"><small>Slot ${i + 1}</small>${portrait}<b>${s.name || `Lv ${s.lvl} ${className(s)}`} <button class="rename" title="Change name" aria-label="Change name" onclick="renameHero(${i})">✎</button></b>${s.name ? `<small>Lv ${s.lvl} ${className(s)}</small>` : ''}
-      ${btn('Play', `startGame(${i})`, true, 'go play')}
-      <div class="btns">${btn(DIFF[s.diff].name, `cycleDiff(${i})`)}${btn('Delete', `dropHero(${i})`, true, 'delete')}</div></div>`;
-  });
+function openRoster() { opened = true; sfx('portal'); title(); }
+const CLASS_IDS = Object.keys(CLASSES);
+const lineup = labels => `<div class="lineup">${labels.map(([name, note], i) => `<button class="spot${i === stage.chosen ? ' on' : ''}" onclick="choose(${i})" aria-pressed="${i === stage.chosen}"><b>${name}</b><small>${note}</small></button>`).join('')}</div>`;
+// The heroes themselves are drawn on the canvas (opening.js). Here are their names and what can be done with the chosen one.
+function title(pick = stage?.kind === 'title' ? stage.chosen : null) {
+  const saves = Array.from({ length: HEROES }, (_, i) => loadSave(i)), i = pick ?? Math.max(0, saves.findIndex(Boolean)), s = saves[i];
+  setStage('title', saves.map((s, k) => s || newPlayer(CLASS_IDS[k])), saves.map(s => !s), i);
   document.getElementById('ui').classList.toggle('splash', !opened);
-  show(`<h1>Duskbell</h1>${opened ? '' : '<button class="start" onclick="openRoster()">Press any key</button>'}<div class="cards roster">${slots.join('')}</div>
-    <p>${btn('Controls (H)', 'controls()')}</p>${accountLine()}`, 'title', '');
+  show(`<h1>Tasogare</h1>${opened ? `${lineup(saves.map(s => s ? [s.name || className(s), `Lv ${s.lvl} ${s.name ? className(s) : '· ' + MAPS[s.home].name}`] : ['Empty', 'A hero can stand here']))}
+    <div class="dock">${s ? `${btn('✎', `renameHero(${i})`, true, 'tool" title="Change name" aria-label="Change name')}${btn(DIFF[s.diff].name, `cycleDiff(${i})`, true, 'tool" title="Difficulty')}${btn('Play', `startGame(${i})`, true, 'go play')}${btn('Delete', `dropHero(${i})`, true, 'tool delete')}` : btn('New hero', `create(${i})`, true, 'go play')}</div>
+    <div class="corner">${btn('Controls', 'controls()')}</div>${accountLine()}` : '<button class="start go" onclick="openRoster()">Press any key</button>'}`, 'title', '');
+}
+function choose(i) { // the title and the new-hero screen share one stage
+  const n = (i + HEROES) % HEROES; sfx('pick');
+  if (G.ui === 'create') create(newHero.slot, newHero.diff, n); else title(n);
+  document.querySelector('#ui .play')?.focus({ preventScroll: true });
 }
 const typedName = () => heroName(document.getElementById('heroName')?.value);
 function renameHero(i) { const s = prompt('Hero name (letters and digits, up to 12)', loadSave(i)?.name || ''); if (heroName(s)) { G.slot = i; G.p = loadSave(i); G.p.name = heroName(s); save(); G.p = null; title(); } }
 const CONTROLS = [['← →', 'Move'], ['↑', 'Jump'], ['↓', 'Drop, look down'], ['→ →', 'Dash'], ['E', 'Talk, enter, open'], ['Space', 'Attack'], ['↓ Space', 'Plunge'], ['X C V B', 'Skills'], ['Z / ↑ ↑', 'Class ability'], ['1 2', 'Tonics'], ['3', 'Blooms'], ['I', 'Bag'], ['J', 'Journal'], ['K', 'Skills menu'], ['M', 'World map'], ['T', 'Town portal'], ['S', 'Sound']];
 function controls() { show(`<h2>Controls</h2><div class="controls">${CONTROLS.map(([key, does]) => `<span><kbd>${key}</kbd>${does}</span>`).join('')}</div>`, 'controls'); }
-function create(i, diff = 1) {
-  const first = G.ui !== 'create', name = typedName(); // a new difficulty redraws the screen: keep the name
-  show(`<h2>New hero</h2><div class="btns mid">${DIFF.map((d, k) => btn(d.name, `create(${i},${k})`, true, k === diff ? 'go' : '')).join('')}</div><p class="sub">${DIFF[diff].note}</p>
-    <p><input id="heroName" maxlength="12" value="${name}" placeholder="Hero name" aria-label="Hero name" autocomplete="off" spellcheck="false"></p>
-    ${classCards(id => `startGame(${i},'${id}',${diff})`)}<p>${btn('Back', 'title()')}</p>`, 'create', '');
-  if (first) document.querySelectorAll('#ui .card')[i]?.focus({ preventScroll: true });
+let newHero = { slot: 0, diff: 1 };
+function create(i, diff = 1, pick = stage?.kind === 'create' ? stage.chosen : i) {
+  const name = typedName(), id = CLASS_IDS[pick], c = CLASSES[id]; // every choice redraws the screen: keep the name
+  newHero = { slot: i, diff };
+  setStage('create', CLASS_IDS.map(k => { const p = newPlayer(k); p.eq.weapon.t = 3; return p; }), [false, false, false], pick);
+  show(`<h2>Choose your hero</h2>${lineup(CLASS_IDS.map(k => [CLASSES[k].name, '']))}
+    <div class="sheet"><section><p>${c.blurb}</p><div class="kit">${[...c.skills.filter(k => k.key && !k.adv), { id: ABILITY[id].icon, name: ABILITY[id].name }].map(k => `<span><canvas data-pic="icon:${k.id}"></canvas>${k.name}</span>`).join('')}</div></section>
+    <section><input id="heroName" maxlength="12" value="${name}" placeholder="Hero name" aria-label="Hero name" autocomplete="off" spellcheck="false">
+      <div class="btns">${DIFF.map((d, k) => btn(d.name, `create(${i},${k})`, true, (k === diff ? 'on' : '') + `" title="${d.note}`)).join('')}</div>
+      <div class="btns">${btn('Back', 'title()')}${btn('Start', `startGame(${i},'${id}',${diff})`, true, 'go play')}</div></section></div>`, 'create', '');
 }
 function cycleDiff(i) { G.slot = i; G.p = loadSave(i); if (G.p) { G.p.diff = (G.p.diff + 1) % DIFF.length; save(); } G.p = null; title(); }
 function dropHero(i) { if (!confirm('Delete this hero? This cannot be undone.')) return; try { localStorage.removeItem(slotKey(i)); if (ACCOUNT.user) accountPush(i); } catch { /* storage is unavailable: nothing to delete */ } title(); }
@@ -909,6 +908,7 @@ function boot() {
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') title(); return; } // typing a name: no game key, no menu key
     audioOn();
     if (G.ui === 'title' && !opened) { e.preventDefault(); return openRoster(); }
+    if ((G.ui === 'title' || G.ui === 'create') && /^Arrow(Left|Right)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) choose(stage.chosen + (e.code === 'ArrowRight' ? 1 : -1)); return; }
     if (e.repeat && /^(KeyI|KeyJ|KeyK|KeyM|KeyS|KeyH|Escape)$/.test(e.code)) return;
     if (G.ui) { // menus: arrow keys move between buttons; Enter or Space presses the focused one
       const b = live(), d = /Down|Right/.test(e.code) ? 1 : /Up|Left/.test(e.code) ? -1 : 0;

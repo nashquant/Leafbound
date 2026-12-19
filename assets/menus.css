@@ -96,38 +96,6 @@
   .lesson button:not(.card):not(.play) {padding:.4em;width:3.3em;}
   .lesson button:not(.card):not(.play):enabled {background:linear-gradient(#a5f7ca,#46ccb5);color:#19263f;box-shadow:inset 0 .1em #d9ffe2,inset 0 -.19em #24787e;}
   /* The title frames the three local save slots over the animated village. */
-  #ui:is([data-screen="title"], [data-screen="create"]) { background: radial-gradient(ellipse at 50% 38%, #133d562e, #141732a6 95%); }
-  #ui:is([data-screen="title"], [data-screen="create"]) .panel { width: calc(var(--u) * 396); }
-  #ui[data-screen="title"] .panel { background: transparent; box-shadow: none; border: none; }
-  #ui[data-screen="title"] .body { padding: calc(var(--u) * 3) calc(var(--u) * 5); display: flex; flex-direction: column; }
-  #ui[data-screen="title"] .body > * { flex: none; }
-  #ui[data-screen="title"] .body > h1 { flex: 0 1 auto; min-height: calc(var(--u) * 50); display: flex; flex-direction: column; align-items: center; } /* the name gives way when the heroes need the room */
-  #ui[data-screen="title"] h1 canvas { margin: 0; flex: 0 1 auto; min-height: 0; object-fit: contain; }
-  #ui[data-screen="title"] h1 { transition: transform 420ms ease; filter: drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 5) #160d3399); }
-  #ui[data-screen="title"].splash { background: none; }
-  #ui[data-screen="title"].splash h1 { transform: translateY(calc(var(--u) * 6)); }
-  #ui[data-screen="title"].splash .body > :not(h1, .start) { visibility: hidden; }
-  #ui .start {
-    position: fixed; inset: 0; width: auto; padding: 0 0 calc((100vh - var(--u) * 360) / 2 + var(--u) * 20); display: flex; align-items: flex-end; justify-content: center; cursor: pointer; outline: none;
-    background: none; border: 0; box-shadow: none; color: #fff3d2; font: 600 calc(var(--u) * 13) Georgia, serif; letter-spacing: .14em; text-shadow: 0 .1em .5em #150c2e, 0 0 .2em #150c2e;
-    animation: start 2.4s ease-in-out infinite;
-  }
-  @keyframes start { 50% { opacity: .45; } }
-  @media (prefers-reduced-motion: reduce) { #ui .start { animation: none; } #ui[data-screen="title"] h1 { transition: none; } }
-  .roster { gap: calc(var(--u) * 9); margin: calc(var(--u) * 10) 0; align-items: stretch; }
-  .roster .slot {
-    --sky: #ffbd73; --edge: #e27159; --hill: #b45557; --ground: #f69d58;
-    box-sizing: border-box; min-width: 0; color: #fff9d5; position: relative;
-    padding: calc(var(--u) * 6) calc(var(--u) * 4) calc(var(--u) * 8);
-    background: linear-gradient(#39415c, #25223f); border: calc(var(--u) * 2) solid #251f37;
-    border-radius: calc(var(--u) * 7); box-shadow: inset 0 0 0 var(--u) #ffdfa0, inset 0 calc(var(--u) * -4) 0 #18162d, 0 calc(var(--u) * 3) 0 #17162f85;
-    gap: calc(var(--u) * 4); transition: transform 130ms ease;
-  }
-  .roster .slot:nth-child(2) { --sky: #9ce3ca; --edge: #53b4ac; --hill: #358382; --ground: #a8cf69; }
-  .roster .slot:nth-child(3) { --sky: #cfb7fc; --edge: #9273d5; --hill: #66539c; --ground: #c7a2e5; }
-  .roster .slot:hover, .roster .slot:focus-within { transform: translateY(calc(var(--u) * -3)); filter: brightness(1.08); }
-  .roster .slot b { color: #fff6d3; }
-  .roster .slot small { color: #ffdc8b; }
   .stage {
     width: 88%; height: calc(var(--u) * 78); display: flex; align-items: end; justify-content: center;
     background:
@@ -140,21 +108,6 @@
     box-shadow: 0 0 0 var(--u) #ffffff42;
   }
   .stage canvas { margin-bottom: calc(var(--u) * 5); }
-  .roster .play { width: 82%; box-sizing: border-box; background: #369463; border: var(--u) solid #17162e;
-    box-shadow: inset 0 var(--u) 0 #91e0a0, inset 0 calc(var(--u) * -2) 0 #195549;
-    color: white; padding: calc(var(--u) * 4) 0 calc(var(--u) * 5); border-radius: calc(var(--u) * 4); }
-  .roster .delete { background: #453c56; color: #ffd1c2; box-shadow: inset 0 var(--u) 0 #70627a; }
-  .roster button:focus-visible { outline-color: #fff7b2; }
-  .guide { display: inline-block; padding: calc(var(--u) * 3) calc(var(--u) * 8); background: #201e38e8; color: #fff5d7; border-radius: calc(var(--u) * 6); }
-  .showcase { position: relative; width: 100%; margin-bottom: calc(var(--u) * 2);
-    background: radial-gradient(ellipse 33% 5% at center 92%, var(--shade) 60%, var(--accent) 66%, transparent 77%),
-      radial-gradient(ellipse at center 100%, var(--light) 10%, var(--shade) 70%, #171936);
-    border-bottom: var(--u) solid var(--light); }
-  .showcase::before, .showcase::after {
-    content: ""; position: absolute; width: calc(var(--u) * 6); height: calc(var(--u) * 8); left: 22%; top: 36%;
-    background: #fff7da; clip-path: polygon(50% 0,60% 41%,100% 50%,60% 59%,50% 100%,40% 59%,0 50%,40% 41%);
-    animation: glint 2.1s ease-in-out infinite;
-  }
   .showcase::after { left: 76%; top: 48%; animation-delay: -1s; }
   .ember .showcase::after { left: 57%; top: 18%; }
   .eclipse .showcase::before { top: 27%; }
@@ -190,18 +143,6 @@
   .monsterCard,.path,.look {overflow:hidden; padding:.1em .1em .68em;}
   .panel .cards .card {color:#fff8df;font:inherit}
   .btns .coin,.row .coin,.cost .coin,.wallet .coin {margin-right:.23em;vertical-align:middle}
-  #ui[data-screen=title] .panel {width:calc(428*var(--u))}
-  #ui[data-screen=title] .panel::before,#ui[data-screen=title] .panel::after {display:none}
-  #ui[data-screen=title] h1 {margin:0;line-height:0}
-  .roster .slot .play {border-radius:.6em; padding:.48em 0; font:700 1.05em system-ui,sans-serif;cursor:pointer}
-  .roster .slot .btns button {padding:.35em .7em .5em}
-  .roster .slot .btns button:first-child {background:linear-gradient(#ffdf89,#f7aa37);color:#372236;box-shadow:inset 0 -.16em #c17032}
-  .roster .slot .btns button.delete {background:#453c56; color:#ffd1c2; box-shadow:inset 0 .1em #70627a}
-  #ui[data-screen=create] .cards {margin:1em 0}
-  #ui[data-screen=create] .card {padding:1em .8em; border:.12em solid #626892;box-shadow:inset 0 -.22em #242142;}
-  #ui[data-screen=create] .card:is(:focus,:hover) {border-color:var(--gold); background:radial-gradient(ellipse at top,#3d7783,#242343)}
-  #ui[data-screen=create] .card b {font: bold 1.4em Georgia,serif; color:var(--gold)}
-  #ui[data-screen=create] .card i {margin-top:auto; color:var(--mint); font-size:.88em}
   #ui[data-screen=skills] .panel {width:calc(567*var(--u))}
   #ui:is([data-screen=talents],[data-screen=hunts],[data-screen=armory],[data-screen=paths]) .panel {width:calc(524*var(--u))}
   #ui:is([data-screen=market],[data-screen=skillTree],[data-screen=album]) .panel {width:calc(561*var(--u))}
@@ -584,4 +525,35 @@
   .controls {display:grid;grid-template-columns:1fr 1fr;gap:.5em 1.4em;text-align:left;margin:.6em .8em}
   .controls span {display:flex;align-items:center;gap:.7em}
   .controls kbd {min-width:3.6em;text-align:center;background:#30324d;color:var(--gold);box-shadow:0 .12em 0 #535e85;padding:.12em .4em .2em;border-radius:.4em;font:inherit}
-  .roster .slot .rename {padding:0 .35em;margin:0;background:none;box-shadow:none;border:0;color:#ffdc8b;font-size:.95em}
+  /* The title and the new-hero screen lie over the stage that opening.js draws: names under the heroes, one dock of actions. */
+  #ui:is([data-screen=title],[data-screen=create]) {background:none}
+  #ui:is([data-screen=title],[data-screen=create]) .panel {position:absolute;inset:0;width:100%;max-width:none;height:100%;max-height:none;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+  #ui:is([data-screen=title],[data-screen=create]) .panel::before,#ui:is([data-screen=title],[data-screen=create]) .panel::after {display:none}
+  #ui:is([data-screen=title],[data-screen=create]) .body {position:absolute;inset:0;padding:0;overflow:hidden}
+  #ui[data-screen=title] h1 {position:absolute;left:0;right:0;top:1.5%;margin:0;line-height:0;filter:drop-shadow(0 calc(var(--u)*3) calc(var(--u)*6) #100a2acc)}
+  #ui[data-screen=title] h1 canvas {margin:0;width:calc(var(--u)*172);height:calc(var(--u)*70)}
+  #ui[data-screen=title].splash h1 {top:9%}
+  #ui[data-screen=title].splash h1 canvas {width:calc(var(--u)*408);height:calc(var(--u)*165.6)}
+  #ui[data-screen=create] h2 {position:absolute;left:0;right:0;top:4%;margin:0;font-size:1.9em}
+  #ui .start {position:absolute;inset:0;width:100%;margin:0;padding:0 0 5%;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;outline:none;background:none;border:0;border-radius:0;box-shadow:none;
+    color:#fff3d2;font:600 calc(var(--u)*13) Georgia,serif;letter-spacing:.14em;text-shadow:0 .1em .5em #150c2e,0 0 .2em #150c2e;animation:start 2.4s ease-in-out infinite}
+  @keyframes start {50% {opacity:.45}}
+  #ui .lineup button {position:absolute;top:18%;height:64.5%;width:28%;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.1em;background:none;border:0;box-shadow:none;cursor:pointer;color:#b9b4d6;text-shadow:0 .1em .2em #0d0820,0 0 .5em #0d0820}
+  #ui .lineup button:nth-child(1) {left:6%} #ui .lineup button:nth-child(2) {left:36%} #ui .lineup button:nth-child(3) {left:66%}
+  #ui .lineup button:is(:hover,:focus-visible) {color:#fff;filter:none;outline:none}
+  #ui .lineup b {font:700 1.35em Georgia,serif;line-height:1.1} #ui .lineup small {font-size:.95em;min-height:1.2em}
+  #ui .lineup .on {color:#fff6dc} #ui .lineup .on b {font-size:1.75em;color:var(--gold)}
+  #ui[data-screen=create] .lineup button {top:14%;height:57%}
+  .dock {position:absolute;left:0;right:0;bottom:5%;display:flex;align-items:center;justify-content:center;gap:.7em}
+  #ui .dock .play,#ui .sheet .play {min-width:9em;padding:.5em 1.4em .62em;font:800 1.35em ui-rounded,system-ui,sans-serif;border-radius:2em;color:#3b1c2c;background:linear-gradient(#ffe9a0,#ffb04e);border:.1em solid #fff3c4;box-shadow:0 .18em 0 #a8562f,0 0 1.4em #ffb45a88}
+  #ui .dock .tool {min-width:2.6em;padding:.5em .8em;border-radius:2em;background:#231a44cc;border:.1em solid #8b7fc0;color:#e8e2ff;box-shadow:none}
+  #ui .dock .delete {color:#ffb9b0;border-color:#a8606a}
+  #ui .corner {position:absolute;left:1.5%;top:2.5%} #ui .corner button {background:#231a44b0;border:.1em solid #6f64a6;border-radius:2em;color:#e8e2ff;box-shadow:none}
+  #ui[data-screen=title] .account.strip {position:absolute;right:1.5%;top:2.5%;margin:0;padding:.35em .5em .35em .9em;gap:.7em;width:auto;border-radius:1.6em;font-size:.86em}
+  #ui[data-screen=title] .account.strip small {display:none}
+  .sheet {position:absolute;left:12%;right:12%;bottom:3.5%;display:grid;grid-template-columns:1.25fr 1fr;gap:1.4em;align-items:center;padding:.7em 1.1em;text-align:left;background:#1a1436d9;border:.1em solid #8b7fc0;border-radius:1.1em}
+  .sheet p {margin:0 0 .4em} .sheet .kit {display:flex;gap:.9em} .sheet .kit span {display:flex;flex-direction:column;align-items:center;font-size:.84em;color:#cfc8ee} .sheet .kit canvas {width:calc(var(--u)*20);height:calc(var(--u)*20)}
+  .sheet section:last-child {display:grid;gap:.45em} #ui .sheet input {width:100%;box-sizing:border-box;margin:0} .sheet .btns {display:flex;gap:.4em;justify-content:center;margin:0}
+  .sheet .btns button:not(.play) {flex:1;background:#2d2453;border:.1em solid #6f64a6;border-radius:2em;color:#d9d2f5;box-shadow:none} .sheet .btns button.on {background:#6a4bb0;border-color:#cdb8ff;color:#fff}
+  #ui .sheet .play {flex:2;min-width:0;padding:.35em 1em .45em}
+  @media (prefers-reduced-motion:reduce) {#ui .start {animation:none}}

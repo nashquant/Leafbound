@@ -28,9 +28,9 @@ async function measure(hero, combo) {
   const townReadyMs = await first;
   while (painter?.starting()) await nextFrame(); // the opening plays before the town is ready
   await new Promise(resolve => setTimeout(resolve, 1000));
-  document.querySelector('#ui .card').click();
-  await nextFrame();
-  document.querySelector('#ui [data-pic="hero:' + hero + '"]').closest('button').click();
+  openRoster(); await nextFrame();
+  document.querySelector('#ui .play').click(); await nextFrame();
+  choose(CLASS_IDS.indexOf(hero)); document.querySelector('#ui .play').click();
   if (G.p?.cls !== hero || G.paused) throw Error('Hero creation failed');
   let combos = 0;
   if (combo) { G.p.lvl = FINISHER_LVL; calcStats(G.p); }

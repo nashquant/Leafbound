@@ -29,6 +29,7 @@ inject = r'''<script>
   const near = () => G.mons.filter(m => Math.abs(m.x - p.x) < 300)[0];
   const sheet = (list, n = 6, dx = 52, dy = 58, y0 = 56, scale = 2) => { draw = () => { ctx.fillStyle = '#7fb6e6'; ctx.fillRect(0, 0, LW, LH); ctx.save(); ctx.scale(scale, scale); list.forEach((s, i) => blit(s, dx / 2 + (i % n) * dx, y0 + Math.floor(i / n) * dy)); ctx.restore(); }; };
   const F = {
+    lineup() { F.slots(); choose(0); G.t += 1.05; }, lineupcleave() { F.slots(); choose(0); G.t += .71; }, pickmage() { G.p = null; G.ui = null; create(1, 1, 2); G.t += 1.75; }, pickranger() { G.p = null; G.ui = null; create(1, 1, 1); G.t += 1.6; },
     blinded() { blind(9); for (let i = 0; i < 60; i++) advanceFrame(1 / 60); },
     gloomdark() { F.gloom('dark'); },
     gloom(phase = 'cloud') { // the Gloom Broodmother in phase II: the marked cloud, or the fight without sight

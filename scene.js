@@ -609,19 +609,8 @@ function ropeArt(h) {
 
 // ---------- town ----------
 // Bellhaven's blue tiled belfry, brass bell and stone arch.
-function bell() { // it hangs from (0, -150) in the tower
-  const gold = '#ffbe56', lit = '#ffefab';
-    fill(E(0,-111,6),'#ed7843');
-    fill(Q(-25,-114,[-15,-120,-16,-136],[-15,-149,0,-150],[15,-149,16,-136],[15,-120,25,-114]),gold,{in:()=>{
-      fill(E(14,-134,12,24),'#c35a45',off);
-      fill(E(-8,-134,4,11),lit,off); D(-23,-120,'#ffe891',45,2);
-    }});
-    fill(R(-25,-116,50,5,2),gold);
-    D(-22,-115,lit,31,1);
-}
-const bellArt = () => spr('bell', () => sprite(66, 56, 33, 6, () => at(0, 150, 0, bell)));
-function bellTowerArt(open = false) { // open: without the bell, for a scene that swings it
-  return spr('belfry' + (open ? '/open' : ''), () => sprite(178, 236, 89, 231, () => {
+function bellTowerArt() {
+  return spr('belfry', () => sprite(178, 236, 89, 231, () => {
     const gold = '#ffbe56', lit = '#ffefab', beam = '#63324a', edge = '#352442';
     const box = (x,y,w,h,col) => fill(R(x,y,w,h), col);
     const roof = (y, w, h) => {
@@ -656,7 +645,13 @@ function bellTowerArt(open = false) { // open: without the bell, for a scene tha
       L(x,-140,0,-168,beam,6);
     }
     box(-47,-172,94,11,beam); box(-3,-166,6,20,edge);
-    if (!open) bell();
+    fill(E(0,-111,6),'#ed7843');
+    fill(Q(-25,-114,[-15,-120,-16,-136],[-15,-149,0,-150],[15,-149,16,-136],[15,-120,25,-114]),gold,{in:()=>{
+      fill(E(14,-134,12,24),'#c35a45',off);
+      fill(E(-8,-134,4,11),lit,off); D(-23,-120,'#ffe891',45,2);
+    }});
+    fill(R(-25,-116,50,5,2),gold);
+    D(-22,-115,lit,31,1);
     box(-1,-220,2,25,beam);
     fill(P([0,-228,3,-221,10,-218,3,-216,0,-210,-3,-216,-10,-218,-3,-221]),lit);
     roof(-166,64,43); roof(-85,73,22);
@@ -1792,11 +1787,11 @@ const ICONART = { // HUD and menu icons
 const iconArt = id => spr('ic' + id, () => sprite(22, 22, 11, 11, ICONART[id]));
 
 return { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
-  poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, bellArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
+  poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt };
 }
 
 const scene = makeScene(kit, actors, { THEMES, ITEMS, GROUND, GEAR_CATALOG });
 const { GY, TH, mineArt, mineDoor, foundryArt, foundryDoor, skyArt, cloudArt, landmarkArt, sailArt, fallsArt, stripArt, roofArt, canopyArt, propArt, bushArt, flowerArt, decoArt, critterArt,
-  poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, bellArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
+  poofArt, groundArt, platArt, ropeArt, millArt, storyArt, houseArt, bellTowerArt, stallArt, lampArt, signArt, fenceArt, portalArt, chestArt, itemArt,
   gearArt, coinArt, hitArt, slashArt, novaArt, slamArt, arrowArt, orbArt, waveArt, shotArt, cometArt, meteorArt, boomArt, puffArt, ICONART, iconArt } = scene;

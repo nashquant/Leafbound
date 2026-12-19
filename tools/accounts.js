@@ -13,6 +13,7 @@ async function play() {
   const fits = () => { const b = document.querySelector('#ui .body'); check(b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1, 'The ' + G.ui + ' screen scrolls'); };
   const text = () => document.getElementById('ui').textContent;
   await until(() => G.ui === 'title', 'the title');
+  openRoster();
   if (sessionStorage.getItem('reloaded')) {
     check(ACCOUNT.user === 'tester' && loadSave(0).lvl === 9 && text().includes('Signed in as tester'), 'A reload must keep the player signed in, with their heroes');
     return { accounts: 'ok' };

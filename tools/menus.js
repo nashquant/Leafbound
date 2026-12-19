@@ -134,7 +134,7 @@ module.exports = async function () {
     for (let j = 0; j < 40; j++) await frame();
     check(runOf().allies.every(a => Math.abs(a.x - p.x) < 400), 'Companions keep up');
     press('KeyT'); await frame(); check(!G.hunt, 'T leaves the party run');
-    title(); click('.slot:nth-child(' + (n+1) + ') .play');
+    title(); openRoster(); title(n); click('.play');
     check(G.p !== p && G.p.look.head === 'tide' && G.p.form === 2 && G.p.cards.weapon === 'fox' && G.p.forks.C.length === 2 && G.p.forks.D.length === 2 && G.p.trait === p.trait && G.p.home === 'bell' && G.mapId === 'bell','Load saved hero');
     await frame();
   }
