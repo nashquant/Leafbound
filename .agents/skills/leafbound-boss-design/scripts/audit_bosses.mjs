@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const repoRoot = process.cwd();
-const files = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'story', 'px'];
+const files = ['data', 'gear', 'game', 'paths', 'encounters', 'builds', 'story', 'combat', 'px'];
 for (const f of files) {
   if (!fs.existsSync(path.join(repoRoot, `${f}.js`))) {
     console.error(`Expected Leafbound ${f}.js in cwd (${repoRoot})`);
@@ -22,6 +22,7 @@ const monstersSrc = fs.readFileSync(path.join(repoRoot, 'monsters.js'), 'utf8');
 const storySrc = fs.readFileSync(path.join(repoRoot, 'story.js'), 'utf8');
 const encSrc = fs.readFileSync(path.join(repoRoot, 'encounters.js'), 'utf8');
 const drawSrc = fs.readFileSync(path.join(repoRoot, 'draw.js'), 'utf8');
+const combatSrc = fs.readFileSync(path.join(repoRoot, 'combat.js'), 'utf8');
 
 const bosses = Object.keys(g.MON).filter(id => g.MON[id].boss).sort((a, b) => g.MON[a].lvl - g.MON[b].lvl || a.localeCompare(b));
 const gearByBoss = {};
@@ -49,7 +50,7 @@ for (const id of bosses) {
 // Scan ritePhase / riteOpen / cue / floatText literal strings against FONT glyphs.
 const allowed = new Set([...Object.keys(g.FONT), ' ']);
 const glyphIssues = [];
-const scanFiles = [['story.js', storySrc], ['encounters.js', encSrc], ['draw.js', drawSrc]];
+const scanFiles = [['story.js', storySrc], ['encounters.js', encSrc], ['combat.js', combatSrc], ['draw.js', drawSrc]];
 const patterns = [
   /ritePhase\([^,]+,[^,]+,[^,]+,\s*(['"])((?:\\.|(?!\1).)*)\1/g,
   /riteOpen\([^,]+,[^,]+,\s*(['"])((?:\\.|(?!\1).)*)\1/g,

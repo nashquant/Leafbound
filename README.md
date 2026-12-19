@@ -23,7 +23,9 @@ The difficulty sets how hard a field monster hits (1, 2 or 3 times its attack) a
 | Space | Tap to attack or hold for a chain of three strikes. The third hits harder and pushes. |
 | X, C, V, B | Class skills. C from the start, V from level 8, X at level 15 and B on advancement at level 30. |
 | Z | Class ability: the Knight braces, the Mage gathers. The Ranger's ability is a second press of ↑ in the air. |
+| ↓ + Space in the air | Plunge: a fast fall that strikes everything where you land. |
 | 1, 2 | Red Tonic (HP), Blue Tonic (MP). Each kind is ready again after 6 seconds. |
+| 3 | Drink the Blooms in your flask |
 | I | Bag, weapon forms, monster cards and wardrobe |
 | K | Skills, passive tree, attributes, class paths and free resets in town |
 | N | World map, travel, hunts and the Night Market in Bellhaven |
@@ -72,6 +74,34 @@ Three monsters ask for a specific answer. Each is a palette cousin of an older m
 
 They live on the side roads, in the dungeon and, in small numbers, in Stormridge, Amberwood and Moonfall.
 Foampuff, a cousin of the Cinderpuff, lives in one place only.
+
+## Place, flow and blooms
+
+**Sweet spot.** Every class has a distance that pays 20% more damage. Gold marks at a foe's feet say you stand in it.
+The Knight strikes with the tip of the blade, the Lord with the tip of the lance and the Assassin from point blank.
+The Ranger and the Marksman shoot from far away, and the Mage casts from the middle distance.
+
+**Flow.** The bar above the skills fills when you use a move that is not one of your last two. A repeat adds almost nothing.
+The sweet spot, a heavy hit and a back attack add more to a fresh move. A perfect dodge, a deflect or an interrupt adds the most.
+Flow pays 8%, 16% and then 25% more damage. A hit you take removes 40% of the bar, and four idle seconds start to drain it.
+At full Flow the X power hits 60% harder and spends the bar. Save it for an opening.
+
+**Plunge.** Press Space while you hold ↓ in the air. The landing is a heavy hit, so it interrupts, and a higher fall hits harder.
+
+**Blooms** are temporary power. A monster drops one 8% of the time, a Giant or a champion always, and a helper of a boss 35% of the time.
+Walk over a Bloom to put it in the flask, which holds two. Press 3 to drink everything in it. A third Bloom pushes the oldest out, and you drink it on the spot.
+Blooms stay out of the bag and out of the save.
+
+| Bloom | Effect |
+| --- | --- |
+| Fury | 40% more damage for 10 seconds |
+| Gale | 30% more attack speed and 20% more speed for 12 seconds |
+| Star | 35 points of critical chance for 10 seconds |
+| Ward | Stops two hits within 20 seconds |
+| Spring | Free skills that return twice as fast for 8 seconds |
+
+**Champions.** From level 4, one monster in ten of the open world is a champion, at most two on a map. Hunts and dungeons have none.
+A Warding one halves the damage its pack takes and a Rallying one makes its pack faster. A Storming one calls lightning on your spot.
 
 ## Dash and follow-up attacks
 
@@ -170,6 +200,28 @@ Each Rare outfit stays with its hero and leaves combat stats unchanged.
 | Tideglass | 30 | 8,500 | 3 | 0 |
 | Emberfox | 40 | 16,000 | 0 | 4 |
 | Eclipse | 50 | 28,000 | 5 | 5 |
+
+### Poise and signatures
+
+The thin gold bar under a boss is its **poise**. Heavy hits, back attacks, the sweet spot and fresh moves fill it. Plain repeats do not.
+When it is full the boss is **staggered**: for 4.2 seconds it cannot act, its ward is down and it takes 50% more damage. Every stagger makes the next one harder to reach.
+
+From phase II on, every boss below has a **signature**: a move of its own that stops the rest of the fight. Its name and its rule appear on the screen.
+Answer it without a scratch and the boss is staggered and leaves a Bloom. Fail it and the boss hits 20% harder for 8 seconds, or heals.
+
+| Boss | Signature | Answer |
+| --- | --- | --- |
+| Crystal Golem | Crystal Pulse | Blasts strike near it or far from it. Change sides in time. |
+| Thunder Ram | Storm Brand | Carry the mark to the Ram, then dash out as it bursts. |
+| The Bell Diver | Stolen Air | Touch the bubbles before they reach him. |
+| Foundry Twins | Fire and Frost | Stand on the half of the floor you do not wear. |
+| Auldcinder | Cinder Fall | Dodge the stones, then hide behind one. |
+| Bramble Matriarch | Root Snare | Run until the root snaps, and jump the thorns. |
+| Gloom Broodmother | Moon Masks | Strike only the moth that casts a shadow. |
+| Ironback Alpha | Boulder Rush | Keep a boulder between you and him, twice. |
+| Frostclaw Alpha | Whiteout | Stay in the moving light and jump the wolf. |
+| The Kraken | Maelstrom | Run against the pull and leave the red rings. |
+| Harbor Warden | Harbor Signal | Remember the order of the lamps. |
 
 ## Exploring the west
 
@@ -440,6 +492,8 @@ Buoy Line follows the height of Dusk Watch. Use The Hearthstone for Lull's Rest.
 | `paths.js` | Class paths, trait modifiers, skill effects and equipment names. |
 | `encounters.js` | Boss attack phases, shield openings, hunts and dungeon runs. |
 | `builds.js` | Attributes, skills, talents, weapon forms, monster cards and wardrobe. |
+| `combat.js` | Combat depth: sweet spot, flow, plunge, blooms, champions, poise and boss signatures. Rules only. |
+| `combatart.js` | Draws everything in `combat.js`. |
 | `story.js` | Beyond Bellhaven: story flags, residents and their lines, the dusk bell and the boss rites. |
 | `audio.js` | Music sequencer (shared themes written as note tables) and ambience, on WebAudio. |
 | `px.js` | Paint kit: a software rasterizer (shapes, shading, outlines, see-through fills), the sprite cache and the bitmap font. |

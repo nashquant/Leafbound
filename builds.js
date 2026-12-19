@@ -197,7 +197,7 @@ function chooseFork(key, tier, id) {
   if (!list[tier]) p.sp--;
   list[tier] = id; save(); sfx('buy'); return true;
 }
-const skillCost = (p, sk) => p.forks[sk.key].includes('flow') ? sk.mp / 2 : sk.mp;
+const skillCost = (p, sk) => bloomOn(p, 'spring') ? 0 : p.forks[sk.key].includes('flow') ? sk.mp / 2 : sk.mp;
 const skillCooldown = (p, sk) => sk.cd * (p.forks[sk.key].includes('swift') ? 0.8 : 1) * Math.max(0.7, 1 - 0.1 * hasGearPassive(p, 'skillHaste'));
 const skillPower = (p, sk, rank) => skillMult(sk, rank) * (1 + (p.attrs.insight + gearAffixSum(p, 'skillPct') + setBonus(p, 'skillPct') + partyBonus(p, 'skillPct') + 12 * hasGearPassive(p, 'swiftCast')) / 100) * (p.forks[sk.key].includes('force') ? 1.2 : 1) * (p.cards.hat === 'chime' ? 1.1 : 1);
 function triggerFork(p, key, mult) {

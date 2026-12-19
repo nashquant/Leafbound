@@ -94,7 +94,8 @@ function newPlayer(cls) {
     eq: { weapon: { s: 'weapon', t: 0, r: 0 }, armor: { s: 'armor', t: 0, r: 0 }, hat: null, charm: null },
     x: 300, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, rope: null, atkT: 0, swing: 0, chainT: 0, hurtT: 0, dropT: 0, pickT: 0, dash: 0, evadeT: 0, linkT: 0, airDash: false, tap: 0, tapT: 0, downT: null, cdT: { brace: 0, riptide: 0, resonance: 0, holy: 0, perfectDodge: 0 }, scrap: 0,
     brace: false, deflectT: 0, riposteT: 0, perfectT: 0, gather: false, gatherT: 0, surgeT: 0, dashFlash: 0, slipT: 0,
-    grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0 };
+    grace: 0, jumpBuffer: 0, jumping: false, stride: 0, landing: 0, action: null, actionT: 0,
+    flow: 0, flowT: 0, move: null, moves: [], plunge: null, flask: [], blooms: {}, bloomBag: [], wardN: 0 }; // combat.js: none of this is saved
   for (const id in ATTRS) p.attrs[id] = 0;
   for (const id of [...FLAGS, ...COAST_FLAGS]) p.story[id] = false;
   for (const branch of TALENTS) for (const [id] of branch.nodes) p.talents[id] = 0;
@@ -173,6 +174,7 @@ function usePotion(id) {
 }
 function hurtPlayer(atk, dir, boss = false, src = null) {
   const p = G.p;
+  if (raging()) atk *= SIGN.rage;
   let reduction = boss && p.cards.armor === 'golem' ? 0.8 : 1;
   if (boss) reduction *= Math.pow(0.88, hasGearPassive(p, 'bossWard'));
   reduction *= Math.pow(0.9, hasGearPassive(p, 'ironWill'));
@@ -180,12 +182,13 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
   const dmg = Math.max(1, Math.round((atk - p.def) * reduction * (braced ? 1 - BRACE.cut : 1) * rnd(0.85, 1.15)));
   if (p.guardT > 0) return block(p);
   if (braced && p.deflectT > 0) return deflect(p, src);
+  if (wardStops(p)) return;
   if (braced) fx('shieldHit', p.x, p.y, 0.24, { face: p.face });
   if (src && !src.dead && hasGearPassive(p, 'thorns') && !G.thorns) {
     G.thorns = true; hitMon(src, 0.8 * hasGearPassive(p, 'thorns')); G.thorns = false;
   }
   p.landPulse = 0; p.jumping = false; p.grace = p.jumpBuffer = 0; p.hurtN++; // rites read hurtN to tell a clean dodge
-  p.evadeT = p.linkT = 0; p.downT = p.action = null;
+  p.evadeT = p.linkT = 0; p.downT = p.action = p.plunge = null; p.flow = Math.max(0, p.flow - FLOW.hurt);
   p.hp -= dmg; p.hurtT = braced ? 0.55 : 1; p.dash = 0; p.rope = null; G.shake = 0.15; sfx(braced ? 'hit' : 'hurt');
   if (!braced && p.cards.armor !== 'knothop') { p.vx = dir * 220; p.vy = -260; p.ground = false; }
   floatText(p.x, p.y - 70, `-${dmg}`, '#ff7a8a'); burst(p.x, p.y - 30, 8, { k: 1, c: '255,110,120', v0: 80, v1: 200, r0: 2, r1: 3.5 });
@@ -205,6 +208,7 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
 const teach = p => { if (!G.taught) { G.taught = true; say(ABILITY[p.cls].tip, '#ffe788'); } }; // one line, the first time a class ability is used
 // A hit met by a shield that went up a moment ago costs nothing, stuns its owner and opens a short window of stronger hits.
 function deflect(p, src) {
+  cleanAnswer(p, src);
   p.deflectT = 0; p.hurtT = 0.4; p.riposteT = BRACE.riposte; G.freeze = 0.07; sfx('slam');
   if (src && !src.d.boss) { src.stun = Math.max(src.stun || 0, BRACE.stun); src.plan = null; }
   floatText(p.x, p.y - 73, 'Deflect!', '#ffe788'); fx('deflect', p.x, p.y, 0.38, { face: p.face });
@@ -246,6 +250,7 @@ function attack(p = G.p) {
   p.chain = p.chainT > 0 ? ((p.chain || 0) + 1) % 3 : 0; // strike, follow-up, finisher
   const finish = p.chain === 2;
   p.motion = ['atk', 'follow', 'third'][p.chain];
+  startMove(p, 'basic');
   acting(p, () => heavy(finish, () => basicAttack(p, finish)));
   if (finish && setFull(p, 'warden')) {
     heavy(true, () => wave(p.x, p.y - 25, SET_FX.reach, SET_FX.aftershock, SETS.warden.color)); // Aftershock
@@ -326,10 +331,11 @@ function cast(sk, queuedLink = false) {
   if (p.mp < skillCost(p,sk)) { p.cdT[sk.id] = 0.8; return say('Not enough MP', '#9ac7ff'); }
   p.mp -= skillCost(p,sk); p.cdT[sk.id] = skillCooldown(p,sk); p.atkT = CLASSES[p.cls].cd * 0.75;
   const [motion, duration] = SKILL_MOTION[sk.key];
+  startMove(p, sk.key);
   p.motion = motion;
   p.swing = p.swingDuration = sk.id === 'charge' ? CHARGE_TIME : duration;
   const linked = sk.key === 'D' && (p.linkT > 0 || queuedLink);
-  const mult = skillPower(p, sk, lv) * (linked ? 1 + EVADE.bonus + 0.2 * hasGearPassive(p, 'dodgeEdge') : 1);
+  const mult = skillPower(p, sk, lv) * (linked ? 1 + EVADE.bonus + 0.2 * hasGearPassive(p, 'dodgeEdge') : 1) * (sk.key === 'D' ? breakFlow(p) : 1);
   if (linked) {
     p.linkT = 0;
     fx('link', p.x, p.y - 31, 0.32);
@@ -367,7 +373,7 @@ function evade(p, ax) {
   sfx('dash');
 }
 function movePlayer(p, ax, dt) {
-  const grounded = p.ground, px = p.x, py = p.y;
+  const grounded = p.ground, px = p.x, py = p.y, spd = paceOf(p);
   const evading = p.evadeT > 0;
   if (evading) {
     // Integrate a decelerating step exactly. Leave the vertical arc and collisions intact.
@@ -398,10 +404,10 @@ function movePlayer(p, ax, dt) {
     const wade = grounded && p.y === GROUND ? (G.tide ? .83 - .25 * G.tide.level : flooded() ? .72 : 1) : 1;
     const thornSlow = grounded && G.haz.some(h => ((h.k === 'bramble' && p.y === GROUND) ||
       (h.k === 'salt' && p.y === h.y)) && Math.abs(p.x - h.x) < h.r) ? .55 : 1;
-    const target = ax * p.spd * wade * thornSlow * (p.brace ? BRACE.slow : 1);
+    const target = ax * spd * wade * thornSlow * (p.brace ? BRACE.slow : 1);
     const slip = p.slipT > 0 && grounded && p.y === GROUND ? 0.28 : 1;
-    const rate = (p.spd / (!ax ? 0.04 : ax * p.vx < 0 ? 0.032 : 0.055)) * slip;
-    p.vx = clamp(p.vx, -p.spd, p.spd);
+    const rate = (spd / (!ax ? 0.04 : ax * p.vx < 0 ? 0.032 : 0.055)) * slip;
+    p.vx = clamp(p.vx, -spd, spd);
     p.vx += clamp(target - p.vx, -rate * dt, rate * dt);
     if (ax) p.face = ax;
     if (p.jumpBuffer > 0 && (grounded || p.grace > 0)) jump(p);
@@ -409,7 +415,7 @@ function movePlayer(p, ax, dt) {
   // A short tap cuts only a voluntary jump. Knockback and rope dismounts keep their own arcs.
   if (p.jumping && !keys.ArrowUp) { p.vy = Math.max(p.vy, -415); p.jumping = false; }
   p.x = clamp(px + p.vx * dt, leftBound() + 20, G.map.w - 20);
-  if (evading && !p.evadeT) p.vx = ax === p.face ? ax * p.spd : 0;
+  if (evading && !p.evadeT) p.vx = ax === p.face ? ax * spd : 0;
   if (px === p.x) p.vx = 0;
   if (p.dash <= 0) { p.y += (p.vy + GRAV * dt / 2) * dt; p.vy += GRAV * dt; }
   p.ground = false;
@@ -434,6 +440,7 @@ function movePlayer(p, ax, dt) {
         fx('slam', p.x, land, 0.5); sfx('slam'); G.shake = 0.22;
       }
       p.y = land; p.vy = 0; p.ground = true; p.jumping = p.hop = p.airDash = false;
+      if (p.plunge != null) plungeLand(p, land);
       if (land === GROUND && G.map.pits) G.bank = [bankX(p.x), GROUND];
       if (p.jumpBuffer > 0 && p.dash <= 0 && p.hurtT < 0.75) jump(p);
     }
@@ -454,7 +461,7 @@ function playerActions(p, skills) {
   if (p.actionT > 0 && p.action) {
     const { code, linked } = p.action;
     const sk = skills.find(s => KEYS[s.key] === code);
-    if (sk) cast(sk, linked); else attack();
+    if (sk) cast(sk, linked); else if (canPlunge(p)) plunge(p); else attack();
     p.action = null;
   }
   for (const sk of skills) if (sk.key && keys[KEYS[sk.key]] && p.atkT <= 0) cast(sk);
@@ -467,6 +474,7 @@ function updPlayer(dt) {
   if (rushing && p.dash <= 0 && p.path === 'paladin')
     raiseGuard(p, p.trait === 'bastion' ? 3 : 1.6, p.trait === 'bastion' ? 2 : 1, p.dashMult * 0.65);
   for (const id in p.cdT) p.cdT[id] -= dt;
+  tickFlow(p, dt); tickBlooms(p, dt);
   const ax = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
   // The class key works on the ground. A Knight braces behind the shield. A Mage who stands still gathers mana and, after a full charge, a Surge.
   const hold = keys[CLASS_KEY] && p.ground && !p.rope && p.dash <= 0 && p.evadeT <= 0 && p.hurtT < 0.75;
@@ -507,7 +515,7 @@ function updPlayer(dt) {
     const rope = !ax && p.dash <= 0 && p.evadeT <= 0 && p.hurtT < 0.75 && (up || down) &&
       map.ropes.find(([x, top, bot]) => Math.abs(x - p.x) < 16 && (up ? p.y > top + 2 && p.y <= bot : p.ground && p.y === top));
     if (rope) {
-      p.landPulse = 0; p.rope = rope; p.ground = p.jumping = p.hop = false;
+      p.landPulse = 0; p.plunge = null; p.rope = rope; p.ground = p.jumping = p.hop = false;
       p.grace = p.jumpBuffer = p.vx = p.vy = 0; p.x = rope[0]; p.downT = null;
       p.y += up ? -2 : 2;
       return;
@@ -534,6 +542,7 @@ function updPlayer(dt) {
   }
   if (pressed.Digit1) usePotion('hp');
   if (pressed.Digit2) usePotion('mp');
+  if (pressed.Digit3) drinkFlask(p);
   if (p.pickT <= 0) { // walking over loot that has landed picks it up (a Familiar widens reach)
     const full = p.bag.length >= BAG_MAX, reach = p.fam ? 76 : 24;
     const d = G.drops.find(d => d.t > 0 && !d.got && Math.abs(d.x - p.x) < reach && Math.abs(d.y - p.y) < 62 && d.vy === 0 && d.y >= d.fy && !(d.k === 'gear' && full));
@@ -568,6 +577,7 @@ function openChest(c) {
 const dust = (x, y, n) => burst(x, y - 2, n, { k: 2, c: '255,250,235', dir: -1.57, spread: 1.4, v0: 20, v1: 70, g: 30, l0: 0.25, l1: 0.5, r0: 3, r1: 6, rx: 8 });
 function collect(d) {
   const p = G.p, q = QUESTS[p.q.i]; // d.prize: like a chest, the gear of a Hunt or run boss may overflow the bag, as far as a save keeps it
+  if (d.k === 'bloom') return takeBloom(d);
   if (d.k === 'coin') { p.coins += d.n; say(`+${d.n} coins`, '#ffd23f'); sfx('coin'); }
   else if (d.k === 'item') {
     p.inv[d.id]++; say(`Picked up ${ITEMS[d.id].name}`); sfx('pick');
@@ -753,6 +763,7 @@ function perfectDodge(p) {
   p.cdT.perfectDodge = 1.5; p.perfectT = 3.0;
   const mpGain = Math.max(2, Math.round(p.maxMp * 0.1));
   p.mp = Math.min(p.maxMp, p.mp + mpGain);
+  cleanAnswer(p);
   sfx('pick');
   fx('perfectDodge', p.x, p.y - 26, 0.36);
   floatText(p.x, p.y - 78, 'Perfect Dodge!', '#fff08a', '#e88b28');
@@ -930,6 +941,7 @@ function deckAttack(m, dt) {
 function updMon(m, dt) {
   const d = m.d, p = G.p, dx = p.x - m.x, dist = Math.abs(dx);
   if (m.ice > 0 && m.ice <= dt) fx('thaw',m.x,m.y,.32,{ w:d.w, h:d.h });
+  if (d.boss) tickPoise(m, dt);
   m.hitT -= dt; m.aggro -= dt; m.ice -= dt; m.ph += dt;
   if (m.brokenT > 0) m.brokenT = Math.max(0, m.brokenT - dt);
   if (m.holyMark > 0) m.holyMark = Math.max(0, m.holyMark - dt);
@@ -973,7 +985,9 @@ function updMon(m, dt) {
     }
     return;
   }
-  if (d.boss) { tickBossEngine(m, dt); m.behavior(m, dt); if (m.seal) return; }
+  if (rallied(m)) dt *= CHAMP.haste;
+  tickChamp(m, dt);
+  if (d.boss) { if (!signature(m, dt)) { tickBossEngine(m, dt); m.behavior(m, dt); } if (m.seal) return; }
   else if (d.breach && G.tide) { if (!breach(m, dt)) return; }
   else if (!((d.call || d.slam) && deckAttack(m, dt)) && !(d.shot && monShot(m, dt)) && !(d.castSkill && mobCastSkill(m, dt)) && !(d.mend && mend(m, dt)) && !rush(m, dt)) {
     if (dist < (d.shot ? d.shot.range : m.type === 'puff' || m.type === 'venompuff' ? 108 : 255) &&
@@ -1014,14 +1028,15 @@ function updMon(m, dt) {
 function hitMon(m, mult, element = null, dir = 0) {
   if (!activeFoe(m)) return;
   const p = G.by || G.p, back = !m.d.prop && behind(m, p);
-  let crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0);
+  let crit = Math.random() * 100 < p.crit + (back && p.cards.charm === 'floe' ? 25 : 0) + (!G.by && bloomOn(p, 'star') ? BLOOMS.star.crit : 0);
   if (!G.by && p.perfectT > 0) {
     p.perfectT = 0; crit = true; mult *= 1.35;
     floatText(p.x, p.y - 68, 'Counter!', '#fff399', '#e58e26');
   }
   if (m.brokenT > 0) mult *= 1 + INTERRUPT.bonus;
   m.lurk = false;
-  const shield = m.seal && m.seal.phase !== 'open' && !m.seal.alwaysDamageable;
+  const shield = m.seal && m.seal.phase !== 'open' && !m.seal.alwaysDamageable && !(m.staggerT > 0);
+  if (G.heavy && m.seal?.casting && !m.seal.broken && !G.by) cleanAnswer(p, m);
   if (G.heavy && m.seal?.casting) m.seal.broken = true; // a heavy hit breaks the spell of a boss that can be interrupted, through any ward
   if (shield && m.hp <= m.seal.floor) return;
   if (m.seal) mult *= shield ? 0.18 : m.seal.pylonWard ? 0.6 : m.seal.phase === 'open' ? 1.35 : 1;
@@ -1045,6 +1060,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (m.seal && !shield) mult *= 1 + a.break * 0.1 + (p.cards.weapon === 'ram' ? 0.25 : 0);
   if (m.d.boss && partyBonus(p, 'bossPct')) mult *= 1 + partyBonus(p, 'bossPct') / 100;
   if (back) mult *= 1 + backBonus(p);
+  mult *= tactics(p, m);
   const shelled = m.d.shell && !back && !(m.stun > 0 || m.ice > 0 || m.lift > 0); // a shell covers the front of a monster that can still act
   if (shelled) mult *= m.d.shell;
   const infuseElem = !G.by && (G.heavy || G.skillHit) ? p.elem : null;
@@ -1072,6 +1088,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   m.heavyHit = crit || back;
   m.impact = effElem || element || (doPoison ? 'poison' : doEarth ? 'earth' : doHoly ? 'holy' : m.ice > 0 ? 'water' : m.lift > 0 ? 'wind' : null);
   m.hp -= dmg; m.hitT = MON_HIT_TIME; m.aggro = 6; sfx('hit'); if (!G.by) G.freeze = crit ? 0.07 : 0.04; // a companion's hit never stops the hero's clock
+  landed(p, m, back, shield);
   if (doPoison) applyPoison(m, p.atk);
   if (doHoly && !brandPopped && m.hp > 0) m.holyMark = 4;
   fx('hit', m.x + rnd(-6, 6), m.y - m.d.h * 0.5 + rnd(-6, 6), 0.18, { crit });
@@ -1081,6 +1098,7 @@ function hitMon(m, mult, element = null, dir = 0) {
     m.cast = m.castMax = m.mendT = 0; m.castName = null; m.plan = null; m.rushT = rnd(2.4, 4.6);
     m.stun = Math.max(m.stun, INTERRUPT.stun); m.brokenT = INTERRUPT.stun;
     if (!G.by) {
+      cleanAnswer(p);
       const mpRef = Math.max(2, Math.round(p.maxMp * INTERRUPT.mpPct));
       p.mp = Math.min(p.maxMp, p.mp + mpRef);
     }
@@ -1129,6 +1147,7 @@ function rollRarity(boss) { const r = Math.random(); return boss ? (r < 0.25 ? 3
 function killMon(m) {
   const d = m.d, p = G.p; m.dead = !d.spare;
   if (d.prop) {
+    if (m.decoy) decoyPops(m);
     if (m.type === 'pylon') {
       fx('pylonShatter', m.x, m.y, 0.48); sfx('boom'); G.shake = 0.25;
       const g = m.owner;
@@ -1155,6 +1174,7 @@ function killMon(m) {
   }
   else if (runOf() && (d.elite || Math.random() < 0.08)) drop({ k: 'gear', it: rollDungeonGear(runOf(), false) });
   else if (!runOf() && (d.elite || Math.random() < 0.06)) drop({ k: 'gear', it: rollWorldGear(m, p) });
+  bloomFrom(m);
   if (d.burst) G.haz.push({ k: 'burst', x: m.x, y: m.y - d.h / 2, r: d.burst.r, t: d.burst.t, t0: d.burst.t, life: d.burst.t + 0.3, atk: d.atk * d.burst.atk, mult: d.burst.mult, water: m.type === 'foam', poison: m.type === 'venompuff' });
   if (m.poisonStacks > 0 && !G.venomPop) { // Venom Burst: poisoned foes splash nearby enemies with toxic mist on death
     G.venomPop = true;
@@ -1260,7 +1280,7 @@ function viewY(p) {
   return clamp(G.aimY - (p.ground && p.downT >= 0.2 ? 200 : 350), G.map.top, 0);
 }
 function settle(p, x, y, ground = true) { // the hero at rest at a place, with the view on them
-  p.x = x; p.y = y; p.vx = p.vy = 0; p.rope = null;
+  p.x = x; p.y = y; p.vx = p.vy = 0; p.rope = p.plunge = null;
   p.evadeT = p.linkT = 0; p.airDash = false; p.downT = null;
   p.guardT = p.landPulse = p.chainT = p.swing = p.hurtT = p.momentum = 0; p.radiant = false;
   p.ground = ground; p.jumping = p.hop = false; p.action = null;
@@ -1314,7 +1334,7 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.returnTrip = null; G.pending = [];
   G.mons = trip?.mons || []; G.drops = trip?.drops || []; G.respawns = trip?.respawns || [];
   G.shots = []; G.haz = []; G.fx = []; G.parts = []; G.texts = [];
-  if (!trip) for (const [type, n, x0, x1, retired, at, giant] of G.map.spawns) if (!flag(retired)) for (let i = 0; i < n; i++) spawnMon(type, x0, x1, at, giant);
+  if (!trip) for (const [type, n, x0, x1, retired, at, giant] of G.map.spawns) if (!flag(retired)) for (let i = 0; i < n; i++) crown(spawnMon(type, x0, x1, at, giant));
   const p = G.p;
   if (G.map.hub) { p.home = id; if (id === 'bell') p.bellVisited = true; }
   if (!G.map.room && !p.seen.includes(id)) p.seen.push(id);
@@ -1469,6 +1489,7 @@ function update(dt) {
   }
   for (const r of G.respawns) if ((r.t -= dt) <= 0) {
     const m = spawnMon(r.type, r.zone[0], r.zone[1], r.zone[2], r.giant);
+    crown(m);
     if (runOf()) burst(m.x, m.y - m.d.h / 2, 8, { k: 2, c: '255,255,255', v0: 20, v1: 90, g: 0, l0: 0.25, l1: 0.5, r0: 3, r1: 8 }); // a wave shows where it comes in
   }
   for (const o of G.fx) if (o.k === 'meteor' && !o.hit && o.t < 0.15) meteorHit(o);

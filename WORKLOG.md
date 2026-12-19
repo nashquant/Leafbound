@@ -4,6 +4,21 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Combat depth: place, flow, blooms, champions, poise and boss signatures (`combat-depth`, new files `combat.js` and `combatart.js`).**
+- Why: fights were won by walking up and pressing keys. Nothing asked where to stand, what to press next or what to save.
+- Place: `SPOT` gives each class and path one distance that deals 20% more. Plunge (↓ + Space in the air) is a heavy landing that grows with the fall.
+- Next move: `FLOW` rewards a move that is not one of the last two (up to 25% damage). A blow removes 40%. Full flow makes the X power 60% stronger and spends the bar.
+- Temporary power: five `BLOOMS` drop in the middle of a fight, wait in a flask of two and are drunk with `3`. Not saved.
+- Field: `CHAMPS` (Warding, Rallying, Storming) change how a pack is fought. Open world only, never in a Hunt or a run.
+- Bosses: a poise bar leads to a Stagger. Each of the 11 combat fights has a signature from phase II on. The rite of the boss waits while it runs. Spared story bosses are unchanged.
+- Data: combat boss HP is 1.4 times what it was (`data.js`), because a good player now deals far more.
+- `tools/balance.js --duels`: the `react` script learned the Storm Brand. `ignore` 0/30 and `react` 30/30 for every class. The `normal` and `hard` columns use the old practice Ram; `normal` fell from 30/26/13 to 30/6/0 with the added HP.
+- `test.js` plays every signature in phases II and III: a script that follows the cue wins without a hit, and a hero who stands still never wins.
+- Built on top of the uncommitted tactical batch of the Leafbound creative thread (attack speed, cast bars, perfect dodge, interrupts), so it lands after that batch.
+- Leveling pace (`tools/balance.js`, level 30): 4 to 10% faster than before, with fewer knockouts.
+- Checked: diff, test, dungeons, server, accounts, menus, story, boss, balance and map audits; bench 5,490 frames, draw p95 1.1 ms, no slow draws, one 33.3 ms frame at the first frame of `town`; in-game captures of all signatures.
+- Not checked: manual play, Safari, mobile.
+
 **Night Market: 21 outfits in 7 collections, and clear sources for Horns and Crystals.**
 - Bug: the market said that Crystal Golem gives Crystals and Thunder Ram gives Horns. Neither has been a hunt boss since `c514524`, so the text sent the player to the wrong place. Each hunt in `HUNTS` now has a `token` field; the reward, the hunt board and the market text all read it. What each hunt pays did not change.
 - The hunt board shows the Crystal or Horn of each hunt and how to reach the boss arena. Its map button says `M`, not `N`.

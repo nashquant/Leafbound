@@ -692,7 +692,8 @@ function drawDrop(d) {
   if (d.t < 3 && Math.floor(d.t * 8) % 2) return; // blink before vanishing
   const still = d.vy === 0 && !d.got, x = X(d.x), y = Y(d.y) - (still ? 2 + Math.round(Math.sin(G.t * 4 + d.x) * 1.5) : 0);
   if (still) shadow(x, Y(d.y) + 1, 5);
-  if (d.k === 'coin') blit(coinArt(anim(8, 4, d.x)), x, y);
+  if (d.k === 'bloom') drawBloom(d, x, y, still);
+  else if (d.k === 'coin') blit(coinArt(anim(8, 4, d.x)), x, y);
   else if (d.k === 'gear') {
     const r = d.it.r || 0, rgb = RARITY[r]?.rgb || '210,215,225', t = G.t;
     const beamH = [0, 52, 86, 122, 164][r] || 0;
@@ -940,6 +941,8 @@ function drawRite(m) {
   } else if (q.rite === 'dragon') dragonCue(m,x,y,k);
 }
 function drawSeal(m) {
+  if (m.sign) return drawSign(m); // the rite waits while a signature runs
+  if (m.staggerT > 0) return; // no ward and no threat to show
   if (m.seal.rite) return drawRite(m);
   const q = m.seal;
   if (q.phase === 'open') {
@@ -1005,6 +1008,7 @@ function cue(q) {
   if (q.phase === 'charge' || q.left < 0.2) return 'Hold ↑ to jump now!';
   return q.locked ? 'Locked! Wait for the jump cue' : 'Missed! Dodge the impact';
 }
+const bossCue = m => m.staggerT > 0 ? { rite: 'stagger', phase: 'open', cue: 'Staggered! Spend everything now', left: m.staggerT, duration: POISE.time } : m.sign || m.seal;
 function drawBossCue(q, cx = LW / 2) {
   const text = cue(q), w = Math.max(206, tw(text)+24);
   if (!text) return;
@@ -1075,8 +1079,10 @@ function drawMon(m) {
   const d = m.d, x = X(m.x), y = Y(m.y), top = y - wpx(d.h) - (d.boss ? 0 : 5);
   if (m.seal?.rite === 'twins') drawTwin(m, x, y);
   if (m.type === 'kraken') wreckArt.arms(x,y);
+  if (d.champ) champMark(m,x,y);
   drawCreature(m,x,y);
   if (d.prop || m.lurk) return;
+  monCombat(m,x,y,top);
   if (m.markUntil > G.t) {
     const mx = x, my = y - wpx(d.h) * 0.56, pulse = 1 + 0.12 * Math.sin(G.t * 11);
     const rr = (d.boss ? 20 : d.elite ? 16 : 13) * pulse;
@@ -1120,10 +1126,10 @@ function drawMon(m) {
   if (m.plan?.warn > 0 || m.cast > 0 || m.mendT > 0) drawWarning(m,x,y,top);
   if (m.mendT > 0) gatherSalve(x,y-wpx(d.h)/2,1-m.mendT/d.mend.time);
   if (m.stun > 0 && m.ice <= 0) drawDizzy(x,top+1);
-  if ((m.hp < d.hp || d.elite) && !d.boss) {
-    const bw = d.elite ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
+  if ((m.hp < d.hp || d.elite || d.champ) && !d.boss) {
+    const bw = d.elite || d.champ ? 40 : 26, w = Math.max(1, Math.round(bw * m.hp / d.hp)), bx = x - (bw >> 1);
     panel(bx - 1, top - 10, bw + 2, 5, '#4a2030'); rect(bx, top - 9, w, 3, '#ff5d6c'); rect(bx, top - 9, w, 1, '#ffb3ba');
-    ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : '#ffffff', 0.5);
+    ptxt(d.elite ? `★ ${d.name}` : `Lv${d.lvl} ${d.name}`, x, top - 13, d.elite ? '#ffd23f' : d.champ ? CHAMPS[d.champ].color : '#ffffff', 0.5);
   }
 }
 const weaponTint = p => p.compWcol || gearMeta(p.eq.weapon)?.pal?.[0] || '';
@@ -1131,6 +1137,7 @@ const heroOf = (p, st, f, upper = false) => hero(p.cls, st, f, p.eq.weapon?.t ||
 function drawPose(p) {
   const show = s => blit(s, 0, 0, p.face < 0);
   if (p.rope) return show(heroOf(p, 'climb', Math.floor(p.y / 12) & 1));
+  if (p.plunge != null) return show(heroOf(p, 'third', Math.min(3, Math.floor((p.y - p.plunge) / 26)))); // the weapon comes down with the hero
   if (p.evadeT > 0) return show(heroOf(p, 'evade', Math.min(3, Math.floor((1 - p.evadeT/EVADE.time)*4))));
   if (p.leapT > 0) {
     const k = clamp(1 - p.leapT / PARTY.leap, 0, 1);
@@ -1242,7 +1249,9 @@ function drawHero(p) {
   starMantle(p);
   setMantle(p);
   if (p.surgeT > 0) surgeAura(p);
+  if (p === G.p) heroCombat(p);
   drawPose(p);
+  if (p === G.p) heroGuard(p);
   if (p.look && !p.rope) drawLookLight(p);
   if (p.guardT > 0) {
     ctx.beginPath(); ctx.ellipse(0, -26, 28, 33, 0, 0, Math.PI * 2);
@@ -1387,6 +1396,7 @@ const backEffects = new Set(['die','thaw','afterimage','slip','frostseal','pact'
 const behindHero = o => backEffects.has(o.k) || (o.k === 'fang' && o.step);
 function drawFx(o) {
   const f = 1 - o.t / o.t0, p = G.p, x = X(o.x), y = Y(o.y), fr = n => Math.min(n - 1, Math.floor(f * n));
+  if (COMBATFX[o.k]) { ctx.save(); COMBATFX[o.k](o, x, y, f, p); ctx.restore(); return; }
   if (o.k === 'afterimage' && p) {
     ctx.save(); ctx.globalAlpha = .28 * (1-f);
     if (o.riptide) glow(() => halo(x, y - 22, 22, '90,221,226', .38 * (1 - f)));
@@ -2326,7 +2336,8 @@ function drawHud() {
   });
   if (p.path === 'lord') {
     bar(368, y - 10, 86, p.momentum, '#c34632', p.momentum >= 1 ? 'C  Double sweep' : 'Momentum');
-  } else if (p.path === 'paladin' && p.radiant) ptxt('V  Radiance ready', 442, y-4, '#ffdf75', 0.5);
+  } else if (p.path === 'paladin' && p.radiant) ptxt('V  Radiance ready', 404, y-4, '#ffdf75', 0.5);
+  drawCombatHud(p, y);
   // map name
   if (runOf()) drawRun(G.hunt);
   else drawMapLabel(p,map);
@@ -2365,7 +2376,8 @@ function drawHud() {
   if (twinPair) {
     const tcx = runOf() ? 344 : LW / 2;
     drawTwinBars(bosses, tcx);
-    if (boss?.seal) drawBossCue(boss.seal, tcx);
+    drawPoise(boss, tcx - 133, 30, 266);
+    if (boss?.seal) drawBossCue(bossCue(boss), tcx);
     const openTwin = bosses.find(b => b.seal?.phase === 'open');
     if (openTwin && (X(openTwin.x) < 42 || X(openTwin.x) > LW - 42 || Math.abs(openTwin.x - p.x) > 210)) {
       const goLeft = openTwin.x < p.x, txt = goLeft ? `← ${openTwin.d.name.toUpperCase()} OPEN!` : `${openTwin.d.name.toUpperCase()} OPEN! →`;
@@ -2382,6 +2394,7 @@ function drawHud() {
       const ph = BOSS_ADDS[b.type] ? bossPhase(b) : 0;
       ptxt(b.d.name, bx + bw / 2, 13, '#ffffff', 0.5);
       bar(bx, 16, bw, b.hp / b.d.hp, b.d.tint ? `rgb(${b.d.tint})` : ph === 3 ? '#d93a4c' : ph === 2 ? '#e07a24' : '#d96a14', `${Math.max(0, Math.ceil(b.hp))}/${b.d.hp}`);
+      drawPoise(b, bx, 27, bw);
       if (ph) {
         for (const frac of [0.35, 0.7]) rect(bx + Math.round(bw * frac), 16, 1, 10, '#fff4cc');
         const tag = ['PHASE I', 'PHASE II', 'PHASE III'][ph - 1], tcol = ['#c8d8f8', '#ffbe5c', '#ff7a8a'][ph - 1];
@@ -2390,9 +2403,11 @@ function drawHud() {
         ptxt(tag, bx + bw + 4 + pw / 2, 23.5, tcol, 0.5, null);
       }
     });
-    if (boss?.seal) drawBossCue(boss.seal);
+    if (boss?.seal) drawBossCue(bossCue(boss));
   }
-  G.log.forEach((o, i) => { ctx.globalAlpha = Math.min(1, Math.max(0, o.t)); ptxt(o.s, 8, y - 5 - (G.log.length - 1 - i) * 10, o.c); });
+  drawSignBanner(boss);
+  const logY = y - (G.log.some(o => tw(o.s) > 440) ? 32 : 5); // a long line clears the flow bar and the active blooms
+  G.log.forEach((o, i) => { ctx.globalAlpha = Math.min(1, Math.max(0, o.t)); ptxt(o.s, 8, logY - (G.log.length - 1 - i) * 10, o.c); });
   ctx.globalAlpha = 1;
 }
 
@@ -2480,6 +2495,7 @@ function draw() {
   for (const s of G.shots) drawShot(s);
   for (const h of G.haz) if (h.art !== 'fire') drawHaz(h);
   for (const o of G.fx) if (!behindHero(o)) drawFx(o);
+  for (const m of G.mons) if (m.sign && inArena()) drawSignFront(m);
   drawParts(); drawTexts();
   ctx.restore();
   drawAmbient(th);
