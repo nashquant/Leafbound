@@ -1084,5 +1084,42 @@ function drawClassEffect(o,f) {
       ctx.restore();
       flashPoint(0, 0, 14 * (1 - f), '#ffffff');
     }
+  } else if (o.k === 'portalClose') {
+    const k = 1 - f, r = Math.max(1, 34 * k);
+    glow(() => halo(0, 0, r * 1.45, '124,205,255', 0.65 * k));
+    ctx.save(); ctx.rotate(f * 5.2);
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.62, r, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(176,245,255,${0.9 * k})`; ctx.lineWidth = 3 * k + 0.5; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.4, r * 0.72, 0.5, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255,222,132,${0.85 * k})`; ctx.lineWidth = 2 * k + 0.4; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 + f * 4.5, sr = r * 1.08;
+      flashPoint(Math.cos(a) * sr, Math.sin(a) * sr, 4.5 * k, i % 2 ? '#ffe999' : '#d6ffff');
+    }
+    ctx.restore();
+    flashPoint(0, 0, (f > 0.65 ? 18 * (1 - (f - 0.65) / 0.35) : 6 + 10 * f), '#ffffff');
+  } else if (o.k === 'warcry') {
+    const rad = wpx(o.radius || 360) * 0.45 * expand;
+    glow(() => halo(0, 0, Math.min(85, rad * 0.75), '255,214,104', 0.42 * (1 - f)));
+    for (let i = 0; i < 2; i++) {
+      const rr = Math.max(4, rad - i * 18);
+      ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.46, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = i ? `rgba(255,244,188,${0.85 * (1 - f)})` : `rgba(255,184,78,${0.9 * (1 - f)})`;
+      ctx.lineWidth = (i ? 2.1 : 3.4) * (1 - f * 0.55); ctx.stroke();
+    }
+    for (const s of [-1, 1]) {
+      const cx = s * Math.min(92, 16 + rad * 0.6);
+      lightArc(10, 14, s > 0 ? -0.9 : Math.PI - 0.9, 1.8, 2.8 * (1 - f * 0.4), '#ffe98a');
+      flashPoint(cx, 0, 5.5 * (1 - f), '#fff6d0');
+    }
+  } else if (o.k === 'packClear') {
+    const r = 18 + 34 * expand;
+    glow(() => halo(0, 0, r * 1.1, '255,222,110', 0.58 * (1 - f)));
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255,240,148,${0.92 * (1 - f)})`; ctx.lineWidth = 3 * (1 - f) + 0.5; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 + f * 2.1;
+      flashPoint(Math.cos(a) * r, Math.sin(a) * r, 5.5 * (1 - f), i % 2 ? '#ffffff' : '#ffd86b');
+    }
   }
 }
