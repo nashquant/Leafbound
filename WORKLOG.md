@@ -4,6 +4,13 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Regular mobs, round 5 (Moon Jelly, Cinderpuff, Foampuff, Salve Moth).**
+- `shade`: a night-sky bell with a raised crescent and trailing veils. `cinder`: a cracked coal with magma veins, flame ears and a live fuse. `foam`: a rolled-up wave with a froth crown and fins. `salve`: a hedge healer with sage-leaf wings that lifts a dew lamp when it mends.
+- `brine` inherits the Moon Jelly; its coral crown moved up 5 px to sit on the taller bell. The two healers (`salve`, `tidemoth`) now mend with closed eyes instead of an attack scowl.
+- Art only. Checked: all frames and poses in both sizes stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; bench 5,490 frames, draw p95 1.7 ms, no slow draws, one 33.3 ms frame at the first frame of `glass`.
+- Painting the 18 reworked species (4 frames plus 3 poses each) takes 186 ms, against 150 ms before.
+- Check note: `bench.js --menus` fails with "Space must attack and leave the hero still" when a Chrome capture runs beside the other checks. It failed in 3 of 3 loaded runs on both this version and `c39c744`, and passed in 4 of 4 runs alone, so run it without extra load.
+
 **Boss mobility, aimed threat, and anti-platform-camping upgrade (`main`)**
 
 - Closed platform-camping loopholes and sluggish boss pacing across `encounters.js`, `data.js`, and `story.js` (leaving `MON.ram.spd` unchanged for duel harness consistency):
