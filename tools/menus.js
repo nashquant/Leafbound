@@ -163,6 +163,7 @@ module.exports = async function () {
   click('[onclick*="equipAtForge"]'); checkMenu('forge');
   check(document.querySelectorAll('.setCard .up').length===1 && !document.querySelector('button.salvage'), 'Two worn activate the first bonus. Equipped gear is safe.');
   click('.forgeBar button:nth-child(2)'); checkMenu('forge');
+  check(document.querySelector('.recipePane h3').textContent.startsWith('Mythic') && /Replaces .*You lose/.test(document.querySelector('.recipePane').textContent), 'A recipe says what the hero gives up');
   click('.forgeBar button:nth-child(3)'); checkMenu('forge');
   for (const key of Object.keys(SETS)) {
     click(`[onclick="forge('craft','${key}')"]`); checkMenu('forge');
