@@ -1161,8 +1161,8 @@ function drawPose(p) {
   show(heroOf(p, blink ? 'blink' : 'idle', blink ? 0 : anim(6, IDLE_F)));
 }
 function drawLookLight(p) {
-  const fox = p.look === 'ember', moon = p.look === 'eclipse';
-  const color = fox ? '255,117,32' : moon ? '205,105,255' : '75,252,231';
+  const it = MARKET.find(o => o.id === p.look), [sx, sy] = it.spark, tail = sx < 0;
+  const color = hexRGB(it.color).join();
   const mounted = p.dash > 0 && p.path === 'lord';
   ctx.save();
   if (mounted) ctx.translate(-3*p.face, -21 + Math.round(Math.sin(G.t * 28)));
@@ -1171,8 +1171,8 @@ function drawLookLight(p) {
     for (const side of [-1,1]) {
       const t = (G.t * 0.83 + side * 0.22 + 1) % 1;
       const k = Math.sin(Math.PI*t) ** 4;
-      const x = fox ? -29 + side*5 : side * (moon ? 37 : 33);
-      const y = fox ? -27 + side*9 : moon ? -44 : -39;
+      const x = tail ? sx + side*5 : side * sx;
+      const y = tail ? sy + side*9 : sy;
       halo(x,y,11 + k * 5,color,0.12 + k * 0.32);
       rect(x-4*k,y-0.5,8*k,1,'#ffeaca'); rect(x-0.5,y-5*k,1,10*k,'#fff9e3');
       rect(x-side*7,y - 4 - t*11,1+k,1+k,'rgba(' + color + ',' + k + ')');

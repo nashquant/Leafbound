@@ -102,11 +102,30 @@ function basicAttack(p, finish = false) {
 const mastery = p => p.path && p.lvl >= MAX_LVL ? PATHS[p.path].mastery : null;
 const traitLevel = p => p.legacy ? 15 : TRAIT_LVL;
 
-// Night Market outfits are permanent wardrobe unlocks per hero. They never replace an equipped item.
+// Night Market outfits are permanent wardrobe unlocks per hero. They never replace an equipped item or change a stat.
+// set: the market tab. color: the card and the light. spark: where the light glints, on both sides, or on the tail when x is negative.
 const MARKET = [
-  { id: 'tide', name: 'Tideglass', look: 6, lvl: 30, coins: 8500, crystals: 3, horns: 0, note: 'Seafoam wings and a pearl crest' },
-  { id: 'ember', name: 'Emberfox', look: 7, lvl: 40, coins: 16000, crystals: 0, horns: 4, note: 'Fox ears and three fiery tails' },
-  { id: 'eclipse', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, note: 'A crescent moon and starry wings' },
+  { id: 'tide', set: 'Classics', name: 'Tideglass', look: 6, lvl: 30, coins: 8500, crystals: 3, horns: 0, color: '#4bfce7', spark: [33, -39], note: 'Seafoam wings and a pearl crest' },
+  { id: 'ember', set: 'Classics', name: 'Emberfox', look: 7, lvl: 40, coins: 16000, crystals: 0, horns: 4, color: '#ff7520', spark: [-29, -27], note: 'Fox ears and three fiery tails' },
+  { id: 'eclipse', set: 'Classics', name: 'Eclipse', look: 8, lvl: 50, coins: 28000, crystals: 5, horns: 5, color: '#cd69ff', spark: [37, -44], note: 'A crescent moon and starry wings' },
+  { id: 'petal', set: 'Grove', name: 'Petalcrown', look: 20, lvl: 20, coins: 5000, crystals: 2, horns: 0, color: '#ff7ab4', spark: [31, -32], note: 'A flower crown and petal wings' },
+  { id: 'stag', set: 'Grove', name: 'Autumn Stag', look: 21, lvl: 26, coins: 7500, crystals: 3, horns: 0, color: '#ff9a3c', spark: [24, -58], note: 'Tall antlers and a mantle of fallen leaves' },
+  { id: 'toadstool', set: 'Grove', name: 'Toadstool', look: 22, lvl: 32, coins: 10000, crystals: 4, horns: 0, color: '#ff6a55', spark: [-30, -26], note: 'A spotted cap with a garden on the back' },
+  { id: 'luna', set: 'Moonlit', name: 'Lunar Moth', look: 23, lvl: 30, coins: 9500, crystals: 4, horns: 0, color: '#8ff0b8', spark: [34, -41], note: 'Feathered antennae and moth wings' },
+  { id: 'cat', set: 'Moonlit', name: 'Midnight Cat', look: 24, lvl: 36, coins: 13000, crystals: 5, horns: 0, color: '#7dffb0', spark: [-27, -35], note: 'Cat ears, a bell and two ghost-lit tails' },
+  { id: 'stargazer', set: 'Moonlit', name: 'Stargazer', look: 25, lvl: 44, coins: 19000, crystals: 6, horns: 0, color: '#ffd35c', spark: [26, -43], note: 'A star tiara and a brass astrolabe' },
+  { id: 'stormram', set: 'Storm', name: 'Stormram', look: 26, lvl: 40, coins: 15000, crystals: 0, horns: 4, color: '#8fb4ff', spark: [33, -30], note: 'Curled horns and a thundercloud mantle' },
+  { id: 'clockwork', set: 'Storm', name: 'Clockwork', look: 28, lvl: 42, coins: 18000, crystals: 0, horns: 5, color: '#ffb75a', spark: [33, -38], note: 'Brass goggles and geared wings' },
+  { id: 'drake', set: 'Storm', name: 'Drakeheart', look: 27, lvl: 50, coins: 28000, crystals: 0, horns: 7, color: '#ff5a50', spark: [37, -34], note: 'Dragon horns, wings and a barbed tail' },
+  { id: 'bunny', set: 'Frost', name: 'Snowbunny', look: 31, lvl: 44, coins: 16000, crystals: 0, horns: 4, color: '#ff9dbe', spark: [30, -34], note: 'One ear up, one down, and a giant bow' },
+  { id: 'wolf', set: 'Frost', name: 'Snow Wolf', look: 29, lvl: 48, coins: 22000, crystals: 0, horns: 5, color: '#a9d4ff', spark: [-31, -32], note: 'Wolf ears and a great snowy tail' },
+  { id: 'winter', set: 'Frost', name: 'Winter Crown', look: 30, lvl: 55, coins: 32000, crystals: 0, horns: 7, color: '#6fdcff', spark: [35, -32], note: 'A crown and wings of clear ice' },
+  { id: 'raven', set: 'Sky', name: 'Ravenlord', look: 33, lvl: 45, coins: 20000, crystals: 3, horns: 3, color: '#a98bff', spark: [36, -28], note: 'A raven hood and black wings' },
+  { id: 'seraph', set: 'Sky', name: 'Seraph', look: 32, lvl: 55, coins: 34000, crystals: 5, horns: 5, color: '#ffe18a', spark: [34, -41], note: 'A golden halo and white wings' },
+  { id: 'phoenix', set: 'Sky', name: 'Phoenix', look: 34, lvl: 60, coins: 45000, crystals: 6, horns: 6, color: '#ff8a33', spark: [34, -40], note: 'A crest of fire and burning wings' },
+  { id: 'honeybee', set: 'Festival', name: 'Honeybee', look: 35, lvl: 20, coins: 4000, crystals: 2, horns: 0, color: '#ffd04a', spark: [30, -31], note: 'Bobbing antennae and a striped tail' },
+  { id: 'lantern', set: 'Festival', name: 'Lantern Fair', look: 36, lvl: 35, coins: 12000, crystals: 4, horns: 0, color: '#ff7a4d', spark: [31, -28], note: 'A paper fan and two glowing lanterns' },
+  { id: 'koi', set: 'Festival', name: 'Koi Dancer', look: 37, lvl: 50, coins: 26000, crystals: 4, horns: 4, color: '#ff9560', spark: [33, -42], note: 'A lucky koi and flowing fins' },
 ];
 const visibleArmor = p => p.compArmor ?? (MARKET.find(it => it.id === p.look)?.look || gearMeta(p.eq.armor)?.look || p.eq.armor?.t || 0);
 const itemLevel = it => it.stars ? STAR_LVL[it.stars - 1] : it.ilvl || TIER_LVL[it.t];

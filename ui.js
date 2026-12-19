@@ -50,7 +50,7 @@ function paint(root) { // <canvas data-pic="kind:id"> shows a game sprite
       const wcol = skin && COMPANIONS[skin] ? COMPANIONS[skin].wcol : '';
       const s = kind === 'folk' ? folk(id, 0) : id ? hero(id, 'idle', 0, +tier || 0, variant || false, +armor || 0, false, wcol, skin || '') : heroOf(G.p, 'idle', 0);
       const a = id ? +armor || 0 : (G.p ? visibleArmor(G.p) : 0);
-      w = a >= 6 && a <= 8 ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
+      w = a >= 6 && a <= 8 || a >= 20 ? 82 : 64; h = 64; cv.width = w * s.k; cv.height = h * s.k; g.drawImage(s.cv, (w / 2 - 2 - s.ax) * s.k, (62 - s.ay) * s.k);
     } else {
       const s = kind === 'gear' ? gearArt(id, +variant || 0, tier || null) : kind === 'item' ? itemArt(id) : kind === 'coin' ? coinArt(0) : iconArt(id);
       w = h = kind === 'coin' ? 12 : 22; cv.width = cv.height = w * s.k; g.drawImage(s.cv, ((w - s.w) >> 1) * s.k, ((h - s.h) >> 1) * s.k);
@@ -451,24 +451,36 @@ function album(slot = 'weapon') {
     <p class="sub">Changing gear keeps the card. Swap or remove it for free.</p>`, 'album', 'Close', btn('Bag (I)', 'bag()'));
 }
 
-function market() {
+let marketTab;
+function market(tab) {
   const p = G.p, here = G.mapId === 'bell';
+  if (tab) marketTab = tab;
+  else if (G.ui !== 'market') marketTab = (MARKET.find(it => it.id === p.look) || MARKET[0]).set;
+  const tabs = [...new Set(MARKET.map(it => it.set))].map(set => {
+    const all = MARKET.filter(it => it.set === set), n = all.filter(it => p.wardrobe.includes(it.id)).length;
+    return btn(`${set} ${n}/${all.length}`, `market('${set}')`, set !== marketTab, set === marketTab ? 'active' : '');
+  }).join('');
+  const short = it => { // what is still missing, so that the button says what to collect
+    const need = [['crystals', 'Crystal'], ['horns', 'Horn']].map(([k, name]) => [it[k] - p[k], name]).filter(([n]) => n > 0);
+    return 'Need ' + (need.map(([n, name]) => `${n} ${name}${n > 1 ? 's' : ''}`).join(' + ') || it.coins - p.coins + ' coins');
+  };
   const from = token => HUNTS.filter(h => h.token === token).map(h => `${h.name} (Lv ${h.level})`).join(' or ');
-  const cards = MARKET.map(it => {
+  const cards = MARKET.filter(it => it.set === marketTab).map(it => {
     const owned = p.wardrobe.includes(it.id), wearing = p.look === it.id;
     const cost = [it.crystals && it.crystals + ' Crystals', it.horns && it.horns + ' Horns'].filter(Boolean).join(' + ');
     const buy = canBuyLook(p,it);
     const button = owned
       ? btn(wearing ? 'Remove' : 'Wear', `act(wearLook,${wearing ? 'null' : "'" + it.id + "'"})`, true, wearing ? 'active' : 'go')
-      : btn(p.lvl < it.lvl ? 'Requires Lv ' + it.lvl : buy ? 'Buy and wear' : here ? 'Collect more' : 'Visit Bellhaven', `act(buyLook,'${it.id}')`, buy, buy ? 'go' : '');
-    return `<div class="look ${it.id}">
+      : btn(p.lvl < it.lvl ? 'Requires Lv ' + it.lvl : buy ? 'Buy and wear' : here ? short(it) : 'Visit Bellhaven', `act(buyLook,'${it.id}')`, buy, buy ? 'go' : '');
+    return `<div class="look ${it.id}" style="--hue:${it.color}">
       <div class="showcase"><canvas data-pic="look:${p.cls}:${p.path || ''}:${p.eq.weapon.t}:${it.look}"></canvas></div>
-      <b>${it.name}</b><span class="quality">Rare · Item Lv ${it.lvl}</span>
+      <b>${it.name}</b><span class="quality">Outfit · Lv ${it.lvl}</span>
       <span class="desc">${it.note}</span>
       <span class="cost">${owned ? (wearing ? 'Equipped' : 'In wardrobe') : price(it.coins) + '<br>' + cost}</span>${button}</div>`;
   }).join('');
   show(`<h2>${here ? 'Night Market' : 'Wardrobe'}</h2>
-    <p class="wallet">Lv ${p.lvl} · ${price(p.coins)} · ${p.crystals} Crystals · ${p.horns} Horns</p>
+    <p class="wallet">Lv ${p.lvl} · ${price(p.coins)} · ${p.crystals} Crystals · ${p.horns} Horns · ${p.wardrobe.length} / ${MARKET.length} outfits</p>
+    <div class="btns mid">${tabs}</div>
     <div class="collection">${cards}</div>
     <p><b>Horns:</b> hunt ${from('Horn')}.<br><b>Crystals:</b> hunt ${from('Crystal')}, or clear a dungeon.</p>
     <p class="marketTip">${here ? 'Permanent outfits for this hero. Your equipment stats stay the same.' : 'Buy outfits at the Night Market in Bellhaven. Wear them anywhere.'}</p>`,

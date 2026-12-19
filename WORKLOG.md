@@ -4,6 +4,16 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Night Market: 21 outfits in 7 collections, and clear sources for Horns and Crystals.**
+- Bug: the market said that Crystal Golem gives Crystals and Thunder Ram gives Horns. Neither has been a hunt boss since `c514524`, so the text sent the player to the wrong place. Each hunt in `HUNTS` now has a `token` field; the reward, the hunt board and the market text all read it. What each hunt pays did not change.
+- The hunt board shows the Crystal or Horn of each hunt and how to reach the boss arena. Its map button says `M`, not `N`.
+- 18 new outfits (`MARKET`, looks 20 to 37), for a total of 21: Classics, Grove, Moonlit, Storm, Frost, Sky and Festival, 3 each, one tab per collection. They change the look only, never a stat. Levels 20 to 60, 4,000 to 45,000 coins, 2 to 12 tokens.
+- A locked outfit says what is missing (`Need 3 Horns`). The market shows how many outfits the hero owns.
+- Art: each new look has its own back piece, headpiece and palette in `heroes.js` (`OUTFITS`). `MARKET` also holds the card color and the place of the light, so `draw.js` and the CSS have no rule per outfit.
+- Checked: all 21 outfits in every pose, for the 6 paths and the 3 base classes, stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; all 7 tabs fit at 1280x754; in-game capture in `bell`.
+- Bench: two runs, both with another session using the machine, so the frame times do not count. A clean run is pending.
+- Not checked: manual play, Safari, mobile, the pace of the new prices over a long game.
+
 **Tactical combat batch (Leafbound creative thread, committed as found in the main checkout).**
 - The third strike of a combo hits for 2.15 times (it was 1.5), reaches farther and has its own burst of light per path. Basic attacks are slower, and attack speed is a stat now: agility, weapon family and the new `aspdPct` affix.
 - Perfect dodge: a dash through a blow gives MP back and a critical counter. An interrupt stuns for 2 s, exposes the foe to 25% more damage and returns MP.

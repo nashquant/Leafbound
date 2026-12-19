@@ -263,11 +263,11 @@
   .monsterCard.missing .scene {filter:saturate(.4)}
   .monsterCard b,.look b {font-size:1.1em}
   .monsterCard span,.look .desc {padding:0 .44em;min-height:2.5em;font-size:.93em}
-  .look {--accent:#80f4e0;--light:#409796;--shade:#123954;gap:.2em;border-color:var(--light)}
-  .look.ember {--accent:#ffcb7c;--light:#dd7159;--shade:#68243f}
-  .look.eclipse {--accent:#f8a3ff;--light:#8748cf;--shade:#30195c}
+  .look {--accent:color-mix(in srgb,var(--hue) 68%,white);--light:color-mix(in srgb,var(--hue) 58%,#3a3f78);--shade:color-mix(in srgb,var(--hue) 22%,#1b1a40);gap:.2em;border-color:var(--light)}
   .look b {color:var(--accent);font:bold 1.3em Georgia,serif}
   .look .quality {color:#9bc7ff;font-size:.94em}
+  .look .desc {min-height:0}
+  #ui[data-screen=market] .collection {margin:.4em 0}
   #ui[data-screen=world] .panel {width:calc(510*var(--u))} #ui[data-screen=places] .panel {width:calc(604*var(--u))}
   #atlas {width:100%;border-radius:.8em;box-shadow:0 0 0 1px #8885b0}
   #atlas.go {cursor:pointer}

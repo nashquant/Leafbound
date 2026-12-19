@@ -809,7 +809,7 @@ for (const [i,spec] of g.HUNTS.entries()) {
 
 // The shop never sells Epic gear. Outfits persist separately from equipped armor and the bag.
 {
-  const h = runner(); h.lvl = 60; h.coins = 80000; h.crystals = h.horns = 10;
+  const h = runner(); h.lvl = 60; h.coins = 1e6; h.crystals = h.horns = 200;
   assert(!g.buyLook('ember') && !g.wearLook('ember'));
   g.loadMap('bell', 336);
   assert(!g.buyLook('toString'));
@@ -824,10 +824,10 @@ for (const [i,spec] of g.HUNTS.entries()) {
     assert.strictEqual(g.visibleArmor(g.loadSave()),it.look);
     assert.strictEqual(JSON.stringify(h.eq),before); assert.strictEqual(h.bag.length,0);
   }
-  g.loadMap('wood',300);
+  h.lvl = 60; g.loadMap('wood',300);
   assert(g.wearLook(null) && g.visibleArmor(h) === 0 && g.wearLook('ember'));
   const loaded = g.loadSave();
-  assert.strictEqual(loaded.look,'ember'); assert.strictEqual(loaded.wardrobe.length,3);
+  assert.strictEqual(loaded.look,'ember'); assert.strictEqual(loaded.wardrobe.length,g.MARKET.length);
 }
 
 
@@ -891,6 +891,7 @@ for (const cls of Object.keys(g.CLASSES)) {
   }
 }
 
+assert.strictEqual(new Set(g.MARKET.map(it => fingerprint(g.hero('ranger','idle',0,0,false,it.look)))).size, g.MARKET.length, 'every outfit has its own art');
 for (const [id, spec] of Object.entries(g.PATHS)) {
   for (const it of g.MARKET) for (const [state,frame] of [['idle',0],['run',5],['cast',4],['jump',1]]) {
     withinBounds(g.hero(spec.cls,state,frame,5,id,it.look));
