@@ -2243,5 +2243,63 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   assert(G.mons.some(m => m.bossAdd && m.owner === kraken), 'Kraken Phase 2 transition spawns boss adds');
   kraken.seal.phase = 'open'; kraken.hp = 1; g.hitMon(kraken, 1e6); step(0.05);
   assert(kraken.dead && !G.mons.some(m => m.bossAdd && m.owner === kraken), 'killing Kraken cleans up its remaining adds');
+
+  // Boss mobility & anti-platform-camping regression checks:
+  // 1. Thunder Ram leaping charge hits a hero camping on an elevated platform.
+  g.loadMap('peak', g.MAPS.peak.arena + 200);
+  const peakRam = G.mons.find(m => m.type === 'ram');
+  const peakLedge = g.MAPS.peak.plats.find(q => q[0] >= g.MAPS.peak.arena);
+  const lx = peakLedge[0] + peakLedge[2] / 2, ly = peakLedge[1];
+  Object.assign(p, { x: lx, y: ly, ground: true, vx: 0, vy: 0, hurtT: 0, guardT: 0, evadeT: 0, hp: p.maxHp = 1e6 });
+  Object.assign(peakRam.seal, { phase: 'charge', locked: false, from: peakRam.x, fromY: GROUND, target: lx, targetY: ly, left: 0.01, duration: 0.32 });
+  const ramHurt0 = p.hurtN; G.haz.length = 0; step(0.05);
+  assert(p.hurtN > ramHurt0, 'Thunder Ram leaping charge strikes a hero camping on a platform');
+  assert(G.haz.some(h => h.k === 'wave' && h.y === ly), 'Thunder Ram non-locked elevated slam sends shockwaves along the ledge');
+
+  // 2. Bunny-hopping on a platform still accumulates campT and triggers Ledge Strike.
+  g.loadMap('depths', g.MAPS.depths.arena + 200); G.haz.length = 0;
+  const dGolem = G.mons.find(m => m.type === 'golem');
+  const dLedge = g.MAPS.depths.plats.find(q => q[0] >= g.MAPS.depths.arena);
+  p.hurtT = 99; dGolem.campT = 0;
+  for (let i = 0; i < 140; i++) {
+    p.x = dLedge[0] + dLedge[2] / 2;
+    p.y = i % 10 < 5 ? dLedge[1] : dLedge[1] - 32;
+    p.ground = i % 10 < 5; p.vx = p.vy = 0;
+    frame(1 / 60);
+    if (G.haz.some(h => h.art === 'ledgeZap')) break;
+  }
+  assert(G.haz.some(h => h.art === 'ledgeZap'), 'bunny-hopping on a boss arena platform still triggers Ledge Strike');
+
+  // 3. Ironback Alpha Vaulting Charge arcs above GROUND and emits a tremor wave on landing.
+  g.loadMap('depths', g.MAPS.depths.arena + 200); G.mons.length = 0; G.haz.length = 0;
+  const vIb = g.spawnMon('ironback', dLedge[0] - 60, dLedge[0] - 60, GROUND);
+  Object.assign(p, { x: dLedge[0] + dLedge[2] / 2, y: dLedge[1], ground: true, vx: 0, vy: 0, hurtT: 99 });
+  vIb.seal.chargeT = 0.01; step(0.28);
+  assert(vIb.y < GROUND - 20, 'Ironback Alpha Vaulting Charge arcs above GROUND toward an elevated hero');
+  step(0.45);
+  assert(G.haz.some(h => h.k === 'wave' && h.y === GROUND) && G.haz.some(h => h.k === 'wave' && h.y === dLedge[1]), 'Ironback Alpha emits ground and ledge tremor waves on landing');
+
+  // 4. Bramble Matriarch aimed thorn targets elevated hero.
+  G.mons.length = 0; G.haz.length = 0;
+  const vMat = g.spawnMon('matriarch', g.MAPS.depths.arena + 450, g.MAPS.depths.arena + 450, GROUND);
+  Object.assign(p, { x: vMat.x + 220, y: 260, ground: true, vx: 0, vy: 0 });
+  vMat.seal.shotT = 0.01; step(0.05);
+  assert(G.haz.some(h => h.k === 'shot' && h.art === 'thorn' && h.vy < -20), 'Bramble Matriarch aims thorns upward at elevated heroes');
+
+  // 5. Kraken glides toward the hero during sound.
+  g.loadMap('blackwake', g.MAPS.blackwake.arena + 240);
+  const gKraken = G.mons.find(m => m.type === 'kraken');
+  const kx0 = gKraken.x; p.x = g.MAPS.blackwake.arena + 200; p.hurtT = 99;
+  step(0.6);
+  assert(Math.abs(gKraken.x - kx0) > 10, 'Kraken actively repositions toward the hero during sound');
+
+  // 6. Foundry Twins Firewalk sweeps elevated platform tier as well as the floor.
+  g.loadMap('forge5', g.MAPS.forge5.arena + 200); G.haz.length = 0;
+  const tScald = G.mons.find(m => m.type === 'scald');
+  const fLedge = g.MAPS.forge5.plats.find(q => q[0] >= g.MAPS.forge5.arena);
+  Object.assign(p, { x: fLedge[0] + fLedge[2] / 2, y: fLedge[1], ground: true, vx: 0, vy: 0, hurtT: 99 });
+  Object.assign(tScald.seal, { step: 'cast', caster: tScald, left: 0.01 }); tScald.seal.casting = true; tScald.seal.broken = false;
+  step(0.1);
+  assert(G.haz.some(h => h.art === 'firewalk' && h.y === GROUND) && G.haz.some(h => h.art === 'firewalk' && h.y === fLedge[1]), 'Foundry Twins Firewalk sweeps both ground and elevated hero tier');
 }
 console.log('ok');

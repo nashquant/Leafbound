@@ -84,14 +84,18 @@ function tickBossEngine(m, dt) {
     m.addT = [15, 12, 9][m.phase - 1];
     spawnBossAdds(m, m.phase >= 3 ? 2 : 1);
   }
-  // Anti-platform-camping: standing on elevated ledges triggers telegraphed Ledge Strikes
-  if (p.ground && p.y < GROUND - 20) {
-    const limit = [2.3, 1.9, 1.5][m.phase - 1];
+  // Anti-platform-camping: lingering or hopping on elevated ledges triggers telegraphed Ledge Strikes
+  // (paused when the boss itself requires or already sweeps every ledge: Diver's air bell, Dragon's fire wall).
+  const inBell = m.type === 'diver' && (m.seal?.phase === 'flood' || m.seal?.phase === 'drown') && m.seal?.air && Math.abs(p.x - m.seal.air[0]) <= DIVER.air && Math.abs(p.y - m.seal.air[1]) <= 60;
+  const wallSweep = m.type === 'dragon' && (m.seal?.phase === 'inhale' || m.seal?.phase === 'breath');
+  const onHighTier = !inBell && !wallSweep && p.y < GROUND - 20 && (p.ground || floorAt(p.x, p.y) < GROUND - 20);
+  if (onHighTier) {
+    const limit = [2.0, 1.5, 1.1][m.phase - 1];
     if ((m.campT = (m.campT || 0) + dt) >= limit) {
       m.campT = 0;
-      const lx = p.x, ly = p.y;
-      G.haz.push({ k: 'zone', art: 'ledgeZap', x: lx, y: ly, r: 95, t: 0.85, t0: 0.85, life: 1.15, atk: m.d.atk * 0.9,
-        hit: hero => Math.abs(hero.x - lx) < 95 && Math.abs(hero.y - ly) < 36 });
+      const lx = p.x, ly = Math.min(floorAt(p.x, p.y), GROUND - 24);
+      G.haz.push({ k: 'zone', art: 'ledgeZap', x: lx, y: ly, r: 105, t: 0.78, t0: 0.78, life: 1.08, atk: m.d.atk * 1.05,
+        hit: hero => Math.abs(hero.x - lx) < 105 && Math.abs(hero.y - ly) < 52 });
       floatText(lx, ly - 52, 'Ledge Strike!', '#ff9c66', '#7a2222');
       sfx('spit');
     }
@@ -162,9 +166,9 @@ function clearBrambles(p) {
 }
 function impact(m) {
   G.shake = 0.23; sfx('slam'); fx('slam', m.x, m.y, 0.5);
-  const p = G.p;
+  const p = G.p, ty = m.seal?.targetY ?? GROUND;
   // A quake shakes every surface, ledges too: only a hero in the air is clear of it. A dash along the floor is not.
-  if (m.d.ai === 'slam' ? !p.ground && p.y <= GROUND - 30 : safe(p) || Math.abs(p.x - m.x) >= 112 || p.y <= GROUND - 56) return true;
+  if (m.d.ai === 'slam' ? !p.ground && p.y <= GROUND - 30 : safe(p) || Math.abs(p.x - m.x) >= 112 || Math.abs(p.y - ty) >= 56) return true;
   if (p.hurtT > 0) return false; // already reeling: no second blow, and no opening
   const guarded = p.guardT > 0;
   hurtPlayer(m.d.atk * 1.5, Math.sign(p.x - m.x) || -m.face, true);
@@ -186,7 +190,8 @@ function updateSeal(m, dt) {
         if ((py.beamT = (py.beamT ?? 2.8) - dt) <= 0) {
           py.beamT = q.enraged ? 2.6 : 3.5;
           const dir = Math.sign(p.x - py.x) || -1;
-          G.haz.push({ k: 'shot', art: 'spore', x: py.x + dir * 16, y: py.y - 38, vx: dir * 270, vy: 0, g: 0, life: 2.2, atk: py.d.atk });
+          const px0 = py.x + dir * 16, py0 = py.y - 38, ddx = p.x - px0, ddy = (p.y - 26) - py0, len = Math.hypot(ddx, ddy) || 1;
+          G.haz.push({ k: 'shot', art: 'spore', x: px0, y: py0, vx: ddx / len * 270, vy: ddy / len * 270, g: 0, life: 2.4, atk: py.d.atk });
           sfx('spit');
         }
       }
@@ -208,7 +213,7 @@ function updateSeal(m, dt) {
     case 'quake':
       m.face = Math.sign(p.x - m.x) || m.face;
       if (q.left < 0.85) { m.bs = 'tele'; m.moving = false; }
-      else if (Math.abs(p.x - m.x) > 95) { // Actively march toward the hero instead of standing still
+      else if (Math.abs(p.x - m.x) > 80) { // Actively march toward the hero instead of standing still
         m.x = clamp(m.x + m.face * m.d.spd * spd * dt, arenaLeft() + 70, G.map.w - 70);
         m.moving = true;
       } else m.moving = false;
@@ -221,8 +226,8 @@ function updateSeal(m, dt) {
       break;
     case 'lure':
       m.face = Math.sign(p.x - m.x) || m.face;
-      if (Math.abs(p.x - m.x) > 155) { // Actively stalk the hero while baiting the seal
-        m.x = clamp(m.x + m.face * m.d.spd * 0.95 * spd * dt, arenaLeft() + 70, G.map.w - 70);
+      if (Math.abs(p.x - m.x) > 120) { // Actively stalk the hero while baiting the seal
+        m.x = clamp(m.x + m.face * m.d.spd * 1.15 * spd * dt, arenaLeft() + 70, G.map.w - 70);
         m.moving = true;
       } else m.moving = false;
       if (q.left > 0) break;
@@ -249,7 +254,9 @@ function updateSeal(m, dt) {
       if (q.locked && dodged) {
         openShield(m);
       } else {
-        for (const dir of [-1,1]) G.haz.push({ k: 'wave', x: m.x, y: m.y, vx: dir * 330, life: 1.5, atk: m.d.atk });
+        for (const dir of [-1, 1]) G.haz.push({ k: 'wave', x: m.x, y: m.y, vx: dir * 330, life: 1.5, atk: m.d.atk });
+        if (q.targetY < GROUND - 20)
+          for (const dir of [-1, 1]) G.haz.push({ k: 'wave', x: m.x, y: q.targetY, vx: dir * 310, life: 1.2, atk: m.d.atk * 0.9 });
         beginSeal(m, false);
       }
       break;

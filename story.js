@@ -484,7 +484,12 @@ const RITES = {
     update(m,dt) {
       const q=m.seal, p=G.p;
       m.face=Math.sign(p.x-m.x)||m.face;
-      if ((q.left-=dt)>0) return;
+      if (q.phase==='sound'||q.phase==='strike') {
+        const tx=clamp(p.x,arenaLeft()+260,G.map.w-260), diff=tx-m.x;
+        if (Math.abs(diff)>36) { m.x+=Math.sign(diff)*Math.min(Math.abs(diff),95*bossSpdMult(m)*dt); m.moving=true; }
+        else m.moving=false;
+      } else m.moving=false;
+      if ((q.left-=dt*(m.phase>=3?1.22:m.phase===2?1.1:1))>0) return;
       if (q.phase === 'sound' || q.phase === 'open' || (q.phase==='strike' && q.n< (enraged(m)?3:2))) {
         if (q.phase!=='strike') { riteShut(m); q.n=0; }
         q.n++; m.bs='tele'; q.marks=[p.x];
@@ -503,6 +508,8 @@ const RITES = {
         ritePhase(m,'swell',1.08,'Jump the swell or climb to a spar!');
       } else {
         for (const d of [-1,1]) G.haz.push({k:'wave',art:'tide',x:m.x,y:GROUND,vx:d*445,h:39,len:32,life:2.1,atk:m.d.atk});
+        if (bossPhase(m)>=2 && p.y<GROUND-20)
+          G.haz.push({k:'shot',art:'salt',x:m.x,y:m.y-90,vx:(p.x-m.x)/0.85,vy:((p.y-24)-(m.y-90)-0.5*520*0.85*0.85)/0.85,g:520,life:1.4,floor:Math.min(floorAt(p.x,p.y),GROUND),atk:m.d.atk*0.85});
         m.bs='open'; sfx('dash'); riteOpen(m,3.6,'The eye is open. Strike!');
       }
     }
@@ -516,9 +523,13 @@ const RITES = {
       const q=m.seal,p=G.p, dx=p.x-m.x;
       if(q.phase==='track') {
         m.face=Math.sign(dx)||m.face;
-        if(Math.abs(dx)>175) m.x+=m.face*m.d.spd*dt;
-      }
-      if ((q.left-=dt)>0) return;
+        m.moving=Math.abs(dx)>115;
+        if(m.moving) m.x=clamp(m.x+m.face*m.d.spd*bossSpdMult(m)*dt,arenaLeft()+70,G.map.w-70);
+      } else if(q.phase==='sweep') {
+        m.x=clamp(m.x+m.face*m.d.spd*0.35*bossSpdMult(m)*dt,arenaLeft()+70,G.map.w-70);
+        m.moving=true;
+      } else m.moving=false;
+      if ((q.left-=dt*(m.phase>=3?1.2:m.phase===2?1.1:1))>0) return;
       if(q.phase==='track') {
         m.bs='tele'; q.high=!!(q.n++%2);
         ritePhase(m,'sweep',1.55,q.high?'High beam! Stay on the floor':'Low beam! Jump or take a platform');
@@ -684,13 +695,23 @@ function twinFalls(m) { // true: she kneels and the fight goes on. false: the ot
 }
 function twinSpell(m, hard) { // returns how long the spell lasts and how to answer it
   const atk = m.d.atk;
-  if (m.type === 'scald') { // Firewalk: flames run along the floor, both ways
-    const walk = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 }); sfx('dash'); };
+  if (m.type === 'scald') { // Firewalk: flames run along the floor (and hero's ledge tier if elevated), both ways
+    const walk = () => {
+      const ty = surface(G.p);
+      for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', x: m.x, y: GROUND, vx: dir * 360, life: 3.4, atk, h: 30, len: 20 });
+      if (ty < GROUND - 20) for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'firewalk', x: m.x, y: ty, vx: dir * 340, life: 3.2, atk: atk * 0.9, h: 30, len: 20 });
+      sfx('dash');
+    };
     walk(); if (hard) later(0.7, walk);
     return [hard ? 2.6 : 1.9, hard ? 'Firewalk, twice! Jump the flames' : 'Firewalk! Jump the flames'];
   }
-  // Quench Glacial Slide: sliding ice blocks along the floor + low-friction floor glaze (no Golem shard copy)
-  const slide = () => { for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'iceblock', x: m.x, y: GROUND, vx: dir * 320, life: 3.4, atk: atk * 0.9, h: 32, len: 24 }); sfx('dash'); };
+  // Quench Glacial Slide: sliding ice blocks along the floor (and elevated tier if camped) + low-friction floor glaze
+  const slide = () => {
+    const ty = surface(G.p);
+    for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'iceblock', x: m.x, y: GROUND, vx: dir * 320, life: 3.4, atk: atk * 0.9, h: 32, len: 24 });
+    if (ty < GROUND - 20) for (const dir of [-1, 1]) G.haz.push({ k: 'wave', art: 'iceblock', x: m.x, y: ty, vx: dir * 300, life: 3.2, atk: atk * 0.85, h: 32, len: 24 });
+    sfx('dash');
+  };
   slide();
   later(0.85, () => zone(1.3, atk * 0.85, 'glaze', hero => hero.y > GROUND - 8, { foundry: true, slip: true }));
   if (hard) later(1.2, slide);
@@ -711,11 +732,20 @@ RITES.twins = {
       const s = t.seal, o = twinOf(t);
       t.face = Math.sign(p.x - t.x) || t.face;
       if (s.phase === 'down') {
+        t.moving = false;
         if ((s.downT -= dt) > 0) continue;
         t.hp = Math.round(t.d.hp * TWINS.back); s.phase = 'ward'; riteShut(t);
         floatText(t.x, t.y - t.d.h - 20, 'She stands up!', '#ff9a9a'); sfx('spit');
         continue;
       }
+      if (q.step === 'rest' && q.n > 0 && s.phase === 'ward') { // gently pace each twin on her side after the opening cast
+        const side = t.type === 'scald' ? -1 : 1, base = arenaCenter() + side * 280;
+        const wantX = clamp(base + Math.sin(G.t * 1.1 + side) * 140, arenaLeft() + 100, G.map.w - 100);
+        if (Math.abs(wantX - o.x) >= 180 && Math.abs(wantX - t.x) > 8) {
+          t.x = clamp(t.x + Math.sign(wantX - t.x) * 58 * bossSpdMult(m) * dt, arenaLeft() + 100, G.map.w - 100);
+          t.moving = true;
+        } else t.moving = false;
+      } else t.moving = false;
       const open = o.seal.phase === 'down' || (q.step === 'window' && q.target === t);
       if (open && s.phase !== 'open') {
         s.phase = 'open'; burst(t.x, t.y - 30, 22, { k: 1, c: '255,219,99' }); floatText(t.x, t.y - t.d.h - 20, 'Break!', '#92ffbe'); sfx('quest');
@@ -778,7 +808,7 @@ RITES.dragon = {
   dive(m, n) { m.seal.dives = n; m.bs = 'fly'; ritePhase(m, 'rise', DRAGON.rise, 'It leaps! Find its shadow'); sfx('dash'); },
   update(m, dt) {
     const q = m.seal, p = G.p, hard = enraged(m), clean = p.hurtN === q.mark;
-    q.left -= dt;
+    q.left -= dt * (m.phase >= 3 && ['rest', 'inhale', 'shadow'].includes(q.phase) ? 1.15 : 1);
     const k = 1 - Math.max(0, q.left) / q.duration;
     if (q.phase === 'home') { m.x = q.from + (q.to - q.from) * k; m.y = GROUND - Math.sin(k * Math.PI) * 150; }
     else if (q.phase === 'rise') m.y = GROUND - k * 620;
@@ -793,8 +823,9 @@ RITES.dragon = {
       m.bs = 'walk'; q.left = 0;
     } else if (q.phase === 'rest') {
       m.face = Math.sign(p.x - m.x) || m.face;
-      if (Math.abs(p.x - m.x) > 180) { // Auldcinder prowls aggressively toward the hero between moves
-        m.x = clamp(m.x + m.face * 72 * bossSpdMult(m) * dt, arenaLeft() + 120, G.map.w - 120);
+      if (q.settle > 0) { q.settle -= dt; m.moving = false; }
+      else if (Math.abs(p.x - m.x) > 110) { // Auldcinder prowls aggressively toward the hero between moves
+        m.x = clamp(m.x + m.face * 135 * bossSpdMult(m) * dt, arenaLeft() + 120, G.map.w - 120);
         m.moving = true;
       } else m.moving = false;
     }
@@ -823,6 +854,11 @@ RITES.dragon = {
       m.y = GROUND; G.shake = 0.35; sfx('slam'); fx('slam', m.x, m.y, 0.5);
       G.haz.push({ k: 'crater', x: m.x, r: 90, life: 6, atk: m.d.atk * 0.75 });
       fx('emberCrater', m.x, GROUND, 6, { r: 90 });
+      if (hard && p.y < GROUND - 20) {
+        const ang = Math.atan2((p.y - 24) - (m.y - 50), p.x - m.x);
+        for (const off of [-0.12, 0.12])
+          G.haz.push({ k: 'shot', art: 'gust', x: m.x, y: m.y - 50, vx: Math.cos(ang + off) * 310, vy: Math.sin(ang + off) * 310, g: 0, life: 2.5, atk: m.d.atk * 0.7 });
+      }
       if (!safe(p) && Math.abs(p.x - m.x) < DRAGON.reach) hurtPlayer(m.d.atk * 1.2, Math.sign(p.x - m.x) || 1, true);
       if (!G.mons.includes(m)) return; // the blow ended the try, and the room started again
       if (--q.dives > 0) return this.dive(m, q.dives);
@@ -830,7 +866,7 @@ RITES.dragon = {
       m.bs = 'daze'; return riteOpen(m, DRAGON.stuck, 'Its claws are stuck! Attack now');
     }
     if (q.phase === 'open') { riteShut(m); return this.home(m); }
-    m.y = GROUND; m.bs = 'walk'; ritePhase(m, 'rest', hard ? DRAGON.rest * 0.7 : DRAGON.rest, 'Watch its breath.'); // home
+    m.y = GROUND; m.bs = 'walk'; q.settle = 0.12; ritePhase(m, 'rest', hard ? DRAGON.rest * 0.7 : DRAGON.rest, 'Watch its breath.'); // home
   },
 };
 function otherTier(x, tier) { // a surface near x that is not the one the hero stands on
@@ -856,7 +892,7 @@ RITES.diver = {
     const q = m.seal, p = G.p, dx = p.x - m.x;
     q.left -= dt;
     if (q.phase === 'rest') {
-      m.face = Math.sign(dx) || m.face; m.moving = Math.abs(dx) > 115;
+      m.face = Math.sign(dx) || m.face; m.moving = Math.abs(dx) > 85;
       if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * bossSpdMult(m) * dt, arenaLeft() + 60, G.map.w - 60);
     } else if (q.phase === 'flood' && q.air && !safe(p) && Math.abs(p.x - q.air[0]) > DIVER.air - 8) { // tide current pushes against the hero outside the Air Bell shelter
       const pushDir = Math.sign(p.x - q.air[0]) || 1;
@@ -894,7 +930,7 @@ RITES.matriarch = {
     m.face = Math.sign(dx) || m.face;
     if (m.stun > 0) { m.bs = 'open'; return; }
     m.bs = q.vineT < 0.7 ? 'tele' : 'walk';
-    if (Math.abs(dx) > 105) { m.x = clamp(m.x + m.face * m.d.spd * bossSpdMult(m) * dt, arenaLeft() + 60, G.map.w - 60); m.moving = true; } else m.moving = false;
+    if (Math.abs(dx) > 80) { m.x = clamp(m.x + m.face * m.d.spd * bossSpdMult(m) * dt, arenaLeft() + 60, G.map.w - 60); m.moving = true; } else m.moving = false;
     if ((q.vineT -= dt) <= 0) {
       q.vineT = enraged(m) ? 4.2 : 5.4;
       for (const ox of [-95, 95]) {
@@ -906,7 +942,9 @@ RITES.matriarch = {
     }
     if ((q.shotT -= dt) <= 0) {
       q.shotT = enraged(m) ? 2.6 : 3.5;
-      G.haz.push({ k: 'shot', art: 'thorn', x: m.x + m.face * 32, y: m.y - 54, vx: m.face * 310, vy: 0, g: 0, life: 2.4, atk: m.d.atk * 0.8 });
+      const sx = m.x + m.face * 32, sy = m.y - 54, ang = Math.atan2((p.y - 24) - sy, p.x - sx);
+      for (const off of (enraged(m) ? [-0.14, 0.14] : [0]))
+        G.haz.push({ k: 'shot', art: 'thorn', x: sx, y: sy, vx: Math.cos(ang + off) * 310, vy: Math.sin(ang + off) * 310, g: 0, life: 2.4, atk: m.d.atk * 0.8 });
       sfx('spit');
     }
   },
@@ -918,9 +956,10 @@ RITES.broodmother = {
     m.face = Math.sign(dx) || m.face;
     if (m.stun > 0) { m.bs = 'open'; m.y = Math.min(GROUND - 48, m.y + 180 * dt); return; }
     m.bs = q.addT < 0.7 ? 'tele' : 'walk';
-    m.hov = 275 + Math.sin(m.ph * 2.1) * 26;
+    m.hov = clamp(p.y - 110, 150, 300) + Math.sin(m.ph * 2.1) * 24;
     m.y += (m.hov - m.y) * Math.min(1, 4 * dt);
-    m.x = clamp(m.x + Math.sign(arenaCenter() + Math.sin(m.ph * 0.9) * 240 - m.x) * m.d.spd * dt, arenaLeft() + 100, G.map.w - 100);
+    const tx = clamp(p.x + Math.sin(m.ph * 1.35) * 180, arenaLeft() + 100, G.map.w - 100);
+    m.x = clamp(m.x + Math.sign(tx - m.x) * Math.min(Math.abs(tx - m.x), m.d.spd * bossSpdMult(m) * dt), arenaLeft() + 100, G.map.w - 100);
     if ((q.addT -= dt) <= 0) {
       q.addT = enraged(m) ? 6.2 : 8.0;
       const adds = G.mons.filter(o => !o.dead && !o.d.boss && !o.d.prop && o.x >= arenaLeft());
@@ -945,19 +984,34 @@ RITES.broodmother = {
 RITES.ironback = {
   start(m) { m.y = m.baseY = GROUND; m.plates = 3; m.seal = { rite: 'ironback', phase: 'active', alwaysDamageable: true, floor: 0, chargeT: 2.4, charge: 0, left: 3, duration: 3, cue: 'Ironback Alpha! Heavy hits and back attacks peel his 3 armor plates.' }; },
   update(m, dt) {
-    const q = m.seal, p = G.p, dx = p.x - m.x, pace = 1 + (3 - (m.plates ?? 3)) * 0.22;
-    if (m.stun > 0) { q.charge = 0; m.bs = 'walk'; return; }
+    const q = m.seal, p = G.p, dx = p.x - m.x, pace = 1 + (3 - (m.plates ?? 3)) * 0.22, spd = bossSpdMult(m);
+    if (m.stun > 0) { q.charge = 0; m.y = GROUND; m.bs = 'walk'; return; }
     if (q.charge > 0) {
       q.charge -= dt; m.bs = 'walk'; m.moving = true;
       m.x = clamp(m.x + m.face * m.d.spd * 3.8 * pace * dt, arenaLeft() + 50, G.map.w - 50);
-      if (q.charge <= 0) { m.moving = false; q.chargeT = Math.max(1.5, 3.2 / pace); }
+      const dur = q.chargeDur || 0.55;
+      m.y = q.leapY < GROUND ? GROUND + (q.leapY - GROUND) * Math.sin((1 - Math.max(0, q.charge) / dur) * Math.PI) : GROUND;
+      if (q.charge <= 0) {
+        m.y = GROUND; m.moving = false;
+        G.haz.push({ k: 'wave', x: m.x, y: GROUND, vx: m.face * 320, life: 1.1, atk: m.d.atk * 0.85 });
+        if (q.leapY < GROUND - 24) G.haz.push({ k: 'wave', x: m.x, y: q.leapY, vx: m.face * 320, life: 1.1, atk: m.d.atk * 0.85 });
+        q.chargeT = Math.max(1.4, 3.0 / pace);
+      }
       return;
     }
     m.face = Math.sign(dx) || m.face;
-    q.chargeT -= dt;
+    q.chargeT -= dt * spd;
     if (q.chargeT < 0.7) { m.bs = 'tele'; m.moving = false; }
-    else { m.bs = 'walk'; m.moving = Math.abs(dx) > 95; if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * pace * dt, arenaLeft() + 50, G.map.w - 50); }
-    if (q.chargeT <= 0) { q.charge = 0.55; sfx('dash'); }
+    else { m.bs = 'walk'; m.moving = Math.abs(dx) > 95; if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * pace * spd * dt, arenaLeft() + 50, G.map.w - 50); }
+    if (q.chargeT <= 0) {
+      q.leapY = p.y < GROUND - 24 ? p.y : GROUND;
+      q.chargeDur = q.charge = 0.55;
+      if (p.y < GROUND - 110) {
+        const ddx = p.x - m.x, ddy = (p.y - 24) - (m.y - 46), len = Math.hypot(ddx, ddy) || 1;
+        G.haz.push({ k: 'shot', art: 'spore', x: m.x, y: m.y - 46, vx: ddx / len * 300, vy: ddy / len * 300, g: 0, life: 2.4, atk: m.d.atk * 0.8 });
+      }
+      sfx('dash');
+    }
   },
 };
 RITES.frostclaw = {
@@ -979,6 +1033,7 @@ RITES.frostclaw = {
     if (q.lunge > 0) {
       q.lunge -= dt; m.bs = 'charge'; m.moving = true;
       m.x = clamp(m.x + m.face * m.d.spd * 3.2 * dt, arenaLeft() + 50, G.map.w - 50);
+      if (p.y > m.y + 30) m.y = m.baseY = GROUND;
       if (q.lunge <= 0) { m.moving = false; q.lungeT = enraged(m) ? 1.8 : 2.5; }
       return;
     }
@@ -989,7 +1044,7 @@ RITES.frostclaw = {
       m.bs = 'walk'; m.moving = Math.abs(dx) > 75;
       if (m.moving) m.x = clamp(m.x + m.face * m.d.spd * bossSpdMult(m) * dt, arenaLeft() + 50, G.map.w - 50);
       // Frostclaw leaps onto the hero's platform if they camp above!
-      if (p.ground && p.y < m.y - 30 && Math.abs(dx) < 180) { m.y = m.baseY = p.y; dust(m.x, m.y, 6); sfx('jump'); }
+      if (p.ground && p.y < m.y - 30 && Math.abs(dx) < 260) { m.y = m.baseY = p.y; dust(m.x, m.y, 6); sfx('jump'); }
       else if (p.y > m.y + 30) { m.y = m.baseY = GROUND; }
     }
     if (q.lungeT <= 0) { q.lunge = 0.42; sfx('dash'); }
