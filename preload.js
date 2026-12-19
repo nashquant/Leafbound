@@ -29,6 +29,7 @@ function paintWorker() {
       if (id === 'watch') frames(3, i => scene.cloudArt(id, i));
       if (!th.stage && id !== 'coast') { // painted backdrops are made on the main thread
         scene.skyArt(id);
+        if (th.day) { scene.skyArt('night'); frames(3, i => scene.cloudArt('night', i)); }
         frames(th.far === 'hills' ? 3 : 2, i => scene.stripArt(id, i));
         if (th.far === 'hills') { scene.landmarkArt(id); if (id === 'meadow') scene.sailArt(); }
         if (th.cloud) frames(3, i => scene.cloudArt(id, i));

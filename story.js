@@ -950,7 +950,7 @@ RITES.matriarch = {
   },
 };
 RITES.broodmother = {
-  start(m) { m.y = m.baseY = m.hov = 290; m.seal = { rite: 'broodmother', phase: 'active', alwaysDamageable: true, floor: 0, addT: 2.0, shotT: 3.0, left: 3, duration: 3, cue: 'Gloom Broodmother! Detonate Cinderpuffs onto her!' }; },
+  start(m) { m.y = m.baseY = m.hov = 290; m.seal = { rite: 'broodmother', phase: 'active', alwaysDamageable: true, floor: 0, addT: 2.0, shotT: 3.0, gloomT: 1.5, left: 3, duration: 3, cue: 'Gloom Broodmother! Detonate Cinderpuffs onto her!' }; },
   update(m, dt) {
     const q = m.seal, p = G.p, dx = p.x - m.x;
     m.face = Math.sign(dx) || m.face;
@@ -978,6 +978,12 @@ RITES.broodmother = {
       const dy = p.y - 24 - (m.y - 36), n = Math.hypot(dx, dy) || 1;
       G.haz.push({ k: 'shot', art: 'spore', x: m.x, y: m.y - 36, vx: dx / n * 280, vy: dy / n * 280, g: 0, life: 2.5, atk: m.d.atk * 0.8 });
       sfx('spit');
+    }
+    if (bossPhase(m) > 1 && (q.gloomT -= dt) <= 0) { // Gloom: from phase II she puts out the hero's sight. Any kill brings it back.
+      q.gloomT = enraged(m) ? 6.5 : 9; q.cue = 'Gloom takes your sight! Strike down her brood to see.';
+      const x = p.x, y = p.y - 28, r = 105;
+      G.haz.push({ k: 'zone', art: 'gloom', x, y, r, t: 1.1, t0: 1.1, atk: m.d.atk * 0.4, blind: 7, hit: h => Math.hypot(h.x - x, h.y - 28 - y) < r });
+      sfx('gust');
     }
   },
 };

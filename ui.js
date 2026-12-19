@@ -1,16 +1,7 @@
 'use strict';
 // Leafbound menus (DOM overlay) and boot. All text here comes from data.js, never from user input.
-// Menu text is selectable. Only the title uses bitmap lettering.
+// Menu text is selectable. The title is painted in opening.js.
 
-function paintTitle(heading) {
-  const word = heading.textContent, cv = document.createElement('canvas'), main = ctx;
-  cv.width = tw(word) + 2; cv.height = 11; cv.className = 't';
-  cv.style.width = 'calc(var(--u) * ' + cv.width * 5 + ')';
-  cv.style.height = 'calc(var(--u) * 55)';
-  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', word);
-  ctx = cv.getContext('2d'); ptxt(word, 1, 9, '#ffdb73', 0, INK, 1, true); ctx = main;
-  heading.replaceChildren(cv);
-}
 const wingLook = dress => +String(dress || 0).split('.')[2] || 0, liveFrame = () => Math.floor(performance.now() / 70) % actors.LIVE_F;
 function paint(root, only = 'canvas[data-pic]') { // <canvas data-pic="kind:id"> shows a game sprite; living wings are painted again and again (data-live)
   for (const cv of root.querySelectorAll(only)) {
@@ -111,6 +102,12 @@ function speak(scene, i = 0) {
 
 const classCards = act => `<div class="cards">${Object.entries(CLASSES).map(([id, c]) => `<button class="card" onclick="${act(id)}"><canvas data-pic="hero:${id}"></canvas><b>${c.name}</b><span>${c.blurb}</span><i>${c.skills.filter(k => k.key && !k.adv).map(k => k.name).join(' · ')}</i>
   <span class="innate"><canvas data-pic="icon:${ABILITY[id].icon}"></canvas>${ABILITY[id].name}<kbd>${ABILITY[id].key}</kbd></span></button>`).join('')}</div>`;
+let opened = false; // the page starts on the opening scene alone; the first key or click brings the heroes
+function openRoster() {
+  opened = true; sfx('bellGold');
+  const u = document.getElementById('ui'); u.classList.remove('splash'); u.querySelector('.start')?.remove();
+  (u.querySelector('.go') || u.querySelector('.card')).focus({ preventScroll: true });
+}
 function title() {
   const saves = Array.from({ length: HEROES }, (_, i) => loadSave(i));
   const slots = saves.map((s, i) => {
@@ -122,7 +119,8 @@ function title() {
       ${btn('Play', `startGame(${i})`, true, 'go play')}
       <div class="btns">${btn(DIFF[s.diff].name, `cycleDiff(${i})`)}${btn('Delete', `dropHero(${i})`, true, 'delete')}</div></div>`;
   });
-  show(`<h1>Leafbound</h1><div class="cards roster">${slots.join('')}</div>
+  document.getElementById('ui').classList.toggle('splash', !opened);
+  show(`<h1>Duskbell</h1>${opened ? '' : '<button class="start" onclick="openRoster()">Press any key</button>'}<div class="cards roster">${slots.join('')}</div>
     <p>${btn('Controls (H)', 'controls()')}</p>${accountLine()}`, 'title', '');
 }
 const typedName = () => heroName(document.getElementById('heroName')?.value);
@@ -142,7 +140,7 @@ function startGame(i, cls, diff = 1) { // cls: start a new hero in slot i; witho
   G.slot = i;
   const p = cls ? newPlayer(cls) : loadSave(i);
   if (!p) return;
-  if (cls) { p.diff = diff; p.name = typedName(); }
+  if (cls) { G.dawn = -G.t; p.diff = diff; p.name = typedName(); }
   G.p = p; G.log = []; loadMap(p.home, MAPS[p.home].start); G.ui = 'game'; closeUI();
   say(cls ? 'Welcome to Hearthvale! Talk to Elder Mira (E), then head east.' : 'Welcome back to ' + G.map.name + '.', '#ffd23f');
   storyHint();
@@ -821,7 +819,7 @@ function talk() {
 }
 function finishQuest() {
   const q = questComplete();
-  if (q && q.end) show(`<h1>The storm has passed</h1><p>The Thunder Ram is gone and the sky over Hearthvale is clear. You finished the story of Leafbound.</p>
+  if (q && q.end) show(`<h1>The storm has passed</h1><p>The Thunder Ram is gone and the sky over Hearthvale is clear. You finished the story of Duskbell.</p>
     <p class="sub">You can keep exploring. The bosses return, and better gear still drops.</p>`, 'talk', 'Keep playing');
   else talk();
 }
@@ -843,6 +841,7 @@ function act(fn, ...args) { fn(...args); if (SCREENS[G.ui]) SCREENS[G.ui](); } /
 
 // ---------- boot ----------
 function boot() {
+  G.dawn = Date.now() / 1000 % DAY; // the sun does not wait for the player
   painter = startPainter();
   const cv = document.getElementById('game');
   ctx = cv.getContext('2d');
@@ -865,6 +864,7 @@ function boot() {
     if (e.metaKey || e.ctrlKey) return;
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') title(); return; } // typing a name: no game key, no menu key
     audioOn();
+    if (G.ui === 'title' && !opened) { e.preventDefault(); return openRoster(); }
     if (e.repeat && /^(KeyI|KeyK|KeyM|KeyS|KeyH|Escape)$/.test(e.code)) return;
     if (G.ui) { // menus: arrow keys move between buttons; Enter or Space presses the focused one
       const b = live(), d = /Down|Right/.test(e.code) ? 1 : /Up|Left/.test(e.code) ? -1 : 0;
@@ -889,7 +889,7 @@ function boot() {
   requestAnimationFrame(function frame(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     requestAnimationFrame(frame);
-    if (painter?.starting()) return;
+    if (G.p && painter?.starting()) return; // the opening does not need the town the worker is painting
     if (!G.paused) advanceFrame(dt);
     else if (!G.p) G.t += dt;
     if (G.map !== prevMap || G.p?.eq.weapon !== prevGear || G.p?.eq.armor !== prevArmor || G.p?.path !== prevAdv || G.p?.look !== prevLook) {

@@ -200,7 +200,7 @@ const MON = {
   salve: { name: 'Salve Moth', lvl: 18, hp: 230, atk: 38, xp: 105, coin: [32, 56], spd: 62, w: 46, h: 44, mat: 'dust', gear: 4, fly: true, mend: { r: 240, share: 0.2, cd: 5, time: 0.9 } },
   // 3-Element Reuse Pilot variants (Poison, Earth, Holy) built on existing sprites via hue + regionalMarks.
   venompuff: { name: 'Venompuff', lvl: 10, hp: 112, atk: 24, xp: 46, coin: [14, 28], spd: 64, w: 43, h: 39, mat: 'fuzz', gear: 2, art: 'puff', size: 1.08, hue: [74, 0.85, -0.05], burst: { r: 100, t: 0.75, atk: 1.5, mult: 1.8 }, castSkill: { name: 'POP', time: 1.05, r: 92, cd: 5.2, kind: 'interrupt' } },
-  blightspore: { name: 'Blightspore', lvl: 16, hp: 205, atk: 34, xp: 88, coin: [26, 48], spd: 32, w: 49, h: 49, mat: 'dust', gear: 3, art: 'spore', size: 1.06, hue: [-65, 1.3, -0.04], shot: { k: 'poison', cd: 3.1, v: 245, lob: true, range: 380 } },
+  blightspore: { name: 'Blightspore', lvl: 16, hp: 205, atk: 34, xp: 88, coin: [26, 48], spd: 32, w: 49, h: 49, mat: 'dust', gear: 3, art: 'spore', size: 1.06, hue: [-65, 1.3, -0.04], blind: 4, shot: { k: 'poison', cd: 3.1, v: 245, lob: true, range: 380 } },
   mirebeetle: { name: 'Mire Beetle', lvl: 22, hp: 410, atk: 54, xp: 168, coin: [48, 84], spd: 46, w: 60, h: 38, mat: 'shell', gear: 4, art: 'beetle', size: 1.12, hue: [48, 1.25, -0.07], shell: 0.35 },
   terracrag: { name: 'Terracrag', lvl: 19, hp: 330, atk: 46, xp: 132, coin: [38, 68], spd: 42, w: 62, h: 59, mat: 'ore', gear: 4, art: 'crag', size: 1.1, hue: [-165, 1.35, 0.04], castSkill: { name: 'TREMOR', time: 1.2, r: 122, cd: 5.6, kind: 'dodge' } },
   shaleboar: { name: 'Shaleboar', lvl: 25, hp: 510, atk: 64, xp: 220, coin: [56, 98], spd: 66, w: 78, h: 54, mat: 'bristle', gear: 4, art: 'boar', size: 1.08, hue: [22, 1.15, -0.06], shell: 0.35 },
@@ -476,7 +476,7 @@ const MAPS = {
       ['knothop', 3, 8740, 9830, null, 430], ['thorn', 2, 8650, 9035, null, 345], ['moth', 1, 9615, 9895, null, 175],
       ['venompuff', 3, 1200, 2900, null, 430], ['blightspore', 2, 5800, 6800, null, 430]] },
   // Glimmer Shafts: the high ledge on the left has no way up from inside. Its chest belongs to whoever comes in from the Hollow's third crown.
-  shafts: { name: 'Glimmer Shafts', w: 7200, wild: 12, theme: 'cave', tune: 'cave',
+  shafts: { name: 'Glimmer Shafts', w: 7200, wild: 12, theme: 'cave', dark: true, tune: 'cave',
     plats: [[100,90,300], [600,90,110], [910,90,110], [140,345,350], [540,260,320], [850,345,300], [1110,260,370], [1300,175,170], [1300,345,290],
       [1500,90,350], [1590,260,350], [1700,175,180], [1900,345,440], [1900,90,640], [2060,260,340], [2410,345,490], [3075,345,589], [3734,260,573],
       [3185,130,1032], [4397,345,488], [4955,260,643], [4740,90,783], [5738,345,499], [6417,345,533], [6082,175,505]],
@@ -561,7 +561,7 @@ const MAPS = {
   // Sunken Gallery: an old mine between the ridge and the tide, which took its floor. The low line asks for a dash at every other gap.
   // The high line starts from the tallest stone and asks twice for the dash, the jump and the second dash.
   // sinks: a span of the deep water that is a way down. A hero who falls in there arrives in another map and pays nothing.
-  gallery: { name: 'Sunken Gallery', w: 9000, wild: 18, theme: 'depths', tune: 'cave',
+  gallery: { name: 'Sunken Gallery', w: 9000, wild: 18, theme: 'depths', dark: true, tune: 'cave',
     pits: [[280,2720], [3135,5720], [6135,8720]],
     sinks: [{ x0: 660, x1: 760, to: 'tidewell', tx: 160 }],
     plats: [[340,345,80], [600,345,60], [760,260,110], [1010,260,70], [1170,175,60], [1400,260,70], [1560,345,240], [1980,345,100], [2140,260,80],
@@ -879,15 +879,16 @@ const MAPS = {
 };
 // Scenery per map. sky: gradient top to horizon. sun/fog: "r,g,b". far: backdrop style. tree: prop style. tile: ground style.
 const THEMES = {
+  night: { sky: ['#0c1440','#27407f','#6f7fc0'], moon: true, at: [150, 66], cloud: '#5a69a8' }, // only a sky: the lands marked `day` turn to it (nightness, draw.js)
   coast: { sky: ['#202748','#626488','#f0ab8a'], sun: '255,233,164', cloud: '#c099a5', far: 'peaks', farCol: '#726b91', midCol: '#4e617e', fog: '237,154,139', tree: 'rock', tile: 'stone', grass: '#9d9178', dirt: '#514758', stone: '#796e77', ambient: 'mote' },
   hearth: { sky: ['#291e4a','#cd5b60','#ffce7e'], far: 'hearth', farCol: '#805372', midCol: '#523955', fog: '255,155,96', tree: 'cairn', tile: 'stone', grass: '#986069', dirt: '#382e49', stone: '#53435b', ambient: 'ash' },
   amber: { sky: ['#af4764','#ff9861','#ffda9c'], sun: '255,240,164', far: 'forest', farCol: '#984c57', midCol: '#c28262', fog: '255,200,115', tree: 'giant', leaf: ['#e57830','#b3403d','#ffa540'], trunk: '#632e3b', tile: 'earth', grass: '#dea243', dirt: '#824041', stone: '#b79a80', ambient: 'petal', flowers: true },
   bell: { sky: ['#352e79','#be77b3','#ffbc89'], moon: true, cloud: '#875e9d', far: 'peaks', farCol: '#6e518d', midCol: '#764866', fog: '249,183,199', tree: 'leaf', leaf: ['#b05083','#e78993','#785697'], trunk: '#532c58', tile: 'earth', grass: '#688981', dirt: '#764058', stone: '#997391', ambient: 'firefly' },
   moon: { sky: ['#071930','#243160','#625898'], moon: true, far: 'cave', farCol: '#222054', midCol: '#422864', fog: '126,133,245', tree: 'crystal', tile: 'stone', grass: '#a190db', dirt: '#2e2152', stone: '#573987', ambient: 'mote' },
   watch: { stage: 'watch', moon: true, sky:['#161741','#824890','#ffba74'], cloud: '#ca8abc', grass:'#ffbf73', dirt:'#544074', tile:'stone', stone:'#835d94', ambient:'firefly' },
-  town: { sky: ['#4196d5', '#91e4e7', '#ffebad'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#8cd3ba', midCol: '#91c974', fog: '236,250,255', tree: 'leaf', leaf: ['#3c9869', '#ef8792', '#82b936'], trunk: '#9a6638', tile: 'earth', grass: '#62c545', dirt: '#b5804c', stone: '#cdbda6', ambient: 'petal', flowers: true },
-  meadow: { sky: ['#409be1', '#98def2', '#fff5cd'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#83ccaa', midCol: '#93ce69', fog: '226,246,255', tree: 'leaf', leaf: ['#5ba95b', '#82bd51', '#389c70'], trunk: '#9a6638', tile: 'earth', grass: '#58bf3c', dirt: '#b07a48', stone: '#c9b9a0', ambient: 'petal', flowers: true },
-  wood: { sky: ['#1c5560', '#4a9682', '#c4ebbd'], sun: '240,255,210', far: 'forest', farCol: '#3f8a6a', midCol: '#2c6a52', fog: '190,236,200', tree: 'giant', leaf: ['#2b6a4a', '#34805a', '#245a41'], trunk: '#4d3828', tile: 'earth', grass: '#3f9a45', dirt: '#6f4e37', stone: '#8f937c', ambient: 'firefly', flowers: true },
+  town: { day: true, sky: ['#4196d5', '#91e4e7', '#ffebad'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#8cd3ba', midCol: '#91c974', fog: '236,250,255', tree: 'leaf', leaf: ['#3c9869', '#ef8792', '#82b936'], trunk: '#9a6638', tile: 'earth', grass: '#62c545', dirt: '#b5804c', stone: '#cdbda6', ambient: 'petal', flowers: true },
+  meadow: { day: true, sky: ['#409be1', '#98def2', '#fff5cd'], sun: '255,244,190', cloud: '#ffffff', far: 'hills', farCol: '#83ccaa', midCol: '#93ce69', fog: '226,246,255', tree: 'leaf', leaf: ['#5ba95b', '#82bd51', '#389c70'], trunk: '#9a6638', tile: 'earth', grass: '#58bf3c', dirt: '#b07a48', stone: '#c9b9a0', ambient: 'petal', flowers: true },
+  wood: { day: true, sky: ['#1c5560', '#4a9682', '#c4ebbd'], sun: '240,255,210', far: 'forest', farCol: '#3f8a6a', midCol: '#2c6a52', fog: '190,236,200', tree: 'giant', leaf: ['#2b6a4a', '#34805a', '#245a41'], trunk: '#4d3828', tile: 'earth', grass: '#3f9a45', dirt: '#6f4e37', stone: '#8f937c', ambient: 'firefly', flowers: true },
   cave: { sky: ['#120d24', '#241a42', '#3a2a5c'], far: 'cave', farCol: '#211839', midCol: '#2c2249', fog: '70,50,120', tree: 'crystal', roof: '#1b1432', tile: 'stone', grass: '#6b7ba0', dirt: '#3d3557', stone: '#585279', ambient: 'mote' },
   vein: { sky: ['#091328','#09333c','#197377'], far: 'cave', farCol: '#112836', midCol: '#16444b', fog: '39,123,120', tree: 'crystal', roof: '#0b1928', tile: 'stone', grass: '#bd8959', dirt: '#2e2b3e', stone: '#755155', ambient: 'mote' },
   foundryWarm: { sky: ['#140a10','#2d141a','#58231c'], far: 'cave', farCol: '#241219', midCol: '#381b20', fog: '188,78,36', tree: 'rock', roof: '#170c12', tile: 'stone', grass: '#d48244', dirt: '#2c1e26', stone: '#5e3c3c', ambient: 'ember' },

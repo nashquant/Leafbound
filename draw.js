@@ -176,6 +176,58 @@ function drawClimb(id) {
     ctx.globalAlpha=1;
   }
 }
+// One day of the open lands (`day` on the theme) lasts eight minutes. G.dawn is the hour the page opened at (boot).
+const DAY = 480;
+function nightness(t) { // 0 by day, 1 by night, between them at dusk and at dawn
+  const h = (t % DAY + DAY) % DAY / DAY;
+  return Math.round(64 * ease(clamp(Math.min((h - .42) / .12, (.98 - h) / .1), 0, 1))) / 64; // 64 steps: mix() keeps every colour it makes
+}
+const nightNow = th => th.day ? nightness(G.t + (G.dawn || 0)) : 0;
+const NIGHT = '#8a97dc', DUSK = '#ffbd98'; // what the light of the sky does to the colours of the land
+const tint = f => { ctx.save(); ctx.globalCompositeOperation = 'multiply'; rect(0, 0, LW, LH, f); ctx.restore(); };
+const skyLight = n => n < .5 ? mix('#ffffff', DUSK, n * 2) : mix(DUSK, NIGHT, n * 2 - 1);
+function drawNight(id, n) { // over the finished world: its light goes, and then lamps, windows, gates and the hero's lantern are lit
+  if (!n) return;
+  tint(skyLight(n));
+  ctx.save(); ctx.translate(0, -CAMY);
+  glow(() => {
+    if (id === 'town') {
+      for (const [x] of HOUSES) if (visible(x, 145)) {
+        for (const side of [-29, 29]) { rect(X(x) + side - 8, GY - 59, 16, 18, `rgba(255,176,74,${.62 * n})`); halo(X(x) + side, GY - 50, 34, '255,180,90', .5 * n); }
+        halo(X(x), GY - 89, 20, '255,190,100', .8 * n);
+      }
+      for (const x of LAMPS) if (visible(x, 90)) { halo(X(x), GY - 70, 74, '255,196,110', .6 * n); halo(X(x), GY - 6, 60, '255,180,90', .25 * n); }
+    }
+    for (const q of G.map.portals) if (shown(q) && visible(q.x, 146)) halo(X(q.x), Y(q.y || GROUND) - 30, 58, '110,180,255', .5 * n);
+    for (const x of G.map.npcs || []) if (shown(x) && visible(x.x, 110)) halo(X(x.x), Y(x.y || GROUND) - 24, 46, '255,210,150', .26 * n);
+    if (G.p) halo(X(G.p.x), Y(G.p.y) - 26, 78, '255,222,170', .2 * n);
+  });
+  ctx.restore();
+}
+// Darkness with holes of light: the hero's circle, and what shines by itself (gates, shots, lantern moths, bosses, marked attacks).
+let veil;
+function drawVeil() {
+  if (G.sight > SIGHT.open - 60) return;
+  veil ||= typeof document === 'undefined' ? { getContext: () => ctx } : document.createElement('canvas');
+  if (veil.width !== LW) { veil.width = LW; veil.height = LH; }
+  const main = ctx, p = G.p, dim = G.blindT > 0 ? .55 : 1; // a blinded hero sees less of every light
+  ctx = veil.getContext('2d');
+  ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, LW, LH); rect(0, 0, LW, LH, '#06040fF2');
+  ctx.globalCompositeOperation = 'destination-out';
+  const light = (x, y, r, a = 1) => {
+    if (x < G.cam - 200 || x > G.cam + W + 200) return;
+    const cx = X(x), cy = Y(y) - CAMY, g = ctx.createRadialGradient(cx, cy, r * .5, cx, cy, r);
+    g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); rect(cx - r, cy - r, r * 2, r * 2, g);
+  };
+  light(p.x, p.y - 28, wpx(G.sight) * (1 + .015 * Math.sin(G.t * 7)));
+  for (const q of G.map.portals) if (shown(q)) light(q.x, (q.y || GROUND) - 40, 58 * dim, .85 * dim);
+  for (const s of G.shots) light(s.x, s.y, 54 * dim, .8);
+  for (const h of G.haz) if (h.x !== undefined) light(h.x, h.y ?? GROUND, (h.r ? wpx(h.r) * 1.2 : 30) * (h.r ? 1 : dim), .6);
+  for (const m of G.mons) if (!m.dead && (m.d.boss || (m.d.art || m.type) === 'moth')) light(m.x, m.y - m.d.h / 2, (m.d.boss ? 74 : 52) * dim, .8 * dim);
+  for (const a of runOf()?.allies || []) light(a.x, a.y - 28, 60 * dim, .7);
+  ctx = main;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(veil, 0, 0, LW, LH); ctx.restore();
+}
 function drawBack(id, th) {
   if (['watch','steps','crags'].includes(G.mapId)) return drawClimb(G.mapId);
   const t = G.t, cam = G.cam * PXS;
@@ -183,18 +235,29 @@ function drawBack(id, th) {
   if (G.tide) return kelpArt.forest(cam);
   if (id === 'coast') return coastArt.estuary(cam);
   if (th.stage) return drawStage(th);
-  ctx.drawImage(skyArt(id).cv, 0, 0, LW, LH * LW / kit.LW); // a wide view crops the foot of the sky, behind the hills
+  const n = nightNow(th), sky = (key, a) => { ctx.globalAlpha = a; ctx.drawImage(skyArt(key).cv, 0, 0, LW, LH * LW / kit.LW); ctx.globalAlpha = 1; }; // a wide view crops the foot of the sky, behind the hills
+  if (n < 1) sky(id, 1);
+  if (n) {
+    sky('night', n);
+    const wide = LW / kit.LW, [mx, my] = THEMES.night.at;
+    glow(() => {
+      halo(mx * wide, my * wide, 120, '150,178,255', .4 * n);
+      for (let i = 0; i < 16; i++) if (Math.sin(t * 2 + i * 1.7) > .4) rect(Math.floor(hash(i * 5) * LW), Math.floor(hash(i * 5 + 50) * 190), 1, 1, `rgba(255,255,255,${n})`);
+    });
+    const red = ctx.createLinearGradient(0, 40, 0, GY); const k = Math.min(1, 4 * n * (1 - n)); [[0, '86,62,160', .45], [.5, '226,92,124', .7], [1, '255,186,104', .95]].forEach(([at, c, a]) => red.addColorStop(at, `rgba(${c},${a * k})`)); rect(0, 0, LW, GY, red); // the fire of dusk and dawn
+  }
   // On a tall map the sky stays and every layer sinks as the camera climbs: clouds least, far hills a little, the trees with the ground.
   let sunk = 0; const sink = f => { const y = Math.round(-CAMY * f); if (y !== sunk) { ctx.translate(0, y - sunk); sunk = y; } };
   if (th.moon) { for (let i = 0; i < 12; i++) if (Math.sin(t * 2 + i * 1.7) > 0.6) rect(Math.floor(hash(i * 5) * LW), Math.floor(hash(i * 5 + 50) * 190), 1, 1, '#ffffff'); if (id === 'peak' && (t * 0.23) % 1 < 0.02) rect(0, 0, LW, LH, 'rgba(220,230,255,.25)'); }
   sink(0.2); if (th.far === 'hills') strip(stripArt(id, 2), 0.05, 0);
   sink(0.1); if (th.cloud && !th.moon) for (let i = 0; i < 3; i++) { // far birds
     const span = LW + 60, x = Math.round((((i * 250 + t * (9 + i * 2) - cam * 0.06) % span) + span) % span) - 30, y = 52 + i * 21 + Math.round(Math.sin(t * 0.8 + i) * 4), w = anim(3, 2, i) ? -1 : 1;
-    ctx.globalAlpha = 0.55; blit(critterArt('bird', w < 0 ? 1 : 0), x, y); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.55 * (1 - n); blit(critterArt('bird', w < 0 ? 1 : 0), x, y); ctx.globalAlpha = 1;
   }
   if (th.cloud) for (let i = 0; i < 8; i++) {
     const far = i & 1, span = LW + 200, x = (((i * 163 + t * (far ? 2.5 : 6) - cam * (far ? 0.04 : 0.1)) % span) + span) % span - 100;
-    blit(cloudArt(id, far ? 2 : i % 4 ? 1 : 0), Math.round(x), (far ? 108 : 46) + Math.round(hash(i) * 50));
+    for (const [key, a] of [[id, 1 - n], ['night', n]]) if (a) { ctx.globalAlpha = a; blit(cloudArt(key, far ? 2 : i % 4 ? 1 : 0), Math.round(x), (far ? 108 : 46) + Math.round(hash(i) * 50)); }
+    ctx.globalAlpha = 1;
   }
   // Continuous ceilings must stay attached to the top of the view during a climb.
   sink(th.far === 'forest' || th.far === 'cave' ? 0 : 0.3);
@@ -244,7 +307,7 @@ function drawBack(id, th) {
     ctx.restore();
   }
   if (CAMY) rect(0, GY + 13, LW, -CAMY, dk(th.midCol, 0.1)); // the land under the hills, where the ground used to hide their feet
-  if (th.far === 'forest') glow(() => { ctx.fillStyle = 'rgba(255,255,200,.07)'; for (let i = 0; i < 5; i++) { const x = 80 + i * 140 - Math.round(cam * 0.2) % 140; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 46, 0); ctx.lineTo(x - 60, GY); ctx.lineTo(x - 126, GY); ctx.fill(); } });
+  if (th.far === 'forest') glow(() => { ctx.fillStyle = `rgba(255,255,200,${.07 * (1 - n)})`; for (let i = 0; i < 5; i++) { const x = 80 + i * 140 - Math.round(cam * 0.2) % 140; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 46, 0); ctx.lineTo(x - 60, GY); ctx.lineTo(x - 126, GY); ctx.fill(); } });
   const fog = a => { const g = ctx.createLinearGradient(0, 120, 0, GY); g.addColorStop(0, `rgba(${th.fog},0)`); g.addColorStop(1, `rgba(${th.fog},${a})`); rect(0, 120, LW, GY - 120, g); };
   sink(1); fog(0.5);
   if (id === 'vein') {
@@ -310,6 +373,7 @@ function drawBack(id, th) {
   ctx.restore();
   if (id === 'tidewell') coastArt.tidewell(cam);
   sink(0);
+  if (n) { const low = ctx.createLinearGradient(0, 70, 0, 210); low.addColorStop(0, '#ffffff'); low.addColorStop(1, skyLight(n)); tint(low); } // far hills darken more than the sky over them
   if (giant) { strip(canopyArt(id, 0), 0.5, 0); strip(canopyArt(id, 1), 0.85, -6); }
 }
 function drawAmbient(th) { // drifting pixels in screen space, stateless
@@ -395,6 +459,7 @@ function drawBellhaven() {
   }
   glow(() => halo(center, GY - 124, 55, '255,160,60', 0.35 + 0.12 * Math.sin(G.t * 2)));
 }
+const HOUSES = [[200, 0], [1440, 2], [2220, 1], [3020, 0], [4290, 2], [4620, 1]], LAMPS = [330, 1240, 2430, 3250, 4010, 4790]; // Hearthvale
 function drawTown() {
   const mx = X(960);
   const mast = X(584);
@@ -413,7 +478,7 @@ function drawTown() {
       ctx.lineWidth=.7;ctx.strokeStyle='#783c4a';ctx.stroke();
     }
   }
-  for (const [x, v] of [[200, 0], [1440, 2], [2220, 1], [3020, 0], [4290, 2], [4620, 1]]) {
+  for (const [x, v] of HOUSES) {
     if (!visible(x, 145)) continue;
     ctx.fillStyle = '#fffdf0';
     for (let i = 0; i < 4; i++) {
@@ -433,7 +498,7 @@ function drawTown() {
       rect(mx-55+q*22+hash(i+7)*14,GY-10-Math.sin(q*Math.PI)*hash(i+11)*13,1.5,2,'#c4ffff');
     }
   }
-  for (const x of [330, 1240, 2430, 3250, 4010, 4790]) if (visible(x,90)) { glow(() => halo(X(x), GY - 70, 30, '255,220,140', 0.4)); blit(lampArt(), X(x), GY + 1); }
+  for (const x of LAMPS) if (visible(x,90)) { glow(() => halo(X(x), GY - 70, 30, '255,220,140', 0.4)); blit(lampArt(), X(x), GY + 1); }
   blit(fenceArt(), X(512), GY + 1);
   if (flag('ending') && Math.floor(G.irisT)%2===0) blit(bellroot.frame('hale',anim(4,8)),X(498),GY);
   blit(signArt('MEADOW'), X(G.map.w - 240), GY + 1);
@@ -1919,6 +1984,17 @@ function drawHaz(h) {
         }
       }
     }
+    else if (h.art === 'gloom') { // a cloud of gloom gathers around the hero, then takes their sight
+      const x = X(h.x), y = Y(h.y), r = wpx(h.r), k = h.t > 0 ? clamp(1 - h.t / h.t0, 0, 1) : 1;
+      for (let i = 0; i < 9; i++) {
+        const w = i * .7 + G.t * (i % 2 ? 1.6 : -1.3), d = r * (1 - .55 * k) * (.5 + .5 * hash(i)), s = r * (.2 + .34 * k);
+        ctx.globalAlpha = (.34 + .4 * k) * a; ctx.fillStyle = i % 3 ? '#2a1746' : '#4b2a78';
+        ctx.beginPath(); ctx.arc(x + Math.cos(w) * d, y + Math.sin(w) * d * .8, s, 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha = a; ctx.lineWidth = 1.5; ctx.strokeStyle = h.t > 0 && k > .6 && anim(14, 2) ? '#ffffff' : '#c79bff';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
+      glow(() => halo(x, y, r * 1.2, '150,90,255', .3 * a));
+    }
     else if (h.art === 'ember') for (let i = 0; i * 18 < LW; i++) flameTongue(i * 18 + 9, GY + 2, 21, (29+hash(i)*29) * a, i);
     else if (h.foundry) { // Quench's foundry glaze: creeping frost crust during telegraph, then erupting ice teeth
       if (h.t > 0) {
@@ -2149,17 +2225,21 @@ function arenaStandard() {
 // The minimap follows the hero and shows only the land around them: gates, people and ledges. Chests, signs and monsters stay for the hero to find.
 const MINI = { w: 132, h: 50, k: .085 }; // k: art pixels per world unit, so it shows about one and a half screens
 function drawMinimap(map, p) {
-  const th = TH(map.theme), head = runOf() ? 0 : 14, mw = Math.max(MINI.w, head && tw(map.name) + 24), h = MINI.h, k = MINI.k;
+  const th = TH(map.theme), head = runOf() ? 0 : 14, n = nightNow(th), mw = Math.max(MINI.w, head && tw(map.name) + (th.day ? 40 : 24)), h = MINI.h, k = MINI.k;
   const mx = LW - mw - 4, top = 6 + head, vw = (mw - 4) / k, vh = h / k, low = GROUND + 70 - vh;
   const x0 = clamp(G.cam + W / 2 - vw / 2, 0, map.w - vw), y0 = map.top ? clamp(G.camY + 330 - vh / 2, map.top - 40, low) : low;
   const px = v => hpx(mx + 2 + (v - x0) * k), py = v => hpx(top + (v - y0) * k);
   const grass = lt(th.grass, .35), soil = mix(th.dirt, INK, .12), gy = py(GROUND);
   enamel(mx, 4, mw, h + head + 4, 6, '#1b1a38f0', '#e0b878');
   if (head) ptxt(map.name, mx + mw / 2, 15, '#ffe9b8', 0.5, null);
+  if (head && th.day) { // the hour: a sun or a moon
+    const disc = (x, r, col) => { ctx.beginPath(); ctx.arc(x, 11.5, r, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); };
+    disc(mx + 11, 3.6, n < .5 ? '#ffd23f' : '#dfe6ff'); if (n >= .5) disc(mx + 13, 3, '#1b1a38');
+  }
   ctx.save();
   ctx.beginPath(); ctx.roundRect(mx + 2, top, mw - 4, h, 4); ctx.clip();
   const sky = ctx.createLinearGradient(0, top, 0, top + h);
-  sky.addColorStop(0, lt(th.sky?.[0] || th.stone, .08)); sky.addColorStop(1, lt(th.sky?.[1] || th.grass, .04));
+  [0, 1].forEach(i => sky.addColorStop(i, mix(lt(th.sky?.[i] || (i ? th.grass : th.stone), .08), THEMES.night.sky[i], n)));
   rect(mx, top, mw, h, sky);
   if (!th.stage && map.theme !== 'coast') { ctx.globalAlpha = .5; const s = stripArt(map.theme, 1), u = h * 1.5; for (let x = mx - (x0 * k * .4) % (s.w / s.h * u); x < LW; x += s.w / s.h * u) ctx.drawImage(s.cv, x, gy - u * .82, s.w / s.h * u, u); ctx.globalAlpha = 1; }
   // The ground is one body of earth with water in its pits. A ledge is a small turf of the same colours.
@@ -2388,6 +2468,7 @@ function drawFamiliar() {
   ctx.restore();
 }
 function draw() {
+  if (!G.p) return drawOpening();
   const p = G.p, id = G.map.theme, th = TH(id), sh = G.shake > 0 ? Math.ceil(G.shake * 14) : 0;
   CAM = hpx(G.cam * PXS); CAMY = hpx(G.camY * PXS);
   drawBack(id, th);
@@ -2453,7 +2534,10 @@ function draw() {
   for (const o of G.fx) if (!behindHero(o)) drawFx(o);
   drawParts(); drawTexts();
   ctx.restore();
-  drawAmbient(th);
+  const n = nightNow(th);
+  drawNight(id, n);
+  if (n < 1) { ctx.globalAlpha = 1 - n; drawAmbient(th); ctx.globalAlpha = 1; }
+  if (n) { ctx.globalAlpha = n; drawAmbient({ ambient: 'firefly' }); ctx.globalAlpha = 1; }
   if (runOf()?.deep) { // deep run atmosphere: subtle abyssal plum-crimson edge vignette & drifting violet motes
     const v = ctx.createRadialGradient(LW / 2, LH / 2, LW * .28, LW / 2, LH / 2, LW * .68);
     v.addColorStop(0, 'rgba(32,8,34,0)'); v.addColorStop(.72, 'rgba(48,12,44,.16)'); v.addColorStop(1, 'rgba(68,14,48,.38)');
@@ -2472,7 +2556,7 @@ function draw() {
     v.addColorStop(0, 'rgba(18,74,112,0)'); v.addColorStop(.72, `rgba(24,112,158,${.24 * a})`); v.addColorStop(1, `rgba(176,34,64,${.42 * a})`);
     rect(0, 0, LW, LH, v);
   }
-  if (p) drawHud();
+  if (p) { drawVeil(); drawHud(); }
   const sinkK = G.sinkT !== undefined ? (G.t - G.sinkT) / 0.48 : 2;
   if (p && sinkK < 1) { // water-plunge iris when a sink pulls the hero down
     const x = X(p.x), y = Y(p.y) - CAMY - 20, radius = Math.hypot(Math.max(x, LW - x), Math.max(y, LH - y));

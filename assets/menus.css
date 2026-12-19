@@ -99,15 +99,21 @@
   #ui:is([data-screen="title"], [data-screen="create"]) { background: radial-gradient(ellipse at 50% 38%, #133d562e, #141732a6 95%); }
   #ui:is([data-screen="title"], [data-screen="create"]) .panel { width: calc(var(--u) * 396); }
   #ui[data-screen="title"] .panel { background: transparent; box-shadow: none; border: none; }
-  #ui[data-screen="title"] .body { padding: calc(var(--u) * 5); }
-  #ui[data-screen="title"] h1 {
-    display: flex; align-items: center; justify-content: center;
-    filter: drop-shadow(0 calc(var(--u) * 2) 0 #40233a) drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 3) #21203766);
+  #ui[data-screen="title"] .body { padding: calc(var(--u) * 3) calc(var(--u) * 5); display: flex; flex-direction: column; }
+  #ui[data-screen="title"] .body > * { flex: none; }
+  #ui[data-screen="title"] .body > h1 { flex: 0 1 auto; min-height: calc(var(--u) * 50); display: flex; justify-content: center; } /* the name gives way when the heroes need the room */
+  #ui[data-screen="title"] h1 canvas { margin: 0; max-height: 100%; object-fit: contain; }
+  #ui[data-screen="title"] h1 { transition: transform 420ms ease; filter: drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 5) #160d3399); }
+  #ui[data-screen="title"].splash { background: none; }
+  #ui[data-screen="title"].splash h1 { transform: translateY(calc(var(--u) * 6)); }
+  #ui[data-screen="title"].splash .body > :not(h1, .start) { visibility: hidden; }
+  #ui .start {
+    position: fixed; inset: 0; width: auto; padding: 0 0 calc((100vh - var(--u) * 360) / 2 + var(--u) * 20); display: flex; align-items: flex-end; justify-content: center; cursor: pointer; outline: none;
+    background: none; border: 0; box-shadow: none; color: #fff3d2; font: 600 calc(var(--u) * 13) Georgia, serif; letter-spacing: .14em; text-shadow: 0 .1em .5em #150c2e, 0 0 .2em #150c2e;
+    animation: start 2.4s ease-in-out infinite;
   }
-  #ui[data-screen="title"] h1::before, #ui[data-screen="title"] h1::after {
-    content: ""; width: calc(var(--u) * 34); height: calc(var(--u) * 34); background: center/contain no-repeat url(icon.svg);
-  }
-  #ui[data-screen="title"] h1::before { transform: scaleX(-1); }
+  @keyframes start { 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { #ui .start { animation: none; } #ui[data-screen="title"] h1 { transition: none; } }
   .roster { gap: calc(var(--u) * 9); margin: calc(var(--u) * 10) 0; align-items: stretch; }
   .roster .slot {
     --sky: #ffbd73; --edge: #e27159; --hill: #b45557; --ground: #f69d58;

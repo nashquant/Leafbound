@@ -17,12 +17,12 @@ module.exports = async function () {
     if (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1)
       throw Error('Layout overflow in ' + G.p.path + ' ' + type);
   };
-  // The game skips input until the painter is ready. Synchronize with the first title draw.
+  // The game skips input until the painter is ready.
   await new Promise(resolve => {
     const render = draw;
     draw = () => { draw = render; render(); resolve(); };
   });
-  await frame();
+  do await frame(); while (painter?.starting());
   const observed = [];
   for (const [n, cls] of Object.keys(CLASSES).entries()) {
     startGame(n, cls);

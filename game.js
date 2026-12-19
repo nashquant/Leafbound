@@ -173,7 +173,14 @@ function usePotion(id) {
   floatText(p.x, p.y - 70, `+${Math.round(gain)}`, id === 'hp' ? '#8dff9a' : '#8fd0ff');
   burst(p.x, p.y - 20, 12, { c: id === 'hp' ? '255,120,130' : '120,180,255', dir: -1.57, spread: 0.5, v0: 40, v1: 120, g: -80, l0: 0.5, l1: 0.9, rx: 12, ry: 16 });
 }
-function hurtPlayer(atk, dir, boss = false, src = null) {
+// How far the hero sees, in world pixels. A dark cave (`dark` on the map) leaves a lantern's reach; a blinding hit leaves an arm's.
+const SIGHT = { open: 1000, dark: 270, blind: 120 };
+const sightNow = () => G.blindT > 0 ? SIGHT.blind : G.map.dark ? SIGHT.dark : SIGHT.open;
+function blind(sec) { // a second hit does not add time, so the light always comes back
+  if (G.blindT > 0) return;
+  G.blindT = sec; sfx('gust'); floatText(G.p.x, G.p.y - 92, 'Blinded!', '#c9a6ff');
+}
+function hurtPlayer(atk, dir, boss = false, src = null, dims = src?.d?.blind) { // dims: seconds without sight
   const p = G.p;
   let reduction = boss && p.cards.armor === 'golem' ? 0.8 : 1;
   if (boss) reduction *= Math.pow(0.88, hasGearPassive(p, 'bossWard'));
@@ -186,6 +193,7 @@ function hurtPlayer(atk, dir, boss = false, src = null) {
   if (src && !src.dead && hasGearPassive(p, 'thorns') && !G.thorns) {
     G.thorns = true; hitMon(src, 0.8 * hasGearPassive(p, 'thorns')); G.thorns = false;
   }
+  if (dims && !braced) blind(dims);
   p.landPulse = 0; p.jumping = false; p.grace = p.jumpBuffer = 0; p.hurtN++; // rites read hurtN to tell a clean dodge
   p.evadeT = p.linkT = 0; p.downT = p.action = null;
   p.hp -= dmg; p.hurtT = braced ? 0.55 : 1; p.dash = 0; p.rope = null; G.shake = 0.15; sfx(braced ? 'hit' : 'hurt');
@@ -789,7 +797,7 @@ function monShot(m, dt) { // ranged monsters stop, warn for a moment, then fire.
     m.moving = false;
     if ((m.cast -= dt) <= 0) {
       m.cast = m.castMax = 0; m.castName = null;
-      const y = m.y - m.d.h * 0.55, o = { k: 'shot', art: sh.k, x: m.x + m.face * m.d.w * 0.4, y, vx: m.face * sh.v, vy: 0, g: 0, life: 2.2, atk: m.d.atk * 0.8 };
+      const y = m.y - m.d.h * 0.55, o = { k: 'shot', art: sh.k, x: m.x + m.face * m.d.w * 0.4, y, vx: m.face * sh.v, vy: 0, g: 0, life: 2.2, atk: m.d.atk * 0.8, blind: m.d.blind };
       const aim = m.aimX - o.x;
       if (sh.lob) { o.g = 900; o.vx = clamp(aim / 0.9, -430, 430); o.vy = (m.aimY - 10 - y) / 0.9 - 405; } // lands where the hero stood, 0.9 s later
       if (sh.aim) { const dy = m.aimY - 24 - y, n = Math.hypot(aim, dy) || 1; o.vx = aim / n * sh.v; o.vy = dy / n * sh.v; }
@@ -1130,6 +1138,7 @@ function floorAt(x, y) { // nearest surface at or below y
 function rollRarity(boss) { const r = Math.random(); return boss ? (r < 0.25 ? 3 : 2) : r < 0.03 ? 3 : r < 0.13 ? 2 : r < 0.4 ? 1 : 0; }
 function killMon(m) {
   const d = m.d, p = G.p; m.dead = !d.spare;
+  if (!d.prop) G.blindT = 0; // a victory brings the light back
   if (d.prop) {
     if (m.type === 'pylon') {
       fx('pylonShatter', m.x, m.y, 0.48); sfx('boom'); G.shake = 0.25;
@@ -1312,6 +1321,7 @@ function loadMap(id, x, y = GROUND, trip = null, hunt = trip?.hunt || null) {
   G.hunt = hunt; G.sleeping = null;
   G.mapId = id; G.map = MAPS[id];
   G.landedT = G.t; G.ferryT = -Infinity;
+  G.blindT = 0; G.sight = sightNow();
   G.rafts = trip?.rafts || G.map.rafts?.map(([x,w]) => ({x,w,y:DECK.y,t:0}));
   G.tide = G.map.pads ? trip?.tide || tideAt(0) : null;
   G.nextShot = G.nextRush = G.freeze = G.shake = 0;
@@ -1347,6 +1357,8 @@ function update(dt) {
   const p = G.p;
   G.shake -= dt;
   if (G.washT > 0) G.washT = Math.max(0, G.washT - dt);
+  if (G.blindT > 0) G.blindT -= dt;
+  G.sight += (sightNow() - G.sight) * Math.min(1, dt * 4);
   if (G.freeze > 0) { const slow = Math.min(dt, G.freeze); G.freeze -= slow; dt -= slow * 0.88; } // hit-stop: a short slow motion, so key presses are not lost
   G.t += dt;
   if (runOf() && !G.hunt.done) G.hunt.t += dt;
@@ -1398,7 +1410,7 @@ function update(dt) {
       if (Math.abs(p.x - h.x) < 16 && h.y > p.y - 50 && h.y < p.y + 4) {
         if (p.evadeT > 0) perfectDodge(p);
         else if (!safe(p)) {
-          hurtPlayer(h.atk, Math.sign(h.vx) || 1); h.life = 0;
+          hurtPlayer(h.atk, Math.sign(h.vx) || 1, false, null, h.blind); h.life = 0;
           const ally = h.art === 'spark' && runOf()?.allies?.find(a => Math.hypot(a.x-h.x,a.y-24-h.y) < 210);
           if (ally && G.mons === here) {
             ally.shockT = .95;
@@ -1456,7 +1468,7 @@ function update(dt) {
       if (armed && h.t <= 0) {
         G.shake = 0.2;
         if (h.slip && p.ground && p.y === GROUND) p.slipT = 2.8;
-        if (!safe(p) && h.hit(p)) hurtPlayer(h.atk, -p.face, true);
+        if (!safe(p) && h.hit(p)) hurtPlayer(h.atk, -p.face, true, null, h.blind);
       }
     } else {
       const armed = h.t > 0; h.t -= dt; h.life = h.t + 0.25;

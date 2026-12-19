@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
 // The game files are classic browser scripts sharing one scope, so load them the same way here.
-const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
+const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'draw.js', 'opening.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
-  return { heroName, viewX, setW: v => { W = v; }, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
+  return { nightness, DAY, SIGHT, RITES, killMon, heroName, viewX, setW: v => { W = v; }, G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyPiece, wearNothing, piecePrice, ownsPiece, RELICS, wearPiece, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
     DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, WEAPON_SPEED, weaponAspd, setCtx: c => { ctx = c; } };`)();
@@ -2416,4 +2416,37 @@ for (const w of [900, 960, 1140]) {
   g.loadMap('hall', g.MAPS.hall.arena + 200); assert(G.cam + w <= G.map.w, 'the arena fits a view of ' + w);
 }
 g.setW(960);
+
+// Day and night: every page starts in some hour, the light changes smoothly, and both halves of the day come.
+{
+  assert(g.nightness(0) === 0 && g.nightness(g.DAY * .7) === 1 && g.nightness(g.DAY * 3.7) === 1);
+  for (let t = 0; t < g.DAY * 2; t++) assert(Math.abs(g.nightness(t + 1) - g.nightness(t)) < .06, 'no jump in the light at ' + t);
+}
+// Sight: a dark cave leaves a circle, a Blightspore's hit a small one. Time, a victory or a new map brings the light back. A shield keeps it out.
+{
+  const p = runner(); g.loadMap('shafts', 130); assert.strictEqual(G.sight, g.SIGHT.dark);
+  g.loadMap('meadow', 130); G.mons = []; assert.strictEqual(G.sight, g.SIGHT.open); p.hp = p.maxHp = 1e6; p.hurtT = 0;
+  const foe = { d: g.MON.blightspore };
+  g.hurtPlayer(10, 1, false, foe); assert.strictEqual(G.blindT, g.MON.blightspore.blind);
+  step(1); const left = G.blindT; assert(G.sight < g.SIGHT.blind * 1.3); g.hurtPlayer(10, 1, false, foe); assert.strictEqual(G.blindT, left, 'a second hit adds no time');
+  step(left + 2); assert(!(G.blindT > 0) && G.sight > g.SIGHT.open * .95, 'sight comes back');
+  g.hurtPlayer(10, 1, false, foe); const m = g.spawnMon('beetle', 2000, 2100); g.killMon(m); assert.strictEqual(G.blindT, 0, 'a victory brings the light back');
+  g.hurtPlayer(10, 1, false, foe); g.loadMap('town', 300); assert.strictEqual(G.blindT, 0);
+  p.brace = true; p.deflectT = 0; p.face = 1; g.hurtPlayer(10, -1, false, foe); assert(!(G.blindT > 0), 'a raised shield keeps the dust out'); p.brace = false;
+}
+// The Gloom Broodmother takes the hero's sight from phase II on, after a warning.
+{
+  const p = runner(); p.hp = p.maxHp = 1e6; g.loadMap('peak', g.MAPS.peak.arena + 300); G.mons = [];
+  const m = g.spawnMon('broodmother', p.x + 200, p.x + 210); m.seal ||= null; if (!m.seal) g.RITES.broodmother.start(m);
+  const gloom = () => G.haz.find(h => h.art === 'gloom'), run = s => { for (let i = 0; i < s * 60; i++) g.RITES.broodmother.update(m, 1 / 60); };
+  run(3); assert(!gloom(), 'phase I leaves the hero their sight');
+  m.hp = m.d.hp * .6; run(2); const h = gloom(); assert(h && h.t >= 1 && h.hit(p) && !h.hit({ x: p.x + 140, y: p.y }), 'a marked cloud the hero can walk out of');
+  G.mons = []; G.haz = [h]; p.hurtT = 0; step(1.3); assert(G.blindT > 5, 'standing in it blinds');
+}
+// The opening scene really draws, and every drawing of the night and of the dark.
+{
+  const p = G.p; G.p = null; g.draw(); G.p = p;
+  for (const id of ['town', 'meadow', 'wood', 'shafts', 'gallery']) { g.loadMap(id, 300); for (const k of [0, .48, .7]) { G.dawn = g.DAY * k - G.t; g.draw(); } G.blindT = 2; G.sight = g.SIGHT.blind; g.draw(); }
+  G.dawn = 0; g.loadMap('town', 300);
+}
 console.log('ok');

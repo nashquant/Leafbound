@@ -1,7 +1,7 @@
 #!/bin/sh
 # Screenshot of a game scene in headless Chrome, for checking art changes. Output: tools/out/<name>.png (default SIZE=1280,754 DPR=1).
 # usage: tools/shot.sh <name> <cls,map,x,y,lvl,keys(+),frames,fn,path,armor,trait,look,flags(+)>
-#   flags: story flags set before the map loads, e.g. dusk+handbell+stair. seenall: every place is on the travel list. fn talk: speak to the nearest resident (the Elder, a shop and the market open their menus). fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
+#   flags: story flags set before the map loads, e.g. dusk+handbell+stair. seenall: every place is on the travel list. night, sunset: the hour in the lands with a day. fn talk: speak to the nearest resident (the Elder, a shop and the market open their menus). fn talk2, talk3: the same, some lines in. fn until:<phase>:<frames>:<health>: run a rite boss to a phase, e.g. until:line:20:0.4.
 #   fn: thirds (last strike of the basic combo by path)
 #   fn: cue:<action>:<frames> (deflect, block, leap, break, hurt, release, fall) | recall | kill | hit | nums (a front hit, a back attack and a critical) | empty | slots | newhero | bagshot | tree | forks | stats | cards | a menu name (bag, skills, paths, talents, armory, market, world, hunts, shop, talk) | gal (hero poses) | wardrobe (six outfits) | mons (sheet of every monster) | materials (story drops) | cast:<key>:<frames> (one skill) | motion:<frames> (dash then D) | run:<room>:<frames> (a dungeon run at that room) | rite:<boss>:<phase>:<frames>:<health> (a boss up to a phase of its fight, e.g. rite:dragon:breath:40:0.4, rite:diver:flood:60 or rite:peal:slip:40) | dragonposes (all five poses) | hues (regional monsters beside their originals) | boss (sheet of both bosses)
 #   example: tools/shot.sh meadow knight,meadow,700,,3,,90
@@ -21,13 +21,22 @@ inject = r'''<script>
   if (trait) chooseTrait(trait);
   if (look && MARKET.some(it => it.id === look && it.lvl <= p.lvl)) { p.wardrobe.push(look); wearLook(look); }
   if (ks.includes('KeyV')) learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
-  for (const f of flags.split('+').filter(Boolean)) { if (f === 'seenall') p.seen = Object.keys(MAPS); else if (BRANCHES.includes(f)) p.story.branch = f; else p.story[f] = true; }
+  G.dawn = 0; opened = fn !== 'splash';
+  for (const f of flags.split('+').filter(Boolean)) { if (f === 'night' || f === 'sunset') G.dawn = DAY * (f === 'night' ? .7 : .47); else if (f === 'seenall') p.seen = Object.keys(MAPS); else if (BRANCHES.includes(f)) p.story.branch = f; else p.story[f] = true; }
   G.log = []; loadMap(map, +x, y ? +y : GROUND); G.ui = 'game'; closeUI();
   for (const k of ks.split('+').filter(Boolean)) keys[k] = pressed[k] = true;
   for (let i = 0; i < +n; i++) advanceFrame(1 / 60);
   const near = () => G.mons.filter(m => Math.abs(m.x - p.x) < 300)[0];
   const sheet = (list, n = 6, dx = 52, dy = 58, y0 = 56, scale = 2) => { draw = () => { ctx.fillStyle = '#7fb6e6'; ctx.fillRect(0, 0, LW, LH); ctx.save(); ctx.scale(scale, scale); list.forEach((s, i) => blit(s, dx / 2 + (i % n) * dx, y0 + Math.floor(i / n) * dy)); ctx.restore(); }; };
   const F = {
+    blinded() { blind(9); for (let i = 0; i < 60; i++) advanceFrame(1 / 60); },
+    gloomdark() { F.gloom('dark'); },
+    gloom(phase = 'cloud') { // the Gloom Broodmother in phase II: the marked cloud, or the fight without sight
+      loadMap('peak', MAPS.peak.arena + 450); closeUI(); G.story = null; G.mons = []; p.maxHp = p.hp = 1e5; const m = spawnMon('broodmother', p.x + 170, p.x + 180); m.seal || RITES.broodmother.start(m); m.hp = m.d.hp * .6;
+      for (let i = 0; i < 900 && !G.haz.some(h => h.art === 'gloom' && h.t < .5); i++) { p.hurtT = 1; advanceFrame(1 / 60); }
+      if (phase === 'dark') { p.hurtT = 0; for (let i = 0; i < 90; i++) advanceFrame(1 / 60); }
+    },
+    splash() { G.p = null; title(); G.t = 1.1; },
     guest() { ACCOUNT.online=true; G.p=null; title(); },
     login() { accountForm('login'); },
     register() { accountForm('register'); },

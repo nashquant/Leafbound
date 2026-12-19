@@ -4,6 +4,15 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Duskbell: a name, an opening, day and night, and the dark (`hud`)**
+
+- Name: the game is now called Duskbell on the page, the title and the ending line (user request: a name from the lore, with an anime behind it). It comes from the bell rung every dusk in the rhyme "One for the town and one for the deep", and from *Sora no Woto* (Sound of the Sky), about a small town, its legend and music that carries across the valley. The save key, the repository, the skills and the docs keep "Leafbound", so saves are safe and the change is easy to undo.
+- Opening (`opening.js`): a dusk valley, three heroes on a hill and a tower whose bell swings and sends rings of light. "Press any key" opens the hero slots. The logo is painted in code; `bellArt` is now separate from `bellTowerArt`, and the favicon is a bell.
+- The opening plays while the worker paints the town; only the game itself waits for the worker.
+- Day and night: themes marked `day` (Hearthvale, the meadows and the woods) have an eight-minute day. The night has its own sky (`THEMES.night`), a tint over the land, lit windows and lamps, and fireflies. A new hero starts in the morning; otherwise the hour comes from the clock. It is only visual. The minimap shows a sun or a moon.
+- Sight: `dark` maps (Glimmer Shafts and Sunken Gallery) show a circle around the hero; gates, shots, Lantern Moths and bosses shine by themselves (`drawVeil`). A hit from a Blightspore blinds for 4 s. Any victory, a new map or time ends it, a second hit adds no time, and a raised shield keeps it out.
+- Gloom Broodmother: from phase II she marks a cloud on the hero (1.1 s to leave it) that blinds for 7 s. Killing one of her brood brings sight back.
+
 **A clean screen: full window, short HUD, names under the feet and a local minimap (`hud`)**
 
 - The game fills the browser window. `LW` and `W` now follow the window's shape (600 to 760 art pixels wide), so a wide window shows more land. Past those shapes, bars take the rest. The line of keys under the game is gone; `H` (or the title) opens a Controls screen.

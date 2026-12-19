@@ -26,6 +26,7 @@ async function measure(hero, combo) {
     };
   });
   const townReadyMs = await first;
+  while (painter?.starting()) await nextFrame(); // the opening plays before the town is ready
   await new Promise(resolve => setTimeout(resolve, 1000));
   document.querySelector('#ui .card').click();
   await nextFrame();
