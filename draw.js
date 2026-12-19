@@ -24,8 +24,13 @@ function hint(x, y, locked) { // the key that uses the thing below, or a padlock
   enamel(x - 6, by + 3, 12, 9, 2.5, '#f08a69', '#ffd9b0'); rect(x - 0.75, by + 6, 1.5, 3, INK);
 }
 // The name of a person, under the feet. A resident has a gold plate with two studs; a hero has plain dark glass.
+// A plate that would cover one already drawn in this frame steps down a line.
+const plates = []; // [left, top, width]
 function nameplate(name, x, y, col = '#ffffff', rim = null) {
-  const w = tw(name) + (rim ? 17 : 10), l = Math.round(x - w / 2), t = Math.round(y) + 4;
+  const w = tw(name) + (rim ? 17 : 10), l = Math.round(x - w / 2);
+  let t = Math.round(y) + 4;
+  while (plates.some(([pl, pt, pw]) => l < pl + pw && pl < l + w && Math.abs(t - pt) < 12)) t += 13;
+  plates.push([l, t, w]);
   if (!rim) { ctx.fillStyle = 'rgba(18,14,34,.72)'; ctx.beginPath(); ctx.roundRect(l, t, w, 11, 3); ctx.fill(); }
   else {
     enamel(l, t, w, 12, 4, '#231b3aee', rim);
@@ -1333,9 +1338,8 @@ function drawAlly(a, i, allies) {
   ctx.fillStyle = 'rgba(90,210,240,.22)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 11, 2.8, 0, 0, 6.2832); ctx.fill();
   ctx.restore();
   drawHero(a);
-  const crowded = i > 0 && Math.abs(allies[0].x - a.x) < 44;
   const spec = COMPANIONS[a.compId];
-  nameplate(a.name || CLASSES[a.cls].name, x, y + (crowded ? 13 : 0), spec?.color || (a.cls === 'knight' ? '#ffbe5c' : a.cls === 'ranger' ? '#6ff2c4' : '#c89eff'));
+  nameplate(a.name || CLASSES[a.cls].name, x, y, spec?.color || (a.cls === 'knight' ? '#ffbe5c' : a.cls === 'ranger' ? '#6ff2c4' : '#c89eff'));
 }
 function drawHero(p) {
   const x = X(p.x), y = Y(p.y), floor = p.ground ? y : Y(floorAt(p.x, p.y));
@@ -2545,6 +2549,7 @@ function drawFamiliar() {
   ctx.restore();
 }
 function draw() {
+  plates.length = 0;
   if (!G.p) return drawOpening();
   const p = G.p, id = G.map.theme, th = TH(id), sh = G.shake > 0 ? Math.ceil(G.shake * 14) : 0;
   CAM = hpx(G.cam * PXS); CAMY = hpx(G.camY * PXS);
