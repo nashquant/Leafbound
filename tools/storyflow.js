@@ -23,7 +23,7 @@ module.exports = async function () {
   document.activeElement.click();
   check(words() !== first && document.querySelector('#ui .por'), 'Next must show the next line and the speaker');
   check(document.activeElement.classList.contains('go'), 'Next must keep the focus');
-  for (const code of ['KeyI', 'KeyK', 'KeyN']) { press(code); check(G.ui === 'speak', code + ' must not replace a story line'); }
+  for (const code of ['KeyI', 'KeyK', 'KeyM']) { press(code); check(G.ui === 'speak', code + ' must not replace a story line'); }
   press('Escape'); check(!G.ui && !G.paused && p.story.wick1, 'Esc must close the scene and keep its outcome');
   // Neri: read to the end with the focused button.
   await meet('Neri', 735);
@@ -44,9 +44,9 @@ module.exports = async function () {
   }
   // The world map hides places the hero has not seen, and shows them afterwards.
   for (const f of FLAGS) p.story[f] = false;
-  press('KeyN'); check(G.ui === 'world' && fits(), 'The world map must fit'); press('Escape');
+  press('KeyM'); check(G.ui === 'world' && fits(), 'The world map must fit'); press('Escape');
   for (const f of FLAGS) p.story[f] = true;
-  press('KeyN'); check(G.ui === 'world' && fits(), 'The full world map must fit'); press('Escape');
+  press('KeyM'); check(G.ui === 'world' && fits(), 'The full world map must fit'); press('Escape');
   // Start the coast quest through Mira's menu, then follow the new ferry and return.
   p.lvl = COAST_LVL; calcStats(p);
   loadMap('town', 1130);
@@ -113,7 +113,7 @@ module.exports = async function () {
   await useGate('driftmoor');
   check(loadSave().seen.includes('kelpwood'), 'The forest stays on the map');
   check(loadSave().seen.includes('buoyline'), 'The climb stays on the map');
-  press('KeyN'); check(G.ui === 'world' && fits(), 'The map fits with the discovered coast'); press('Escape');
+  press('KeyM'); check(G.ui === 'world' && fits(), 'The map fits with the discovered coast'); press('Escape');
   await useGate('grove');
   console.log('LEAFBENCH ' + JSON.stringify({ story: 'ok', linesRead: seen.size, longestLine: longest }));
 };

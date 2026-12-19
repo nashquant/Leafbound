@@ -125,8 +125,8 @@ function gainXp(p, n) {
     p.xp -= xpNeed(p.lvl); p.lvl++; p.sp++; calcStats(p); p.hp = p.maxHp; p.mp = p.maxMp;
     fx('lvl', p.x, p.y, 1.6); sfx('level'); burst(p.x, p.y - 20, 26, { k: 1, c: '255,225,120', v0: 60, v1: 220, g: -60, l0: 0.6, l1: 1.2, r0: 2, r1: 4.5, rx: 16 }); say(`Level up! You are level ${p.lvl}. K for skills and attributes.`, '#7ee081');
     if (p.lvl === FINISHER_LVL) say('X unlocked! Dodge with a dash, then press X for bonus damage.', '#87ffe0');
-    if (p.lvl === WEST_LVL) say('The west road is open! Press N.', '#ffd23f');
-    if (p.lvl === ADV_LVL) say('Hunts unlocked! Press N in town.' + (p.adv ? '' : ' Pick a path with K.'), '#ffd23f');
+    if (p.lvl === WEST_LVL) say('The west road is open! Press M.', '#ffd23f');
+    if (p.lvl === ADV_LVL) say('Hunts unlocked! Press M in town.' + (p.adv ? '' : ' Pick a path with K.'), '#ffd23f');
     if (p.lvl === traitLevel(p) && !p.trait) say('Choose a trait with K.', '#ffd23f');
     if (mastery(p)) say(mastery(p)[0] + ' unlocked! Press K to see your new power.', '#ffd23f');
   }
@@ -1182,7 +1182,7 @@ function townPortal() {
     return say(done ? 'Back in town.' : 'You left the dungeon. The run is over.', '#ffdf8d');
   }
   if (G.map.hub) {
-    if (!trip) return say('Press T in the field to open a return portal. Press N for the map.');
+    if (!trip) return say('Press T in the field to open a return portal. Press M for the map.');
     loadMap(trip.id, trip.x, trip.y, trip);
     p.hurtT = 0.7;
   } else {

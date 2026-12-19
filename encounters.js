@@ -519,7 +519,7 @@ function huntGoal(h) {
     return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? G.map.arena ? 'beat the boss' : [left && left + (left > 1 ? ' foes' : ' foe'), flames].filter(Boolean).join(' · ') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
   }
   if (h.done) return 'Hunt complete! T for town';
-  if (h.n === h.spec.goal) return 'N   Enter the boss arena';
+  if (h.n === h.spec.goal) return 'M   Enter the boss arena';
   if (h.stage >= 0) return 'Defeat ' + MON[h.spec.bosses[h.stage]].name;
   return h.spec.elite ? 'Find and defeat the Giant' : 'Defeat foes   ' + h.n + ' / ' + h.spec.goal;
 }

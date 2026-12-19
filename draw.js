@@ -2183,7 +2183,7 @@ function abilitySlot(p, own, x, y, w) {
 }
 function drawMapLabel(p,map) {
   const destination = G.returnTrip?.id || (!map.hub && p.home);
-  const guide = (map.hub && p.lvl >= ADV_LVL ? 'N Map / Hunts' : 'N Map') +
+  const guide = (map.hub && p.lvl >= ADV_LVL ? 'M Map / Hunts' : 'M Map') +
     (destination ? '   T ' + MAPS[destination].name : '') + (map.top ? '   Hold ▼ to look' : '');
   if (map.theme === 'coast' || map.theme === 'tidewell') return coastArt.mapLabel(map,guide);
   const nw = Math.max(tw(map.name)+29,tw(guide)+14);

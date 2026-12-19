@@ -4,6 +4,13 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Remap World Map to `M` and Sound toggle to `S` (`main`)**
+
+- Swapped hotkeys from `N` (Map) / `M` (Sound) to `M` (Map) / `S` (Sound) in `ui.js` (repeat guard and key handlers), `index.html` (`#help` bar), `draw.js` (`drawMapLabel`), `encounters.js` (`huntGoal`), and `game.js` (level-up and return-portal prompts).
+- Updated automated tests to match: `tools/accounts.js` (`KeyS` guard while typing), `tools/menus.js`, and `tools/storyflow.js` (`KeyM`).
+- Checks: `git diff --check`, `node test.js`, `node tools/accounts.js`, `node tools/bench.js --menus` (all 13 traits, 3 slots), and `node tools/bench.js --story` (`story: ok`) all passed.
+- Not checked: manual play, Safari, mobile.
+
 **Boss mobility, aimed threat, and anti-platform-camping upgrade (`main`)**
 
 - Closed platform-camping loopholes and sluggish boss pacing across `encounters.js`, `data.js`, and `story.js` (leaving `MON.ram.spd` unchanged for duel harness consistency):
