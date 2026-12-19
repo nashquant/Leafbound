@@ -2,6 +2,23 @@
 
 Newest first, one entry per day.
 
+## 2026-12-19
+
+**World map rebuilt as an atlas in two levels (branch `atlas`, worktree `~/projects/maple-story-atlas`; not committed, not merged).**
+- Cause (player report): the old map drew roads that do not exist, drew one-way roads as plain roads, and crossed its lines. In Moonfall it suggested many ways out; the map has three gates.
+- Roads now come from `MAPS` portals and sinks only (`atlasRoads`, `ui.js`). `REGIONS` holds layout alone: the sheet of each place, its spot, its emblem, and the signposts to other regions. No connection is listed by hand.
+- Two levels: a world sheet with five islands, and one sheet per region (Hearth Valley, The West Road, Storm Heights, Beyond Bellhaven, The Tidereach). `M` opens the region the hero stands in; a click on an island, a tab or a signpost changes sheet, with a zoom from the island's spot.
+- One-way roads carry arrows. A gate behind a level shows a padlock and the level. A story gate has no mark until the game shows it; a story place is a "?" until the hero has been there or has stood at a gate to it.
+- The story's next place: `storyStep` (`story.js`) returns the goal line and its place. The atlas marks that place with a gem and lights the road to it (`routeTo`, breadth-first, open gates first). Pointing at any place lights the road to it and names the gates on the way.
+- A dungeon room stands under the place that holds its door (`doorMap`); the old code sent every room to Glowcave.
+- Art (`atlasArt`, `scene.js`): each region is painted once as a land with everything on it (coast with cliffs and surf, biome ground, woods, peaks, buildings, wrecks). The region sheet shows it whole; the world sheet shows the same painting as a small island, lit, in shade (not entered) or under fog (not on any chart). On land a road is a paved ribbon; at sea a line of stones.
+- A local scanline `blob()` replaces `BL()` for land-sized shapes: `BL` tests every pixel against every edge, and a sheet took 2 s. A sheet now paints in about 220 ms, once, on first open.
+- Layout moves for a clean sheet: Tidewell, Sunken Gallery, Tidewater Flats and Bellhaven on the west sheet; the north row of Beyond Bellhaven.
+- Tests (`test.js`, atlas block): every open map in exactly one region; the Moonfall report; story goal and route; locks; dungeon doors; and geometry for all six sheets (marks on the sheet, no two marks touching, no mark on the sheet title, no road crossing another, no road under a foreign mark, every road drawn once). `tools/menus.js` clicks through signpost, island, place and label.
+- Level-design skill rule 5 now describes `REGIONS`.
+- Checked: `git diff --check`, `node test.js`, `node dungeons/test.js`, `node tools/bench.js --menus`, `--story` and the full bench (5,490 frames, draw p95 0.9 ms, no slow draws, one 33.3 ms frame at the first frame of `perch`), `audit_maps.mjs` (only its known arena retry warnings); headless captures of all six sheets at 1280x754 for four hero states, no overflow.
+- Not checked: manual play, Safari, mobile, the zoom animation by eye, `server/test.js` and `tools/accounts.js` (no change there). Playable portals are unchanged: the map now reports them, it does not add roads.
+
 ## 2026-12-18
 
 **Regular mobs, round 6 (Ember Fox, Gullet, Bulwark Beetle, Dune Crab, Glowfin, Kelpling).**

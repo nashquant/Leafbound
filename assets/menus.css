@@ -269,8 +269,13 @@
   .look b {color:var(--accent);font:bold 1.3em Georgia,serif}
   .look .quality {color:#9bc7ff;font-size:.94em}
   #ui[data-screen=world] .panel {width:calc(510*var(--u))} #ui[data-screen=places] .panel {width:calc(604*var(--u))}
-  #atlas {width:100%;border-radius:.8em;box-shadow:0 0 0 1px #8885b0}
-  #atlas.go {cursor:pointer}
+  .atlasBox {overflow:hidden;border-radius:.8em;box-shadow:0 0 0 1px #8885b0;line-height:0}
+  #atlas {width:100%} #atlas.go {cursor:pointer}
+  #atlas.zoom {animation:atlasIn .34s cubic-bezier(.2,.8,.2,1)} #atlas.zoom.out {animation-name:atlasOut}
+  @keyframes atlasIn {from {transform:scale(.22);opacity:0}} @keyframes atlasOut {from {transform:scale(2.6);opacity:0}}
+  @media (prefers-reduced-motion:reduce) { #atlas.zoom {animation:none} }
+  .panel .atlasTabs {gap:.3em;margin:.1em 0 .5em} .atlasTabs button {padding:.3em .75em .42em;font-size:.92em}
+  #atlasTip {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .panel .places {display:grid; grid-template-columns:repeat(4,1fr); gap:.42em; margin-top:.8em}
   .panel .places button:not(.card) { display:flex; align-items:center; justify-content:space-between; gap:.28em;padding:.69em .62em .81em; font-size:.95em; }
   .panel .places:has(> :nth-child(37)) button:not(.card) {padding-block:.48em .58em}

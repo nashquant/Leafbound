@@ -9,7 +9,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 const src = ['data.js', 'gear.js', 'game.js', 'paths.js', 'encounters.js', 'builds.js', 'story.js', 'audio.js', 'px.js', 'dungeons/art.js', 'dungeons/scenes.js', 'heroes.js', 'sprites.js', 'scene.js', 'effects.js', 'monsters.js', 'coast.js', 'kelpwood.js', 'wrecks.js', 'draw.js', 'preload.js', 'account.js', 'ui.js'].map(f => fs.readFileSync(`${__dirname}/${f}`, 'utf8')).join('\n');
 const g = new Function(`${src}
   return { G, DIVER, PEAL, DEEP, deepKey, BOSS_ADDS, bossPhase, spawnBossAdds, keys, pressed, EVADE, safe, startRun, huntGoal, PARTY, COMPANIONS, partyIds, toggleCompanion, partyBonus, FAMILIARS, familiarUnlocked, setFamiliar, CONTRACTS, sideState, sideTask, sideCount, sideReady, sideAccept, sideComplete, RUN, SHARDS, TWINS, DRAGON, SET_FX, heavy, SLOTS, SETS, RARITY, BAG_MAX, setCount, setFull, scrapOf, salvage, salvageYield, salvageBulk, attuneCost, attuneGear, craftExclusive, canCraftExclusive, CRAFT_RECIPES, GEAR_CATALOG, GEAR_SOURCES, GEAR_PASSIVES, AFFIXES, makeGear, gearMeta, gearSource, gearName, gearPassive, gearAffixSum, hasGearPassive, rollWorldGear, rollBossGear, rollDungeonGear, rollChestGear, recordCodex, codexProgress, refine, refineCost, craft, craftCost, MAX_LVL, TRAIT_LVL, TALENTS, HUNTS, ATTRS, train, pointsLeft, refundAttrs, chooseFork, skillCost, skillCooldown, socketCard, MARKET, buyLook, wearLook, visibleArmor, itemLevel, mastery, invest, refundBuild, setForm, ELEMENTS, setElement, applyPoison, hitMon, startHunt, enterArena, PATHS, chooseTrait, travel, cast, CLASSES, MAPS, MON, RUSH, monSprite, QUESTS, GROUND, SAVE_KEY, DIFF, sprite, fill, E, hero, heroOf, actors, gearArt, selectOutfit, SPR, GEAR, mon, BAG_MAX, ADV_LVL, ELITE, TUNES, MAP_TUNE, AMBIENT, THEMES, music, setAC: a => { AC = a; }, advance, canAdvance, className, update, draw, advanceFrame, clearInput, newPlayer, calcStats, loadMap, settle, spawnMon, gainXp, xpNeed, learn, equip,
-    DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, FERRY_LVL, NORTH_LVL, flooded,
+    DECK, TIDE, tideAt, GUST, gustAge, FLAGS, FOLK, ZONES, SCENES, WALK, VOICE, FONT, CARDS, TONIC_CD, WILD, wildStats, arrival, viewY, seenBefore, usePotion, skillPower, backBonus, turnTime, sceneFor, shown, flag, portalLock, storyGoal, storyStep, tw, REGIONS, atlasLayout, atlasNote, paintAtlas, routeTo, regionOf, FERRY_LVL, NORTH_LVL, flooded,
     itemArt, portalArt, workerSource: [makePaintKit, makeHeroes, makeBellroot, makeActors, makeScene, paintWorker].join('\\n'), ITEMS,
     buy, buyGear, sellGear, sellMats, hurtPlayer, questAccept, questComplete, questReady, gearStat, save, loadSave, DUNGEONS, roomFoes, STAR_LVL, BRACE, GATHER, ABILITY, FINISH, INTERRUPT, setCtx: c => { ctx = c; } };`)();
 const { G, keys, pressed, GROUND } = g;
@@ -2301,5 +2301,60 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   Object.assign(tScald.seal, { step: 'cast', caster: tScald, left: 0.01 }); tScald.seal.casting = true; tScald.seal.broken = false;
   step(0.1);
   assert(G.haz.some(h => h.art === 'firewalk' && h.y === GROUND) && G.haz.some(h => h.art === 'firewalk' && h.y === fLedge[1]), 'Foundry Twins Firewalk sweeps both ground and elevated hero tier');
+}
+// ---------- world atlas ----------
+{
+  const hero = at => { const p = G.p = g.newPlayer('ranger'); p.lvl = 60; g.calcStats(p); g.loadMap(at, 400); return p; };
+  const open = MAPS => Object.keys(MAPS).filter(id => !MAPS[id].room);
+  // Every place outside a dungeon stands on exactly one sheet, and every sheet names real places only.
+  for (const id of open(g.MAPS)) assert.strictEqual(Object.values(g.REGIONS).filter(R => R.places[id]).length, 1, `${id}: one region`);
+  for (const [r, R] of Object.entries(g.REGIONS)) for (const id of [...Object.keys(R.places), ...Object.keys(R.exits)]) assert(g.MAPS[id] && !g.MAPS[id].room && (R.places[id] || g.regionOf(id) !== r), `${r}: ${id}`);
+  for (const id of Object.keys(g.MAPS)) assert(g.REGIONS[g.regionOf(id)], `${id}: a dungeon room stands under the place that holds its door`);
+
+  // The player's report: Moonfall has three gates, so the map shows three roads out of it and nothing else.
+  let p = hero('moon'); p.seen = open(g.MAPS).filter(id => !g.MAPS[id].zone && !g.MAPS[id].hidden);
+  let west = g.atlasLayout('west'), out = o => o.a === 'moon' ? o.b : o.b === 'moon' && o.both ? o.a : null;
+  assert.deepStrictEqual(west.roads.map(out).filter(Boolean).sort(), ['amber', 'bell', 'ridge'], 'the roads out of Moonfall are its gates');
+  assert(west.roads.some(o => o.a === 'flats' && o.b === 'moon' && !o.both), 'the road from the Flats is drawn one way');
+  assert(/gates: Stormridge, Amberwood, Bellhaven$/.test(g.atlasNote(west.nodes.find(n => n.id === 'moon'))), 'pointing at Moonfall lists its gates');
+  assert.deepStrictEqual(g.routeTo('flats').path, ['moon', 'bell', 'flats'], 'a route never runs against a one-way road');
+  assert(!west.nodes.some(n => n.id === 'grove' || n.id === 'landing' || n.id === 'tidewell'), 'no signpost for a gate the story has not opened');
+  assert(g.atlasLayout('beyond').nodes.every(n => n.kind === 'unknown') && g.atlasNote(g.atlasLayout('world').nodes.find(n => n.id === 'tide')) === 'Waters no chart of yours shows yet.');
+  // The story's next step is on the map: the place gets its name as soon as the hero has stood by its gate, and the road there is found.
+  Object.assign(p.story, { bellSeen: true, dusk: true });
+  assert.deepStrictEqual(g.storyStep(p), ['Find Peal high in Bellroot Grove', 'grove']);
+  assert.deepStrictEqual(g.routeTo('grove'), { path: ['moon', 'bell', 'grove'], lock: null });
+  assert(g.atlasLayout('west').nodes.some(n => n.id === 'grove' && n.kind === 'exit' && n.name === 'Bellroot Grove') && g.atlasLayout('beyond').nodes.find(n => n.id === 'grove').kind === 'place');
+  assert(g.atlasLayout('beyond').nodes.find(n => n.id === 'landing').kind === 'unknown', 'a place two gates away keeps its "?"');
+  p.lvl = 10; assert(/level 50/.test(g.routeTo('crags').lock) && g.atlasLayout('valley').roads.some(o => o.b === 'amber' && o.level === 15) && !g.routeTo('amber').lock, 'a closed gate on the way says why, and an open way round is found'); p.lvl = 60;
+  g.loadMap('vein3', 200); assert(g.regionOf(G.mapId) === 'valley' && g.routeTo('wood').path[0] === 'cave', 'inside a dungeon the hero stands at its door');
+
+  // Layout: with every place open, no two marks touch, no road crosses another, and no road runs under a mark that is not one of its ends.
+  p = hero('bell'); p.seen = Object.keys(g.MAPS); for (const f of g.FLAGS) p.story[f] = true; Object.assign(p.story, { coastPass: true, seaChart: true });
+  const cross = ([a, b], [c, d]) => { const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0; };
+  const cuts = ([a, b], [x0, y0, x1, y1]) => { // does the segment enter the box
+    for (let i = 0; i <= 40; i++) { const x = a[0] + (b[0] - a[0]) * i / 40, y = a[1] + (b[1] - a[1]) * i / 40; if (x > x0 && x < x1 && y > y0 && y < y1) return true; }
+    return false;
+  };
+  const legs = o => o.pts.slice(1).map((q, i) => [o.pts[i], q]);
+  let gatesDrawn = 0;
+  for (const view of ['world', ...Object.keys(g.REGIONS)]) {
+    const { nodes, roads } = g.atlasLayout(view);
+    for (const n of nodes) {
+      assert(n.box[0] >= 0 && n.box[1] >= 0 && n.box[2] <= 480 && n.box[3] <= 210, `${view}: ${n.id} is off the sheet`);
+      { const [x0, y0] = n.kind === 'place' ? [n.cx - n.r, n.cy - n.r] : n.box; assert(view === 'world' || y0 >= 18 || x0 >= 18 + g.tw(g.REGIONS[view].name), `${view}: ${n.id} stands on the title of the sheet`); } // a place is a ring over a plate: only the ring reaches that high
+      for (const m of nodes) assert(m === n || n.box[2] <= m.box[0] || m.box[2] <= n.box[0] || n.box[3] <= m.box[1] || m.box[3] <= n.box[1], `${view}: ${n.id} touches ${m.id}`);
+      for (const ch of n.name || g.MAPS[n.id].name) assert(ch === ' ' || g.FONT[ch], `${view}: "${ch}" of ${n.id} is not in the font`);
+    }
+    for (const o of roads) {
+      for (const q of roads) if (q !== o) for (const u of legs(o)) for (const v of legs(q)) assert(!cross(u, v), `${view}: the road ${o.a}-${o.b} crosses ${q.a}-${q.b}`);
+      if (view !== 'world') for (const n of nodes) if (n.id !== o.a && n.id !== o.b) for (const u of legs(o)) assert(!cuts(u, n.box), `${view}: the road ${o.a}-${o.b} runs under ${n.id}`);
+    }
+    if (view !== 'world') gatesDrawn += roads.filter(o => g.regionOf(o.a) === view && g.regionOf(o.b) === view).length + roads.filter(o => g.regionOf(o.a) !== g.regionOf(o.b)).length / 2;
+    g.paintAtlas(view, undefined, 'hall', 'hall'); // and every sheet paints
+  }
+  // Every road of the game is on a sheet: inside its region, or as a signpost on both sides of a border.
+  const all = new Set(); for (const a of open(g.MAPS)) for (const q of [...g.MAPS[a].portals, ...(g.MAPS[a].sinks || [])]) if (!q.dungeon && !q.door) all.add([a, q.to].sort().join(' '));
+  assert.strictEqual(gatesDrawn, all.size, 'every road is drawn once');
 }
 console.log('ok');

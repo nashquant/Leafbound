@@ -58,30 +58,31 @@ function portalLock(q, p = G.p) {
   if (p.lvl < q.level) return q.to === 'landing' ? 'Odo: Tide would have you. Come back heavier. (Level ' + q.level + ')' : 'This road opens at level ' + q.level + '.';
   return null;
 }
-// One line for the HUD: what the story asks for next.
-function storyGoal(p) {
+// What the story asks for next: [one line for the HUD, the place where it happens]. The world map marks that place and the road to it.
+function storyStep(p) {
   const s = p.story;
-  if (s.ending) return coastGoal(p);
+  if (s.ending) return coastStep(p);
   if (!s.bellSeen) return null;
-  if (!s.dusk) return 'Ask Neri about the bell';
-  if (!s.handbell) return 'Find Peal high in Bellroot Grove';
-  if (!s.neriDock) return 'Bring the handbell to the Grove dock';
-  if (!s.branch) return p.lvl < FERRY_LVL ? 'Reach level ' + FERRY_LVL + ' for the ferry' : s.seenBelfry ? 'Pick a way down: the Stair or the Nave' : 'Take the ferry at the Grove dock';
-  if (!s.duel) return 'Go down to the Sounding Room';
-  if (!s.vesper) return 'Enter the Bell Chamber';
-  if (!s.seenRise) return p.lvl < NORTH_LVL ? 'Reach level ' + NORTH_LVL + ' for the north gate' : 'Climb to the north gate on Stormridge';
-  if (!s.wickLit) return 'Follow Cinder up the Glass Pass';
-  if (!s.hoarfang) return 'Enter Horn Hall';
-  return 'Return to Bellhaven at dusk';
+  if (!s.dusk) return ['Ask Neri about the bell', 'bell'];
+  if (!s.handbell) return ['Find Peal high in Bellroot Grove', 'grove'];
+  if (!s.neriDock) return ['Bring the handbell to the Grove dock', 'grove'];
+  if (!s.branch) return p.lvl < FERRY_LVL ? ['Reach level ' + FERRY_LVL + ' for the ferry', 'grove'] : s.seenBelfry ? ['Pick a way down: the Stair or the Nave', 'landing'] : ['Take the ferry at the Grove dock', 'grove'];
+  if (!s.duel) return ['Go down to the Sounding Room', 'sounding'];
+  if (!s.vesper) return ['Enter the Bell Chamber', 'chamber'];
+  if (!s.seenRise) return [p.lvl < NORTH_LVL ? 'Reach level ' + NORTH_LVL + ' for the north gate' : 'Climb to the north gate on Stormridge', 'ridge'];
+  if (!s.wickLit) return ['Follow Cinder up the Glass Pass', 'glass'];
+  if (!s.hoarfang) return ['Enter Horn Hall', 'hall'];
+  return ['Return to Bellhaven at dusk', 'bell'];
 }
+const storyGoal = p => storyStep(p)?.[0] ?? null;
 
-function coastGoal(p) {
+function coastStep(p) {
   const s = p.story;
   if (!coastReady(p) || s.coastPass) return null;
-  if (s.saltBell) return 'Bring the bell to Odo in Bellroot Grove';
-  if (s.tideClapper) return 'Show the clapper to Mira in Hearthvale';
-  if (!s.tideLead) return 'Ask Mira about the bell in Hearthvale';
-  return p.seen.includes('tidewell') ? 'Defeat the Giant Tide Jelly in the Tidewell' : 'Follow the bubbles in Sunken Gallery';
+  if (s.saltBell) return ['Bring the bell to Odo in Bellroot Grove', 'grove'];
+  if (s.tideClapper) return ['Show the clapper to Mira in Hearthvale', 'town'];
+  if (!s.tideLead) return ['Ask Mira about the bell in Hearthvale', 'town'];
+  return p.seen.includes('tidewell') ? ['Defeat the Giant Tide Jelly in the Tidewell', 'tidewell'] : ['Follow the bubbles in Sunken Gallery', 'gallery'];
 }
 const tidewellGuardian = m => G.mapId === 'tidewell' && m.type === 'brine' && m.giant && m.d.elite;
 function tidewellPrize(m) {
@@ -91,7 +92,7 @@ function tidewellPrize(m) {
 
 // ---------- residents ----------
 // sign: a thing to read, not a person. k: sprite scale.
-// Places on the world map: [name, the creature drawn there]. A place appears once the hero has been there.
+// The lands of the story: [name, its creature]. A place in one of them is a "?" on the world map until the hero has been there or has stood at a gate to it (known, ui.js).
 const ZONES = { grove: ['Bellroot Grove', 'pip'], belfry: ['Sunken Belfry', 'chime'], rise: ['Foxstep Rise', 'rime'], pass: ['Glass Pass', 'floe'] };
 const seenFlag = zone => 'seen' + zone[0].toUpperCase() + zone.slice(1);
 const FOLK = {
