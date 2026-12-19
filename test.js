@@ -2472,6 +2472,19 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
     k.chain = 1; k.chainT = 1; k.atkT = 0; tap('Space');
     assert(puff.cast === 0 && puff.stun >= g.INTERRUPT.stun - 0.05, 'third strike interrupts Bumblepuff POP cast');
   }
+  // 11. Harbor Warden low-beam ledges do not punish the hero with a Ledge Strike, and returning from Wreckline lands clear of Kelpwood's cart.
+  {
+    const s = G.p = g.newPlayer('knight'); s.lvl = 55; g.calcStats(s);
+    s.story.coastPass = s.story.seaChart = true; g.startRun('light', false, false); G.hunt.room = 3;
+    g.loadMap('light4', 3850, 345, null, G.hunt); G.haz.length = 0; s.hurtT = 99;
+    const gHarbor = G.mons.find(m => m.type === 'harbor');
+    gHarbor.hp = Math.floor(gHarbor.d.hp * 0.3); gHarbor.phase = 3; gHarbor.campT = 0;
+    Object.assign(gHarbor.seal, { phase: 'sweep', high: false, left: 1.55, duration: 1.55 });
+    step(1.2);
+    assert(!G.haz.some(h => h.art === 'ledgeZap'), 'Harbor Warden low beam does not trigger Ledge Strike while using a ledge');
+    g.loadMap('wreckline', 68); portal('kelpwood');
+    assert(G.mapId === 'kelpwood' && G.map.npcs.every(n => Math.abs(n.x - s.x) >= 60), 'Wreckline return lands clear of Kelpwood NPCs');
+  }
 }
 
 // Combat depth: place, variety, blooms, champions, poise and one signature per boss.
