@@ -38,6 +38,7 @@ Newest first, one entry per day.
 - Checked: diff, test (new block: chart, dealing, taking, affix, marks, infusion, saves, loot, motes, N for every class and path), dungeons, server, accounts, menus (infuses by hand), story, duels, the four skill audits, and captures of the eight arts, the auras, the boss bars and the Elements tab. Bench: 5,490 frames, draw p95 1.0 ms, no slow draws.
 - Merged `main` (`aeba6af`: quests, combat depth, gear studio, Night Market). The Elements tab now sits in the new forge and uses its layout, the bag has its button, and six of the new craft pieces have an element. All the checks ran again and passed; the bench had three slow draws of 18 to 19 ms (`town`, `forge3`) while other sessions loaded the machine.
 - Landed together with Lote B, the atlas, the forge comparison and the Tidereach fixes. With Lote B the react duels fell to 29 of 30 for the Ranger and the Mage, so a plain weapon now deals ×0.9 to a boss (was ×0.85) and an elemental blow of a boss adds 5% (was 8%): 30/30 again for every class.
+- Branch `landing` joins `elements` with `origin/main` (`390864d`). The code is the same as in `323f503`; only the order of this file differed.
 - Not checked: a person playing a whole boss with and without preparation, Safari, mobile, and the server with an older client.
 
 **World map rebuilt as an atlas in two levels (branch `atlas`, worktree `~/projects/maple-story-atlas`).**
