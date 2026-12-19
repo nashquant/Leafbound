@@ -4,6 +4,11 @@ Newest first, one entry per day.
 
 ## 2026-12-19
 
+**Living fields, return portals and rare reagents (Lote B, by the Antigravity agent, copied from the uncommitted `main` checkout).**
+- Foes notice the hero from farther, chase up and down platforms and attack more often. The main fields hold more of them. Brace lets out a Warcry that pulls nearby foes.
+- The return portal (`T`) needs 10 s out of combat and closes after 60 s.
+- Monsters drop rare forge reagents. "Sell all" keeps them.
+
 **Seven long quests and a journal instead of twenty errands (branch `quests`).**
 - Owner: few quests, long and hard, that teach the game or its past and pay very well. The HUD said "Return to Penn" and nothing said who or where Penn is.
 - Removed: Mira's 12 quests and the 8 contracts of Clover, Sorrel, Flint and Penn. New `quests.js`: 7 quests of 4 to 9 steps, each with clues, a closing question and a keepsake (`quest_*` in `gear.js`, Epic or Mythic, its level follows the hero).
