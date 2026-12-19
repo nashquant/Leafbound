@@ -170,10 +170,10 @@ inject = r'''<script>
       };
     },
     hunts_new() { p.lvl = 55; p.oldDoor = true; p.runs.vein = { clears: 2, best: 245, rank: 'S' }; p.runs.foundry = { clears: 1, best: 310, rank: 'A' }; hunts(); },
-    boss_golem() { setElement('earth'); loadMap('depths', MAPS.depths.arena + 240, GROUND); p.eq.armor = makeGear('craft_terra_armor', { r: 3, ilvl: 30 }); p.eq.weapon = makeGear('craft_terra_weapon', { r: 3, ilvl: 30 }); p.eq.hat = makeGear('craft_terra_hat', { r: 3, ilvl: 30 }); p.eq.charm = makeGear('craft_terra_charm', { r: 3, ilvl: 30 }); calcStats(p); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
-    boss_ram() { setElement('earth'); loadMap('peak', MAPS.peak.arena + 260, GROUND); const r = G.mons.find(m => m.type === 'ram'); if (r) { r.seal.orbT = 0.25; r.seal.elecT = 0.25; } for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
-    alpha_fight() { setElement('holy'); loadMap('depths', MAPS.depths.arena + 240, GROUND); G.mons = []; p.eq.weapon = makeGear('craft_sun_weapon', { r: 3, ilvl: 30 }); p.eq.armor = makeGear('craft_holy_mantle', { r: 3, ilvl: 30 }); p.eq.hat = makeGear('craft_sun_hat', { r: 3, ilvl: 30 }); p.eq.charm = makeGear('craft_sun_charm', { r: 3, ilvl: 30 }); calcStats(p); const m = spawnMon('matriarch', MAPS.depths.arena + 560, MAPS.depths.arena + 560, GROUND); m.seal.vineT = 0.25; for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
-    boss_phase3() { setElement('poison'); loadMap('depths', MAPS.depths.arena + 350, 345); const g = G.mons.find(m => m.type === 'golem'); if (g) { g.hp = Math.round(g.d.hp * 0.30); g.phase = 2; g.campT = 1.45; } for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
+    boss_golem() { p.eq.weapon.el = 'earth'; loadMap('depths', MAPS.depths.arena + 240, GROUND); p.eq.armor = makeGear('craft_terra_armor', { r: 3, ilvl: 30 }); p.eq.weapon = makeGear('craft_terra_weapon', { r: 3, ilvl: 30 }); p.eq.hat = makeGear('craft_terra_hat', { r: 3, ilvl: 30 }); p.eq.charm = makeGear('craft_terra_charm', { r: 3, ilvl: 30 }); calcStats(p); for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
+    boss_ram() { p.eq.weapon.el = 'earth'; loadMap('peak', MAPS.peak.arena + 260, GROUND); const r = G.mons.find(m => m.type === 'ram'); if (r) { r.seal.orbT = 0.25; r.seal.elecT = 0.25; } for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
+    alpha_fight() { p.eq.weapon.el = 'holy'; loadMap('depths', MAPS.depths.arena + 240, GROUND); G.mons = []; p.eq.weapon = makeGear('craft_sun_weapon', { r: 3, ilvl: 30 }); p.eq.armor = makeGear('craft_holy_mantle', { r: 3, ilvl: 30 }); p.eq.hat = makeGear('craft_sun_hat', { r: 3, ilvl: 30 }); p.eq.charm = makeGear('craft_sun_charm', { r: 3, ilvl: 30 }); calcStats(p); const m = spawnMon('matriarch', MAPS.depths.arena + 560, MAPS.depths.arena + 560, GROUND); m.seal.vineT = 0.25; for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
+    boss_phase3() { p.eq.weapon.el = 'poison'; loadMap('depths', MAPS.depths.arena + 350, 345); const g = G.mons.find(m => m.type === 'golem'); if (g) { g.hp = Math.round(g.d.hp * 0.30); g.phase = 2; g.campT = 1.45; } for (let i = 0; i < 35; i++) advanceFrame(1 / 60); },
     elem_mons() {
       const list = [
         ['Venompuff', mon('venompuff', 0)], ['Blightspore', mon('blightspore', 0)], ['Mire Beetle', mon('mirebeetle', 0)], ['Mire · exp', mon('mirebeetle', 0, 'exposed')],
@@ -206,7 +206,9 @@ inject = r'''<script>
       fx('holyBrand', 850, 310, 0.36);
       for (let i = 0; i < 6; i++) advanceFrame(1 / 60);
     },
-    elem_armory() { setElement('poison'); armory(); },
+    elem_armory() { p.eq.weapon.el = 'poison'; armory(); },
+    infuse() { p.scrap = 400; p.coins = 50000; for (const el of ELEMENT_IDS) p.inv[ELEMENTS[el].mote] = 6; forge('infuse'); },
+    aura(el, n = 30) { p.eq.weapon.el = el; for (let i = 0; i < +n; i++) advanceFrame(1 / 60); },
     elem_gear() {
       const ids = ['venom_fang', 'earth_maul', 'earth_plate', 'holy_blade', 'craft_venom_weapon', 'craft_venom_armor', 'craft_venom_hat', 'craft_venom_charm', 'craft_holy_mantle'];
       draw = () => {
@@ -264,7 +266,8 @@ inject = r'''<script>
     for (let i=0; i<+extra; i++) advanceFrame(1/60);
   }
   if (fn.startsWith('cast:')) {
-    const [, key, count] = fn.split(':');
+    const [, key, count, el] = fn.split(':'); // cast:N:20:poison puts an element on the weapon first
+    if (el) p.eq.weapon.el = el;
     if (key === 'V') learn(CLASSES[p.cls].skills.find(sk => sk.key === 'V').id);
     pressed[KEYS[key]] = true;
     for (let i=0; i<+count; i++) advanceFrame(1/60);
@@ -295,6 +298,7 @@ inject = r'''<script>
       for(let i=0; i<60; i++) advanceFrame(1/60);
     } else if (menu === 'world') world();
   }
+  if (fn.startsWith('aura:')) F.aura(...fn.split(':').slice(1)); // aura:<element>:<frames>
   if (fn.startsWith('album:')) { for (const id in CARDS) p.defeats[id] = cardGoal(id); album(fn.slice(6)); } // album:<slot> shows that tab with every card earned
   else if (F[fn]) F[fn](); else if (SCREENS[fn]) SCREENS[fn]();
   G.paused = true; draw();

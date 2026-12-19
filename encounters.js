@@ -130,7 +130,7 @@ function onSeal(p, q) { return Math.abs(p.x - q.x) <= sealRadius && p.ground && 
 function phaseTime(q, phase, seconds) { q.phase = phase; q.left = q.duration = seconds; }
 // Shardfall / crystal strike timing (used by Frostclaw's Floe partner and ice marks).
 const SHARDS = { n: 3, first: 0.5, gap: 1, warn: 0.9, ahead: 85 };
-function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', ...(m.type === 'quench' || m.type === 'frostclaw' || m.type === 'floe' ? { ice: true } : {}), x: clamp(x, arenaLeft() + 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
+function shard(m, x) { G.haz.push({ k: 'bolt', art: 'shard', ...(m.type === 'quench' || m.type === 'frostclaw' || m.type === 'floe' ? { ice: true, el: 'water' } : {}), x: clamp(x, arenaLeft() + 30, G.map.w - 30), t: SHARDS.warn, life: SHARDS.warn + 0.25, atk: m.d.atk }); }
 function openShield(m) {
   m.bs = 'walk';
   phaseTime(m.seal, 'open', m.d.ai === 'slam' ? 4.5 : 4);
@@ -331,12 +331,12 @@ const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStar
 // The kill, its loot and its EXP go to the hero. hp: the health of every monster of a party run. rest: how much slower than a player they strike.
 const PARTY = { hp: 1.8, rest: 1.25, gap: 70, sight: 300, leap: 0.32 };
 const COMPANIONS = {
-  bryn:    { id: 'bryn',    name: 'Sir Bryn', cls: 'knight', path: 'paladin',  armor: 13, wcol: '#ffe37a', color: '#7cc4ff', skill: 'Sunburst',      skillCd: 6.5, passive: ['defPct', 15, '+15% DEF'] },
-  vespa:   { id: 'vespa',   name: 'Vespera',  cls: 'knight', path: 'lord',     armor: 11, wcol: '#ff7842', color: '#ff8a70', skill: 'Lance Sweep',   skillCd: 5.5, passive: ['bossPct', 12, '+12% Boss DMG'] },
-  kestrel: { id: 'kestrel', name: 'Kestrel',  cls: 'ranger', path: 'marksman', armor: 10, wcol: '#6cf2cf', color: '#6ff2c4', skill: 'Volley',        skillCd: 5.0, passive: ['crit', 8, '+8% Crit'] },
-  sable:   { id: 'sable',   name: 'Sable',    cls: 'ranger', path: 'assassin', armor: 15, wcol: '#ff6ee0', color: '#f29eff', skill: 'Moon Shuriken', skillCd: 6.0, passive: ['spdPct', 10, '+10% Speed'] },
-  lyra:    { id: 'lyra',    name: 'Lyra',     cls: 'mage',   path: 'archmage', armor: 12, wcol: '#7ce8ff', color: '#8fd4ff', skill: 'Frost Nova',    skillCd: 6.5, passive: ['skillPct', 12, '+12% Skill DMG'] },
-  corvus:  { id: 'corvus',  name: 'Corvus',   cls: 'mage',   path: 'warlock',  armor: 15, wcol: '#d47aff', color: '#c89eff', skill: 'Hex',           skillCd: 6.0, passive: ['leech', 2, '+2% HP/Kill'] },
+  bryn:    { id: 'bryn',    name: 'Sir Bryn', cls: 'knight', path: 'paladin',  armor: 13, wcol: '#ffe37a', color: '#7cc4ff', el: 'holy', skill: 'Sunburst',      skillCd: 6.5, passive: ['defPct', 15, '+15% DEF'] },
+  vespa:   { id: 'vespa',   name: 'Vespera',  cls: 'knight', path: 'lord',     armor: 11, wcol: '#ff7842', color: '#ff8a70', el: 'fire', skill: 'Lance Sweep',   skillCd: 5.5, passive: ['bossPct', 12, '+12% Boss DMG'] },
+  kestrel: { id: 'kestrel', name: 'Kestrel',  cls: 'ranger', path: 'marksman', armor: 10, wcol: '#6cf2cf', color: '#6ff2c4', el: 'wind', skill: 'Volley',        skillCd: 5.0, passive: ['crit', 8, '+8% Crit'] },
+  sable:   { id: 'sable',   name: 'Sable',    cls: 'ranger', path: 'assassin', armor: 15, wcol: '#ff6ee0', color: '#f29eff', el: 'shadow', skill: 'Moon Shuriken', skillCd: 6.0, passive: ['spdPct', 10, '+10% Speed'] },
+  lyra:    { id: 'lyra',    name: 'Lyra',     cls: 'mage',   path: 'archmage', armor: 12, wcol: '#7ce8ff', color: '#8fd4ff', el: 'water', skill: 'Frost Nova',    skillCd: 6.5, passive: ['skillPct', 12, '+12% Skill DMG'] },
+  corvus:  { id: 'corvus',  name: 'Corvus',   cls: 'mage',   path: 'warlock',  armor: 15, wcol: '#d47aff', color: '#c89eff', el: 'shadow', skill: 'Hex',           skillCd: 6.0, passive: ['leech', 2, '+2% HP/Kill'] },
 };
 const COMPANION_IDS = Object.keys(COMPANIONS);
 const DEFAULT_MATE = { knight: 'bryn', ranger: 'kestrel', mage: 'lyra' };
@@ -394,7 +394,7 @@ function runDoor(id, deep = false) { // the door asks how the hero goes in, and 
     return `<button class="compChip${on ? ' on' : ''}" style="--tone:${c.color}" onclick="toggleCompanion('${cid}','${id}',${deep})"><b>${on ? '★ ' : ''}${c.name}</b><small>${PATHS[c.path].name} · ${c.passive[2]}</small></button>`;
   }).join('');
   show(`<div class="doorWrap${deep ? ' deep' : ''}"><h2>${deep ? '◆ ' : ''}${d.name}${deep ? ' · Deep' : ''}</h2>
-    <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span>${rec ? `<span class="up">Best ${clock(rec.best)} · ${rec.rank}</span>` : ''}</div>
+    <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span><span>Bosses: ${runFoes(id)}</span>${rec ? `<span class="up">Best ${clock(rec.best)} · ${rec.rank}</span>` : ''}</div>
     ${p.runs[id] ? `<div class="btns tierToggle">${btn('Standard run', `runDoor('${id}')`, true, deep ? '' : 'go')}${btn('◆ Deep run', `runDoor('${id}',true)`, true, deep ? 'go deepBtn' : 'deepBtn')}</div>
     <p class="sub">${deep ? `Foes have ${Math.round((DEEP.hp - 1) * 100)}% more health and hit ${Math.round((DEEP.atk - 1) * 100)}% harder. Bosses hold nothing back, and leave Epic gear and a piece of their own.` : 'A deep run is harder, and its bosses leave Epic gear and pieces of their own.'}</p>` : ''}
     <div class="cards modes">

@@ -8,6 +8,23 @@ Newest first, one entry per day.
 - Foes notice the hero from farther, chase up and down platforms and attack more often. The main fields hold more of them. Brace lets out a Warcry that pulls nearby foes.
 - The return portal (`T`) needs 10 s out of combat and closes after 60 s.
 - Monsters drop rare forge reagents. "Sell all" keeps them.
+- Merged with `elements` (`7033f6c`) on branch `landing`: every monster keeps its element and its rare reagent.
+
+**The element dimension (branch `elements`, from `quests`; new files `elements.js` and `elementart.js`).**
+- Owner: think the whole game in elements. Weapons, powers, resistance, a way to change the element of a weapon with a good look, and a boss that punishes a hero who comes unprepared. Normal stays, and every class gets a power tied to an element.
+- Chart: Fire → Frost → Wind → Poison → Earth → Storm → Fire, Holy ⇄ Shadow, and Normal outside of it. Monsters, named gear, powers and hazards all carry `el`.
+- Dealing: ×1.5 and ×0.6 in the field; against a boss ×1.6, ×0.85 for any other weapon and ×0.5. Taking: the armor decides, ×0.6 or ×1.4, plus 8% from a boss. New affix: Elemental Resist.
+- The forge has a tab, Elements. It infuses the worn weapon and armor for 4 motes, scrap and coins, and keeps the look and the stats. Normal is free. Motes drop from monsters of that element.
+- N is a fifth power, at level 20: Stone Edge, Judgment, Faultline, Venom Arrow, Dusk Arrow, Nightshade, Prism Lance, Soulfire. Paladin is Holy, Lord Earth, Marksman Shadow, Assassin Poison and Shadow, the Archmage takes the element of the staff.
+- A power with its own element also carries the one of the weapon, and the better one counts. Without this rule a prepared Paladin would lose damage on half of the keys.
+- Where it shows: nameplates, boss bar, HUD slots, Hunt board, door of a dungeon, bag, codex, skills, and the light on the weapon.
+- Removed: the free Aspect buttons of the armory (Poison, Earth, Holy at no cost). Saves: `elem` moves into the weapon on load. Loot no longer replaces a weapon whose element the hero chose.
+- Balance (`tools/balance.js --duels`, new rows `prepared` and `wrong`, 30 duels per class against the Ram): ignore 0/30; react 30/30 with a Normal weapon, in 16 to 23 s instead of 15 to 18; prepared 30/30 in 13 to 14 s with 90% health left; wrong element 29, 15 and 24 of 30. A duel with no dodging and no shield fell from 30, 6 and 0 wins to 18, 0 and 0. Tried and dropped: ×0.8 for a plain weapon and 15% extra from a boss, because react fell to 29.
+- The skill points have one more place to go, so the estimated DPS rose 4 to 6% for every class. The classes keep their distance from the median (−14.6% to +16.1% at level 60).
+- `tools/shot.sh`: `cast:<key>:<frames>:<element>`, `aura:<element>:<frames>` and `infuse`. `render_menus.mjs`: `elements` and `rundoor`.
+- Checked: diff, test (new block: chart, dealing, taking, affix, marks, infusion, saves, loot, motes, N for every class and path), dungeons, server, accounts, menus (infuses by hand), story, duels, the four skill audits, and captures of the eight arts, the auras, the boss bars and the Elements tab. Bench: 5,490 frames, draw p95 1.0 ms, no slow draws.
+- Merged `main` (`aeba6af`: quests, combat depth, gear studio, Night Market). The Elements tab now sits in the new forge and uses its layout, the bag has its button, and six of the new craft pieces have an element. All the checks ran again and passed; the bench had three slow draws of 18 to 19 ms (`town`, `forge3`) while other sessions loaded the machine.
+- Not checked: a person playing a whole boss with and without preparation, Safari, mobile, and the server with an older client.
 
 **Seven long quests and a journal instead of twenty errands (branch `quests`).**
 - Owner: few quests, long and hard, that teach the game or its past and pay very well. The HUD said "Return to Penn" and nothing said who or where Penn is.
