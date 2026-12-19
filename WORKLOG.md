@@ -4,6 +4,15 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Tier-S boss art, batch 1: Bramble Matriarch and Gloom Broodmother (`main`)**
+
+- Repainted `MONART.matriarch` as a root-gowned dryad queen: braided roots planted on the ground, a lit heartwood hollow, leafy hair, thorned S-curve whips tipped with roses, a carved mask with slit amber eyes and a briar-rose crown. `tele` raises the whips and lights the mask; `open` wilts the roses, cracks the heart and slumps only the body.
+- Repainted `MONART.broodmother` as a velvet moth queen: notched wings with crescent-moon eyespots (far pair smaller and darker), a tufted ruff, feathered antennae, a moon diadem and a blown-glass lantern abdomen in a brass cage. `tele` turns the light gold; `open` folds the wings, dims the lantern and cracks the glass.
+- Added shared sprite helpers: `ribbon` (tapered cubic limb), `along`, `frond` and `rose`. Sizes, hitboxes, stats and rules are unchanged.
+- Two visual passes against the benchmark sheet, plus arena and Hunt Board captures in headless Chrome. Every frame, pose and elite size clears the sprite border.
+- Checks: `git diff --check`, game, dungeon, server, accounts, menus and story passed. Full benchmark: 61 maps, 5,490 frames, draw median 1.1 ms / p95 1.8 ms / max 12.4 ms, frame p95 16.7 ms / max 16.8 ms, no frame over 25 ms, no slow draws.
+- Not checked: manual play, Safari, mobile.
+
 **Cross-agent `leafbound-sprite-art` skill, `CLAUDE.md`, and Tier-S boss pilot (`main`)**
 
 - Added canonical workspace skill `.agents/skills/leafbound-sprite-art/` (`SKILL.md`, `references/craft-patterns.md`, `scripts/render_sheet.mjs`), Claude Code symlink `.claude/skills/leafbound-sprite-art`, and root `CLAUDE.md` so Opus, Antigravity, and Codex share the Tier-S procedural art standard (`heroes.js`, `dungeons/art.js`, `MONART.dragon`) and iterative visual review workflow.

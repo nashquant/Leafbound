@@ -10,6 +10,31 @@ const flat = (s, c) => fill(s, c, off);
 const cel = (s, c, inside, ol = '#301e39', o = {}) => fill(s, c, { ol, sh: 0, ...o, in: inside });
 const glint = (x, y, r, col = '#fffef1') => flat(P([x, y - r, x + r * .23, y - r * .2, x + r * .8, y, x + r * .23, y + r * .2,
   x, y + r, x - r * .23, y + r * .2, x - r * .8, y, x - r * .23, y - r * .2]), col);
+// Tapered cubic ribbon: the strip between a and b (-1..1 across the width) of a limb whose radius runs from r0 to r1.
+function ribbon([x0, y0, x1, y1, x2, y2, x3, y3], r0, r1, a = -1, b = 1) {
+  const near = [], far = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14, u = 1 - t, r = r0 + (r1 - r0) * t;
+    const x = u*u*u*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3, y = u*u*u*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3;
+    const tx = u*u*(x1-x0) + 2*u*t*(x2-x1) + t*t*(x3-x2), ty = u*u*(y1-y0) + 2*u*t*(y2-y1) + t*t*(y3-y2), n = Math.hypot(tx, ty) || 1;
+    near.push(x - ty/n*r*a, y + tx/n*r*a); far.unshift(x - ty/n*r*b, y + tx/n*r*b);
+  }
+  return P(near.concat(far));
+}
+const along = ([x0, y0, x1, y1, x2, y2, x3, y3], t) => { const u = 1 - t; return [u*u*u*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3, u*u*u*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3]; };
+const frond = (x, y, a, k, color = '#62bf4a', shade = '#23794a') => at(x, y, a, () => { // the Bellroot leaf, in any colour
+  sc(k);
+  cel(Q(0,0,[-3,-6,9,-10],[10,-1,0,0]), color, () => { flat(Q(0,0,[5,-4,9,-10],[12,1,0,0]), shade); C(0,0,3,-5,7,-8,'#e6ff8b',.8); }, '#18383a');
+});
+const rose = (x, y, a, k, wilt) => at(x, y, a, () => { // layered briar blossom
+  sc(k);
+  for (const [n, r, turn, c, hi, line] of [[5, 1, 0, '#c92f5c', '#f0567a', '#6b1c44'], [5, .62, .6, '#f0567a', '#ffa3b4', '#9c2850']])
+    for (let i = 0; i < n; i++) at(0, 0, turn + i*6.2832/n, () => {
+      sc(r, r*(wilt ? .8 : 1));
+      cel(Q(0,1,[-7,-2,-5,-7],[-2,-10,0,-8],[3,-10,5,-7],[7,-2,0,1]), wilt ? dk(c,.25) : c, () => flat(E(-1,-5.6,3,2.3), wilt ? c : hi), line);
+    });
+  cel(E(0,0,2.1), '#ffb93c', () => flat(E(-.6,-.7,1), '#fff3b4'), '#9c4a2b');
+});
 // Eyes pinch toward the nose on contact and narrow before an attack.
 function squint(x,y,pose,side,c = EYE) {
   if (pose === 'hurt') {
@@ -831,87 +856,207 @@ const MONART = {
       eye(-2,-3,5,pose,-1); blush(-5,3);
     });
   },
-  matriarch(f, pose) { // Bramble Matriarch (Whisperwood Lv 20 Alpha): braided root treant with crimson blossom crown & briar whips
-    const bark = '#59333f', lit = '#8d534d', leaf = '#2f7f4e', hi = '#6cd262', rose = '#e84a68', pink = '#ff9bb4';
-    const sway = [0, 1.5, 0, -1.5][f], up = pose === 'tele', open = pose === 'open';
-    // Gnarled root legs
-    for (const s of [-1, 1]) {
-      const lx = s * 13 + (open ? 0 : s * sway * 0.8);
-      fill(P([s * 6, -24, s * 17, -18, lx + s * 8, 0, lx - s * 4, 0, s * 3, -14]), bark, { sh: 2 });
-      L(s * 9, -20, lx + s * 2, -2, lit, 1.6);
-    }
-    at(0, open ? 8 : -Math.abs(sway) * 0.6, open ? 0.14 : sway * 0.02, () => {
-      // Twin thorny briar whip tendrils
-      for (const s of [-1, 1]) {
-        const wy = up ? -66 + s * sway * 2 : open ? -12 : -30 + s * sway * 2;
-        C(s * 16, -42, s * 36, wy - 10, s * 40, wy + (up ? -8 : 12), '#1f4d36', 6);
-        C(s * 16, -42, s * 36, wy - 10, s * 40, wy + (up ? -8 : 12), leaf, 3);
-        for (const [tx, ty] of [[s * 28, wy - 4], [s * 37, wy + 2]]) fill(P([tx, ty - 4, tx + s * 4, ty, tx, ty + 3]), '#ffe07d', { ol: '#2b1b2e', sh: 0 });
-      }
-      // Braided bark torso with glowing amber heartwood core
-      fill(P([-18, -16, -22, -48, -10, -64, 12, -64, 22, -46, 17, -16]), bark, { sh: 3, in: () => {
-        for (const x of [-11, 0, 11]) L(x, -60, x + 2, -18, lit, 1.6);
-      } });
-      fill(E(3, -36, up ? 9.5 : 7.5, up ? 11.5 : 9.5), '#ff9c34', { ol: '#3b1c26', sh: 0 });
-      fill(E(3, -37, up ? 6 : 4.5, up ? 7.5 : 6), '#fff3a8', off);
-      // Mossy canopy shoulders
-      for (const [cx, cy, r] of [[-18, -54, 11], [18, -54, 11], [0, -64, 14]]) {
-        fill(E(cx, cy, r, r * 0.8), leaf, { sh: 2 });
-        fill(E(cx + 2, cy - 3, r * 0.55, r * 0.45), hi, off);
-      }
-      // Bark mask face with fierce glowing amber eyes
-      fill(E(4, -56, 12, 10), '#381e2b', { ol: '#22121d', sh: 0 });
-      for (const ex of [0, 9]) {
-        if (open) L(ex - 2, -56, ex + 2, -56, '#ffd26a', 1.6);
-        else fill(E(ex, -57, 2.4, up ? 3.2 : 2.2), up ? '#fff6a6' : '#ffb842', off);
-      }
-      // Crown of crimson-rose bramble blossoms
-      for (const [bx, by, br] of [[-11, -72, 6.5], [1, -78, 8], [13, -71, 6.5]]) {
-        const dy = open ? 6 : 0;
-        fill(E(bx, by + dy, br), rose, { sh: 1 });
-        fill(E(bx - 1, by - 1.5 + dy, br * 0.55), pink, off);
-        fill(E(bx, by + dy, 2.2), '#ffe684', off);
-      }
+  matriarch(f, pose) { // Bramble Matriarch (Whisperwood Lv 20 Alpha): a root-gowned dryad queen crowned in briar roses
+    const ink = '#2f1a2e', deep = '#4b2836', bark = '#7b413f', lit = '#b06440', sun = '#eba258';
+    const moss = '#18383a', pine = '#1d5a47', green = '#2f8a4c', lime = '#62bf4a', dew = '#c9ea55';
+    const up = pose === 'tele', open = pose === 'open', sway = [0,1,0,-1][f], lag = [-1,0,1,0][f];
+    const amber = open ? '#b3552f' : up ? '#ffd24a' : '#ff9a2e', core = open ? '#ee9a4c' : up ? '#fffbd0' : '#ffe27a';
+    // Root gown: braided roots plant their toes on the ground and never take part in the slump.
+    const root = (x, ex, r, far, toe = 1) => {
+      const p = [x,-38, x*1.5,-20, ex*.62,-.5, ex,-2.5-toe];
+      cel(ribbon(p,r,1.5), far ? deep : bark, () => {
+        if (far) return flat(ribbon(p,r,1.5,-.2,.5),'#613440');
+        flat(ribbon(p,r,1.5,ex < 0 ? -.75 : -.9,ex < 0 ? .5 : .1),lit);
+        flat(ribbon(p,r,1.5,ex < 0 ? .05 : -.75,ex < 0 ? .4 : -.4),sun);
+      },ink);
+    };
+    cel(Q(-12,-40,[-15,-16,-27,-3],[0,-.5,27,-3],[15,-16,12,-40]),'#33192c',undefined,ink);
+    root(-9,-36,5,true,2); root(10,37,5,true,2); root(-3,-14,5,true); root(5,17,5,true);
+    root(-8,-27,5.6,false,1); root(8,28,5.4,false,1); root(2,-2,5.6,false,-.5);
+    // A thorned vine binds the braid, with a few buds caught in it
+    for (const [c,w] of [[moss,4.4],[green,2.6],[lime,1]]) { C(-13,-25,1,-14,16,-24,c,w); C(-19,-11,-9,-19,3,-18,c,w); }
+    rose(-17,-13,-.4,.42,open); rose(13,-22,.5,.5,open);
+    for (const [x,y,a,k] of [[-21,-12,-1.5,.6],[17,-21,.3,.62],[-12,-25,-1.4,.6],[3,-18,2.2,.55]]) frond(x,y,a+lag*.06,k,lime);
+
+    at(0, open ? 5 : -Math.abs(sway)*.7, open ? .1 : sway*.018, () => {
+      const whip = s => {
+        const tip = lag*2.2*s;
+        const p = up ? [s*13,-53, s*46,-42, s*14,-74, s*37,-86+tip] : open ? [s*13,-52, s*36,-48, s*20,-18, s*35,-16] : [s*13,-54, s*43,-60, s*13,-22, s*38,-33+tip];
+        const far = s > 0;
+        for (const [t,side] of [[.24,-1],[.42,1],[.58,-1],[.74,1],[.88,-1]]) {
+          const [x,y] = along(p,t), [u,v] = along(p,t+.03), n = Math.hypot(u-x,v-y), r = 4.8-3.3*t, nx = -(v-y)/n*side, ny = (u-x)/n*side;
+          cel(P([x-(u-x)/n*2.4+nx*r*.6,y-(v-y)/n*2.4+ny*r*.6, x+nx*(r+4.2)+(u-x)/n*1.6,y+ny*(r+4.2)+(v-y)/n*1.6, x+(u-x)/n*2.4+nx*r*.6,y+(v-y)/n*2.4+ny*r*.6]),far ? '#d8a04c' : '#ffe596',undefined,ink);
+        }
+        cel(ribbon(p,4.8,1.5),far ? '#174a41' : pine,() => {
+          flat(ribbon(p,4.8,1.5,s < 0 ? -.35 : -.9,s < 0 ? .95 : .35),far ? '#256b48' : green);
+          flat(ribbon(p,4.8,1.5,s < 0 ? .25 : -.75,s < 0 ? .75 : -.3),far ? green : lime);
+        },moss);
+        const [tx,ty] = along(p,1);
+        rose(tx,ty,s*.5+lag*.08,.5,open);
+        for (const [x,y,a,k,c] of [[11,-55,.5,.9,green],[13,-52,1.1,.95,lime],[10,-58,-.1,.85,'#9bd84a']]) frond(s*x,y,s > 0 ? a : -a-1.45,k,far ? green : c);
+      };
+      whip(1);
+      // Foliage hair behind the mask, falling down her back
+      const hair = U(E(-18,-58,11,14),E(-22,-70,11,11),E(-12,-81,13,10),E(4,-84,14,9),E(17,-77,11,10),E(22,-65,8,10),E(-21,-46,8,9),E(0,-70,20,14));
+      cel(hair,pine,() => {
+        for (const [x,y,rx,ry] of [[-24,-73,10,8],[-14,-85,12,7],[3,-88,12,6],[16,-81,9,6],[-21,-60,9,7],[-22,-48,6,5],[21,-69,6,5]]) flat(E(x,y,rx,ry),green);
+        for (const [x,y,rx,ry] of [[-26,-76,7,4.5],[-15,-88,9,3.6],[2,-90.5,8,2.8],[-23,-63,5.5,3.6],[-24,-50,3.6,2.6]]) flat(E(x,y,rx,ry),lime);
+        for (const [x,y,a] of [[-27,-66,-2.4],[-18,-71,-2.2],[-28,-77,-1.9],[-20,-83,-1.5],[-17,-58,-2.5],[-24,-52,-2.6],[-9,-88,-1.1],[21,-74,.6],[23,-65,1.1],[17,-82,.2]]) { // leaves picked out of the mass
+          const [u,v] = [Math.sin(a),-Math.cos(a)];
+          flat(Q(x,y,[x+u*4-v*3,y+v*4+u*3,x+u*8,y+v*8],[x+u*3+v*3.6,y+v*3-u*3.6,x,y]),x < 0 ? dew : lime); L(x,y,x+u*6,y+v*6,green,.8);
+        }
+      },moss);
+      for (const [x,y,a,k] of [[-25,-71,-1.9,.8],[-27,-61,-2.3,.8],[-24,-52,-2.5,.8],[-21,-43,-2.7,.86],[-15,-39,-3.1,.7],[-22,-80,-1.2,.8],[22,-72,.9,.72],[23,-62,1.4,.72]]) frond(x,y,a+lag*.07,k,x < 0 ? lime : green,x < 0 ? '#2f8a4c' : pine);
+
+      // Bark bodice around the heartwood hollow
+      cel(Q(-11,-37,[-10,-46,-16,-54],[-10,-62,3,-60],[16,-61,17,-53],[11,-45,13,-37],[1,-32,-11,-37]),deep,() => {
+        flat(Q(-11,-37,[-9,-46,-15,-55],[-4,-62,9,-59],[9,-46,8,-36]),bark);
+        flat(Q(-10,-40,[-9,-47,-14,-54],[-9,-59,-3,-58],[-7,-46,-6,-37]),lit);
+        C(-12,-54,-7,-47,-8,-38,sun,1.5); C(13,-53,9,-46,10,-38,'#9a4b4c',1.4);
+        C(-3,-57,-3,-53,-6,-50,deep,1.1);
+      },ink);
+      cel(Q(2,-57,[-7,-52,-5,-44],[-2,-37,3,-38],[10,-40,9,-47],[9,-53,2,-57]),lit,() => {
+        flat(Q(2,-55,[-5,-50,-3,-44],[0,-38,4,-40],[8,-43,7,-48],[7,-52,2,-55]),'#7b2c2c');
+        flat(Q(2,-53,[-3,-49,-1.6,-44],[1,-40,4,-42],[6.5,-45,5.6,-48],[5,-51,2,-53]),amber);
+        flat(E(2.4,-46,2.5,up ? 4.6 : 3.4),core);
+        if (open) { L(-1,-51,3,-46,ink,1.2); L(3,-46,1,-41,ink,1.2); L(3,-46,6,-48,ink,1); }
+        else C(-2.6,-48,-1,-51,1.6,-52.4,'#fff6d0',1);
+      },ink);
+      for (let i = 0; i < 5; i++) frond(-12+i*6.4,-56+Math.abs(i-2)*-1.1,2.75-i*.2,.66,i%2 ? lime : '#9bd84a');
+      whip(-1);
+
+      // Mask: living bark with a carved, lit hollow
+      at(5,-66+(open ? 3 : 0),open ? .16 : lag*.025,() => {
+        for (const s of [-1,1]) cel(Q(s*9,-9,[s*12,-18,s*8,-25],[s*15,-23,s*14,-17],[s*21,-19,s*22,-24],[s*22,-13,s*14,-7]),s < 0 ? bark : deep,() => {
+          if (s < 0) { C(-12,-9,-14,-17,-10,-23,sun,1.4); C(-15,-13,-19,-15,-21,-21,lit,1.4); } else C(12,-9,14,-17,10,-23,bark,1.4);
+        },ink);
+        cel(Q(-14,-8,[-6,-14,5,-13],[15,-12,16,-4],[17,5,11,10],[6,16,1,16],[-9,13,-13,6],[-17,-1,-14,-8]),bark,() => {
+          flat(Q(-14,-8,[-6,-14,5,-13],[12,-12,12,-4],[12,6,2,14],[-10,12,-14,5],[-17,-1,-14,-8]),lit);
+          flat(Q(-14,-7,[-6,-13,3,-12],[-8,-8,-10,0],[-12,6,-7,11],[-15,4,-14,-7]),sun);
+          C(-3,15,1,12,6,14,bark,1.1); C(13,-3,15,3,11,8,'#c97248',1.2);
+        },ink);
+        flat(Q(-9.5,-1,[-7,-7,2,-3],[10,-8,14,-2],[14,6,8,9],[2,12,-4,9],[-11,6,-9.5,-1]),'#2a1428');
+        flat(Q(-8,2,[-7,9,2,10],[10,9,12,2],[10,7,2,8],[-5,7,-8,2]),'#4b1f34');
+        for (const [x,s] of [[-3.6,1],[8,-1]]) {
+          if (open) { L(x-s*2.6,-.6,x+s*1.8,1.6,'#ffc062',1.5); L(x-s*2.6,3.6,x+s*1.8,1.6,'#ffc062',1.5); continue; }
+          flat(Q(x-s*4,-2.4,[x+s*1,-1.8,x+s*3.6,1],[x+s*2.6,5,x-s*.6,4.6],[x-s*4.6,3,x-s*4,-2.4]),up ? '#ffe45c' : '#ff8f26');
+          flat(Q(x-s*3,.6,[x,1.4,x+s*2.6,1.4],[x+s*1.8,4.4,x-s*.6,4],[x-s*3.4,3,x-s*3,.6]),up ? '#fffbd0' : '#ffd95e');
+          if (!up) flat(E(x+.3,1.4,1,2),ink);
+          flat(E(x-1.5,.2,1),'#fffef1');
+        }
+        // Heavy carved brows meet in a V
+        cel(Q(-12,-6,[-5,-7,2,-1],[-1,0,-4,-2],[-8,-4,-12,-6]),sun,undefined,ink);
+        cel(Q(15,-6,[9,-7,3,-1],[6,0,9,-2],[12,-4,15,-6]),lit,undefined,ink);
+        if (up) flat(P([-5,5.6,-2,7,.4,6,2.4,7.4,4.8,6,7,7,10,5.4,8,10.4,6,9.4,4.4,12,2.4,10.2,.4,12,-1.4,9.4,-3.6,10.2]),'#ffd75a');
+        else if (open) C(-1,9,2,6.4,5.6,8.6,'#ffc062',1.3);
+        else flat(P([-4.4,6.4,-2,7.8,0,7,2.2,8.4,4.6,7,6.6,7.8,9.4,6,7.4,9.2,5.4,8.6,3.8,10.4,2,9,.2,10.4,-1.6,8.8,-3.2,9]),'#ffa53a');
+        // Briar-rose crown
+        const drop = open ? 1.5 : 0;
+        for (const [x,y,a,k] of [[-16,-10,-2.2,.78],[-10,-15,-1.1,.7],[10,-15,.4,.7],[17,-9,1.2,.7]]) frond(x,y+drop,a+lag*.05,k,x < 0 ? dew : lime);
+        rose(14,-11+drop,.5,.72,open); rose(-12,-12+drop,-.4,.86,open); rose(1,-16+drop,lag*.06,1.12,open);
+        if (!open) glint(-4,-21,2.8);
+      });
     });
   },
-  broodmother(f, pose) { // Gloom Broodmother (Glowcave/Moonfall Lv 30 Alpha): luminescent velvet moth-queen with lantern abdomen
-    const deep = '#2b1c52', plum = '#5c3c9e', glowC = '#7fe8ff', lilac = '#d9b8ff', gold = '#ffe48a';
-    const flap = [0, -1, 0, 1][f], up = pose === 'tele', open = pose === 'open';
-    const hover = open ? 6 : -14 + flap * 3;
-    at(0, hover, open ? 0.12 : 0, () => {
-      // Four sweeping crescent moth wings with cyan moon-eyespots
-      for (const s of [-1, 1]) at(s * 6, -46, s * (open ? 0.58 : up ? -0.35 : flap * 0.22), () => {
-        // Upper wing
-        fill(Q(0, 0, [s * 18, -28, s * 39, -18], [s * 38, 2, s * 18, 6], [s * 6, 4, 0, 0]), plum, { sh: 2, in: () => {
-          fill(E(s * 24, -10, 7.5, 5.5), deep, off);
-          fill(E(s * 24, -10, 4.8, 3.4), up ? '#fff5a6' : glowC, off);
-          fill(E(s * 25, -11, 2), '#ffffff', off);
-          L(s * 6, -4, s * 32, -16, lilac, 1.4);
-        } });
-        // Lower wing lobe
-        fill(Q(0, 4, [s * 26, 4, s * 30, 19], [s * 16, 26, s * 4, 16], [0, 10, 0, 4]), deep, { sh: 1, in: () => {
-          fill(E(s * 17, 15, 4), lilac, off);
-          fill(E(s * 17, 15, 2), glowC, off);
-        } });
+  broodmother(f, pose) { // Gloom Broodmother (Glowcave/Moonfall Lv 30 Alpha): a velvet moth-queen who carries the lantern she was born from
+    const ink = '#21123d', deep = '#33206a', plum = '#5a3aa6', violet = '#8c62d8', lilac = '#c4a1f7', cream = '#f6eaff';
+    const rust = '#8b4a33', brass = '#d9933a', gold = '#ffd56b', snow = '#fffef4';
+    const up = pose === 'tele', open = pose === 'open', beat = [0,1,0,-1][f], lag = [-1,0,1,0][f];
+    const [glassDeep, glass, lamp] = up ? ['#b8542c','#ffb23a','#ffeb8a'] : open ? ['#152d4c','#27597a','#4d93a6'] : ['#14466e','#1fa4cc','#7ff4ff'];
+    const turn = open ? -.55 : up ? .2+beat*.05 : beat*.1, reach = open ? .84 : up ? 1 : 1-.05*Math.abs(beat);
+    // One pair of wings. They are painted on her left; the far pair is the same wing mirrored in shadow.
+    const wing = far => {
+      const [edge, body, lit, vein] = far ? ['#241650','#40297e','#5a3aa6','#7c57c4'] : [deep,plum,violet,lilac];
+      at(far ? 9 : -3,-45,0,() => {
+        sc(far ? -.72 : .92,far ? .84 : .92);
+        at(0,3,turn*.5 + (open ? .1 : 0),() => {
+          sc(reach,1);
+          cel(Q(1,-2,[-14,-7,-31,0],[-40,5,-35,15],[-39,21,-36,32],[-30,27,-27,20],[-22,25,-16,21],[-5,17,1,6]),edge,() => {
+            flat(Q(0,-1,[-14,-5,-29,2],[-35,7,-30,14],[-22,20,-15,17],[-5,13,0,-1]),body);
+            flat(Q(0,-1,[-14,-4,-25,3],[-20,9,-9,7],[0,-1]),lit);
+            for (const [x,y] of [[-32,8],[-28,15],[-13,14]]) C(0,2,x*.5,y*.3,x,y,vein,1);
+            flat(E(-24,10,4.6,4),ink); flat(E(-24,10,3.3,2.8),glass); flat(E(-25,9.2,1.5,1.1),snow);
+            L(-35,29,-31,19,vein,1.4);
+          },ink);
+        });
+        at(0,0,turn,() => {
+          sc(reach,1);
+          cel(Q(0,2,[-6,-24,-36,-35],[-46,-38,-46,-30],[-41,-25,-46,-17],[-39,-15,-41,-6],[-33,-6,-32,3],[-25,0,-20,7],[-8,9,0,2]),edge,() => {
+            flat(Q(-1,0,[-8,-22,-35,-31],[-41,-32,-40,-27],[-35,-23,-39,-16],[-33,-13,-34,-6],[-28,-5,-26,0],[-12,6,-1,0]),body);
+            flat(Q(-1,-3,[-9,-23,-35,-31],[-39,-30,-36,-26],[-26,-20,-19,-10],[-10,-3,-1,-3]),lit);
+            for (const [x,y] of [[-38,-26],[-37,-13],[-30,-3],[-18,2]]) C(0,0,x*.45,y*.75-3,x,y,vein,1);
+            for (const [x,y] of [[-43,-27],[-42.4,-12],[-35.6,-1.6],[-23,3.6]]) flat(E(x,y,1.5),far ? lilac : cream); // pollen moons along the hem
+            // A crescent moon looks out of each eyespot
+            flat(E(-27,-16,8.2,7.6),ink); flat(E(-27,-16,7,6.4),far ? '#7c57c4' : lilac); flat(E(-27,-16,5.8,5.2),glassDeep); flat(E(-27,-16,4.7,4.2),glass);
+            flat(SUB(E(-27,-16,4,3.6),E(-25.2,-17,3.3,3)),far ? lamp : snow);
+            if (!far) flat(E(-30,-20,1.4,1),snow);
+          },ink);
+          cel(Q(1,1,[-5,-25,-35,-35],[-44,-38,-46,-32],[-36,-34,-22,-24],[-8,-13,-3,3]),far ? '#5a3aa6' : violet,() => C(-1,-3,-8,-25,-42,-34,far ? violet : cream,1.5),ink);
+        });
       });
-      // Glowing glass-lantern abdomen (pulsing with spore energy)
-      fill(E(-2, -22, 13, 16), '#1f365c', { sh: 2 });
-      fill(E(-2, -21, 9.5, 12), up ? '#fff49e' : glowC, { ol: '#1a2444', sh: 0 });
-      fill(E(-3, -24, 4.5, 6), '#ffffff', off);
-      for (const ry of [-28, -20, -13]) L(-13, ry, 9, ry, '#3b2868', 2);
-      // Plush velvet thorax & cream-lilac collar ruff
-      fill(E(2, -46, 14, 13), plum, { sh: 2 });
-      for (let i = -2; i <= 2; i++) fill(E(2 + i * 5, -54, 5.5, 4.5), lilac, { sh: 1 });
-      // Head, fierce glowing eyes & feathered antennae
-      fill(E(5, -60, 10, 9), deep, { sh: 1 });
-      for (const ex of [2, 10]) {
-        if (open) L(ex - 2, -60, ex + 2, -60, gold, 1.6);
-        else fill(E(ex, -61, 2.6, 3.2), up ? '#fff8b8' : glowC, off);
+    };
+    at(open ? -1 : 0, open ? 3 : up ? -1+beat*1.4 : -2+beat*2.2, open ? .06 : up ? -.04 : 0, () => {
+      wing(true);
+      // Lantern abdomen: blown glass held by a brass cage
+      at(-1,-34,(open ? -.12 : .2)+lag*.05,() => {
+        cel(Q(-7,2,[-17,6,-15,17],[-13,28,0,30],[13,28,15,17],[17,6,7,2]),glassDeep,() => {
+          flat(Q(-7,2,[-16,6,-14,17],[-12,26,-1,27],[9,26,11,15],[12,6,6,2]),glass);
+          flat(Q(-5,4,[-11,8,-10,17],[-8,24,-1,24],[6,23,7,15],[7,7,4,4]),lamp);
+          flat(E(-1,16,up ? 5.6 : open ? 2 : 4.2,up ? 8 : open ? 3 : 6),up || !open ? snow : '#9fe0d8');
+          C(14,11,14,22,6,28,up ? '#ffe9a0' : '#5fd3e6',1.2);
+        },ink);
+        for (const [x,c] of [[-13,rust],[0,brass],[13,rust]]) { C(x*.35,2,x*1.16,16,x*.3,29,ink,2.8); C(x*.35,2,x*1.16,16,x*.3,29,c,1.4); }
+        C(-14,11,0,16,14,11,ink,2.8); C(-14,11,0,16,14,11,brass,1.4); C(-12,11.2,-6,13.4,-2,13.4,gold,.9);
+        C(-10,20,-9,11,-5,7,snow,1.7); flat(E(-9.4,22.6,1.1),snow);
+        if (open) for (const l of [[3,6,6,13],[6,13,2,18],[2,18,5,24],[6,13,11,15]]) L(...l,ink,1.2);
+        cel(Q(-9,3,[-8,-4,0,-5],[8,-4,9,3],[0,6,-9,3]),rust,() => { flat(Q(-8,2,[-7,-3,0,-4],[5,-3,5,2],[0,4,-8,2]),brass); C(-6,0,-4,-2.6,1,-3,gold,1.2); },ink);
+        cel(Q(-5,28,[0,25.6,5,28],[3,32,0,34],[-3,32,-5,28]),brass,() => flat(E(-1.2,29,1.6,1.1),gold),ink);
+        if (up) { glint(-6,10,4.4); glint(7,21,3); }
+      });
+      wing(false);
+      // Thorax and small folded hands
+      cel(Q(-9,-42,[-12,-52,2,-54],[14,-53,13,-42],[11,-33,2,-32],[-7,-33,-9,-42]),deep,() => { flat(Q(-8,-42,[-10,-51,2,-52],[9,-50,7,-41],[3,-35,-3,-35]),plum); flat(E(-3,-44,4,4.6),violet); },ink);
+      for (const [x,y,u,v] of open ? [[7,-36,15,-27],[2,-35,7,-24]] : up ? [[8,-39,21,-46],[6,-36,19,-37]] : [[8,-38,15,-33],[4,-35,11,-30]]) {
+        C(x,y,x+7,y+4,u,v,ink,4.2); C(x,y,x+7,y+4,u,v,violet,2.2); flat(E(u,v,1.7),cream);
       }
-      for (const s of [-1, 1]) {
-        C(5 + s * 4, -67, 5 + s * 14, -80 + flap * 2, 5 + s * 20, -76 + flap * 2, gold, 2.2);
-        fill(E(5 + s * 20, -76 + flap * 2, 2.4), glowC, off);
-      }
+      // Ruff: two tiers of plush tufts fanned below the chin
+      const ruff = (n,r,c,shade) => {
+        const turn = i => -2.05+i*4.1/n, at0 = (a,k) => [5+Math.sin(a)*k*1.06,-50+Math.cos(a)*k*.92], tufts = [];
+        for (let i = 0; i < n; i++) tufts.push([...at0(turn(i+.15),r*1.02),...at0(turn(i+.62),r*(i%2 ? 1.12 : 1.22))],[...at0(turn(i+.8),r*.92),...at0(turn(i+1),r*.8)]);
+        cel(Q(...at0(turn(0),r*.8),...tufts,[5,-60]),c,() => { for (let i = 0; i < n; i++) { const [x,y] = at0(turn(i+.2),r*.5), [u,v] = at0(turn(i+.62),r*1.1); C(x,y,(x+u)/2,(y+v)/2,u,v,shade,1.2); } },ink);
+      };
+      ruff(7,14.5,lilac,violet); ruff(5,10.5,cream,'#d3b9f8');
+      at(7,-59,(open ? .24 : up ? -.1 : 0)+lag*.03,() => {
+        // Feathered antennae
+        for (const s of [1,-1]) at(s*4+1,-8,0,() => {
+          const p = open ? [0,0, s*6,-8, s*17,-8, s*20,2+lag] : [0,0, s*2,-9, s*9,-16, s*20,-12+lag*1.2];
+          const far = s > 0;
+          for (let i = 2; i < 11; i++) { const [x,y] = along(p,i/11), [u,v] = along(p,i/11+.02), n = Math.hypot(u-x,v-y), h = Math.sin(i/11*3)*5.4; for (const q of [-1,1]) { const X = x+(u-x)/n*3-(v-y)/n*q*h, Y = y+(v-y)/n*3+(u-x)/n*q*h; L(x,y,X,Y,ink,2.6); } }
+          for (let i = 2; i < 11; i++) { const [x,y] = along(p,i/11), [u,v] = along(p,i/11+.02), n = Math.hypot(u-x,v-y), h = Math.sin(i/11*3)*5; for (const q of [-1,1]) L(x,y,x+(u-x)/n*3-(v-y)/n*q*h,y+(v-y)/n*3+(u-x)/n*q*h,far ? brass : gold,1.1); }
+          flat(ribbon(p,1.5,.8),far ? rust : brass);
+        });
+        // Plush head
+        cel(Q(-12,-1,[-13,-11,-1,-12],[12,-13,14,-2],[15,0,17.5,3],[14,4.4,15.4,8],[10,7.6,7,10.4],[4,12,1,10.4],[-4,10.6,-9,12],[-10.4,8.8,-16,8.6],[-12.6,4.8,-16.4,2],[-12.4,1,-12,-1]),violet,() => {
+          flat(Q(-11,-2,[-12,-10,-1,-11],[9,-11,10,-5],[0,-3,-5,4],[-11,5,-11,-2]),lilac);
+          flat(Q(-9,-4,[-9,-9,-1,-9.6],[-3,-6,-6,-1],[-9,0,-9,-4]),cream);
+          flat(Q(-4,5,[2,1,10,4],[10,9,4,11],[-2,10,-4,5]),cream);
+          flat(E(-8,5.4,2.4,1.3),'#e77fc0'); flat(E(12.6,5,1.8,1.2),'#e77fc0');
+        },ink);
+        // Jewel eyes under a fierce brow
+        for (const [x,r,s] of [[-2.6,4.8,1],[9,4,-1]]) {
+          if (open) { for (const d of [-3,3]) L(x-s*3,d,x+s*2.6,0,ink,1.7); continue; }
+          flat(E(x,0,r,5.8),ink); flat(E(x+.2,.7,r*.78,4.5),up ? '#e8662c' : '#2a49b8'); flat(E(x+.3,1.9,r*.68,3.1),up ? '#ffb23a' : '#2fa6e0'); flat(E(x+.3,3.1,r*.5,1.6),up ? '#fff2a0' : '#9ffaff');
+          flat(E(x+.5,.2,r*.28,2.5),ink); flat(E(x-r*.34,-2,1.5),snow); flat(E(x+r*.4,2,.7),snow);
+          flat(P([x-s*6,-7.4,x+s*5.4,-2.4,x+s*4.6,-5.4,x-s*4,-9]),ink);
+        }
+        if (open) C(2.6,8,4.4,6.2,6.4,7.8,ink,1.2);
+        else { C(2,6.6,4.4,8.6,7,6.4,ink,1.2); flat(P([2.8,7.2,4.2,7.9,3.2,10]),snow); flat(P([5,7.9,6.4,7.2,6.2,9.8]),snow); }
+        // Moon diadem
+        cel(Q(-8,-9,[2,-13,12,-8.6],[12,-6.6,2,-10,-7,-6.4]),brass,() => C(-6,-8.6,2,-11.4,9,-8.8,gold,1),ink);
+        cel(SUB(E(2.4,-14.4,4.8),E(2.4,-16.8,3.7,3.5)),gold,() => flat(E(0,-12,1.6,2),snow),'#6b3a2c');
+        cel(E(2.4,-14.4,1.9),glassDeep,() => { flat(E(2.2,-14.6,1.4),lamp); flat(E(1.8,-15,.6),snow); },ink);
+      });
+      if (!open) for (const [x,y,r] of [[-36,-25+lag*2,1.6],[34,-21-lag*2,1.4],[-20,-12+beat*2,1.2]]) glint(x,y,r,up ? '#fff2a0' : '#b9f7ff');
     });
   },
   ironback(f, pose) { // Ironback Alpha (Ember Thicket/Stormridge Lv 40 Alpha): juggernaut with 3 peelable dorsal armor plates
