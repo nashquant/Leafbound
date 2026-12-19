@@ -2582,7 +2582,7 @@ for (const [id, q] of Object.entries(g.QUESTS)) {
   // 11. Harbor Warden low-beam ledges do not punish the hero with a Ledge Strike, and returning from Wreckline lands clear of Kelpwood's cart.
   {
     const s = G.p = g.newPlayer('knight'); s.lvl = 55; g.calcStats(s);
-    s.story.coastPass = s.story.seaChart = true; g.startRun('light', false, false); G.hunt.room = 3;
+    s.story.coastPass = s.story.seaChart = true; s.unsealed = ['light']; g.startRun('light', false, false); G.hunt.room = 3;
     g.loadMap('light4', 3850, 345, null, G.hunt); G.haz.length = 0; s.hurtT = 99;
     const gHarbor = G.mons.find(m => m.type === 'harbor');
     gHarbor.hp = Math.floor(gHarbor.d.hp * 0.3); gHarbor.phase = 3; gHarbor.campT = 0;
