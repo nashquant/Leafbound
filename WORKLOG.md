@@ -4,6 +4,11 @@ Newest first, one entry per day.
 
 ## 2026-12-18
 
+**Regular mobs, round 2 (Lantern Moth, Sporecap, Clover Beetle).**
+- `moth`: a fluffy face between leaf-shaped antennae, eyespot wings that beat on the body's clock and a caged lamp that swings a beat behind. `spore`: a nodding lantern-spotted cap with visible gills, a sprout at its foot and a puff of spores in `brace`. `beetle`: clover-tipped feelers and leaf-embossed wing cases that hinge open on the soft body in `exposed`.
+- `solmoth`, `blightspore` and `mirebeetle` inherit the paintings; their halo, bubbles, horn and warts were re-seated, and the warts follow the opened case.
+- Art only. Checked: all frames and poses in both sizes stay off the canvas edge; diff, test, dungeons, server, accounts, menus and story pass; bench 5,490 frames, draw p95 1.7 ms, no slow draws, one 33.3 ms frame at the first frame of `glass` (none of these monsters live there).
+
 **Regular mobs, round 1 (Cragling, Ironhide Boar, Gale Wisp).** The Tier-S pass moves from bosses to the field monsters, in a separate worktree (`~/projects/maple-story-mobs`, branch `mob-art`), because another agent was merging in the main checkout.
 - `crag`: a boulder cub with knuckled fists, a heavy brow over glowing eyes and geode light leaking from its back. `boar`: a bristling tusker under a riveted saddle that cracks and lifts in `exposed`. `wisp`: a knot of wind with a swept crest, streaming tail and loose mitts that gather a gust in `brace`.
 - New shared helper `gaze()`: layered eyes for small faces, with the `hurt`, `blink` and `brace` variants.
