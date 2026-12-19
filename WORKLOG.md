@@ -54,6 +54,7 @@ Newest first, one entry per day.
 - Landed together with Lote B, the atlas, the forge comparison and the Tidereach fixes. With Lote B the react duels fell to 29 of 30 for the Ranger and the Mage, so a plain weapon now deals ×0.9 to a boss (was ×0.85) and an elemental blow of a boss adds 5% (was 8%): 30/30 again for every class.
 - Branch `landing` joins `elements` with `origin/main` (`390864d`). The code is the same as in `323f503`; only the order of this file differed.
 - Merged Lote C: poison and burn also stop at the barrier between two boss phases, and the quest step for The Drowned Vein names the offering for its seal. The Harbor Warden test opens the seal first.
+- Checked on the joined tree (quests, elements, atlas, forge comparison, Tidereach, Lotes B and C): diff, test, dungeons, server, accounts, menus, story and the four audits. Duels: ignore 0, react 30/29/30, prepared 30/30/30, wrong 30/14/29 (Knight, Ranger, Mage).
 - Not checked: a person playing a whole boss with and without preparation, Safari, mobile, and the server with an older client.
 
 **World map rebuilt as an atlas in two levels (branch `atlas`, worktree `~/projects/maple-story-atlas`).**
