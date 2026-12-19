@@ -665,7 +665,7 @@ function hunts() {
     const reward = `+1 ${h.token} · ${stars ? '★'.repeat(stars) : 'Rare+'} · +5 ${MON[h.card].name} Card`;
     return `<div class="bounty alpha"><div class="scene hunt${i}">${h.bosses.map(id => '<canvas data-pic="boss:' + id + '"></canvas>').join('')}</div>
       <div class="contract"><b>${h.name}</b> · Lv ${h.level}<br>
-      ${MAPS[h.field].name} · ${h.elite ? 'Giant' : h.goal + ' foes'}<br>
+      ${MAPS[h.field].name} · ${h.elite ? 'Giant' : h.goal + ' foes'} · ${h.relics} relics<br>
       <small class="gold">${reward}</small></div>
       <div>${btn(ready ? 'Hunt' : 'Lv ' + h.level, `if (startHunt(${i})) closeUI()`, ready, ready ? 'go' : '')}</div></div>`;
   }).join('');
@@ -676,9 +676,9 @@ function hunts() {
     const why = gate.need === 'seaChart' && !p.story.seaChart ? "Win Wick's chart" : gate.after && portalLock(gate) ? 'Finish ' + QUESTS[gate.after].name : gate.cleared && !p.runs[gate.cleared] ? 'Clear ' + DUNGEONS[gate.cleared].name : 'Reach level ' + gate.level;
     return `<div class="bounty dungeon"><div class="scene"><canvas data-pic="${picId}"></canvas></div><div class="contract"><b>${d.name}</b> · Lv ${d.level}+<br>
       <small>${d.rooms.length} rooms · door in ${m.name}</small><br>
-      <strong class="${locked ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : 'Enter on foot'}</strong></div></div>`;
+      <strong class="${locked || (!r && !dungeonUnsealed(p, id)) ? 'gold' : 'up'}">${locked ? why : r ? `Best ${clock(r.best)} · Rank ${r.rank} · ${r.clears}×` : dungeonUnsealed(p, id) ? 'Enter on foot' : 'Ritual seal'}</strong></div></div>`;
   }).join('');
-  show(`<h2>Hunt board</h2><p>Finish the field goal, open the map (M) and enter the boss arena. The boss gives the reward shown.</p>
+  show(`<h2>Hunt board</h2><p>Defeat foes, gather Ritual Relics, then activate the field Ritual Altar (E) to unlock the boss arena.</p>
     <div class="huntGrid">${cards}</div><div class="dungeonGrid">${doors}</div>
     <p class="sub">Sets, ★★★★, and Mythic gear stay exclusive to Dungeons and the Forge. ${G.returnTrip ? 'Starting a hunt closes your return portal.' : 'T lets you pause a hunt.'}</p>`,
     'hunts', 'Close', btn('Map (M)', 'world()'));
@@ -807,7 +807,7 @@ function world(view) {
   const hint = !G.map.hub ? 'Press T to visit ' + MAPS[p.home].name + ' and T again to return.'
     : trip ? 'T returns to ' + MAPS[trip.id].name + '. Leaving town closes this portal.' : view === 'world' ? 'Click a region to open its map.' : 'Click a place you have entered to travel there.';
   const board = btn('Travel list', 'places()', true, G.map.hub ? 'go' : '') + (G.map.hub ? btn('Hunt board · Lv ' + ADV_LVL, 'hunts()', true, 'go')
-    : hunt && !hunt.spec.rooms && hunt.n === hunt.spec.goal ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '');
+    : huntRitualOpen(hunt) ? btn('Enter boss arena', 'if (enterArena()) closeUI()', true, 'go') : '');
   const coastTip = {
     driftmoor: 'Head east through the Slackwater. Take the upper gate on the far bank to climb Buoy Line.',
     slackwater: 'The high gate on the last deck leads to Buoy Line. The lower gate leads home.',

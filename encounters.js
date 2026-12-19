@@ -35,10 +35,10 @@ function bossPhase(m) {
   return 1;
 }
 const bossSpdMult = m => [1, 1.22, 1.48][bossPhase(m) - 1];
-function spawnBossAdds(m, count = 1) {
+function spawnBossAdds(m, count = 1, intermission = false) {
   const pool = BOSS_ADDS[m.type];
   if (!pool || !inArena()) return 0;
-  const maxAdds = bossPhase(m) >= 3 ? 3 : 2;
+  const maxAdds = intermission ? 4 : bossPhase(m) >= 3 ? 3 : 2;
   let cur = G.mons.filter(o => o.bossAdd && !o.dead && o.owner === m).length, spawned = 0;
   const ledges = G.map.plats.filter(q => q[0] >= arenaLeft());
   for (let i = 0; i < count && cur < maxAdds; i++) {
@@ -46,15 +46,15 @@ function spawnBossAdds(m, count = 1) {
     const spec = MON[type];
     const side = (i + cur) % 2 ? 1 : -1;
     let sx = clamp(arenaCenter() + side * rnd(140, Math.max(180, arenaWidth() * 0.36)), arenaLeft() + 70, G.map.w - 70);
-    let sy = spec.fly ? rnd(240, 320) : GROUND;
+    let sy = spec.fly ? rnd(280, 340) : GROUND;
     if (!spec.fly && ledges.length && (i + cur) % 2 === 1) {
       const q = ledges[(i + cur) % ledges.length];
       sx = q[0] + q[2] / 2; sy = q[1];
     }
     const add = spawnMon(type, sx, sx, sy);
     add.x = sx; add.y = add.baseY = add.hov = sy;
-    add.bossAdd = true; add.owner = m; add.aggro = 12;
-    add.d = { ...add.d, lvl: m.d.lvl, hp: Math.max(25, Math.round(add.d.hp * 0.55)), xp: Math.round(add.d.xp * 0.3) };
+    add.bossAdd = true; add.intermissionAdd = !!intermission; add.owner = m; add.aggro = 12;
+    add.d = { ...add.d, lvl: m.d.lvl, hp: Math.max(25, Math.round(add.d.hp * (intermission ? 0.42 : 0.55))), atk: Math.max(4, Math.round(add.d.atk * (intermission ? 0.65 : 1))), xp: Math.round(add.d.xp * 0.3) };
     add.hp = add.d.hp;
     fx('portalSpawn', add.x, add.y - add.d.h / 2, 0.45);
     burst(add.x, add.y - add.d.h / 2, 10, { k: 1, c: '190,150,255', v0: 40, v1: 150, g: -30, l0: 0.25, l1: 0.5 });
@@ -67,7 +67,27 @@ function tickBossEngine(m, dt) {
   if (!m.d.boss || !BOSS_ADDS[m.type] || !inArena() || m.seal?.phase === 'calm' || m.seal?.phase === 'down') return;
   const p = G.p, next = bossPhase(m);
   if (!m.phase) { m.phase = next; m.addT = 12; m.campT = 0; }
-  if (next > m.phase) { // Phase transition shockwave + immediate reinforcements
+  if (m.intermission) {
+    m.intermission.t += dt;
+    const live = G.mons.filter(o => o.bossAdd && !o.dead && o.owner === m);
+    if (live.length === 0 || m.intermission.t >= m.intermission.maxT) {
+      m.intermission = null;
+      m.addT = [15, 12, 9][m.phase - 1];
+      m.campT = 0;
+      if (live.length === 0) {
+        fx('pylonShatter', m.x, m.y - m.d.h / 2, 0.55); sfx('quest'); G.shake = 0.28;
+        floatText(m.x, m.y - m.d.h - 32, 'Barrier Shattered!', '#96ffbf', '#235c42');
+        say(`${m.d.name}'s phase barrier shatters!`, '#96ffbf');
+        m.stun = Math.max(m.stun, 1.8); m.brokenT = 2.5; m.staggerT = Math.max(m.staggerT || 0, 2.5);
+        gainFlow(G.p, 0.18);
+      } else {
+        say('The phase barrier fades.', '#ffd579');
+      }
+    }
+    return;
+  }
+  const twinBusy = m.seal?.rite === 'twins' && m.seal.pair.some(t => t.seal?.casting || t.seal?.phase === 'down');
+  if (next > m.phase && !m.sign && !m.seal?.casting && !twinBusy) { // Phase transition shockwave + intermission barrier wave
     m.phase = next;
     const label = next === 3 ? 'PHASE III!' : 'PHASE II!';
     const col = next === 3 ? '#ff6b6b' : '#ffbe5c';
@@ -75,7 +95,15 @@ function tickBossEngine(m, dt) {
     floatText(m.x, m.y - m.d.h - 34, label, col, '#42162a');
     say(`${m.d.name} enters Phase ${next}!`, col);
     G.shake = 0.28; sfx('boom');
-    spawnBossAdds(m, next === 3 ? 2 : 1);
+    if (m.seal) {
+      m.intermission = { phase: next, t: 0, maxT: 16, floor: Math.max(1, Math.ceil(m.d.hp * (next === 2 ? 0.65 : 0.30))) };
+      G.haz = G.haz.filter(h => !['wave', 'bolt', 'zone'].includes(h.k));
+      spawnBossAdds(m, next === 3 ? 4 : 3, true);
+      m.addT = next === 3 ? 9 : 12;
+      m.campT = 0;
+      return;
+    }
+    spawnBossAdds(m, next === 3 ? 2 : 1, false);
     m.addT = next === 3 ? 9 : 12;
   }
   // Recurrent mob spawning while the boss is actively engaged on-field
@@ -270,16 +298,28 @@ function updateSeal(m, dt) {
 // Option A Open-World Biome Alpha Hunts (Lv 20, 30, 40, 50): distinct Alpha bosses with no invulnerable shields,
 // rewarding accelerated Monster Card progress, Forge essences, and 1-3 star transition gear.
 const HUNTS = [
-  { level: 20, name: 'Bramble Alpha', field: 'wood', arena: 'depths', bosses: ['matriarch'], goal: 8, hp: 220, atk: 44, xp: 180, reward: 2400, card: 'thorn', mat: 'emberdust', token: 'Crystal' },
-  { level: 30, name: 'Gloom Alpha', field: 'moon', arena: 'peak', bosses: ['broodmother'], goal: 1, elite: true, hp: 380, atk: 74, xp: 380, reward: 5200, card: 'moth', mat: 'runespark', token: 'Crystal' },
-  { level: 40, name: 'Ironback Alpha', field: 'ridge', arena: 'peak', bosses: ['ironback'], goal: 10, hp: 520, atk: 96, xp: 560, reward: 8200, card: 'boar', mat: 'runespark', token: 'Horn' },
-  { level: 50, name: 'Rimepack Alpha', field: 'crags', arena: 'peak', bosses: ['frostclaw'], goal: 12, hp: 660, atk: 118, xp: 760, reward: 11200, card: 'rime', mat: 'voidcore', token: 'Horn' },
+  { level: 20, name: 'Bramble Alpha', field: 'wood', arena: 'depths', bosses: ['matriarch'], goal: 8, relics: 3, relicName: 'Bramble Sigil', altarX: 1520, hp: 220, atk: 44, xp: 180, reward: 2400, card: 'thorn', mat: 'emberdust', token: 'Crystal' },
+  { level: 30, name: 'Gloom Alpha', field: 'moon', arena: 'peak', bosses: ['broodmother'], goal: 1, elite: true, relics: 3, relicName: 'Moonfire Shard', altarX: 1580, hp: 380, atk: 74, xp: 380, reward: 5200, card: 'moth', mat: 'runespark', token: 'Crystal' },
+  { level: 40, name: 'Ironback Alpha', field: 'ridge', arena: 'peak', bosses: ['ironback'], goal: 10, relics: 4, relicName: 'Storm Totem', altarX: 1580, hp: 520, atk: 96, xp: 560, reward: 8200, card: 'boar', mat: 'runespark', token: 'Horn' },
+  { level: 50, name: 'Rimepack Alpha', field: 'crags', arena: 'peak', bosses: ['frostclaw'], goal: 12, relics: 4, relicName: 'Frost Idol', altarX: 1620, hp: 660, atk: 118, xp: 760, reward: 11200, card: 'rime', mat: 'voidcore', token: 'Horn' },
 ];
 function startHunt(i) {
   const spec = HUNTS[i];
   if (!G.map.hub || !Number.isInteger(i) || !spec || G.p.lvl < spec.level) return false;
-  loadMap(spec.field, 130, GROUND, null, { spec, stage: -1, n: 0, stars: Math.min(3, STAR_LVL.filter(l => l <= spec.level).length) });
+  loadMap(spec.field, 130, GROUND, null, { spec, stage: -1, n: 0, relics: 0, ritualDone: false, stars: Math.min(3, STAR_LVL.filter(l => l <= spec.level).length) });
   say('Hunt started! ' + huntGoal(G.hunt), '#ffd571'); sfx('portal');
+  return true;
+}
+const huntReadyForRitual = h => !!(h && !h.spec.rooms && h.stage < 0 && !h.done && h.n >= h.spec.goal && (h.relics || 0) >= (h.spec.relics || 0) && !h.ritualDone);
+const huntRitualOpen = h => !!(h && !h.spec.rooms && h.stage < 0 && !h.done && h.ritualDone);
+function performHuntRitual() {
+  const h = G.hunt;
+  if (!huntReadyForRitual(h)) return false;
+  h.ritualDone = true;
+  fx('ritualOpen', h.spec.altarX, GROUND - 40, 0.9);
+  sfx('bellGold');
+  G.shake = 0.25;
+  say('The ritual seal shatters! Enter the boss rift (E or M).', '#e6b8ff');
   return true;
 }
 // A dungeon is a run of rooms behind a door, alone or with a party. It takes the hero's level when the run starts, like a wild place, with a lowest level.
@@ -287,10 +327,10 @@ function startHunt(i) {
 // par: seconds for the best rank. T leaves the run, and three knockouts end it.
 // sets: the sets its boss can drop. Each drop is a piece of one of them.
 const DUNGEONS = {
-  vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein6', 'vein4', 'vein7', 'vein5'], par: 600, sets: ['warden', 'tide'] },
-  foundry: { name: 'The Bellfoundry', level: 30, rooms: ['forge1', 'forge2', 'forge3', 'forge4', 'forge5'], par: 600, sets: ['kiln', 'cold'] },
-  roost: { name: 'The First Hearth', level: 50, rooms: ['roost1', 'roost2', 'roost3', 'roost4', 'roost5'], par: 600, sets: ['ash', 'gale'] },
-  light: { name: 'The Sunk Light', level: COAST_LVL, rooms: ['light1', 'light2', 'light3', 'light4'], par: 600, sets: ['tide', 'warden'] },
+  vein: { name: 'The Drowned Vein', level: 15, rooms: ['vein1', 'vein2', 'vein3', 'vein6', 'vein4', 'vein7', 'vein5'], par: 600, sets: ['warden', 'tide'], seal: { label: 'Subterranean Seal', items: { prism_core: 1, dust: 3 } } },
+  foundry: { name: 'The Bellfoundry', level: 30, rooms: ['forge1', 'forge2', 'forge3', 'forge4', 'forge5'], par: 600, sets: ['kiln', 'cold'], seal: { label: 'Foundry Seal', items: { ember_heart: 1, brass_gear: 1, chimebit: 3 } } },
+  roost: { name: 'The First Hearth', level: 50, rooms: ['roost1', 'roost2', 'roost3', 'roost4', 'roost5'], par: 600, sets: ['ash', 'gale'], seal: { label: 'Hearthfire Seal', items: { glacier_shard: 2, storm_pinion: 1, rimefang: 4 } } },
+  light: { name: 'The Sunk Light', level: COAST_LVL, rooms: ['light1', 'light2', 'light3', 'light4'], par: 600, sets: ['tide', 'warden'], seal: { label: 'Tidewell Seal', items: { abyss_pearl: 2, brass_gear: 1, chimebit: 4 } } },
 };
 // A run is harder than the wild at the same level: every foe but the boss has this much more health and attack. boss: its health against a foe of its own level.
 // The numbers aim at a run of about ten minutes.
@@ -374,18 +414,46 @@ function companions(p, lvl) {
     return a;
   });
 }
+const dungeonUnsealed = (p, id) => !!(p && (p.runs?.[id] || (Array.isArray(p.unsealed) && p.unsealed.includes(id))));
+const canPaySeal = (p, seal) => !!(p && seal && Object.entries(seal.items || {}).every(([id, n]) => (p.inv[id] || 0) >= n));
+function unsealDungeon(id) {
+  const p = G.p, d = DUNGEONS[id];
+  if (!p || !d || dungeonUnsealed(p, id) || !canPaySeal(p, d.seal)) return false;
+  for (const [k, n] of Object.entries(d.seal.items || {})) p.inv[k] -= n;
+  if (!Array.isArray(p.unsealed)) p.unsealed = [];
+  p.unsealed.push(id);
+  sfx('bellGold');
+  fx('ritualOpen', p.x, p.y - 36, 0.85);
+  G.shake = 0.22;
+  say(`${d.name} unsealed! The dungeon door is permanently open.`, '#e6b8ff');
+  save();
+  return true;
+}
 function startRun(id, party = false, deep = false) {
-  const p = G.p; deep &&= !!p.runs[id];
+  const p = G.p;
+  if (!dungeonUnsealed(p, id)) return false;
+  deep &&= !!p.runs[id];
   const spec = DUNGEONS[id], lvl = Math.max(spec.level, p.lvl), best = p.runs[deep ? deepKey(id) : id];
   loadMap(spec.rooms[0], 130, GROUND, null, { spec, id, deep, room: 0, lives: 3, falls: 0, t: 0, lvl, stars: STAR_LVL.filter(l => l <= lvl).length, allies: party ? companions(p, lvl) : null });
   calcStats(p);
   say(spec.name + (deep ? ', deep run' : '') + (best ? ` · best ${clock(best.best)}, rank ${best.rank}` : '') + '. T leaves the run.', '#ffd571');
+  return true;
 }
 function runDoor(id, deep = false) { // the door asks how the hero goes in, and lets the hero pick any two named companions
   const d = DUNGEONS[id], p = G.p, lvl = Math.max(d.level, p.lvl), tier = TIER_LVL.findLastIndex(l => l <= lvl), rec = p.runs[deep ? deepKey(id) : id];
+  const setTags = d.sets.map(s => `<b style="--tone:${SETS[s].color}">${SETS[s].name}</b>`).join(' · ');
+  if (!dungeonUnsealed(p, id)) {
+    const ok = canPaySeal(p, d.seal);
+    return show(`<div class="doorWrap"><h2>${d.name}</h2>
+      <div class="doorMeta"><span>Lv ${lvl}</span><span>${d.rooms.length} rooms</span><span>Par ${clock(d.par)}</span><span>3 tries</span><span>Sets: ${setTags}</span></div>
+      <div class="sealBox"><h3>${d.seal.label}</h3>
+        <p class="sub">Offer regional reagents once to permanently unseal this dungeon door.</p>
+        ${materials({ items: d.seal.items })}${rareHint(d.seal)}
+        <div class="btns">${btn('Perform Sealing Ritual', `if (unsealDungeon('${id}')) runDoor('${id}',${deep})`, ok, 'go')}</div>
+      </div></div>`, 'rundoor', 'Not now');
+  }
   const picked = partyIds(p), chosen = picked.map(cid => COMPANIONS[cid]);
   const mates = chosen.map(c => c.name).join(' & ');
-  const setTags = d.sets.map(s => `<b style="--tone:${SETS[s].color}">${SETS[s].name}</b>`).join(' · ');
   const partyCast = [chosen[0], null, chosen[1]].map(c => c
     ? `<canvas class="mate" data-pic="hero:${c.cls}:${c.path}:${tier}:${c.armor}:${c.id}"></canvas>`
     : `<canvas class="lead" data-pic="hero:"></canvas>`).join('');
@@ -527,13 +595,15 @@ function huntGoal(h) {
     return `Room ${h.room + 1}/${h.spec.rooms.length} · ${waves}${sealed ? G.map.arena ? 'beat the boss' : [left && left + (left > 1 ? ' foes' : ' foe'), flames].filter(Boolean).join(' · ') : 'door open'} · ${h.lives} ${h.lives > 1 ? 'tries' : 'try'} · ${clock(h.t)}`;
   }
   if (h.done) return 'Hunt complete! T for town';
-  if (h.n === h.spec.goal) return 'M   Enter the boss arena';
   if (h.stage >= 0) return 'Defeat ' + MON[h.spec.bosses[h.stage]].name;
-  return h.spec.elite ? 'Find and defeat the Giant' : 'Defeat foes   ' + h.n + ' / ' + h.spec.goal;
+  if (huntRitualOpen(h)) return 'E at Altar or M · Enter boss arena';
+  if (huntReadyForRitual(h)) return 'Go to Ritual Altar · E Perform Ritual';
+  const killTxt = h.spec.elite ? (h.n >= h.spec.goal ? 'Giant slain' : 'Defeat the Giant') : 'Foes ' + h.n + '/' + h.spec.goal;
+  return killTxt + ' · ' + h.spec.relicName + ' ' + (h.relics || 0) + '/' + h.spec.relics;
 }
 function enterArena() {
   const h = G.hunt;
-  if (!h || h.spec.rooms || h.n < h.spec.goal || h.done) return false;
+  if (!h || h.spec.rooms || h.done || !huntRitualOpen(h)) return false;
   h.n = 0; h.stage++;
   const type = h.spec.bosses[h.stage];
   const arenaMap = h.spec.arena || (type === 'golem' ? 'depths' : 'peak');
@@ -572,9 +642,23 @@ function huntKill(m) {
     else if (!roomFoes() && G.map.clear !== false && !nextWave(h)) unlit() ? say('The foes are down. Light the beacons in order to open the door.', '#ffce69') : roomClear();
     return;
   }
-  if (!h || h.done || h.n === h.spec.goal) return;
+  if (!h || h.done) return;
   if (h.stage < 0) {
-    if (!h.spec.elite || m.d.elite) h.n++;
+    if (h.n < h.spec.goal && (!h.spec.elite || m.d.elite)) h.n++;
+    const relNeed = h.spec.relics || 0;
+    const relHave = (h.relics || 0) + G.drops.filter(d => d.k === 'relic' && !d.got).length;
+    if (relHave < relNeed) {
+      const remKills = Math.max(0, h.spec.goal - h.n), remRel = relNeed - relHave;
+      const dropCount = h.spec.elite && m.d.elite ? remRel : (m.d.elite || remKills < remRel || Math.random() < 0.65) ? 1 : 0;
+      const fy = floorAt(m.x, m.y), lost = (G.map.top && fy - m.y > 170) || (fy === GROUND && pitAt(m.x));
+      for (let k = 0; k < dropCount; k++) {
+        const d = { k: 'relic', name: h.spec.relicName, x: m.x + (k - (dropCount - 1) / 2) * 18, y: m.y - 12, vx: rnd(-65, 65), vy: rnd(-360, -250), fy, t: 45 };
+        G.drops.push(d);
+        if (lost) collect(d);
+      }
+    }
+    if (huntReadyForRitual(h)) { say(huntGoal(h), '#e6b8ff'); sfx('quest'); }
+    return;
   } else if (m.d.boss) {
     G.p[h.spec.token === 'Horn' ? 'horns' : 'crystals']++;
     if (h.spec.card) for (let k = 0; k < 5; k++) recordCard(G.p, h.spec.card);
@@ -584,5 +668,5 @@ function huntKill(m) {
     if (h.stage + 1 === h.spec.bosses.length) h.done = true;
     else h.n = h.spec.goal;
   }
-  if (h.done || h.n === h.spec.goal) { say(huntGoal(h), '#96ffbf'); sfx('quest'); }
+  if (h.done) { say(huntGoal(h), '#96ffbf'); sfx('quest'); }
 }

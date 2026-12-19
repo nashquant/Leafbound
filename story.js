@@ -696,7 +696,7 @@ function twinStep(q, step, seconds, cue) { q.step = step; q.left = q.duration = 
 function twinFalls(m) { // true: she kneels and the fight goes on. false: the other is down already, so both fall for good
   const o = twinOf(m);
   if (o.seal.phase === 'down') { killMon(o); return false; }
-  m.hp = 0; m.seal.phase = 'down'; m.seal.floor = 0; m.seal.casting = false; m.seal.downT = TWINS.down;
+  m.hp = 0; m.phase = 3; m.intermission = null; m.seal.phase = 'down'; m.seal.floor = 0; m.seal.casting = false; m.seal.downT = TWINS.down;
   floatText(m.x, m.y - m.d.h - 20, 'Down!', '#ffd23f'); sfx('slam'); G.shake = 0.3;
   say(`${m.d.name} is down. Bring ${o.d.name} down before she stands up again!`, '#ffd23f');
   return true;

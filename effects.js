@@ -934,6 +934,23 @@ function drawClassEffect(o,f) {
       const a = i * 1.047 + f * 3.2;
       flashPoint(Math.cos(a) * r * .7, Math.sin(a) * r, 3.4 * (1 - f), i % 2 ? '#ffe89a' : '#e0b0ff');
     }
+  } else if (o.k === 'ritualOpen') { // Ritual altar seal shatter & boss rift opening
+    const r = 18 + expand * 74, pillarH = 140 * (1 - f * 0.35), pillarW = (18 + 10 * (1 - f)) * (1 - f * 0.5);
+    glow(() => {
+      halo(0, 0, r * 1.05, '196,128,255', 0.62 * (1 - f));
+      rect(-pillarW / 2, -pillarH + 30, pillarW, pillarH, `rgba(218,164,255,${0.32 * (1 - f)})`);
+      rect(-pillarW / 4, -pillarH + 30, pillarW / 2, pillarH, `rgba(255,238,164,${0.48 * (1 - f)})`);
+    });
+    ctx.beginPath(); ctx.ellipse(0, 26, r, r * 0.28, 0, 0, 6.284);
+    ctx.strokeStyle = '#c87aff'; ctx.lineWidth = 3.2 * (1 - f) + 0.6; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 26, r * 0.72, r * 0.2, 0, 0, 6.284);
+    ctx.strokeStyle = '#ffe68c'; ctx.lineWidth = 2 * (1 - f) + 0.4; ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.785 + f * 2.8;
+      const sx = Math.cos(a) * (14 + expand * 52), sy = -10 + Math.sin(a) * (18 + expand * 28) - f * 28;
+      flashPoint(sx, sy, (4.8 - (i % 2) * 1.4) * (1 - f), i % 2 ? '#ffe896' : '#e4b8ff');
+    }
+    flashPoint(0, -10, 15 * (1 - f), '#fff9db');
   }
   else if (o.k === 'pact') drawPact(o);
   else if (o.k === 'hex' || o.k === 'sunburst') {
