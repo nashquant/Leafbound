@@ -250,7 +250,7 @@ function attack(p = G.p) {
   p.chain = p.chainT > 0 ? ((p.chain || 0) + 1) % 3 : 0; // strike, follow-up, finisher
   const finish = p.chain === 2;
   p.motion = ['atk', 'follow', 'third'][p.chain];
-  startMove(p, 'basic');
+  startMove(p, finish ? 'finish' : 'basic');
   acting(p, () => heavy(finish, () => basicAttack(p, finish)));
   if (finish && setFull(p, 'warden')) {
     heavy(true, () => wave(p.x, p.y - 25, SET_FX.reach, SET_FX.aftershock, SETS.warden.color)); // Aftershock
@@ -953,6 +953,7 @@ function updMon(m, dt) {
       const shield = m.seal && m.seal.phase !== 'open';
       let tick = Math.max(1, Math.round((m.poisonDps || 2) * m.poisonStacks * 0.5));
       if (shield) tick = Math.max(0, Math.min(tick, m.hp - m.seal.floor));
+      tick = held(m, tick);
       if (tick > 0) {
         m.hp -= tick;
         const py = m.y - d.h - (m.hp > 0 && !d.boss ? 42 : 14);
@@ -1084,6 +1085,7 @@ function hitMon(m, mult, element = null, dir = 0) {
   if (p.surgeT > 0) mult *= 1 + GATHER.bonus;
   let dmg = Math.max(1, Math.round(p.atk * mult * rnd(0.85, 1.15) * (crit ? 1.5 + a.power * 0.1 : 1)));
   if (shield) dmg = Math.min(dmg, m.hp - m.seal.floor);
+  dmg = held(m, dmg);
   m.hitDir = dir || Math.sign(m.x - p.x) || p.face;
   m.heavyHit = crit || back;
   m.impact = effElem || element || (doPoison ? 'poison' : doEarth ? 'earth' : doHoly ? 'holy' : m.ice > 0 ? 'water' : m.lift > 0 ? 'wind' : null);

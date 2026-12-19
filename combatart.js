@@ -111,8 +111,7 @@ function monCombat(m, x, y, top) { // over a monster: sweet spot, stagger and fu
 function drawCombatHud(p, y) {
   const rank = flowRank(p), x = 456, w = 70, t = G.t, full = rank === 3;
   if (full) glow(() => halo(x + w / 2, y - 6, 48, '110,235,255', 0.3 + 0.1 * Math.sin(t * 8)));
-  bar(x, y - 11, w, p.flow, full ? '#1fb6d8' : ['#4a6c9a', '#3b86c0', '#2f9fd0'][rank], full ? 'X  Flow Break' : rank ? `Flow +${Math.round(FLOW.bonus[rank] * 100)}%` : 'Flow');
-  for (const k of FLOW.marks.slice(0, 2)) rect(x + w * k, y - 10, 1, 9, '#e8fbff');
+  bar(x, y - 11, w, p.flow, full ? '#1fb6d8' : ['#4a6c9a', '#3b86c0', '#2f9fd0'][rank], full && p.skills[CLASSES[p.cls].skills.find(s => s.key === 'D').id] > 0 ? 'X  Flow Break' : rank ? `Flow +${Math.round(FLOW.bonus[rank] * 100)}%` : 'Flow');
   enamel(x + w + 2, y - 12, 11, 11, 3, '#ffe18b', '#412849'); ptxt('3', x + w + 7.5, y - 3, INK, 0.5, null);
   for (let i = 0; i < BLOOM.flask; i++) {
     const cx = x + w + 21 + i * 15, id = p.flask[i];

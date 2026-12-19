@@ -82,8 +82,9 @@ The Knight strikes with the tip of the blade, the Lord with the tip of the lance
 The Ranger and the Marksman shoot from far away, and the Mage casts from the middle distance.
 
 **Flow.** The bar above the skills fills when you use a move that is not one of your last two. A repeat adds almost nothing.
+The third strike of a combo pays too, but only up to the first step. A fallen foe adds a little.
 The sweet spot, a heavy hit and a back attack add more to a fresh move. A perfect dodge, a deflect or an interrupt adds the most.
-Flow pays 8%, 16% and then 25% more damage. A hit you take removes 40% of the bar, and four idle seconds start to drain it.
+Flow pays 8%, 16% and then 25% more damage. A hit you take removes 22% of the bar, and five idle seconds start to drain it.
 At full Flow the X power hits 60% harder and spends the bar. Save it for an opening.
 
 **Plunge.** Press Space while you hold ↓ in the air. The landing is a heavy hit, so it interrupts, and a higher fall hits harder.
@@ -207,6 +208,7 @@ The thin gold bar under a boss is its **poise**. Heavy hits, back attacks, the s
 When it is full the boss is **staggered**: for 4.2 seconds it cannot act, its ward is down and it takes 50% more damage. Every stagger makes the next one harder to reach.
 
 From phase II on, every boss below has a **signature**: a move of its own that stops the rest of the fight. Its name and its rule appear on the screen.
+No burst skips it: the boss stands firm at 36% health until its first signature, and at 13% until the harder one of phase III. The twins of the foundry have no such line.
 Answer it without a scratch and the boss is staggered and leaves a Bloom. Fail it and the boss hits 20% harder for 8 seconds, or heals.
 
 | Boss | Signature | Answer |

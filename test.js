@@ -20,7 +20,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 g.setCtx(stub);
 G.paused = false;
 const tactics = { spot: g.SPOT.bonus, flow: g.FLOW.bonus.slice(), first: g.SIGN.first, deep: g.SIGN.deep }; // the place of the hero and the flow change every number, and a signature pauses a rite: the checks before 'Combat depth' measure one rule at a time
-g.SPOT.bonus = 0; g.FLOW.bonus.fill(0); g.SIGN.first = g.SIGN.deep = Infinity;
+g.SPOT.bonus = 0; g.FLOW.bonus.fill(0); g.SIGN.first = g.SIGN.deep = Infinity; const gates = g.SIGN.gate.splice(0, 2, 0, 0);
 const step = s => { for (let i = 0; i < s * 60; i++) g.advanceFrame(1 / 60); };
 const release = () => { for (const k in keys) keys[k] = false; };
 
@@ -2358,7 +2358,7 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
 
 // Combat depth: place, variety, blooms, champions, poise and one signature per boss.
 {
-  g.SPOT.bonus = tactics.spot; g.FLOW.bonus.splice(0, 9, ...tactics.flow); g.SIGN.first = tactics.first; g.SIGN.deep = tactics.deep;
+  g.SPOT.bonus = tactics.spot; g.FLOW.bonus.splice(0, 9, ...tactics.flow); g.SIGN.first = tactics.first; g.SIGN.deep = tactics.deep; g.SIGN.gate.splice(0, 2, ...gates);
   const roll = Math.random, near = (a, b, note) => assert(Math.abs(a - b) <= 1, `${note}: ${a} vs ${b}`);
   const arena = cls => { const p = runner('meadow', 700); G.p = g.newPlayer(cls); G.p.lvl = 20; g.calcStats(G.p); G.p.x = 700; G.p.y = GROUND; G.p.ground = true; G.p.hp = G.p.maxHp = 1e6; G.p.mp = G.p.maxMp = 1e5; G.fx.length = G.texts.length = G.drops.length = 0; return G.p; };
   const foe = (x, type = 'beetle') => { const m = g.spawnMon(type, x, x, GROUND); m.x = x; m.face = Math.sign(G.p.x - x) || 1; m.hp = 1e6; return m; };
@@ -2373,13 +2373,13 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
   { // flow: variety fills it, one key does not, a blow breaks it, and the X power spends it
     const p = arena('knight'), m = foe(760, 'crag'); p.skills.cleave = p.skills.slam = p.skills.charge = p.skills.sunwheel = 3;
     const use = id => { p.atkT = 0; p.dash = 0; if (id === 'basic') g.attack(p); else { const sk = g.CLASSES.knight.skills.find(s => s.id === id); p.cdT[id] = 0; g.cast(sk); } };
-    for (let i = 0; i < 12; i++) use('basic'); const mashed = p.flow;
+    for (let i = 0; i < 24; i++) use('basic'); const mashed = p.flow;
     p.flow = 0; p.moves = []; for (let i = 0; i < 3; i++) for (const id of ['cleave', 'basic', 'slam']) use(id);
-    assert(mashed < 0.34 && g.flowRank(p) === 3, `one key never builds flow, a rotation does: ${mashed} and ${p.flow}`);
+    assert(mashed >= 0.34 && mashed < 0.67 && g.flowRank(p) === 3, `one key reaches the first rank and no more, a rotation fills it: ${mashed} and ${p.flow}`);
     m.hp = 1e6; G.freeze = 0; p.moves = ['x', 'y']; const strong = dealt(m); p.flow = 0; near(strong / dealt(m), 1 + g.FLOW.bonus[3], 'full flow');
     p.flow = 1; const x = g.CLASSES.knight.skills.find(s => s.key === 'D'); p.skills[x.id] = 3; p.cdT[x.id] = 0; p.atkT = p.dash = 0; g.cast(x);
     assert(p.flow < 0.67 && G.fx.some(o => o.k === 'flowBreak'), 'the X power spends a full meter');
-    p.dash = 0; p.hurtT = 0; p.guardT = 0; p.flow = 0.9; g.hurtPlayer(50, 1); near(p.flow * 100, 50, 'a blow breaks the flow');
+    p.dash = 0; p.hurtT = 0; p.guardT = 0; p.flow = 0.9; g.hurtPlayer(50, 1); near(p.flow * 100, 68, 'a blow lowers the flow');
     G.mons.length = 0; p.hurtT = 0; step(8); assert(p.flow === 0, 'and rest drains it');
   }
   { // plunge: in the air only, harder from higher, and it interrupts
@@ -2461,6 +2461,17 @@ for (let f = 1; f <= 8; f++) withinBounds(g.actors.spiritDeer(f));
     const read = trial(type, share, true), idle = trial(type, share, false);
     assert(read.won && !read.hits, `${type} at ${share}: reading the cue answers ${g.SIGNATURES[type].name}`);
     assert(!idle.won, `${type} at ${share}: standing still does not`);
+  }
+  for (const type of Object.keys(g.SIGNATURES).filter(t => t !== 'scald')) { // the gate: no burst skips a signature, and no boss stays behind its gate
+    const [p, m] = arenaOf(type); let frames = 0, signs = 0, was = null; p.x = G.map.arena + 60;
+    while (!m.dead && G.mons.includes(m) && frames++ < 60 * 60) {
+      m.addT = 99; p.hurtT = 1; p.hp = p.maxHp; if (m.seal) m.seal.alwaysDamageable = true;
+      if (m.sign && m.sign !== was) { signs++; was = m.sign; }
+      if (!m.sign && frames > 1200 && frames % 20 === 0) { // late, so the rite is well past its first moves
+        g.hitMon(m, 1e4); g.hitMon(m, 1e4); }
+      frame(1 / 60);
+    }
+    assert(signs === 2 && frames < 60 * 60, `${type}: a burst still meets two signatures: ${signs} in ${frames / 60 | 0}s`);
   }
   { // the text of every signature fits the font and its panel
     for (const t of [...Object.values(g.SIGNATURES).flatMap(q => [q.name, q.rule]), ...Object.values(g.BLOOMS).flatMap(b => [b.name, b.note]), ...Object.values(g.CHAMPS).flatMap(c => [c.title, c.note]), ...['knight', 'lord', 'assassin', 'ranger', 'mage'].map(k => g.SPOT[k][2])]) shown.add(t);

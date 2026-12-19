@@ -15,9 +15,10 @@ const inSpot = (p, m) => { const [lo, hi] = spotOf(p), gap = gapTo(p, m); return
 
 // ---------- flow: varied, well placed attacks raise the damage ----------
 // fresh: a move that is not one of the last two. stale: a repeat. A clean answer (perfect dodge, deflect, interrupt) pays the most.
+// finish: the third strike of a combo pays without variety, but only up to the first rank, so a young hero with two moves gets there. kill: a fallen foe carries the meter to the next one.
 // hurt: what a blow takes away. The meter always leaks, and drains fast after `hold` seconds without a gain.
 // At full flow the X power spends the meter: `breaker` more damage, back to the first rank.
-const FLOW = { fresh: 0.11, stale: 0.015, heavy: 0.03, spot: 0.03, back: 0.04, answer: 0.16, hurt: 0.4, leak: 0.02, hold: 4, drain: 0.22, marks: [0.34, 0.67, 0.92], bonus: [0, 0.08, 0.16, 0.25], breaker: 0.6 };
+const FLOW = { fresh: 0.11, stale: 0.015, heavy: 0.03, spot: 0.03, back: 0.04, answer: 0.16, finish: 0.07, kill: 0.04, hurt: 0.22, leak: 0.02, hold: 5, drain: 0.22, marks: [0.34, 0.67, 0.92], bonus: [0, 0.08, 0.16, 0.25], breaker: 0.6 };
 const flowRank = p => FLOW.marks.filter(k => p.flow >= k).length;
 function gainFlow(p, n) {
   if (p !== G.p || G.by) return;
@@ -27,7 +28,7 @@ function gainFlow(p, n) {
   if (now <= was) return;
   fx('flowUp', p.x, p.y, 0.45, { rank: now }); sfx('pick');
   floatText(p.x, p.y - 84, now === 3 ? 'Full Flow!' : `Flow ${now}`, '#9ffcff', '#2f78c8');
-  if (!G.flowTold) { G.flowTold = true; say('Flow! Mix different attacks to raise your damage. A hit you take breaks it.', '#9ffcff'); }
+  if (!G.flowTold) { G.flowTold = true; say('Flow! Mix different attacks to raise your damage. A hit you take lowers it.', '#9ffcff'); }
   if (now === 3 && !G.breakerTold) { G.breakerTold = true; say('Full Flow: your X power hits 60% harder and spends the meter. Save it for an opening.', '#9ffcff'); }
 }
 const startMove = (p, id) => { if (p === G.p) p.move = { id, scored: false }; };
@@ -35,9 +36,9 @@ function scoreMove(p, m, back, spot) { // the first hit of a move scores, whatev
   const v = p.move;
   if (!v || v.scored) return false;
   v.scored = true;
-  const fresh = !p.moves.includes(v.id);
-  p.moves = [v.id, ...p.moves].slice(0, 2);
-  gainFlow(p, fresh ? FLOW.fresh + (G.heavy ? FLOW.heavy : 0) + (spot ? FLOW.spot : 0) + (back ? FLOW.back : 0) : FLOW.stale); // a place pays only with a fresh move
+  const id = v.id === 'finish' ? 'basic' : v.id, fresh = !p.moves.includes(id);
+  p.moves = [id, ...p.moves].slice(0, 2);
+  gainFlow(p, fresh ? FLOW.fresh + (G.heavy ? FLOW.heavy : 0) + (spot ? FLOW.spot : 0) + (back ? FLOW.back : 0) : v.id === 'finish' && p.flow < FLOW.marks[0] ? FLOW.finish : FLOW.stale); // a place pays only with a fresh move
   return fresh;
 }
 function breakFlow(p) { // the X power spends a full meter
@@ -121,6 +122,7 @@ function wardStops(p) { // true: the Ward Bloom took the blow
   return true;
 }
 function bloomFrom(m) { // what a fallen monster leaves behind
+  if (!m.d.prop) gainFlow(G.p, FLOW.kill);
   if (m.d.prop || m.d.spare || m.d.boss || m.summoned) return;
   if (m.d.champ || m.d.elite || Math.random() < (m.bossAdd ? BLOOM.add : BLOOM.drop)) dropBloom(m.x, m.y);
 }
@@ -175,7 +177,7 @@ function stagger(m) {
 // The boss stands on its own feet between two moves. Only then may it stagger or begin a signature.
 const NEUTRAL = {
   golem: q => q.phase === 'quake' && q.left > 1, ram: q => q.phase === 'lure' && q.left > 0.6, diver: q => q.phase === 'rest', dragon: q => q.phase === 'rest' && !(q.settle > 0),
-  kraken: q => q.phase === 'sound', harbor: q => q.phase === 'track', scald: q => q.step === 'rest' && q.n > 0 && q.pair.every(t => t.seal.phase === 'ward'),
+  kraken: q => q.phase === 'sound' || (q.phase === 'strike' && q.left > 0.3), harbor: q => q.phase === 'track', scald: q => q.step === 'rest' && q.n > 0 && q.pair.every(t => t.seal.phase === 'ward'),
   matriarch: q => q.vineT > 0.7, broodmother: q => q.addT > 0.7, ironback: q => !(q.charge > 0) && q.chargeT > 0.7, frostclaw: q => !(q.lunge > 0) && q.lungeT > 0.6,
 };
 const neutral = m => !!m.seal && !!NEUTRAL[m.type]?.(m.seal);
@@ -223,7 +225,25 @@ function cleanAnswer(p, m = null) { // a perfect dodge, a deflect or an interrup
 // While it runs, the rite of the boss waits. Answered without a scratch it staggers the boss and leaves a bloom behind it. Failed, the boss hits harder for a while.
 // Each one is a small machine: start(m, s) and update(m, s, dt, p). s.left and s.duration drive the line under the boss bar, s.cue says what to do.
 // s.slow stretches the first showing of a fight, s.hard is phase III. Positions stay near the hero, so nothing important happens off the screen.
-const SIGN = { first: 1.4, deep: 9, rest: [0, 0, 24, 17], slow: 1.25, fury: 8, rage: 1.2 };
+const SIGN = { first: 1.4, deep: 9, rest: [0, 0, 24, 17], slow: 1.25, fury: 8, rage: 1.2, gate: [0.36, 0.13], wait: 6 };
+// One good opening could carry a boss past a whole phase. So it stands its ground at gate[0] until its first signature, and at gate[1] until its phase III one.
+// The gate ends the opening, which lets the rite reach a neutral moment. It never holds longer than `wait`. The twins share one rite, so they have no gate.
+function holdLine(m) {
+  if (!SIGNATURES[m.type] || !m.seal || m.seal.rite === 'twins' || m.gateT > SIGN.wait) return 0;
+  return Math.ceil(m.d.hp * (!m.signN ? SIGN.gate[0] : !m.signHard ? SIGN.gate[1] : 0));
+}
+function held(m, dmg) { // the part of a hit that the gate lets through
+  const line = holdLine(m);
+  if (!line || m.hp - dmg > line) return dmg;
+  if (m.gateT == null) {
+    m.gateT = 0; m.staggerT = m.stun = 0;
+    if (m.seal.phase === 'open') m.seal.left = Math.min(m.seal.left, 0.1);
+    fx('pulse', m.x, m.y - m.d.h / 2, 0.45, { radius: 150, color: '#ffbe5c' });
+    floatText(m.x, m.y - m.d.h - 30, 'It stands firm!', '#ffbe5c', '#42162a'); sfx('slam');
+  }
+  m.signT = 0;
+  return Math.max(0, m.hp - line);
+}
 const raging = () => G.mons.some(m => m.furyT > 0 && !m.dead);
 const beat = (s, seconds, cue) => { s.left = s.duration = seconds; if (cue) s.cue = cue; };
 const stageX = (p, room = 320) => clamp(p.x, arenaLeft() + room, G.map.w - room);
@@ -260,12 +280,13 @@ function signature(m, dt) { // true while the signature runs
     sign.update(m, s, dt, p);
     return true;
   }
-  const phase = bossPhase(m);
+  if (m.gateT != null) m.gateT += dt;
+  const phase = Math.max(...(m.seal.rite === 'twins' ? m.seal.pair : [m]).map(bossPhase)); // either twin opens the next phase for both
   if (phase < 2) return false;
   m.signT ??= m.hp > m.d.hp * 0.95 ? SIGN.deep : SIGN.first;
   if (phase === 3 && !m.signLast) { m.signLast = true; m.signT = Math.min(m.signT, SIGN.first); }
   if ((m.signT -= dt) > 0 || !neutral(m)) return false;
-  m.signN = (m.signN || 0) + 1;
+  m.signN = (m.signN || 0) + 1; m.signHard ||= phase === 3; m.gateT = null;
   const s = m.sign = { rite: 'sign', id: m.type, t: 0, left: 1, duration: 1, hits: 0, cue: sign.name, slow: m.signN === 1 ? SIGN.slow : 1, hard: phase === 3 };
   G.haz = G.haz.filter(h => !['wave', 'zone', 'steam', 'bolt'].includes(h.k)); // one threat at a time: the boss draws its other powers back
   m.bs = 'tele'; m.moving = false; G.signT = G.t; G.signName = sign.name; sfx('bellTeal');
