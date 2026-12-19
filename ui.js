@@ -682,7 +682,11 @@ function world() {
     kelpwood: 'Ride a leaf to the crowns. Follow the broken cart to the high gate on the last bank.',
     wreckline: 'Red boards sink. Drop through the amber hatch or keep to the high road for Wick.',
     blackwake: 'Leave the red rings before the tentacles rise. Jump the swell and hit the exposed eye.',
-    holds: 'Climb the middle mast for the vaults. The east exit leads to the bow of the Wreckline.'
+    holds: 'Climb the middle mast for the vaults. The east exit leads to the bow of the Wreckline.',
+    light1: 'Cross the storm causeway to reach the Flooded Magazine.',
+    light2: 'Clear both waves in the flooded magazine to unseal the door.',
+    light3: 'Clear the foes and light all seven beacons in order before the timer fades.',
+    light4: 'Stay on the floor for high beams, take a ledge for low beams, and leave the light columns.'
   }[G.mapId];
   show(`<h2>World map</h2><p>${coastTip ? COAST_NAME + ' · ' : ''}${G.map.name} · Lv ${p.lvl} ${className(p)}</p>
     <canvas id="atlas" width="960" height="420" aria-label="World map"></canvas>
@@ -735,7 +739,8 @@ function paintAtlas() {
     ridge: [283, 122, mon('wisp'), 0.84], peak: [285, 52, mon('ram'), 0.38], watch: [356, 89, mon('moth'), 0.8],
   };
   // Beyond Bellhaven: the rooms of one place share a node, and a place appears once the hero has been there.
-  const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || (MAPS[id].room ? 'cave' : id); // a dungeon room stands under the place that holds its door
+  const roomHost = { vein: 'cave', foundry: 'bell', roost: 'pass', light: 'driftmoor' };
+  const far = { grove: [45, 179], belfry: [44, 86], rise: [205, 56], pass: [120, 32] }, node = id => MAPS[id].zone || (MAPS[id].room ? roomHost[MAPS[id].room] || 'cave' : id); // a dungeon room stands under the place that holds its door
   for (const z in far) points[z] = flag(seenFlag(z)) ? [...far[z], mon(ZONES[z][1]), 0.62] : [...far[z], null]; // unknown until then: a mark with no name
   // Side roads hang off the main map as small marks. Their names are in the hint line and in the travel list.
   const side = { downs: [264, 152], hollow: [363, 152], shafts: [460, 152], steps: [247, 107], crags: [368, 22], thicket: [178, 150], flats: [152, 116], race: [317, 145], gallery: [206, 117] };
@@ -744,8 +749,8 @@ function paintAtlas() {
   if (G.p.seen.includes('buoyline')) side.buoyline = [24, 20];
   if (G.p.seen.includes('kelpwood')) side.kelpwood = [14, 46];
   if (G.p.seen.includes('wreckline')) side.wreckline = [16, 72];
-  if (G.p.seen.includes('blackwake')) side.blackwake = [45, 94];
-  if (G.p.seen.includes('holds')) side.holds = [17, 103];
+  if (G.p.seen.includes('blackwake')) side.blackwake = [16, 132];
+  if (G.p.seen.includes('holds')) side.holds = [16, 112];
   if (G.p.seen.includes('tidewell')) side.tidewell = [206, 133]; // a hidden place has no mark until the hero has been there
   for (const id in side) points[id] = [...side[id], null];
   const sky = ctx.createLinearGradient(0, 0, 0, 210);
@@ -762,7 +767,7 @@ function paintAtlas() {
   const drawn = new Set();
   for (const [id, m] of Object.entries(MAPS)) for (const q of m.portals) {
     const a = node(id), b = node(q.to), road = a < b ? a + b : b + a; // a road with no way back is still one road
-    if ((q.ferry && !shown(q)) || a === b || !points[a] || !points[b] || drawn.has(road)) continue;
+    if (q.dungeon || (q.ferry && !shown(q)) || a === b || !points[a] || !points[b] || drawn.has(road)) continue;
     drawn.add(road);
     const [x,y] = points[a], [tx,ty] = points[b];
     const gate = q.level || MAPS[q.to].portals.find(r => node(r.to) === a)?.level, locked = G.p.lvl < gate;
